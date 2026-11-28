@@ -71,7 +71,7 @@ Its verified loop checks pre-execution git checksums against unstaged diffs. If 
 - **100% Local-First & Private:** Evaluates AST syntax trees, dependency graphs, and git diffs directly on your hardware. Zero proprietary source code or credentials are ever sent to third-party LLMs.
 - **Compact Agent Context (<1.5k Tokens):** Instead of forcing your agent to read hundreds of source files (burning 150k+ tokens), ANVIL's read-only Model Context Protocol (MCP) server supplies concise architecture summaries, entry points, and circular dependency maps in under 1,400 tokens.
 - **Deterministic Quality & Policy Gate:** Evaluates baseline content hashes, rule confidence, hardcoded secrets, and formatting before commit or in CI pull request checks.
-- **Native Catalog & Binary Provenance:** Includes a compact built-in catalog of 54 specialist agents, 106 catalog skills, 34 commands, and 26 rule sets plus pure TypeScript magic-byte binary inspection (`anvil binary`).
+- **Native Catalog & Binary Provenance:** Includes a compact built-in catalog of 54 specialist agents, 106 catalog skills, 34 commands, and 39 rule sets plus pure TypeScript magic-byte binary inspection (`anvil binary`).
 
 ---
 
@@ -204,7 +204,7 @@ ANVIL acts as the local inspection and verification harness for your agent:
 - **Cursor IDE:**
   Run `anvil install . --hooks --target cursor`. Automatically configures `.cursor/mcp.json` and `.cursor/hooks.json` so Cursor's agent receives immediate gate feedback before stopping.
 - **ANVIL Harness Catalog & Binary Intelligence:**
-  Ships a self-contained catalog of 54 specialist agents, 106 domain skills, 34 workflow commands, and 26 rule sets installable via `anvil install --profile standard`, alongside native TypeScript magic-byte binary, provenance, and zero-dependency `node_modules` supply-chain inspection (`anvil binary` / `anvil supply-chain` / `anvil_binary_intelligence` / `anvil_supply_chain_audit`).
+  Ships a self-contained catalog of 54 specialist agents, 106 domain skills, 34 workflow commands, and 39 rule sets installable via `anvil install --profile standard`, alongside native TypeScript magic-byte binary, provenance, and zero-dependency `node_modules` supply-chain inspection (`anvil binary` / `anvil supply-chain` / `anvil_binary_intelligence` / `anvil_supply_chain_audit`).
 - **Codex & OpenCode:**
   Use standard `AGENTS.md` instructions and run `anvil gate .` to verify changes before committing.
 - **Google Antigravity (AGY):**

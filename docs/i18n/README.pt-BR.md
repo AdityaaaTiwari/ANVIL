@@ -72,7 +72,7 @@ Seu loop verificado compara checksums Git anteriores à execução com os diffs 
 - **100% Local-First e Privado:** Avalia árvores sintáticas AST, grafos de dependência e diffs Git diretamente no seu hardware. Nenhum código-fonte proprietário ou credencial é enviado a LLMs de terceiros.
 - **Contexto compacto para agentes (<1.5k tokens):** Em vez de forçar seu agente a ler centenas de arquivos-fonte (gastando 150k+ tokens), o servidor Model Context Protocol (MCP) somente leitura do ANVIL entrega resumos concisos de arquitetura, pontos de entrada e mapas de dependências circulares em menos de 1.400 tokens.
 - **Gate determinístico de qualidade e políticas:** Avalia hashes base de conteúdo, confiança das regras, segredos hardcoded e formatação antes do commit ou nas verificações de pull requests no CI.
-- **Catálogo nativo e proveniência de binários:** Inclui um catálogo integrado compacto com 54 agentes especialistas, 106 habilidades de catálogo, 34 comandos e 26 conjuntos de regras, além de inspeção de binários por magic bytes em TypeScript puro (`anvil binary`).
+- **Catálogo nativo e proveniência de binários:** Inclui um catálogo integrado compacto com 54 agentes especialistas, 106 habilidades de catálogo, 34 comandos e 39 conjuntos de regras, além de inspeção de binários por magic bytes em TypeScript puro (`anvil binary`).
 
 ---
 
@@ -211,7 +211,7 @@ O ANVIL atua como o harness local de inspeção e verificação para o seu agent
 - **Cursor IDE:**
   Execute `anvil install . --hooks --target cursor`. Configura automaticamente `.cursor/mcp.json` e `.cursor/hooks.json` para que o agente do Cursor receba feedback imediato do gate antes de parar.
 - **ANVIL Harness Catalog & Binary Intelligence:**
-  Inclui um catálogo autônomo com 54 agentes especialistas, 106 habilidades de domínio, 34 comandos de fluxo de trabalho e 26 conjuntos de regras instaláveis via `anvil install --profile standard`, além de inspeção nativa de binários por magic bytes em TypeScript, proveniência e auditoria offline da cadeia de suprimentos de `node_modules` (`anvil binary` / `anvil supply-chain` / `anvil_binary_intelligence` / `anvil_supply_chain_audit`).
+  Inclui um catálogo autônomo com 54 agentes especialistas, 106 habilidades de domínio, 34 comandos de fluxo de trabalho e 39 conjuntos de regras instaláveis via `anvil install --profile standard`, além de inspeção nativa de binários por magic bytes em TypeScript, proveniência e auditoria offline da cadeia de suprimentos de `node_modules` (`anvil binary` / `anvil supply-chain` / `anvil_binary_intelligence` / `anvil_supply_chain_audit`).
 - **Codex & OpenCode:**
   Use as instruções padrão em `AGENTS.md` e execute `anvil gate .` para verificar alterações antes do commit.
 - **Google Antigravity (AGY):**
