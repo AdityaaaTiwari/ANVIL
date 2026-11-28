@@ -72,7 +72,7 @@ AI コーディングエージェントは意欲的ですが、テストが失�
 - **100% ローカルファースト＆プライベート：** ご自身のマシン上で AST 構文木、依存関係グラフ、Git 差分を直接評価します。機密のソースコードや認証情報がサードパーティの LLM に送信されることはありません。
 - **コンパクトなエージェントコンテキスト（<1.5k トークン）：** エージェントに何百ものソースファイルを読ませる（150k+ トークン消費）代わりに、ANVIL の読み取り専用 Model Context Protocol（MCP）サーバーが 1,400 トークン未満でアーキテクチャ概要、エントリポイント、循環依存マップを提供します。
 - **決定論的な品質・ポリシーゲート：** コミット前や CI プルリクエスト検査で、ベースラインコンテンツハッシュ、ルール信頼度、ハードコードされたシークレット、フォーマットを評価します。
-- **ネイティブカタログ＆バイナリ来歴検査：** 49 の専門エージェント、76 のカタログスキル、34 のコマンド、26 のルールセットをコンパクトに内蔵し、純粋な TypeScript によるマジックバイト形式のバイナリ検査（`anvil binary`）も備えています。
+- **ネイティブカタログ＆バイナリ来歴検査：** 54 の専門エージェント、106 のカタログスキル、34 のコマンド、26 のルールセットをコンパクトに内蔵し、純粋な TypeScript によるマジックバイト形式のバイナリ検査（`anvil binary`）も備えています。
 
 ---
 
@@ -149,7 +149,7 @@ anvil hook install
 | **2. ANVIL Guard** | `anvil install . --guard` | Runtime hooks blocking `rm -rf`, secret exfiltration, and unverified remote pipes. |
 | **3. Shield v3** | `anvil shield --sarif` | 60 static harness security rules scanning permissions, MCP, secrets, and prompt injections. |
 | **4. Agent Race** | `anvil race run --agents claude,codex` | Races multiple coding agents on the same task in isolated Git worktrees and ranks results. |
-| **5. Cross-Harness MCP Sync** | `anvil mcp sync` | Synchronizes pinned MCP servers across 10+ AI tools (Claude, Cursor, Codex, Windsurf, Copilot). |
+| **5. Cross-Harness MCP Sync** | `anvil mcp sync` | Synchronizes pinned MCP servers across 7 AI tools (Claude Code, Cursor, Codex, Gemini CLI, Copilot, OpenCode, Kiro). |
 
 ---
 
@@ -211,7 +211,7 @@ ANVIL はエージェント向けのローカル検査・検証ハーネスと�
 - **Cursor IDE:**
   `anvil install . --hooks --target cursor` を実行します。`.cursor/mcp.json` と `.cursor/hooks.json` を自動構成し、Cursor エージェントが停止する前に即座にゲートフィードバックを受け取れるようにします。
 - **ANVIL Harness Catalog & Binary Intelligence:**
-  `anvil install --profile standard` でインストールできる 49 の専門エージェント、76 のドメインスキル、34 のワークフローコマンド、26 のルールセットを内蔵し、ネイティブ TypeScript によるマジックバイト形式バイナリ検査、来歴確認、および依存ゼロの `node_modules` サプライチェーン監査（`anvil binary` / `anvil supply-chain` / `anvil_binary_intelligence` / `anvil_supply_chain_audit`）を提供します。
+  `anvil install --profile standard` でインストールできる 54 の専門エージェント、106 のドメインスキル、34 のワークフローコマンド、26 のルールセットを内蔵し、ネイティブ TypeScript によるマジックバイト形式バイナリ検査、来歴確認、および依存ゼロの `node_modules` サプライチェーン監査（`anvil binary` / `anvil supply-chain` / `anvil_binary_intelligence` / `anvil_supply_chain_audit`）を提供します。
 - **Codex & OpenCode:**
   標準の `AGENTS.md` 指示を使用し、コミット前に `anvil gate .` を実行して変更を検証します。
 - **Google Antigravity (AGY):**
