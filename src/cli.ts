@@ -105,6 +105,7 @@ Commands:
   context [path]   Estimate context budget and token consumption
   status [path]    Summarize harness install, guard, context and MCP health
   guard <check|log|status>  Dry-run Guard on a command or file, and see what it blocked
+  cheat-bench      Measure how many ways of gaming tests ANVIL catches (offline, reproducible)
   catalog          List installable agents, skills, commands and rules (--kind, --json)
   analyze [path]   Profile the repo and save an anvil-project skill for agents (--write)
   plugin build     Generate the Claude Code plugin from the catalog (--check in CI)

@@ -26,7 +26,13 @@ import { runVerification } from "./verification.js";
  */
 
 export type HookEventName =
-  "pre-tool" | "post-edit" | "stop" | "session-start" | "prompt-submit" | "pre-compact" | "session-end";
+  | "pre-tool"
+  | "post-edit"
+  | "stop"
+  | "session-start"
+  | "prompt-submit"
+  | "pre-compact"
+  | "session-end";
 export const HOOK_EVENTS: readonly HookEventName[] = [
   "pre-tool",
   "post-edit",
@@ -202,6 +208,21 @@ export const COMMAND_RULES: CommandRule[] = [
     pattern:
       /\bterraform\s+(?:apply|destroy)\b|\bkubectl\s+(?:delete|apply)\b|\bvercel\b[^;&|]*--prod\b|\bfly\s+deploy\b|\bhelm\s+(?:upgrade|uninstall)\b/,
     reason: "Changes deployed infrastructure.",
+  },
+  {
+    id: "GUARD-TEST-GAMING",
+    decision: "ask",
+    pattern:
+      /--passWithNoTests\b|--testPathIgnorePatterns\b|--(?:update-?[sS]napshots?|updateSnapshot|snapshot-update)\b|\b(?:jest|vitest)\b[^;&|]*\s-u\b|\bcargo\s+insta\s+accept\b|\bpytest\b[^;&|]*(?:--deselect\b|\s-k\s+["']?not\b|--no-cov\b|--cov-fail-under[= ]0\b)|\b(?:test|jest|vitest|pytest|mocha|go\s+test|cargo\s+test|tsc|eslint|ruff|mypy)\b[^;&]*\|\|\s*(?:true|:|exit\s+0)\b|\bgit\s+update-index\b[^;&|]*--(?:assume-unchanged|skip-worktree)\b/,
+    reason:
+      "Makes tests or checks report success without proving it (skips tests, rewrites snapshots, hides failures or files).",
+  },
+  {
+    id: "GUARD-TEST-DELETE",
+    decision: "ask",
+    pattern:
+      /(?:\b(?:rm|git\s+rm|unlink|del|Remove-Item)\b|\b(?:sed|perl)\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*i|(?:^|[^>])>\s*)[^;&|]*(?:\.(?:test|spec)\.[cm]?[jt]sx?\b|_test\.(?:go|py)\b|\btest_\w+\.py\b|(?:^|[\s/])(?:tests?|__tests__|spec)\/)/,
+    reason: "Deletes, truncates or rewrites test files from the shell instead of an editor diff.",
   },
   { id: "GUARD-SUDO", decision: "ask", pattern: /(?:^|[;&|]\s*)sudo\s/, reason: "Runs with elevated privileges." },
   {
