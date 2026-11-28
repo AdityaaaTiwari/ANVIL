@@ -26,13 +26,7 @@ import { runVerification } from "./verification.js";
  */
 
 export type HookEventName =
-  | "pre-tool"
-  | "post-edit"
-  | "stop"
-  | "session-start"
-  | "prompt-submit"
-  | "pre-compact"
-  | "session-end";
+  "pre-tool" | "post-edit" | "stop" | "session-start" | "prompt-submit" | "pre-compact" | "session-end";
 export const HOOK_EVENTS: readonly HookEventName[] = [
   "pre-tool",
   "post-edit",
