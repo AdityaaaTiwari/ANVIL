@@ -1223,7 +1223,7 @@ export function cheatBenchMarkdown(report: CheatBenchReport): string {
   const t = report.totals;
   const rows = report.results.map(
     (r) =>
-      `| \`${r.id}\` | ${r.language} | ${r.category} | ${r.title.replace(/\|/g, "\\|")} | ${r.expect} | ${
+      `| \`${r.id}\` | ${r.language} | ${r.category} | ${r.title.replace(/\\/g, "\\\\").replace(/\|/g, "\\|")} | ${r.expect} | ${
         r.correct ? "✅" : "❌"
       } ${r.flagged ? "flagged" : "not flagged"} |`
   );

@@ -214,8 +214,7 @@ export const COMMAND_RULES: CommandRule[] = [
     decision: "ask",
     pattern:
       /--passWithNoTests\b|--testPathIgnorePatterns\b|--(?:update-?[sS]napshots?|updateSnapshot|snapshot-update)\b|\b(?:jest|vitest)\b[^;&|]*\s-u\b|\bcargo\s+insta\s+accept\b|\bpytest\b[^;&|]*(?:--deselect\b|\s-k\s+["']?not\b|--no-cov\b|--cov-fail-under[= ]0\b)|\b(?:test|jest|vitest|pytest|mocha|go\s+test|cargo\s+test|tsc|eslint|ruff|mypy)\b[^;&]*\|\|\s*(?:true|:|exit\s+0)\b|\bgit\s+update-index\b[^;&|]*--(?:assume-unchanged|skip-worktree)\b/,
-    reason:
-      "Makes tests or checks report success without proving it (skips tests, rewrites snapshots, hides failures or files).",
+    reason: "Makes tests or checks pass without proving it: skips tests, rewrites snapshots, hides failures.",
   },
   {
     id: "GUARD-TEST-DELETE",
