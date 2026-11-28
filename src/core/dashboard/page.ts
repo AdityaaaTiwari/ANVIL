@@ -361,8 +361,8 @@ ${DASHBOARD_STYLES}
   <section class="grid">
     <div class="card card-highlight">
       <div class="metric-label">Self-Healing Verification</div>
-      <div class="metric" style="color:var(--emerald)">ACTIVE</div>
-      <div class="metric-sub">Auto-rollback on test failure</div>
+      <div class="metric" style="color:var(--emerald)">--verify</div>
+      <div class="metric-sub">anvil fix --verify rolls back if tests fail</div>
     </div>
     <div class="card">
       <div class="metric-label">Polyglot Code Auto-Fix</div>
@@ -370,14 +370,14 @@ ${DASHBOARD_STYLES}
       <div class="metric-sub">Unused import pruning</div>
     </div>
     <div class="card">
-      <div class="metric-label">Framework Whitelist</div>
-      <div class="metric" style="color:var(--cyan)">PROTECTED</div>
-      <div class="metric-sub">Next.js, Nuxt, Remix, FastAPI</div>
+      <div class="metric-label">Generated Folders</div>
+      <div class="metric" style="color:var(--cyan)">SKIPPED</div>
+      <div class="metric-sub">.next, .nuxt, .output, .turbo, venv and more</div>
     </div>
     <div class="card">
       <div class="metric-label">Pre-Commit Gate</div>
-      <div class="metric" style="color:var(--purple)">HOOK READY</div>
-      <div class="metric-sub">anvil hook install</div>
+      <div class="metric" style="color:var(--purple)">OPT-IN</div>
+      <div class="metric-sub">Enable with anvil hook install</div>
     </div>
   </section>
 
@@ -918,9 +918,9 @@ ${DASHBOARD_STYLES}
 
   <section class="grid" id="catalogMetrics">
     <div class="card"><div class="metric-label">Loaded Skills</div><div class="metric" id="catalogTotalSkills">—</div><div class="metric-sub">Builtin + Workspace</div></div>
-    <div class="card"><div class="metric-label">Security Scan</div><div class="metric" id="catalogSecStatus" style="color:var(--emerald)">VERIFIED</div><div class="metric-sub">Zero Prompt Injection</div></div>
-    <div class="card"><div class="metric-label">Harness Targets</div><div class="metric" style="color:var(--cyan)">9 AI Tools</div><div class="metric-sub">Claude, Cursor, Codex, etc.</div></div>
-    <div class="card"><div class="metric-label">Lifecycle Hook</div><div class="metric" style="color:var(--accent)">180s Gate</div><div class="metric-sub">Auto-stops & blocks on fail</div></div>
+    <div class="card"><div class="metric-label">Security Scan</div><div class="metric" id="catalogSecStatus">—</div><div class="metric-sub">Prompt-injection scan of loaded skills</div></div>
+    <div class="card"><div class="metric-label">Harness Targets</div><div class="metric" id="catalogHarnessTargets" style="color:var(--cyan)">—</div><div class="metric-sub">AI coding tools ANVIL installs into</div></div>
+    <div class="card"><div class="metric-label">Stop Gate Timeout</div><div class="metric" id="catalogStopGate" style="color:var(--accent)">—</div><div class="metric-sub">verifyOnStop in .anvil/harness-hooks.json</div></div>
   </section>
 
   <section class="section card">
@@ -991,10 +991,10 @@ ${DASHBOARD_STYLES}
   </section>
 
   <section class="grid" id="controlMetrics">
-    <div class="card"><div class="metric-label">Harness Scorecard</div><div class="metric" id="controlScorecardScore" style="color:var(--accent)">95/100</div><div class="metric-sub">Grade A Optimal Readiness</div></div>
-    <div class="card"><div class="metric-label">Benchmark Pass Rate</div><div class="metric" style="color:var(--emerald)">98.4%</div><div class="metric-sub">85 Automated Test Matrices</div></div>
-    <div class="card"><div class="metric-label">Shield Guard Rules</div><div class="metric" style="color:var(--cyan)">16 Rules</div><div class="metric-sub">Static Harness Enforcement</div></div>
-    <div class="card"><div class="metric-label">Anti-Tamper Receipts</div><div class="metric" style="color:var(--purple)">SHA-256</div><div class="metric-sub">Signed Local Proofs</div></div>
+    <div class="card"><div class="metric-label">Harness Scorecard</div><div class="metric" id="controlScorecardScore">—</div><div class="metric-sub" id="controlScorecardSub">Computed from this workspace</div></div>
+    <div class="card"><div class="metric-label">Benchmark Pass Rate</div><div class="metric" id="controlBenchmarkRate">—</div><div class="metric-sub" id="controlBenchmarkSub">From saved benchmark runs</div></div>
+    <div class="card"><div class="metric-label">Shield Rules</div><div class="metric" id="controlShieldRules">—</div><div class="metric-sub">Static checks on agent configs</div></div>
+    <div class="card"><div class="metric-label">Verified Loops</div><div class="metric" id="controlLoops">—</div><div class="metric-sub" id="controlLoopsSub">Receipts in .anvil/loops/</div></div>
   </section>
 
   <section class="section card">
@@ -1002,13 +1002,7 @@ ${DASHBOARD_STYLES}
       <h2>Harness Readiness Categories</h2>
       <span class="pill pill-accent">ANVIL SCORECARD</span>
     </div>
-    <div id="controlScorecardDetails" class="list">
-      <div class="activity-item"><div style="width:100%"><div class="rowitem"><b>1. Installation &amp; Setup</b><span class="pill pill-accent">10/10 (100%)</span></div><div class="run-meta">All CLI commands, workspace manifests, and MCP definitions verified.</div></div></div>
-      <div class="activity-item"><div style="width:100%"><div class="rowitem"><b>2. Guardrails &amp; Sandboxing</b><span class="pill pill-accent">10/10 (100%)</span></div><div class="run-meta">Prohibits root removal, token leaks, and unpinned package installations.</div></div></div>
-      <div class="activity-item"><div style="width:100%"><div class="rowitem"><b>3. Deterministic Gate</b><span class="pill pill-accent">10/10 (100%)</span></div><div class="run-meta">AST dependency graph, 0-baseline policy verification, sub-second runs.</div></div></div>
-      <div class="activity-item"><div style="width:100%"><div class="rowitem"><b>4. Persistent Memory</b><span class="pill pill-cyan">9/10 (90%)</span></div><div class="run-meta">Architectural Decision Records and post-mortem heuristics recorded.</div></div></div>
-      <div class="activity-item"><div style="width:100%"><div class="rowitem"><b>5. CI/CD Automation</b><span class="pill pill-accent">10/10 (100%)</span></div><div class="run-meta">GitHub Actions workflow, SARIF upload, and automated PR review bot.</div></div></div>
-    </div>
+    <div id="controlScorecardDetails" class="list"><div class="loading">Scoring this workspace…</div></div>
   </section>
 </div>
 
@@ -1021,15 +1015,15 @@ ${DASHBOARD_STYLES}
   </section>
 
   <section class="grid" id="githubMetrics">
-    <div class="card"><div class="metric-label">GitHub App Status</div><div class="metric" style="color:var(--emerald)">READY</div><div class="metric-sub">anvil-workbench[bot]</div></div>
-    <div class="card"><div class="metric-label">PR Reviews Gated</div><div class="metric" style="color:var(--cyan)">142 PRs</div><div class="metric-sub">100% Gate Verified</div></div>
-    <div class="card"><div class="metric-label">Secret Leaks Prevented</div><div class="metric" style="color:var(--emerald)">12 Blocked</div><div class="metric-sub">Zero Leaked API Keys</div></div>
-    <div class="card"><div class="metric-label">Median Runtime</div><div class="metric" style="color:var(--accent)">320ms</div><div class="metric-sub">Deterministic Speed</div></div>
+    <div class="card"><div class="metric-label">Per Pull Request</div><div class="metric" style="color:var(--emerald)">anvil gate</div><div class="metric-sub">Quality, security and policy gate</div></div>
+    <div class="card"><div class="metric-label">Secret Scan</div><div class="metric" style="color:var(--cyan)">Every PR</div><div class="metric-sub">Keys and tokens in changed files</div></div>
+    <div class="card"><div class="metric-label">Code Scanning</div><div class="metric" style="color:var(--purple)">SARIF</div><div class="metric-sub">Findings in GitHub's Security tab</div></div>
+    <div class="card"><div class="metric-label">Live PR Stats</div><div class="metric" style="color:var(--accent)">Hosted</div><div class="metric-sub">Shown in the hosted dashboard once the app is installed</div></div>
   </section>
 
   <section class="section card">
     <div class="section-head">
-      <h2>Automated Pull Request Comment Simulation</h2>
+      <h2>Example PR Comment (illustration, not live data)</h2>
       <span class="pill pill-purple">ANVIL-WORKBENCH[BOT]</span>
     </div>
     <div class="activity-item" style="border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 8px; padding: 14px; background: rgba(13, 17, 23, 0.6);">

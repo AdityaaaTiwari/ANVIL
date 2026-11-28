@@ -1066,6 +1066,55 @@ on("refreshGateBtn","click",loadGate);
 on("gateScanMode","change",loadGate);
 on("gateMinConfidence","change",loadGate);
 
+function setMetric(id,text,color){const node=el(id);if(!node)return;node.textContent=text;if(color)node.style.color=color;}
+
+async function loadControlCenter(){
+  try{
+    const data=await api("/api/control-center");
+    const card=data.scorecard;
+    if(card){
+      const color=card.grade==="A"||card.grade==="B"?"var(--emerald)":card.grade==="C"?"var(--warning)":"var(--danger)";
+      setMetric("controlScorecardScore",card.total+"/"+card.max,color);
+      setMetric("controlScorecardSub","Grade "+card.grade+" · "+card.percent+"%");
+      renderHtml(el("controlScorecardDetails"),card.categories.map(c=>{
+        const pill=c.score>=8?"pill-emerald":c.score>=5?"pill-warning":"pill-danger";
+        const detail=[c.evidence[0],c.actions[0]?"Next: "+c.actions[0]:""].filter(Boolean).join(" · ");
+        return '<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="rowitem"><b>'+esc(c.title)+'</b><span class="pill '+pill+'">'+esc(c.score+"/"+c.max)+'</span></div><div class="run-meta" style="margin-top:4px">'+esc(detail)+'</div></div>';
+      }).join(""));
+    }else{
+      setMetric("controlScorecardScore","—");
+      renderHtml(el("controlScorecardDetails"),'<div class="empty">Scorecard unavailable. Run anvil scorecard in a terminal for details.</div>');
+    }
+    const b=data.benchmarks;
+    if(b.passRate===null){
+      setMetric("controlBenchmarkRate","No runs yet","var(--muted)");
+      setMetric("controlBenchmarkSub","Record one with anvil benchmark");
+    }else{
+      setMetric("controlBenchmarkRate",b.passRate+"%",b.passRate>=80?"var(--emerald)":"var(--warning)");
+      setMetric("controlBenchmarkSub",b.passed+"/"+b.trials+" trials passed across "+b.suites+" suite"+(b.suites===1?"":"s"));
+    }
+    setMetric("controlShieldRules",String(data.shieldRules),"var(--cyan)");
+    if(data.loops.total){
+      setMetric("controlLoops",data.loops.passed+"/"+data.loops.total+" passed","var(--purple)");
+      if(data.loops.latest)setMetric("controlLoopsSub","Latest: "+data.loops.latest.status+" · "+new Date(data.loops.latest.at).toLocaleString());
+    }else{
+      setMetric("controlLoops","No loops yet","var(--muted)");
+      setMetric("controlLoopsSub","Start one with anvil loop");
+    }
+    setMetric("catalogHarnessTargets",data.harnessTargets+" AI tools");
+    setMetric("catalogStopGate",data.stopGateSeconds+"s");
+  }catch{
+    setMetric("controlScorecardScore","—");
+    renderHtml(el("controlScorecardDetails"),'<div class="empty">Could not load Control Center data.</div>');
+  }
+  try{
+    const report=await api("/api/agent-security");
+    const total=(report.findings||[]).length;
+    if(report.status==="no-configs")setMetric("catalogSecStatus","No configs","var(--muted)");
+    else setMetric("catalogSecStatus",total?total+" finding"+(total===1?"":"s"):"CLEAN",total?"var(--warning)":"var(--emerald)");
+  }catch{setMetric("catalogSecStatus","—");}
+}
+
 async function loadCatalogSkills(){
   try{
     const res = await fetch("/api/catalog/skills");
@@ -1300,7 +1349,7 @@ function reloadAllViews(){
   loadSkillExperiments();loadExperimentHistory();loadAgentOptimization();loadAgentIntelligence();
   loadHealth();loadRegression();loadReviews();loadQuality();loadVerifications();
   loadCleanerBackups();loadMemory();loadAdrs();loadSecurityAudit();loadGate();
-  loadCatalogSkills();loadBinaryAssets();loadAppCandidates();loadCallGraph();
+  loadCatalogSkills();loadBinaryAssets();loadAppCandidates();loadCallGraph();loadControlCenter();
 }
 
 reloadAllViews();
