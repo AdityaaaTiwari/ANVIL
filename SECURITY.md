@@ -18,6 +18,18 @@ Only the latest minor release line receives security updates. We strongly encour
 | Node.js | 22 and 24 (tested on Linux, macOS and Windows in CI) |
 | TypeScript (runtime dependency) | 5.x. TypeScript 7 is not supported yet because ANVIL uses the compiler API. |
 
+## Verifying a Release
+
+Every release is built and published by GitHub Actions from a tagged commit, never from a laptop:
+
+- **npm provenance:** the npm package is published with `--provenance`, which links it to the exact workflow run and commit. Check it with `npm audit signatures` in a project that installs ANVIL, or on the package's npm page.
+- **Build attestations:** the release tarball and SBOM carry GitHub build-provenance attestations. Verify a download with `gh attestation verify anvil-engineering-workbench-<version>.tgz --repo AdityaaaTiwari/ANVIL`.
+- **SBOM:** each GitHub release includes a CycloneDX SBOM (`anvil-engineering-workbench-<version>.cdx.json`) listing every runtime dependency.
+- **Checksums:** `SHA256SUMS.txt` in each release; run `sha256sum -c SHA256SUMS.txt` next to the downloaded files.
+- **OpenSSF Scorecard:** the repository is scored weekly; see the badge in the README.
+
+These apply to releases made after this policy was added; older releases may only have the npm provenance.
+
 ## Reporting a Vulnerability
 
 If you believe you have discovered a security vulnerability in ANVIL, **please do not disclose it publicly or open a public GitHub issue.**
