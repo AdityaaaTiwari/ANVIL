@@ -72,7 +72,7 @@ Su bucle verificado compara sumas de verificación de Git previas a la ejecució
 - **100% Local-First y Privado:** Evalúa árboles sintácticos AST, grafos de dependencias y diffs de Git directamente en tu hardware. Nunca se envía código fuente propietario ni credenciales a LLM de terceros.
 - **Contexto compacto para el agente (<1.5k tokens):** En lugar de obligar a tu agente a leer cientos de archivos fuente (quemando 150k+ tokens), el servidor Model Context Protocol (MCP) de solo lectura de ANVIL entrega resúmenes concisos de arquitectura, puntos de entrada y mapas de dependencias circulares en menos de 1,400 tokens.
 - **Puerta determinista de calidad y políticas:** Evalúa hashes base de contenido, confianza de reglas, secretos codificados y formato antes del commit o en comprobaciones de pull requests de CI.
-- **Catálogo nativo y procedencia de binarios:** Incluye un catálogo integrado compacto de 49 agentes especialistas, 76 habilidades de catálogo, 34 comandos y 26 conjuntos de reglas, además de inspección de binarios por magic bytes en TypeScript puro (`anvil binary`).
+- **Catálogo nativo y procedencia de binarios:** Incluye un catálogo integrado compacto de 54 agentes especialistas, 106 habilidades de catálogo, 34 comandos y 26 conjuntos de reglas, además de inspección de binarios por magic bytes en TypeScript puro (`anvil binary`).
 
 ---
 
@@ -149,7 +149,7 @@ anvil hook install
 | **2. ANVIL Guard** | `anvil install . --guard` | Runtime hooks blocking `rm -rf`, secret exfiltration, and unverified remote pipes. |
 | **3. Shield v3** | `anvil shield --sarif` | 60 static harness security rules scanning permissions, MCP, secrets, and prompt injections. |
 | **4. Agent Race** | `anvil race run --agents claude,codex` | Races multiple coding agents on the same task in isolated Git worktrees and ranks results. |
-| **5. Cross-Harness MCP Sync** | `anvil mcp sync` | Synchronizes pinned MCP servers across 10+ AI tools (Claude, Cursor, Codex, Windsurf, Copilot). |
+| **5. Cross-Harness MCP Sync** | `anvil mcp sync` | Synchronizes pinned MCP servers across 7 AI tools (Claude Code, Cursor, Codex, Gemini CLI, Copilot, OpenCode, Kiro). |
 
 ---
 
@@ -211,7 +211,7 @@ ANVIL actúa como el arnés local de inspección y verificación para tu agente:
 - **Cursor IDE:**
   Ejecuta `anvil install . --hooks --target cursor`. Configura automáticamente `.cursor/mcp.json` y `.cursor/hooks.json` para que el agente de Cursor reciba retroalimentación inmediata de la puerta antes de detenerse.
 - **ANVIL Harness Catalog & Binary Intelligence:**
-  Incluye un catálogo autónomo de 49 agentes especialistas, 76 habilidades de dominio, 34 comandos de flujo de trabajo y 26 conjuntos de reglas instalables mediante `anvil install --profile standard`, junto con inspección nativa de binarios por magic bytes en TypeScript, procedencia y auditoría sin dependencias de la cadena de suministro de `node_modules` (`anvil binary` / `anvil supply-chain` / `anvil_binary_intelligence` / `anvil_supply_chain_audit`).
+  Incluye un catálogo autónomo de 54 agentes especialistas, 106 habilidades de dominio, 34 comandos de flujo de trabajo y 26 conjuntos de reglas instalables mediante `anvil install --profile standard`, junto con inspección nativa de binarios por magic bytes en TypeScript, procedencia y auditoría sin dependencias de la cadena de suministro de `node_modules` (`anvil binary` / `anvil supply-chain` / `anvil_binary_intelligence` / `anvil_supply_chain_audit`).
 - **Codex & OpenCode:**
   Utiliza las instrucciones estándar de `AGENTS.md` y ejecuta `anvil gate .` para verificar cambios antes de hacer commit.
 - **Google Antigravity (AGY):**
