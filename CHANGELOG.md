@@ -1,5 +1,33 @@
 # ANVIL Changelog
 
+## 2.0.0 — Unreleased
+
+ANVIL 2.0 is about trust: every number ANVIL publishes is now produced by code and checked by a test, and the checks that stop an agent from gaming its own tests are much stronger. No CLI command or MCP tool was removed.
+
+### Behavior changes (why this is a major version)
+- **`anvil loop` stops for review in more cases.** The integrity gate now also flags removed, commented-out or weakened assertions, inline lint/type/coverage suppressions, snapshot rewrites, tests moved out of the suite with `git mv`, more skip forms, and test/lint sections of `pyproject.toml`, `Cargo.toml` and `package.json`. A loop that passed on 1.5 can now end in `needs-review`. ([#61](https://github.com/AdityaaaTiwari/ANVIL/pull/61))
+- **Guard asks before two new kinds of command:** `GUARD-TEST-GAMING` (`--passWithNoTests`, snapshot updates, `pytest --deselect`, `|| true` after a test command, `git update-index --assume-unchanged`) and `GUARD-TEST-DELETE` (`rm`, `git rm`, `sed -i` or `>` on test files). ([#61](https://github.com/AdityaaaTiwari/ANVIL/pull/61))
+- **The dashboard Control Center no longer shows example numbers.** It reads the scorecard, benchmarks and loop runs from the workspace and shows a dash with a hint when there is no data. ([#58](https://github.com/AdityaaaTiwari/ANVIL/pull/58))
+
+### Added
+- **Agents Cheat Benchmark (`anvil cheat-bench`):** 94 offline, reproducible cases across JS/TS, Python, Go, Rust and shell. ANVIL catches 64/64 listed cheats with 1 false positive in 26 honest changes (v1.5.0 caught 25/64). Four known blind spots are published, not hidden. See [docs/agents-cheat-benchmark.md](docs/agents-cheat-benchmark.md). ([#61](https://github.com/AdityaaaTiwari/ANVIL/pull/61))
+- **`anvil app` and `anvil_app_inspect`:** look inside shipped APK, AAB, IPA, Electron `app.asar`, WASM, source maps, JS bundles and native ELF/PE/Mach-O binaries for risky manifest settings, exposed components, embedded secrets (masked) and missing exploit mitigations, with no external tools. Also available from the dashboard. ([#48](https://github.com/AdityaaaTiwari/ANVIL/pull/48), [#50](https://github.com/AdityaaaTiwari/ANVIL/pull/50), [#54](https://github.com/AdityaaaTiwari/ANVIL/pull/54))
+- **Plugins:** ANVIL installs as one Claude Code plugin (`/plugin marketplace add AdityaaaTiwari/ANVIL`) and the same folder is an OpenAI Codex plugin (`codex plugin marketplace add AdityaaaTiwari/ANVIL`). ([#47](https://github.com/AdityaaaTiwari/ANVIL/pull/47), [#65](https://github.com/AdityaaaTiwari/ANVIL/pull/65))
+- **More AI tools for `anvil install`:** Amp, Qoder, Pi, Qwen Code, Kimi Code CLI, Mistral Vibe, CodeBuddy Code, Hermes Agent and OpenClaw (22 install targets in total). ([#49](https://github.com/AdityaaaTiwari/ANVIL/pull/49), [#65](https://github.com/AdityaaaTiwari/ANVIL/pull/65))
+- **`anvil mcp sync` covers 10 tools**, adding Amp, Qwen Code and Kimi Code. ([#66](https://github.com/AdityaaaTiwari/ANVIL/pull/66))
+- **New commands:** `anvil guard`, `anvil catalog`, `anvil analyze`, `anvil plugin`, `anvil app`, `anvil cheat-bench`. ([#43](https://github.com/AdityaaaTiwari/ANVIL/pull/43))
+- **Catalog:** 54 agents, 164 skills, 44 commands and 39 rule sets (was 49, 76, 34 and 26). ([#51](https://github.com/AdityaaaTiwari/ANVIL/pull/51), [#55](https://github.com/AdityaaaTiwari/ANVIL/pull/55), [#62](https://github.com/AdityaaaTiwari/ANVIL/pull/62))
+- **Docs:** CLI guides for 11 commands and READMEs in Hindi, Spanish, Chinese, Japanese and Brazilian Portuguese. ([#52](https://github.com/AdityaaaTiwari/ANVIL/pull/52), [#56](https://github.com/AdityaaaTiwari/ANVIL/pull/56), [#63](https://github.com/AdityaaaTiwari/ANVIL/pull/63))
+
+### Security and supply chain
+- Releases ship a CycloneDX SBOM, `SHA256SUMS.txt` and GitHub build provenance attestations; see "Verifying a Release" in [SECURITY.md](SECURITY.md). OpenSSF Scorecard runs on every push to `main`. ([#59](https://github.com/AdityaaaTiwari/ANVIL/pull/59))
+- `tests/public-claims.test.ts` fails CI when README, translation or landing page counts drift from the catalog, and `tests/cheat-bench.test.ts` does the same for benchmark numbers. ([#60](https://github.com/AdityaaaTiwari/ANVIL/pull/60), [#61](https://github.com/AdityaaaTiwari/ANVIL/pull/61))
+
+### Fixed
+- `anvil clean --verify` with an unsupported test command reported verification as passed without running anything; it now fails and rolls back. ([#64](https://github.com/AdityaaaTiwari/ANVIL/pull/64))
+- Git branch refs containing slashes, plus three edge-case bugs found while raising test coverage. ([#53](https://github.com/AdityaaaTiwari/ANVIL/pull/53), [#57](https://github.com/AdityaaaTiwari/ANVIL/pull/57))
+- Stale and false public claims in the README and site, including MCP sync tool names and test counts. ([#44](https://github.com/AdityaaaTiwari/ANVIL/pull/44), [#60](https://github.com/AdityaaaTiwari/ANVIL/pull/60))
+
 ## 1.5.0 — Deep Supply-Chain Security, JIT Skill Injection, Symbol Call-Graph & GitHub App Automation (November 2026)
 
 ### Added
