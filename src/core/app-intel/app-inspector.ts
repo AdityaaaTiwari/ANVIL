@@ -2,6 +2,7 @@ import { open, stat } from "node:fs/promises";
 import path from "node:path";
 import { findAll, parseAxml, type AxmlElement } from "./axml.js";
 import { isAsar, readAsar } from "./asar.js";
+import { DEX_METHOD_LIMIT, isDex, readDex, scanDexInfo } from "./dex.js";
 import { parsePlist, type PlistValue } from "./plist.js";
 import {
   extractSources,
@@ -22,7 +23,16 @@ import { isZip, readZip, type ZipArchive } from "./zip.js";
  */
 
 export type AppKind =
-  "android-apk" | "android-aab" | "ios-ipa" | "electron-asar" | "zip" | "wasm" | "source-map" | "js-bundle" | "native";
+  | "android-apk"
+  | "android-aab"
+  | "android-dex"
+  | "ios-ipa"
+  | "electron-asar"
+  | "zip"
+  | "wasm"
+  | "source-map"
+  | "js-bundle"
+  | "native";
 
 export interface AppReport {
   file: string;
@@ -76,6 +86,7 @@ async function readWhole(file: string): Promise<Buffer> {
 export function detectAppKind(file: string, buffer: Buffer): AppKind {
   const ext = path.extname(file).toLowerCase();
   if (isWasm(buffer)) return "wasm";
+  if (isDex(buffer)) return "android-dex";
   if (detectNativeFormat(buffer)) return "native";
   if (isAsar(buffer)) return "electron-asar";
   if (isZip(buffer)) {
@@ -93,7 +104,7 @@ export function detectAppKind(file: string, buffer: Buffer): AppKind {
     return "js-bundle";
   }
   throw new Error(
-    `Unrecognised app format for ${path.basename(file)} (expected .apk, .ipa, .asar, .aab, .wasm, .map, .js, a zip or an ELF/PE/Mach-O binary)`
+    `Unrecognised app format for ${path.basename(file)} (expected .apk, .ipa, .asar, .aab, .dex, .wasm, .map, .js, a zip or an ELF/PE/Mach-O binary)`
   );
 }
 
@@ -107,11 +118,11 @@ function finding(
   return { ruleId, severity, file, message, remediation };
 }
 
-function scanZipText(zip: ZipArchive, scan: TextScanResult, notes: string[]): void {
+function scanZipText(zip: ZipArchive, scan: TextScanResult, notes: string[], skipEntries?: Set<string>): void {
   let budget = MAX_SCAN_BYTES;
   let files = 0;
   for (const entry of zip.entries) {
-    if (!isScannableText(entry.name) || entry.encrypted || entry.size === 0) continue;
+    if (skipEntries?.has(entry.name) || !isScannableText(entry.name) || entry.encrypted || entry.size === 0) continue;
     if (files >= MAX_SCAN_FILES || entry.size > budget) {
       notes.push("Text scan stopped early at the size limit; very large packages are only partly scanned.");
       return;
@@ -172,11 +183,14 @@ function attr(element: AxmlElement | undefined, name: string): string | number |
 function inspectAndroid(
   zip: ZipArchive,
   buffer: Buffer,
+  scan: TextScanResult,
   findings: AppFinding[],
-  notes: string[]
+  notes: string[],
+  scannedEntries: Set<string>
 ): Record<string, unknown> {
   const names = zip.entries.map((entry) => entry.name);
   const abis = [...new Set(names.flatMap((name) => /^lib\/([^/]+)\/[^/]+\.so$/.exec(name)?.[1] ?? []))].sort();
+  const dexEntries = zip.entries.filter((entry) => /^classes[^/]*\.dex$/.test(entry.name));
   const signing = {
     v1: names.some((name) => /^META-INF\/[^/]+\.(RSA|DSA|EC)$/i.test(name)),
     v2plus: buffer
@@ -186,7 +200,7 @@ function inspectAndroid(
   };
   const summary: Record<string, unknown> = {
     entries: names.length,
-    dexFiles: names.filter((name) => /^classes\d*\.dex$/.test(name)).length,
+    dexFiles: dexEntries.length,
     nativeAbis: abis,
     nativeLibraries: names.filter((name) => /^lib\/.+\.so$/.test(name)).length,
     signing,
@@ -210,6 +224,30 @@ function inspectAndroid(
       )
     );
   }
+
+  const dexDetails: string[] = [];
+  for (const entry of dexEntries.slice(0, MAX_NATIVE_LIBS)) {
+    if (entry.size > MAX_NATIVE_BYTES) continue;
+    try {
+      const data = zip.read(entry, MAX_NATIVE_BYTES);
+      if (!isDex(data)) continue;
+      const dex = readDex(data);
+      scannedEntries.add(entry.name);
+      findings.push(...scanDexInfo(entry.name, dex, scan));
+      const tags = [
+        `v${dex.version}`,
+        `${dex.classCount} classes`,
+        `${dex.methodCount} methods`,
+        `${dex.stringCount} strings`,
+        ...(dex.nearMethodLimit ? [`near ${DEX_METHOD_LIMIT} method limit`] : []),
+        ...(dex.obfuscated ? ["obfuscation signs"] : []),
+      ];
+      dexDetails.push(`${entry.name}: ${tags.join(" · ")}`);
+    } catch (error) {
+      notes.push(`${entry.name} could not be parsed as DEX: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  if (dexDetails.length) summary.dex = dexDetails;
 
   const libs = zip.entries.filter(
     (entry) => /^lib\/[^/]+\/[^/]+\.so$/.test(entry.name) && entry.size <= MAX_NATIVE_BYTES
@@ -529,7 +567,8 @@ export async function inspectApp(
 
   if (kind === "android-apk" || kind === "android-aab" || kind === "ios-ipa" || kind === "zip") {
     const zip = readZip(buffer);
-    if (kind === "android-apk") summary = inspectAndroid(zip, buffer, findings, notes);
+    const scannedEntries = new Set<string>();
+    if (kind === "android-apk") summary = inspectAndroid(zip, buffer, scan, findings, notes, scannedEntries);
     else if (kind === "ios-ipa") summary = inspectIos(zip, findings, notes);
     else {
       summary = {
@@ -543,9 +582,25 @@ export async function inspectApp(
         notes.push("App bundles store the manifest as protobuf; build an APK (bundletool) for a full manifest review.");
       }
     }
-    scanZipText(zip, scan, notes);
+    scanZipText(zip, scan, notes, scannedEntries);
     const maps = zip.entries.filter((entry) => entry.name.endsWith(".map")).length;
     if (maps) summary.sourceMaps = maps;
+  } else if (kind === "android-dex") {
+    const dex = readDex(buffer);
+    findings.push(...scanDexInfo(path.basename(resolved), dex, scan));
+    summary = {
+      dexVersion: dex.version,
+      endianness: dex.endianness,
+      classes: dex.classCount,
+      methods: dex.methodCount,
+      strings: dex.stringCount,
+      types: dex.typeCount,
+      nearMethodLimit: dex.nearMethodLimit,
+      shortClassNames: dex.classNames.length
+        ? `${dex.shortClassCount}/${dex.classNames.length} (${Math.round(dex.shortClassShare * 100)}%)`
+        : "0/0",
+      obfuscated: dex.obfuscated,
+    };
   } else if (kind === "electron-asar") {
     summary = inspectElectron(buffer, scan, findings, notes);
   } else if (kind === "wasm") {

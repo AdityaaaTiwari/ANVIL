@@ -5,7 +5,8 @@ const USAGE = `Usage: anvil app <file> [--json] [--fail-on critical|high|medium|
        anvil app <file.map> --extract DIR [--include-third-party]
 
 Look inside a shipped app without external reverse-engineering tools:
-  .apk / .aab   Android: manifest, permissions, exported components, signing, native lib hardening
+  .apk / .aab   Android: manifest, permissions, exported components, signing, DEX stats, native libs
+  .dex          Android Dalvik bytecode: version, counts, 64K method limit, obfuscation, strings
   .ipa          iOS: Info.plist, URL schemes, App Transport Security, executable hardening
   app.asar      Electron: package, insecure BrowserWindow settings
   .wasm         WebAssembly: imports, exports, host (WASI or JS), debug info
