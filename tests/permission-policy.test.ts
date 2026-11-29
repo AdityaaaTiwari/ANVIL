@@ -131,4 +131,35 @@ describe("ANVIL permission policy", () => {
     );
     expect(() => assertSupportedAgentPolicy(DEFAULT_PERMISSION_POLICY, "claude-code")).not.toThrow();
   });
+
+  it("returns proposal-only default when .anvil/permissions.json is absent", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "anvil-permissions-"));
+    await expect(loadPermissionPolicy(root)).resolves.toEqual(DEFAULT_PERMISSION_POLICY);
+    await mkdir(path.join(root, ".anvil"));
+    await expect(loadPermissionPolicy(root)).resolves.toEqual(DEFAULT_PERMISSION_POLICY);
+  });
+
+  it("rejects non-regular permissions files and invalid schema fields", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "anvil-permissions-"));
+    await mkdir(path.join(root, ".anvil", "permissions.json"), { recursive: true });
+    await expect(loadPermissionPolicy(root)).rejects.toThrow(/must be a regular file/);
+
+    expect(() => validatePermissionPolicy(null)).toThrow(/JSON object/);
+    expect(() => validatePermissionPolicy({ version: 2, mode: "proposal-only", allowedTools: [] })).toThrow(
+      /version must be 1/
+    );
+    expect(() => validatePermissionPolicy({ version: 1, mode: "admin", allowedTools: [] })).toThrow(
+      /proposal-only or restricted/
+    );
+    expect(() => validatePermissionPolicy({ version: 1, mode: "restricted", allowedTools: ["Bad_Tool"] })).toThrow(
+      /at most 32 valid tool IDs/
+    );
+    expect(
+      validatePermissionPolicy({ version: 1, mode: "restricted", allowedTools: ["read-file", "read-file"] })
+    ).toEqual({
+      version: 1,
+      mode: "restricted",
+      allowedTools: ["read-file"],
+    });
+  });
 });

@@ -100,18 +100,21 @@ export function generateSarif(options: SarifFormatOptions): string {
 
   // Case 1: Active findings provided directly from GateEvaluation
   if (options.activeFindings) {
+    const registerNormalizedRule = (finding: NormalizedFinding, level: "error" | "warning" | "note") => {
+      if (rulesMap.has(finding.id)) return;
+      rulesMap.set(finding.id, {
+        id: finding.id,
+        name: finding.source === "security" ? `Security_${finding.id}` : `Review_${finding.id}`,
+        shortDescription: { text: finding.message },
+        helpUri: "https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/security-model.md",
+        defaultConfiguration: { level },
+      });
+    };
+
     for (const finding of options.activeFindings) {
       const level =
         finding.source === "security" ? mapSecuritySeverity(finding.severity) : mapReviewSeverity(finding.severity);
-      if (!rulesMap.has(finding.id)) {
-        rulesMap.set(finding.id, {
-          id: finding.id,
-          name: finding.source === "security" ? `Security_${finding.id}` : `Review_${finding.id}`,
-          shortDescription: { text: finding.message },
-          helpUri: "https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/security-model.md",
-          defaultConfiguration: { level },
-        });
-      }
+      registerNormalizedRule(finding, level);
 
       results.push({
         ruleId: finding.id,
@@ -139,6 +142,7 @@ export function generateSarif(options: SarifFormatOptions): string {
       for (const finding of options.suppressedFindings) {
         const level =
           finding.source === "security" ? mapSecuritySeverity(finding.severity) : mapReviewSeverity(finding.severity);
+        registerNormalizedRule(finding, level);
         results.push({
           ruleId: finding.id,
           level,
