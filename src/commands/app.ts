@@ -5,14 +5,18 @@ const USAGE = `Usage: anvil app <file> [--json] [--fail-on critical|high|medium|
        anvil app <file.map> --extract DIR [--include-third-party]
 
 Look inside a shipped app without external reverse-engineering tools:
-  .apk / .aab   Android: manifest, permissions, exported components, signing, native lib hardening
+  .apk / .aab   Android: manifest, permissions, exported components, signing, DEX stats, native libs
+  .dex          Android Dalvik bytecode: version, counts, 64K method limit, obfuscation, strings
   .ipa          iOS: Info.plist, URL schemes, App Transport Security, executable hardening
   app.asar      Electron: package, insecure BrowserWindow settings
   .wasm         WebAssembly: imports, exports, host (WASI or JS), debug info
+  .har          HTTP Archive (.har / JSON): cleartext HTTP, masked auth/cookie/API-key headers,
+                query/body secrets, missing Secure/HttpOnly cookies, third-party hosts
   .map          Source maps: recoverable original sources (--extract writes them to DIR)
   .js / zip     Bundles and other zips (JAR, VSIX, XPI): embedded secrets and endpoints
-  ELF/PE/Mach-O Native binaries (.so, .exe, .dll, .dylib, executables): PIE/ASLR, NX/DEP, RELRO,
-                stack canary, FORTIFY, CFG, code signing, linked libraries, RPATH
+  ELF/PE/Mach-O Native binaries (.so, .exe, .dll, .dylib, executables) and .NET CLR assemblies:
+                PIE/ASLR, NX/DEP, RELRO, stack canary, FORTIFY, CFG, code signing, linked libraries, RPATH,
+                .NET runtime/flags/ReadyToRun and #US strings
 
 Every format is also scanned for embedded credentials (masked) and network endpoints.
 `;

@@ -2,6 +2,9 @@ import { open, stat } from "node:fs/promises";
 import path from "node:path";
 import { findAll, parseAxml, type AxmlElement } from "./axml.js";
 import { isAsar, readAsar } from "./asar.js";
+import { DEX_METHOD_LIMIT, isDex, readDex, scanDexInfo } from "./dex.js";
+import { readDotnet } from "./dotnet.js";
+import { inspectHarBuffer, isHarJson } from "./har.js";
 import { parsePlist, type PlistValue } from "./plist.js";
 import {
   extractSources,
@@ -22,7 +25,17 @@ import { isZip, readZip, type ZipArchive } from "./zip.js";
  */
 
 export type AppKind =
-  "android-apk" | "android-aab" | "ios-ipa" | "electron-asar" | "zip" | "wasm" | "source-map" | "js-bundle" | "native";
+  | "android-apk"
+  | "android-aab"
+  | "android-dex"
+  | "ios-ipa"
+  | "electron-asar"
+  | "zip"
+  | "wasm"
+  | "har"
+  | "source-map"
+  | "js-bundle"
+  | "native";
 
 export interface AppReport {
   file: string;
@@ -76,6 +89,7 @@ async function readWhole(file: string): Promise<Buffer> {
 export function detectAppKind(file: string, buffer: Buffer): AppKind {
   const ext = path.extname(file).toLowerCase();
   if (isWasm(buffer)) return "wasm";
+  if (isDex(buffer)) return "android-dex";
   if (detectNativeFormat(buffer)) return "native";
   if (isAsar(buffer)) return "electron-asar";
   if (isZip(buffer)) {
@@ -84,8 +98,10 @@ export function detectAppKind(file: string, buffer: Buffer): AppKind {
     if (ext === ".ipa") return "ios-ipa";
     return "zip";
   }
+  if (ext === ".har") return "har";
   const head = buffer.toString("utf8", 0, Math.min(buffer.length, 4096));
   if (ext === ".map" || looksLikeSourceMap(head)) return "source-map";
+  if (isHarJson(buffer)) return "har";
   if (
     /\.(m?js|cjs)$/.test(ext) ||
     /^\s*(?:["']use strict["'];?|!function|\(function|var |const |import |export )/.test(head)
@@ -93,7 +109,7 @@ export function detectAppKind(file: string, buffer: Buffer): AppKind {
     return "js-bundle";
   }
   throw new Error(
-    `Unrecognised app format for ${path.basename(file)} (expected .apk, .ipa, .asar, .aab, .wasm, .map, .js, a zip or an ELF/PE/Mach-O binary)`
+    `Unrecognised app format for ${path.basename(file)} (expected .apk, .ipa, .asar, .aab, .dex, .har, .wasm, .map, .js, a zip or an ELF/PE/Mach-O binary)`
   );
 }
 
@@ -107,11 +123,11 @@ function finding(
   return { ruleId, severity, file, message, remediation };
 }
 
-function scanZipText(zip: ZipArchive, scan: TextScanResult, notes: string[]): void {
+function scanZipText(zip: ZipArchive, scan: TextScanResult, notes: string[], skipEntries?: Set<string>): void {
   let budget = MAX_SCAN_BYTES;
   let files = 0;
   for (const entry of zip.entries) {
-    if (!isScannableText(entry.name) || entry.encrypted || entry.size === 0) continue;
+    if (skipEntries?.has(entry.name) || !isScannableText(entry.name) || entry.encrypted || entry.size === 0) continue;
     if (files >= MAX_SCAN_FILES || entry.size > budget) {
       notes.push("Text scan stopped early at the size limit; very large packages are only partly scanned.");
       return;
@@ -172,11 +188,14 @@ function attr(element: AxmlElement | undefined, name: string): string | number |
 function inspectAndroid(
   zip: ZipArchive,
   buffer: Buffer,
+  scan: TextScanResult,
   findings: AppFinding[],
-  notes: string[]
+  notes: string[],
+  scannedEntries: Set<string>
 ): Record<string, unknown> {
   const names = zip.entries.map((entry) => entry.name);
   const abis = [...new Set(names.flatMap((name) => /^lib\/([^/]+)\/[^/]+\.so$/.exec(name)?.[1] ?? []))].sort();
+  const dexEntries = zip.entries.filter((entry) => /^classes[^/]*\.dex$/.test(entry.name));
   const signing = {
     v1: names.some((name) => /^META-INF\/[^/]+\.(RSA|DSA|EC)$/i.test(name)),
     v2plus: buffer
@@ -186,7 +205,7 @@ function inspectAndroid(
   };
   const summary: Record<string, unknown> = {
     entries: names.length,
-    dexFiles: names.filter((name) => /^classes\d*\.dex$/.test(name)).length,
+    dexFiles: dexEntries.length,
     nativeAbis: abis,
     nativeLibraries: names.filter((name) => /^lib\/.+\.so$/.test(name)).length,
     signing,
@@ -210,6 +229,30 @@ function inspectAndroid(
       )
     );
   }
+
+  const dexDetails: string[] = [];
+  for (const entry of dexEntries.slice(0, MAX_NATIVE_LIBS)) {
+    if (entry.size > MAX_NATIVE_BYTES) continue;
+    try {
+      const data = zip.read(entry, MAX_NATIVE_BYTES);
+      if (!isDex(data)) continue;
+      const dex = readDex(data);
+      scannedEntries.add(entry.name);
+      findings.push(...scanDexInfo(entry.name, dex, scan));
+      const tags = [
+        `v${dex.version}`,
+        `${dex.classCount} classes`,
+        `${dex.methodCount} methods`,
+        `${dex.stringCount} strings`,
+        ...(dex.nearMethodLimit ? [`near ${DEX_METHOD_LIMIT} method limit`] : []),
+        ...(dex.obfuscated ? ["obfuscation signs"] : []),
+      ];
+      dexDetails.push(`${entry.name}: ${tags.join(" · ")}`);
+    } catch (error) {
+      notes.push(`${entry.name} could not be parsed as DEX: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  if (dexDetails.length) summary.dex = dexDetails;
 
   const libs = zip.entries.filter(
     (entry) => /^lib\/[^/]+\/[^/]+\.so$/.test(entry.name) && entry.size <= MAX_NATIVE_BYTES
@@ -529,7 +572,8 @@ export async function inspectApp(
 
   if (kind === "android-apk" || kind === "android-aab" || kind === "ios-ipa" || kind === "zip") {
     const zip = readZip(buffer);
-    if (kind === "android-apk") summary = inspectAndroid(zip, buffer, findings, notes);
+    const scannedEntries = new Set<string>();
+    if (kind === "android-apk") summary = inspectAndroid(zip, buffer, scan, findings, notes, scannedEntries);
     else if (kind === "ios-ipa") summary = inspectIos(zip, findings, notes);
     else {
       summary = {
@@ -543,9 +587,25 @@ export async function inspectApp(
         notes.push("App bundles store the manifest as protobuf; build an APK (bundletool) for a full manifest review.");
       }
     }
-    scanZipText(zip, scan, notes);
+    scanZipText(zip, scan, notes, scannedEntries);
     const maps = zip.entries.filter((entry) => entry.name.endsWith(".map")).length;
     if (maps) summary.sourceMaps = maps;
+  } else if (kind === "android-dex") {
+    const dex = readDex(buffer);
+    findings.push(...scanDexInfo(path.basename(resolved), dex, scan));
+    summary = {
+      dexVersion: dex.version,
+      endianness: dex.endianness,
+      classes: dex.classCount,
+      methods: dex.methodCount,
+      strings: dex.stringCount,
+      types: dex.typeCount,
+      nearMethodLimit: dex.nearMethodLimit,
+      shortClassNames: dex.classNames.length
+        ? `${dex.shortClassCount}/${dex.classNames.length} (${Math.round(dex.shortClassShare * 100)}%)`
+        : "0/0",
+      obfuscated: dex.obfuscated,
+    };
   } else if (kind === "electron-asar") {
     summary = inspectElectron(buffer, scan, findings, notes);
   } else if (kind === "wasm") {
@@ -558,8 +618,29 @@ export async function inspectApp(
       arch: `${hardening.arch}/${hardening.bits}`,
       ...hardeningSummary(hardening),
     };
+    if (hardening.format === "pe" && hardening.dotnet) {
+      try {
+        const dotnet = readDotnet(buffer);
+        summary.dotnet = {
+          runtimeVersion: dotnet.runtimeVersion,
+          flags: dotnet.flags,
+          readyToRun: dotnet.readyToRun,
+          userStrings: dotnet.userStrings.length,
+          streams: dotnet.streams,
+        };
+        if (dotnet.userStrings.length > 0) {
+          scanText(path.basename(resolved), dotnet.userStrings.join("\n"), scan);
+        }
+      } catch (error) {
+        notes.push(`.NET metadata could not be parsed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
     findings.push(...nativeFindings([{ file: path.basename(resolved), info: hardening }]));
     scanText(path.basename(resolved), buffer.toString("latin1", 0, Math.min(buffer.length, MAX_SCAN_BYTES)), scan);
+  } else if (kind === "har") {
+    const har = inspectHarBuffer(buffer, scan);
+    summary = { ...har.summary };
+    findings.push(...har.findings);
   } else if (kind === "source-map") {
     const map = parseSourceMap(buffer.toString("utf8"));
     const info: SourceMapInfo = summarizeSourceMap(map);
@@ -632,7 +713,15 @@ export function formatAppReport(report: AppReport): string {
   ];
   for (const [key, value] of Object.entries(report.summary)) {
     if (value === undefined || value === null || value === "") continue;
-    lines.push(`  ${key.padEnd(20)}${formatValue(value)}`);
+    if (key === "dotnet" && typeof value === "object" && !Array.isArray(value)) continue;
+    lines.push(`  ${key.padEnd(Math.max(20, key.length + 2))}${formatValue(value)}`);
+  }
+  if (report.summary.dotnet && typeof report.summary.dotnet === "object" && !Array.isArray(report.summary.dotnet)) {
+    lines.push("", ".NET:");
+    for (const [key, value] of Object.entries(report.summary.dotnet as Record<string, unknown>)) {
+      if (value === undefined || value === null || value === "") continue;
+      lines.push(`  ${key.padEnd(Math.max(20, key.length + 2))}${formatValue(value)}`);
+    }
   }
   if (report.endpoints.length) {
     lines.push(

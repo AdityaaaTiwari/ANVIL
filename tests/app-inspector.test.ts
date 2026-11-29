@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { safeRm } from "./test-helpers.js";
 import { detectAppKind, inspectApp } from "../src/core/app-intel/app-inspector.js";
 import { parseAxml } from "../src/core/app-intel/axml.js";
+import { isDex, readDex } from "../src/core/app-intel/dex.js";
 import { parsePlist } from "../src/core/app-intel/plist.js";
 import { readZip } from "../src/core/app-intel/zip.js";
 import { normalizeSourcePath } from "../src/core/app-intel/sourcemap.js";
@@ -187,6 +188,65 @@ function buildWasm(): Buffer {
     ...exportSection,
     ...customSection,
   ]);
+}
+
+function encodeUleb128(value: number): number[] {
+  const bytes: number[] = [];
+  let v = value >>> 0;
+  do {
+    let b = v & 0x7f;
+    v >>>= 7;
+    if (v !== 0) b |= 0x80;
+    bytes.push(b);
+  } while (v !== 0);
+  return bytes;
+}
+
+function buildDex(options: { version?: string; strings?: string[]; classes?: string[]; methodCount?: number }): Buffer {
+  const classes = options.classes ?? [];
+  const strings = [...(options.strings ?? [])];
+  const typeStringIndices = classes.map((descriptor) => {
+    const existing = strings.indexOf(descriptor);
+    if (existing !== -1) return existing;
+    return strings.push(descriptor) - 1;
+  });
+
+  const headerSize = 112;
+  const stringIdsOff = strings.length ? headerSize : 0;
+  const typeIdsOff = classes.length ? headerSize + strings.length * 4 : 0;
+  const classDefsOff = classes.length ? headerSize + strings.length * 4 + classes.length * 4 : 0;
+  const dataStart = headerSize + strings.length * 4 + classes.length * 4 + classes.length * 32;
+
+  const stringChunks: Buffer[] = [];
+  const stringOffsets: number[] = [];
+  let cursor = dataStart;
+  for (const str of strings) {
+    stringOffsets.push(cursor);
+    const utf8 = Buffer.from(str, "utf8");
+    const prefix = Buffer.from(encodeUleb128(str.length));
+    const entry = Buffer.concat([prefix, utf8, Buffer.from([0x00])]);
+    stringChunks.push(entry);
+    cursor += entry.length;
+  }
+
+  const buffer = Buffer.alloc(cursor);
+  Buffer.from(`dex\n${options.version ?? "035"}\0`, "ascii").copy(buffer, 0);
+  buffer.writeUInt32LE(cursor, 32);
+  buffer.writeUInt32LE(headerSize, 36);
+  buffer.writeUInt32LE(0x12345678, 40);
+  buffer.writeUInt32LE(strings.length, 56);
+  buffer.writeUInt32LE(stringIdsOff, 60);
+  buffer.writeUInt32LE(classes.length, 64);
+  buffer.writeUInt32LE(typeIdsOff, 68);
+  buffer.writeUInt32LE(options.methodCount ?? 0, 88);
+  buffer.writeUInt32LE(classes.length, 96);
+  buffer.writeUInt32LE(classDefsOff, 100);
+
+  stringOffsets.forEach((off, i) => buffer.writeUInt32LE(off, stringIdsOff + i * 4));
+  typeStringIndices.forEach((strIdx, i) => buffer.writeUInt32LE(strIdx, typeIdsOff + i * 4));
+  classes.forEach((_, i) => buffer.writeUInt32LE(i, classDefsOff + i * 32));
+  Buffer.concat(stringChunks).copy(buffer, dataStart);
+  return buffer;
 }
 
 // ---------- tests ----------
@@ -464,5 +524,173 @@ describe("anvil app", () => {
       process.stdout.write = write;
     }
     expect(process.exitCode).toBe(1);
+  });
+
+  it("parses standalone Android DEX files for method limit, obfuscation, endpoints and masked secrets", async () => {
+    const root = await workspace();
+    const dex = buildDex({
+      version: "039",
+      methodCount: 62_100,
+      classes: ["La;", "Lb;", "Lc;", "Lcom/example/MainActivity;"],
+      strings: [FAKE_AWS, "http://legacy.dex-api.net/v1", "https://api.dex-example.io/health"],
+    });
+    expect(isDex(dex)).toBe(true);
+    expect(dex.length).toBeLessThan(4096);
+    const parsed = readDex(dex);
+    expect(parsed.version).toBe("039");
+    expect(parsed.nearMethodLimit).toBe(true);
+    expect(parsed.obfuscated).toBe(true);
+    expect(parsed.shortClassCount).toBe(3);
+
+    const dexPath = path.join(root, "classes.dex");
+    await writeFile(dexPath, dex);
+    const report = await inspectApp(dexPath);
+    expect(report.kind).toBe("android-dex");
+    expect(report.summary).toMatchObject({
+      dexVersion: "039",
+      classes: 4,
+      methods: 62_100,
+      nearMethodLimit: true,
+      obfuscated: true,
+    });
+    expect(report.findings.map((item) => item.ruleId)).toEqual(
+      expect.arrayContaining([
+        "ANVIL-APP-SECRET-AWS",
+        "ANVIL-APP-HTTP-ENDPOINT",
+        "ANVIL-APP-DEX-METHOD-LIMIT",
+        "ANVIL-APP-DEX-OBFUSCATED",
+      ])
+    );
+    expect(JSON.stringify(report)).not.toContain(FAKE_AWS);
+    expect(report.endpoints.map((item) => item.host)).toEqual(
+      expect.arrayContaining(["legacy.dex-api.net", "api.dex-example.io"])
+    );
+    expect(() => readDex(dex.subarray(0, 64))).toThrow("truncated or malformed");
+  });
+
+  it("inspects every classes*.dex entry inside an APK without duplicate findings", async () => {
+    const root = await workspace();
+    const dex1 = buildDex({
+      classes: ["Lcom/example/App;"],
+      methodCount: 120,
+      strings: ["https://primary.apk-dex.net/api"],
+    });
+    const dex2 = buildDex({
+      classes: ["La;", "Lb;", "Lc/d;"],
+      methodCount: 60_500,
+      strings: [FAKE_AWS, "http://secondary.apk-dex.net/v2"],
+    });
+    const apk = path.join(root, "multidex.apk");
+    await writeFile(
+      apk,
+      buildZip([
+        { name: "classes.dex", data: dex1 },
+        { name: "classes2.dex", data: dex2, deflate: true },
+      ])
+    );
+    const report = await inspectApp(apk);
+    expect(report.summary.dexFiles).toBe(2);
+    expect(report.summary.dex).toHaveLength(2);
+    expect(report.findings.filter((item) => item.ruleId === "ANVIL-APP-SECRET-AWS")).toHaveLength(1);
+    expect(report.findings.map((item) => item.ruleId)).toEqual(
+      expect.arrayContaining(["ANVIL-APP-DEX-METHOD-LIMIT", "ANVIL-APP-DEX-OBFUSCATED", "ANVIL-APP-HTTP-ENDPOINT"])
+    );
+    expect(report.endpoints).toEqual([
+      { host: "primary.apk-dex.net", count: 1 },
+      { host: "secondary.apk-dex.net", count: 1 },
+    ]);
+    expect(JSON.stringify(report)).not.toContain(FAKE_AWS);
+  });
+
+  it("audits HAR archives (.har and JSON with log.entries) and masks all captured secrets", async () => {
+    const root = await workspace();
+    const fakeBearer = "sk_test_FAKE_AUTH_987654";
+    const fakeApiKey = "sk_test_FAKE_APIKEY_654321";
+    const fakeCookie = "sk_test_FAKE_COOKIE_555555";
+    const fakeSetCookie = "sk_test_FAKE_SETCK_444444";
+    const fakeQuery = "sk_test_FAKE_QUERY_333333";
+    const harPayload = {
+      log: {
+        version: "1.2",
+        creator: { name: "synthetic-capture", version: "1.0" },
+        entries: [
+          {
+            request: {
+              url: "https://app.har-demo.net/api/session",
+              headers: [
+                { name: "Authorization", value: `Bearer ${fakeBearer}` },
+                { name: "Cookie", value: `session=${fakeCookie}` },
+                { name: "X-API-Key", value: fakeApiKey },
+              ],
+            },
+            response: {
+              headers: [{ name: "Set-Cookie", value: `sid=${fakeSetCookie}; Path=/; HttpOnly` }],
+              content: {
+                mimeType: "application/json",
+                text: JSON.stringify({ key: FAKE_AWS, endpoint: "https://cdn.har-demo.net/assets" }),
+              },
+            },
+          },
+          {
+            request: {
+              url: `http://app.har-demo.net/legacy?api_key=${fakeQuery}`,
+              headers: [],
+            },
+            response: {
+              headers: [],
+              cookies: [{ name: "prefs", httpOnly: false, secure: false }],
+              content: { mimeType: "text/plain", text: "ok" },
+            },
+          },
+          {
+            request: { url: "https://metrics.har-demo.net/collect", headers: [] },
+            response: { headers: [], content: { mimeType: "text/plain", text: "" } },
+          },
+        ],
+      },
+    };
+
+    const harFile = path.join(root, "capture.har");
+    const jsonHarFile = path.join(root, "capture.json");
+    await writeFile(harFile, JSON.stringify(harPayload));
+    await writeFile(jsonHarFile, JSON.stringify(harPayload));
+
+    expect(detectAppKind(jsonHarFile, Buffer.from(JSON.stringify(harPayload)))).toBe("har");
+    const report = await inspectApp(harFile);
+    const jsonReport = await inspectApp(jsonHarFile);
+    expect(report.kind).toBe("har");
+    expect(jsonReport.kind).toBe("har");
+
+    expect(report.summary).toMatchObject({
+      requests: 3,
+      hosts: 2,
+      firstPartyHost: "app.har-demo.net",
+      thirdPartyHosts: ["metrics.har-demo.net"],
+      insecureHttpRequests: 1,
+      creator: "synthetic-capture",
+    });
+    expect((report.summary.sensitiveHeaders as string[]).join("\n")).toContain("Authorization");
+    expect((report.summary.sensitiveHeaders as string[]).join("\n")).toContain("Cookie");
+    expect((report.summary.sensitiveHeaders as string[]).join("\n")).toContain("X-API-Key");
+    expect((report.summary.sensitiveHeaders as string[]).join("\n")).toContain("Set-Cookie");
+    expect((report.summary.weakCookies as string[]).join("\n")).toContain("sid (app.har-demo.net: missing Secure)");
+    expect((report.summary.weakCookies as string[]).join("\n")).toContain(
+      "prefs (app.har-demo.net: missing Secure, HttpOnly)"
+    );
+
+    expect(report.findings.map((item) => item.ruleId)).toEqual(
+      expect.arrayContaining([
+        "ANVIL-APP-HAR-SENSITIVE-HEADER",
+        "ANVIL-APP-HAR-QUERY-SECRET",
+        "ANVIL-APP-HAR-INSECURE-COOKIE",
+        "ANVIL-APP-HTTP-ENDPOINT",
+        "ANVIL-APP-SECRET-AWS",
+      ])
+    );
+
+    const serialized = JSON.stringify(report);
+    for (const secret of [fakeBearer, fakeApiKey, fakeCookie, fakeSetCookie, fakeQuery, FAKE_AWS]) {
+      expect(serialized).not.toContain(secret);
+    }
   });
 });
