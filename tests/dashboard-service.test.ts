@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { HARNESS_CAPABILITIES } from "../src/core/harness-capabilities.js";
 import {
   remoteContext,
   doctorFromRemote,
@@ -102,12 +103,22 @@ describe("dashboard data", () => {
 
   it("reports which harnesses a repo uses and which ANVIL covers", () => {
     const cards = harnessCoverage(
-      ["CLAUDE.md", ".windsurf/rules/a.md", ".github/copilot-instructions.md", "src/a.ts"],
+      [
+        "CLAUDE.md",
+        ".windsurf/rules/a.md",
+        ".github/copilot-instructions.md",
+        "src/a.ts",
+        ".qwen/settings.json",
+        "CODEBUDDY.md",
+      ],
       ["claude", "cursor"],
       ["claude", "cursor"]
     );
     const by = Object.fromEntries(cards.map((c) => [c.target, c]));
-    expect(cards).toHaveLength(13);
+    expect(cards).toHaveLength(HARNESS_CAPABILITIES.length);
+    expect(by.qwen?.detected).toBe(true);
+    expect(by.codebuddy?.detected).toBe(true);
+    expect(by.kimi?.detected).toBe(false);
     expect(by.claude).toMatchObject({ detected: true, installed: true, guarded: true });
     expect(by.cursor).toMatchObject({ installed: true, guarded: true });
     expect(by.windsurf?.guarded).toBe(false);

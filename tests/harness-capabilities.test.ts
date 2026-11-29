@@ -24,6 +24,12 @@ describe("harness capability manifest", () => {
         "qoder",
         "windsurf",
         "zed",
+        "qwen",
+        "kimi",
+        "vibe",
+        "hermes",
+        "openclaw",
+        "codebuddy",
       ].sort()
     );
     for (const item of HARNESS_CAPABILITIES) {
@@ -38,7 +44,23 @@ describe("harness capability manifest", () => {
   it("does not overstate the current hook integration", () => {
     for (const target of ["claude", "cursor", "codex", "gemini"] as const)
       expect(getHarnessCapability(target).capabilities.hooks).toBe("native");
-    for (const target of ["opencode", "copilot", "windsurf", "kiro", "cline", "zed", "amp", "qoder", "pi"] as const) {
+    for (const target of [
+      "opencode",
+      "copilot",
+      "windsurf",
+      "kiro",
+      "cline",
+      "zed",
+      "amp",
+      "qoder",
+      "pi",
+      "qwen",
+      "kimi",
+      "vibe",
+      "hermes",
+      "openclaw",
+      "codebuddy",
+    ] as const) {
       expect(getHarnessCapability(target).capabilities.hooks).toBe("unsupported");
     }
   });

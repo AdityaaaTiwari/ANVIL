@@ -95,6 +95,14 @@ npx -y anvil-engineering-workbench install . --hooks
 
 On Claude Code 2.1.275 or later this is one step: `/plugin install anvil --marketplace AdityaaaTiwari/ANVIL`. Everything is namespaced, e.g. `/anvil:code-review`, `/anvil:security-review`, `anvil:security-reviewer`.
 
+**OpenAI Codex plugin:** the same plugin folder ships the ANVIL skills and MCP server to Codex (agents, commands and hooks stay Claude Code only):
+
+```text
+codex plugin marketplace add AdityaaaTiwari/ANVIL
+```
+
+Then install **ANVIL** from the Codex plugin directory.
+
 ### 2. Run verification gate instantly with npx
 
 ```bash
@@ -220,6 +228,10 @@ ANVIL acts as the local inspection and verification harness for your agent:
   Integrates seamlessly with AGY workspace configurations and rules. See the [Antigravity Integration Guide](docs/integrations/antigravity.md).
 - **Amp, Qoder & Pi:**
   `anvil install . --target amp,qoder,pi` (added automatically when `.amp/`, `.qoder/` or `.pi/` exists). All three read the managed `AGENTS.md` block; Amp and Pi load ANVIL skills natively from `.agents/skills/`. The MCP server goes in `.amp/settings.json` for Amp (run `amp mcp approve anvil` once) and `.mcp.json` for Qoder CLI. Pi has no built-in MCP client, so it uses the ANVIL CLI.
+- **Qwen Code, Kimi Code CLI, Mistral Vibe & CodeBuddy Code:**
+  `anvil install . --target qwen,kimi,vibe,codebuddy` (added automatically when `.qwen/`, `.kimi-code/`, `.vibe/` or `.codebuddy/` exists). Qwen, Kimi and Vibe read the managed `AGENTS.md` block and load skills natively (Qwen from `.qwen/skills/`, Kimi and Vibe from `.agents/skills/`); CodeBuddy gets native agents, skills, commands and rules under `.codebuddy/`. The MCP server goes in `.qwen/settings.json`, `.kimi-code/mcp.json`, `.vibe/config.toml` and `.mcp.json`. Kimi and Vibe load project MCP servers only in trusted folders.
+- **Hermes Agent & OpenClaw:**
+  `anvil install . --target hermes,openclaw` installs the `AGENTS.md` block and `.agents/skills/`. Both keep MCP servers in user config that ANVIL does not edit: register the server with `hermes mcp add` or your OpenClaw setup, and add `.agents/skills` to Hermes' `skills.external_dirs`. OpenClaw only reads a project that is its agent workspace.
 
 ### Canonical MCP Tools
 

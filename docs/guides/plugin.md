@@ -23,6 +23,16 @@ From `anvil plugin --help`, install the plugin inside Claude Code:
 /plugin install anvil@anvil
 ```
 
+## Installing in OpenAI Codex
+
+The same `plugin/` folder carries `.codex-plugin/plugin.json`, which points Codex at the shared `skills/` and `.mcp.json`. The repository marketplace is `.agents/plugins/marketplace.json`:
+
+```text
+codex plugin marketplace add AdityaaaTiwari/ANVIL
+```
+
+Then install **ANVIL** from the Codex plugin directory. Codex gets the skills (including the rule skills) and the ANVIL MCP server; agents, slash commands and Guard hooks are Claude Code only.
+
 ## Examples (observed on this repository)
 
 Check plugin CLI help and verify committed `plugin/` matches `catalog/`:
@@ -34,12 +44,17 @@ node dist/cli.js plugin --help
 ```text
 Usage: anvil plugin build [path] [--check] [--json]
 
-Generate the ANVIL Claude Code plugin (plugin/ and .claude-plugin/marketplace.json)
-from catalog/. With --check, change nothing and exit 1 if the committed plugin is stale.
+Generate the ANVIL plugin for Claude Code and OpenAI Codex (plugin/,
+.claude-plugin/marketplace.json and .agents/plugins/marketplace.json) from catalog/.
+With --check, change nothing and exit 1 if the committed plugin is stale.
 
 Install the plugin in Claude Code:
   /plugin marketplace add AdityaaaTiwari/ANVIL
   /plugin install anvil@anvil
+
+Add the marketplace to Codex (skills and the MCP server; agents, commands and
+hooks are Claude Code only), then install ANVIL from the plugin directory:
+  codex plugin marketplace add AdityaaaTiwari/ANVIL
 ```
 
 ```bash
@@ -47,7 +62,7 @@ node dist/cli.js plugin build --check
 ```
 
 ```text
-ANVIL plugin is up to date (54 agents · 106 skills · 34 commands · 14 rule skills).
+ANVIL plugin is up to date (54 agents · 164 skills · 44 commands · 14 rule skills).
 ```
 
 ## Flags

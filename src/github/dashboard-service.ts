@@ -190,6 +190,12 @@ const HARNESS_MARKERS: Record<string, RegExp> = {
   amp: /^\.amp\//,
   qoder: /^\.qoder\//,
   pi: /^\.pi\//,
+  qwen: /^(?:\.qwen\/|QWEN\.md$)/,
+  kimi: /^\.kimi-code\//,
+  vibe: /^\.vibe\//,
+  hermes: /^(?:\.hermes\.md|HERMES\.md)$/,
+  openclaw: /^(?:SOUL|HEARTBEAT)\.md$/,
+  codebuddy: /^(?:\.codebuddy\/|CODEBUDDY\.md$)/,
 };
 
 export function harnessCoverage(

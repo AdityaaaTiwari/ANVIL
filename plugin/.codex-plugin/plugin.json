@@ -1,0 +1,31 @@
+{
+  "name": "anvil",
+  "version": "1.5.0",
+  "description": "Deterministic verification layer for AI coding agents: 178 skills and the read-only ANVIL MCP server.",
+  "author": {
+    "name": "Aditya Tiwari",
+    "url": "https://github.com/AdityaaaTiwari"
+  },
+  "homepage": "https://github.com/AdityaaaTiwari/ANVIL",
+  "repository": "https://github.com/AdityaaaTiwari/ANVIL",
+  "license": "MIT",
+  "keywords": [
+    "verification",
+    "security",
+    "code-review",
+    "skills",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "ANVIL",
+    "shortDescription": "Verify AI-written changes locally before you trust them",
+    "developerName": "Aditya Tiwari",
+    "category": "Coding",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://github.com/AdityaaaTiwari/ANVIL"
+  }
+}

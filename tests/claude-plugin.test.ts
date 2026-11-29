@@ -4,7 +4,12 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { safeRm } from "./test-helpers.js";
 import { loadHarnessCatalog } from "../src/core/harness-catalog.js";
-import { renderClaudePlugin, renderMarketplace, syncClaudePlugin } from "../src/core/claude-plugin.js";
+import {
+  renderClaudePlugin,
+  renderCodexMarketplace,
+  renderMarketplace,
+  syncClaudePlugin,
+} from "../src/core/claude-plugin.js";
 
 const directories: string[] = [];
 afterEach(async () => {
@@ -83,6 +88,23 @@ describe("Claude Code plugin", () => {
     expect(marketplace.plugins[0]).toMatchObject({ name: "anvil", source: "./plugin", version: "1.2.3" });
   });
 
+  it("is also a Codex plugin that shares the skills and MCP server", async () => {
+    const build = renderClaudePlugin(await loadHarnessCatalog(), "1.2.3");
+    const manifest = JSON.parse(build.files.find((file) => file.path === ".codex-plugin/plugin.json")!.content);
+    expect(manifest).toMatchObject({ name: "anvil", version: "1.2.3", skills: "./skills/", mcpServers: "./.mcp.json" });
+    expect(manifest.interface.displayName).toBe("ANVIL");
+    expect(build.files.some((file) => file.path === ".mcp.json")).toBe(true);
+    // Codex reads only the manifest inside .codex-plugin/.
+    expect(build.files.filter((file) => file.path.startsWith(".codex-plugin/"))).toHaveLength(1);
+    const marketplace = JSON.parse(renderCodexMarketplace());
+    expect(marketplace.plugins[0]).toEqual({
+      name: "anvil",
+      source: { source: "local", path: "./plugin" },
+      policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" },
+      category: "Coding",
+    });
+  });
+
   it("builds, detects drift and removes stale files", async () => {
     const root = await workspace();
     const first = await syncClaudePlugin(root, "1.0.0");
@@ -98,6 +120,7 @@ describe("Claude Code plugin", () => {
     const bumped = await syncClaudePlugin(root, "1.0.1", { check: true });
     expect(bumped.drift).toContain("~ plugin/.claude-plugin/plugin.json");
     expect(bumped.drift).toContain("~ .claude-plugin/marketplace.json");
+    expect(bumped.drift).toContain("~ plugin/.codex-plugin/plugin.json");
   });
 
   it("keeps the committed plugin in sync with the catalog and package version", async () => {
