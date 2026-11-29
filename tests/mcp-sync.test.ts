@@ -9,10 +9,12 @@ import {
   formatMatrix,
   mcpMatrix,
   readSyncSource,
+  MCP_TARGETS,
   removeMcpServers,
   renderCodexTable,
   renderJsonEntry,
   toNeutral,
+  unsupportedFor,
   writeCodexBlock,
 } from "../src/core/mcp-sync.js";
 
@@ -86,6 +88,48 @@ describe("MCP sync", () => {
       toNeutral("x", { type: "http", url: "https://ok.example/mcp", headers: { Authorization: "Bearer ${API_KEY}" } })
         .server?.headers
     ).toEqual({ Authorization: "API_KEY" });
+  });
+
+  it("writes Amp, Qwen Code and Kimi Code entries in each tool's own format", async () => {
+    const stdio = { name: "db", transport: "stdio" as const, command: "npx", args: ["-y", "db-mcp"], env: ["DB_URL"] };
+    const http = {
+      name: "gh",
+      transport: "http" as const,
+      url: "https://api.example.com/mcp",
+      headers: { Authorization: "GH_TOKEN" },
+    };
+    expect(renderJsonEntry("amp", stdio)).toEqual({
+      command: "npx",
+      args: ["-y", "db-mcp"],
+      env: { DB_URL: "$DB_URL" },
+    });
+    expect(renderJsonEntry("qwen", stdio)).toEqual({
+      command: "npx",
+      args: ["-y", "db-mcp"],
+      env: { DB_URL: "$DB_URL" },
+    });
+    expect(renderJsonEntry("qwen", http)).toEqual({
+      httpUrl: "https://api.example.com/mcp",
+      headers: { Authorization: "Bearer $GH_TOKEN" },
+    });
+    expect(renderJsonEntry("kimi", http)).toEqual({
+      url: "https://api.example.com/mcp",
+      bearerTokenEnvVar: "GH_TOKEN",
+    });
+    // Kimi documents no variable syntax for env or other headers, so ANVIL never writes a literal secret there.
+    expect(unsupportedFor("kimi", stdio)).toMatch(/DB_URL/);
+    expect(unsupportedFor("kimi", { ...http, headers: { "X-Api-Key": "KEY" } })).toMatch(/X-Api-Key/);
+    expect(unsupportedFor("kimi", http)).toBeUndefined();
+    expect(unsupportedFor("qwen", stdio)).toBeUndefined();
+
+    const root = await project({ ".amp/settings.json": JSON.stringify({ "amp.showCosts": true }) });
+    const changes = await addMcpServers([stdio, http], { projectPath: root, targets: ["amp", "qwen", "kimi"] });
+    expect((await read(root, ".amp/settings.json"))["amp.showCosts"]).toBe(true);
+    expect(Object.keys((await read(root, ".amp/settings.json"))["amp.mcpServers"])).toEqual(["db", "gh"]);
+    expect(Object.keys((await read(root, ".qwen/settings.json")).mcpServers)).toEqual(["db", "gh"]);
+    expect(Object.keys((await read(root, ".kimi-code/mcp.json")).mcpServers)).toEqual(["gh"]);
+    expect(changes.find((c) => c.target === "kimi" && c.server === "db")?.action).toBe("skip");
+    expect(MCP_TARGETS).toHaveLength(10);
   });
 
   it("adds catalog servers to every harness, keeps user entries and removes only its own", async () => {

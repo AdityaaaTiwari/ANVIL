@@ -12,8 +12,19 @@ import path from "node:path";
  * only touches ANVIL's own entries.
  */
 
-export type McpTarget = "claude" | "cursor" | "codex" | "gemini" | "copilot" | "opencode" | "kiro";
-export const MCP_TARGETS: readonly McpTarget[] = ["claude", "cursor", "codex", "gemini", "copilot", "opencode", "kiro"];
+export const MCP_TARGETS = [
+  "claude",
+  "cursor",
+  "codex",
+  "gemini",
+  "copilot",
+  "opencode",
+  "kiro",
+  "amp",
+  "qwen",
+  "kimi",
+] as const;
+export type McpTarget = (typeof MCP_TARGETS)[number];
 
 export const MCP_FILES: Record<McpTarget, string> = {
   claude: ".mcp.json",
@@ -23,6 +34,9 @@ export const MCP_FILES: Record<McpTarget, string> = {
   copilot: ".vscode/mcp.json",
   opencode: "opencode.json",
   kiro: ".kiro/settings/mcp.json",
+  amp: ".amp/settings.json",
+  qwen: ".qwen/settings.json",
+  kimi: ".kimi-code/mcp.json",
 };
 
 /** A harness-neutral server definition. Env values are variable names, never literals. */
@@ -238,11 +252,26 @@ export function toNeutral(name: string, value: unknown): { server?: McpServer; p
 // Rendering per harness
 // ---------------------------------------------------------------------------
 
+/**
+ * Why a server cannot be written for a target without putting a secret in the file,
+ * or undefined when it can. Kimi Code documents no variable syntax for `env` or
+ * `headers`, only `bearerTokenEnvVar` for an Authorization bearer token.
+ */
+export function unsupportedFor(target: McpTarget, server: McpServer): string | undefined {
+  if (target !== "kimi") return undefined;
+  if (server.env?.length)
+    return `Kimi Code has no documented way to reference ${server.env.join(", ")} from mcp.json; set it up with /mcp-config`;
+  const other = Object.keys(server.headers ?? {}).filter((header) => header.toLowerCase() !== "authorization");
+  if (other.length)
+    return `Kimi Code has no documented way to reference the ${other.join(", ")} header from an environment variable`;
+  return undefined;
+}
+
 export function renderJsonEntry(target: Exclude<McpTarget, "codex">, server: McpServer): Json {
   const ref = (name: string) =>
     target === "cursor" || target === "copilot"
       ? `\${env:${name}}`
-      : target === "gemini"
+      : target === "gemini" || target === "qwen" || target === "amp"
         ? `$${name}`
         : target === "opencode"
           ? `{env:${name}}`
@@ -267,7 +296,11 @@ export function renderJsonEntry(target: Exclude<McpTarget, "codex">, server: Mcp
         };
   }
   if (server.transport === "http") {
-    if (target === "gemini") return { httpUrl: server.url, ...(hasHeaders ? { headers } : {}) };
+    if (target === "kimi") {
+      const auth = Object.entries(server.headers ?? {}).find(([header]) => header.toLowerCase() === "authorization");
+      return { url: server.url, ...(auth ? { bearerTokenEnvVar: auth[1] } : {}) };
+    }
+    if (target === "gemini" || target === "qwen") return { httpUrl: server.url, ...(hasHeaders ? { headers } : {}) };
     if (target === "claude" || target === "copilot")
       return { type: "http", url: server.url, ...(hasHeaders ? { headers } : {}) };
     return { url: server.url, ...(hasHeaders ? { headers } : {}) };
@@ -390,7 +423,13 @@ async function readState(root: string): Promise<McpState> {
 }
 
 function jsonKey(target: Exclude<McpTarget, "codex">): string {
-  return target === "copilot" ? "servers" : target === "opencode" ? "mcp" : "mcpServers";
+  return target === "copilot"
+    ? "servers"
+    : target === "opencode"
+      ? "mcp"
+      : target === "amp"
+        ? "amp.mcpServers"
+        : "mcpServers";
 }
 
 function parseJsonDoc(text: string | undefined, file: string): Json {
@@ -502,6 +541,11 @@ export async function addMcpServers(servers: McpServer[], options: McpApplyOptio
       const key = jsonKey(target);
       const section = { ...(asRecord(doc[key]) ?? {}) };
       for (const server of servers) {
+        const unsupported = unsupportedFor(target, server);
+        if (unsupported) {
+          changes.push({ target, file, server: server.name, action: "skip", detail: unsupported });
+          continue;
+        }
         const rendered = renderJsonEntry(target, server);
         const existing = section[server.name];
         const ours = state.servers[server.name]?.targets.includes(target) ?? false;
@@ -651,6 +695,9 @@ const TARGET_HINTS: Record<McpTarget, string[]> = {
   copilot: [".vscode/mcp.json", ".github/copilot-instructions.md"],
   opencode: ["opencode.json", ".opencode"],
   kiro: [".kiro"],
+  amp: [".amp"],
+  qwen: [".qwen", "QWEN.md"],
+  kimi: [".kimi-code"],
 };
 
 /** Harnesses this project appears to use. Claude Code is always included as the source of truth. */
