@@ -241,6 +241,30 @@ describe("SARIF v2.1.0 generation", () => {
     expect(kept.runs[0].results[0].suppressions[0].kind).toBe("external");
     expect(kept.runs[0].results[2].suppressions[0].kind).toBe("external");
   });
+
+  it("registers driver rules for baseline-suppressed findings even when activeFindings is empty", () => {
+    const parsed = JSON.parse(
+      generateSarif({
+        activeFindings: [],
+        suppressedFindings: [
+          {
+            id: "BASELINED-ONLY-RULE",
+            source: "review",
+            severity: "high",
+            confidence: "high",
+            file: "src/legacy.ts",
+            line: 0,
+            message: "Suppressed finding from legacy file",
+            fingerprint: "fp-baselined-only",
+          },
+        ],
+        filterSuppressed: false,
+      })
+    );
+    expect(parsed.runs[0].results.map((r: any) => r.ruleId)).toEqual(["BASELINED-ONLY-RULE"]);
+    expect(parsed.runs[0].tool.driver.rules.map((r: any) => r.id)).toEqual(["BASELINED-ONLY-RULE"]);
+    expect(parsed.runs[0].results[0].locations[0].physicalLocation.region.startLine).toBe(1);
+  });
 });
 
 describe("external SARIF importer", () => {
