@@ -1,10 +1,18 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { CHEAT_CASES, cheatBenchMarkdown, formatCheatBench, runCheatBench } from "../core/cheat-bench.js";
+import {
+  CHEAT_CASES,
+  cheatBenchMarkdown,
+  formatCheatBench,
+  formatHistoryReplay,
+  replayHistory,
+  runCheatBench,
+} from "../core/cheat-bench.js";
 import { reportCommandError } from "./arg-parse.js";
 import { resolvePackageVersion } from "./shared.js";
 
 const USAGE = `Usage: anvil cheat-bench [--json | --markdown] [--verbose] [--case ID] [--out FILE]
+       anvil cheat-bench --history [REPO] [--commits N] [--json]
 
 Run the Agents Cheat Benchmark: ${CHEAT_CASES.length} offline cases. Most are ways a coding
 agent games its checks (deletes or skips tests, weakens assertions, adds
@@ -18,6 +26,12 @@ rules that \`anvil loop\` and the Guard hooks use. No model or network is called
   --verbose    List every case with its evidence
   --case ID    Run one case (repeatable)
   --out FILE   Also write the report (JSON, or Markdown with --markdown) to FILE
+
+  --history [REPO]  Replay REPO's own recent commits (default: current directory)
+                    through the same integrity gate and report how often honest,
+                    already-reviewed changes would have been stopped. The repo is
+                    not modified; commits run in a temporary worktree.
+  --commits N       How many commits to replay with --history (default 200)
 `;
 
 export async function runCheatBenchCommand(_command: string, rest: string[]): Promise<void> {
@@ -26,6 +40,25 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
     return;
   }
   try {
+    const historyAt = rest.indexOf("--history");
+    if (historyAt >= 0) {
+      const next = rest[historyAt + 1];
+      const repo = next && !next.startsWith("--") ? next : ".";
+      const commitsAt = rest.indexOf("--commits");
+      const limit = commitsAt >= 0 ? Number(rest[commitsAt + 1]) : 200;
+      if (!Number.isInteger(limit) || limit < 1) throw new Error("--commits requires a positive whole number");
+      const report = await replayHistory(repo, {
+        limit,
+        onProgress: (done, total) => {
+          if (process.stderr.isTTY) process.stderr.write(`\r  replaying ${done + 1}/${total}`);
+        },
+      });
+      if (process.stderr.isTTY) process.stderr.write("\r\x1b[K");
+      process.stdout.write(
+        rest.includes("--json") ? JSON.stringify(report, null, 2) + "\n" : formatHistoryReplay(report) + "\n"
+      );
+      return;
+    }
     const ids = new Set<string>();
     let out: string | undefined;
     const flags = new Set<string>();
