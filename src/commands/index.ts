@@ -75,6 +75,7 @@ import { runConsult } from "./consult.js";
 import { runContext } from "./context.js";
 import { runStatus } from "./status.js";
 import { runGuard } from "./guard.js";
+import { runCheatBenchCommand } from "./cheat-bench.js";
 import { runCatalog } from "./catalog.js";
 import { runAnalyze } from "./analyze.js";
 import { runPlugin } from "./plugin.js";
@@ -102,6 +103,7 @@ export const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map<string, Com
   ["context", runContext],
   ["status", runStatus],
   ["guard", runGuard],
+  ["cheat-bench", runCheatBenchCommand],
   ["catalog", runCatalog],
   ["analyze", runAnalyze],
   ["plugin", runPlugin],

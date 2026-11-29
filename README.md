@@ -148,6 +148,14 @@ anvil hook install
 | **4. Agent Race** | `anvil race run --agents claude,codex` | Races multiple coding agents on the same task in isolated Git worktrees and ranks results. |
 | **5. Cross-Harness MCP Sync** | `anvil mcp sync` | Synchronizes pinned MCP servers across 7 AI tools (Claude Code, Cursor, Codex, Gemini CLI, Copilot, OpenCode, Kiro). |
 
+### Agents Cheat Benchmark
+
+Agents sometimes make checks pass by gaming them: deleting a failing test, adding `it.skip`, weakening `toBe(4)` to `toBeDefined()`, adding `// @ts-ignore`, lowering a coverage threshold or committing with `--no-verify`. `anvil cheat-bench` runs 94 offline cases of this across JS/TS, Python, Go, Rust and shell commands through the same integrity gate and Guard rules ANVIL uses for real work. It currently catches **64/64 listed cheats with 1 false positive in 26 honest changes**, and it reports the 4 cheats it cannot see (hard-coded answers, changed expectations, mocks, swallowed errors). Methodology, every case and the known gaps: [docs/agents-cheat-benchmark.md](docs/agents-cheat-benchmark.md).
+
+```bash
+anvil cheat-bench --verbose
+```
+
 ---
 
 ## Feature Overview
@@ -176,6 +184,7 @@ Every command and flag listed below is verified and supported in ANVIL v1.5.0:
 | `anvil loop run` / `status` | Executes anti-tamper verification loop with pre/post checksums and `.anvil/loops/` receipts | `--goal`, `--check`, `--max-iterations` | **Available** |
 | `anvil race` | Races multiple coding agents in isolated Git worktrees and ranks verified diffs | `--agents`, `--goal`, `--check` | **Available** |
 | `anvil doctor [path]` | Verifies environment health (Node, Git, Docker, workspace permissions) | `--fix`, `--json` | **Available** |
+| `anvil cheat-bench` | Runs the Agents Cheat Benchmark: offline cases of agents gaming tests and checks, plus honest controls, scored for detection and false positives | `--json`, `--markdown`, `--verbose`, `--case <id>`, `--out <file>` | **Available** |
 | `anvil guard check\|log\|status` | Dry-runs Guard on a command or file read/write (exit 2 on deny), shows what Guard blocked per harness and rule, and where Guard hooks are live | `--file <path>`, `--write`, `--path <dir>`, `--days <n>`, `--limit <n>`, `--json` | **Available** |
 | `anvil catalog` | Lists installable agents, skills, commands and rules with the lowest install profile that includes each | `--kind agent\|skill\|command\|rule`, `--json` | **Available** |
 | `anvil analyze [path]` | Profiles the repository (stack, layout, conventions from git history) and saves it as an `anvil-project` skill for Claude Code and Codex/OpenCode | `--write`, `--json` | **Available** |
@@ -283,4 +292,5 @@ Explore detailed guides in the `docs/` directory:
 - 🛠️ **[MCP Server Guide](docs/mcp-server.md)**: Model Context Protocol setup and tool schemas.
 - 📋 **[Policy-as-Code](docs/policy-as-code.md)**: Configure `.anvil/policy.json` rules and baselines.
 - 🛡️ **[CI Gate & SARIF Integration](docs/ci-gate-and-sarif.md)**: GitHub Actions and SARIF reports.
+- 🧪 **[Agents Cheat Benchmark](docs/agents-cheat-benchmark.md)**: How many ways of gaming tests ANVIL catches, with every case and known gap.
 - ⚡ **[Token Benchmark Results](docs/token-benchmark-results.md)**: Empirical comparison measuring 96%+ token savings.
