@@ -12,8 +12,9 @@ Look inside a shipped app without external reverse-engineering tools:
   .wasm         WebAssembly: imports, exports, host (WASI or JS), debug info
   .map          Source maps: recoverable original sources (--extract writes them to DIR)
   .js / zip     Bundles and other zips (JAR, VSIX, XPI): embedded secrets and endpoints
-  ELF/PE/Mach-O Native binaries (.so, .exe, .dll, .dylib, executables): PIE/ASLR, NX/DEP, RELRO,
-                stack canary, FORTIFY, CFG, code signing, linked libraries, RPATH
+  ELF/PE/Mach-O Native binaries (.so, .exe, .dll, .dylib, executables) and .NET CLR assemblies:
+                PIE/ASLR, NX/DEP, RELRO, stack canary, FORTIFY, CFG, code signing, linked libraries, RPATH,
+                .NET runtime/flags/ReadyToRun and #US strings
 
 Every format is also scanned for embedded credentials (masked) and network endpoints.
 `;

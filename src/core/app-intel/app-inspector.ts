@@ -3,6 +3,7 @@ import path from "node:path";
 import { findAll, parseAxml, type AxmlElement } from "./axml.js";
 import { isAsar, readAsar } from "./asar.js";
 import { DEX_METHOD_LIMIT, isDex, readDex, scanDexInfo } from "./dex.js";
+import { readDotnet } from "./dotnet.js";
 import { parsePlist, type PlistValue } from "./plist.js";
 import {
   extractSources,
@@ -613,6 +614,23 @@ export async function inspectApp(
       arch: `${hardening.arch}/${hardening.bits}`,
       ...hardeningSummary(hardening),
     };
+    if (hardening.format === "pe" && hardening.dotnet) {
+      try {
+        const dotnet = readDotnet(buffer);
+        summary.dotnet = {
+          runtimeVersion: dotnet.runtimeVersion,
+          flags: dotnet.flags,
+          readyToRun: dotnet.readyToRun,
+          userStrings: dotnet.userStrings.length,
+          streams: dotnet.streams,
+        };
+        if (dotnet.userStrings.length > 0) {
+          scanText(path.basename(resolved), dotnet.userStrings.join("\n"), scan);
+        }
+      } catch (error) {
+        notes.push(`.NET metadata could not be parsed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
     findings.push(...nativeFindings([{ file: path.basename(resolved), info: hardening }]));
     scanText(path.basename(resolved), buffer.toString("latin1", 0, Math.min(buffer.length, MAX_SCAN_BYTES)), scan);
   } else if (kind === "source-map") {
@@ -687,7 +705,15 @@ export function formatAppReport(report: AppReport): string {
   ];
   for (const [key, value] of Object.entries(report.summary)) {
     if (value === undefined || value === null || value === "") continue;
+    if (key === "dotnet" && typeof value === "object" && !Array.isArray(value)) continue;
     lines.push(`  ${key.padEnd(20)}${formatValue(value)}`);
+  }
+  if (report.summary.dotnet && typeof report.summary.dotnet === "object" && !Array.isArray(report.summary.dotnet)) {
+    lines.push("", ".NET:");
+    for (const [key, value] of Object.entries(report.summary.dotnet as Record<string, unknown>)) {
+      if (value === undefined || value === null || value === "") continue;
+      lines.push(`  ${key.padEnd(20)}${formatValue(value)}`);
+    }
   }
   if (report.endpoints.length) {
     lines.push(

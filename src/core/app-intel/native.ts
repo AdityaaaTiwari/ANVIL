@@ -219,9 +219,24 @@ function analyzeElf(buffer: Buffer): NativeHardening {
 
 const PE_MACHINES: Record<number, string> = { 0x14c: "x86", 0x8664: "x86-64", 0xaa64: "arm64", 0x1c4: "arm" };
 
-function analyzePe(buffer: Buffer): NativeHardening {
+export interface PeHeaderView {
+  b: Bytes;
+  machine: number;
+  characteristics: number;
+  is64: boolean;
+  dllCharacteristics: number;
+  directory: (index: number) => { rva: number; size: number };
+  rvaToOffset: (rva: number) => number;
+}
+
+/** Shared PE header & section translator for native hardening and .NET CLR analysis. */
+export function readPeHeader(buffer: Buffer): PeHeaderView {
+  if (buffer.length < 64 || buffer.readUInt16LE(0) !== 0x5a4d) {
+    throw new Error("Binary is truncated or malformed");
+  }
   const b = new Bytes(buffer, true);
   const pe = b.u32(0x3c);
+  if (b.u32(pe) !== 0x00004550) throw new Error("Not a PE binary");
   const machine = b.u16(pe + 4);
   const sectionCount = b.u16(pe + 6);
   const optionalSize = b.u16(pe + 20);
@@ -244,6 +259,11 @@ function analyzePe(buffer: Buffer): NativeHardening {
     const section = sections.find((s) => rva >= s.va && rva < s.va + Math.max(s.vsize, s.rawSize));
     return section ? rva - section.va + section.raw : -1;
   };
+  return { b, machine, characteristics, is64, dllCharacteristics, directory, rvaToOffset };
+}
+
+function analyzePe(buffer: Buffer): NativeHardening {
+  const { b, machine, characteristics, is64, dllCharacteristics, directory, rvaToOffset } = readPeHeader(buffer);
 
   const libraries: string[] = [];
   const imports = directory(1);
@@ -257,6 +277,7 @@ function analyzePe(buffer: Buffer): NativeHardening {
     }
   }
 
+  const clr = directory(14);
   return {
     format: "pe",
     type: characteristics & 0x2000 ? "dll" : "executable",
@@ -267,7 +288,7 @@ function analyzePe(buffer: Buffer): NativeHardening {
     cfg: (dllCharacteristics & 0x4000) !== 0,
     highEntropyVa: is64 ? (dllCharacteristics & 0x20) !== 0 : undefined,
     signed: directory(4).size > 0,
-    dotnet: directory(14).size > 0,
+    dotnet: clr.rva > 0 && clr.size > 0,
     libraries,
     rpaths: [],
   };

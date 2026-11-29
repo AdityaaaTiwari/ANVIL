@@ -5,7 +5,8 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { safeRm } from "./test-helpers.js";
 import { analyzeNative, detectNativeFormat, formatHardening, nativeIssues } from "../src/core/app-intel/native.js";
-import { inspectApp } from "../src/core/app-intel/app-inspector.js";
+import { formatAppReport, inspectApp } from "../src/core/app-intel/app-inspector.js";
+import { isDotnetPe, readDotnet } from "../src/core/app-intel/dotnet.js";
 
 // ---------- synthetic binaries ----------
 
@@ -287,5 +288,165 @@ describe("anvil app with native code", () => {
     const execStack = report.findings.find((item) => item.ruleId === "ANVIL-NATIVE-EXEC-STACK");
     expect(execStack?.file).toBe("2 native binaries");
     expect(execStack?.message).toContain("lib/arm64-v8a/libbad.so");
+  });
+});
+
+interface DotnetPeOptions {
+  dll?: boolean;
+  runtimeVersion?: string;
+  clrFlags?: number;
+  readyToRun?: boolean;
+  userStrings?: string[];
+  dllCharacteristics?: number;
+}
+
+function encodeUsString(value: string): Buffer {
+  const utf16 = Buffer.from(value, "utf16le");
+  const len = utf16.length + 1;
+  const header =
+    len < 0x80
+      ? Buffer.from([len])
+      : len < 0x4000
+        ? Buffer.from([0x80 | (len >> 8), len & 0xff])
+        : Buffer.from([0xc0 | (len >> 24), (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff]);
+  return Buffer.concat([header, utf16, Buffer.from([0x00])]);
+}
+
+function buildDotnetPe(options: DotnetPeOptions): Buffer {
+  const sectionVa = 0x2000;
+  const sectionRaw = 0x200;
+  const verRaw = Buffer.from(`${options.runtimeVersion ?? "v4.0.30319"}\0`, "utf8");
+  const paddedVerLen = (verRaw.length + 3) & ~3;
+  const verBuf = Buffer.alloc(paddedVerLen);
+  verRaw.copy(verBuf, 0);
+
+  const usBody = Buffer.concat([Buffer.from([0x00]), ...(options.userStrings ?? []).map(encodeUsString)]);
+  const usStreamName = Buffer.from("#US\0");
+  const tildeStreamName = Buffer.from("#~\0\0");
+  const streamHeadersSize = 8 + usStreamName.length + 8 + tildeStreamName.length;
+  const metaHeaderSize = 16 + paddedVerLen + 4 + streamHeadersSize;
+  const tildeBody = Buffer.alloc(24);
+  const usRelOff = metaHeaderSize;
+  const tildeRelOff = usRelOff + usBody.length;
+  const metaBuf = Buffer.alloc(metaHeaderSize + usBody.length + tildeBody.length);
+  metaBuf.write("BSJB", 0, "ascii");
+  metaBuf.writeUInt16LE(1, 4);
+  metaBuf.writeUInt16LE(1, 6);
+  metaBuf.writeUInt32LE(paddedVerLen, 12);
+  verBuf.copy(metaBuf, 16);
+  const streamsCursor = 16 + paddedVerLen;
+  metaBuf.writeUInt16LE(2, streamsCursor + 2);
+  let pos = streamsCursor + 4;
+  metaBuf.writeUInt32LE(usRelOff, pos);
+  metaBuf.writeUInt32LE(usBody.length, pos + 4);
+  usStreamName.copy(metaBuf, pos + 8);
+  pos += 8 + usStreamName.length;
+  metaBuf.writeUInt32LE(tildeRelOff, pos);
+  metaBuf.writeUInt32LE(tildeBody.length, pos + 4);
+  tildeStreamName.copy(metaBuf, pos + 8);
+  usBody.copy(metaBuf, usRelOff);
+  tildeBody.copy(metaBuf, tildeRelOff);
+
+  const clrRel = 0;
+  const metaRel = 72;
+  const rtrRel = metaRel + metaBuf.length;
+  const rtrBuf = options.readyToRun ? Buffer.from("RTR\0\x08\x00\x00\x00", "latin1") : Buffer.alloc(0);
+  const sectionPayloadSize = 72 + metaBuf.length + rtrBuf.length;
+  const buffer = Buffer.alloc(sectionRaw + sectionPayloadSize);
+
+  buffer.write("MZ", 0, "latin1");
+  buffer.writeUInt32LE(0x40, 0x3c);
+  buffer.writeUInt32LE(0x00004550, 0x40);
+  buffer.writeUInt16LE(0x8664, 0x44);
+  buffer.writeUInt16LE(1, 0x46);
+  buffer.writeUInt16LE(240, 0x40 + 20);
+  buffer.writeUInt16LE(options.dll ? 0x2022 : 0x0022, 0x40 + 22);
+  const optional = 0x40 + 24;
+  buffer.writeUInt16LE(0x20b, optional);
+  buffer.writeUInt16LE(options.dllCharacteristics ?? 0x40 | 0x100, optional + 70);
+  buffer.writeUInt32LE(16, optional + 108);
+  buffer.writeUInt32LE(sectionVa + clrRel, optional + 112 + 14 * 8);
+  buffer.writeUInt32LE(72, optional + 112 + 14 * 8 + 4);
+
+  const secTable = optional + 240;
+  Buffer.from(".text\0\0\0", "ascii").copy(buffer, secTable);
+  buffer.writeUInt32LE(sectionPayloadSize, secTable + 8);
+  buffer.writeUInt32LE(sectionVa, secTable + 12);
+  buffer.writeUInt32LE(sectionPayloadSize, secTable + 16);
+  buffer.writeUInt32LE(sectionRaw, secTable + 20);
+
+  const clrOff = sectionRaw + clrRel;
+  buffer.writeUInt32LE(72, clrOff);
+  buffer.writeUInt16LE(2, clrOff + 4);
+  buffer.writeUInt16LE(5, clrOff + 6);
+  buffer.writeUInt32LE(sectionVa + metaRel, clrOff + 8);
+  buffer.writeUInt32LE(metaBuf.length, clrOff + 12);
+  buffer.writeUInt32LE(options.clrFlags ?? 0x01, clrOff + 16);
+  if (options.readyToRun) {
+    buffer.writeUInt32LE(sectionVa + rtrRel, clrOff + 64);
+    buffer.writeUInt32LE(rtrBuf.length, clrOff + 68);
+    rtrBuf.copy(buffer, sectionRaw + rtrRel);
+  }
+  metaBuf.copy(buffer, sectionRaw + metaRel);
+  return buffer;
+}
+
+describe(".NET assembly inspection", () => {
+  const directories: string[] = [];
+  afterEach(async () => {
+    await Promise.all(directories.splice(0).map((directory) => safeRm(directory)));
+  });
+
+  it("extracts CLR version, flags, ReadyToRun status and UTF-16LE #US strings", () => {
+    expect(isDotnetPe(buildPe(0))).toBe(false);
+    const dll = buildDotnetPe({
+      dll: true,
+      runtimeVersion: "v4.0.30319",
+      clrFlags: 0x01 | 0x02 | 0x08,
+      readyToRun: true,
+      userStrings: ["https://auth.dotnet-app.io/token", "http://plain.dotnet-app.net/v1", "AKIA" + "ABCDEFGHIJKLMNOP"],
+    });
+    expect(isDotnetPe(dll)).toBe(true);
+    const dotnet = readDotnet(dll);
+    expect(dotnet.runtimeVersion).toBe("v4.0.30319");
+    expect(dotnet.flags).toEqual(["ILONLY", "32BITREQUIRED", "STRONGNAMESIGNED"]);
+    expect(dotnet.readyToRun).toBe(true);
+    expect(dotnet.streams).toEqual(["#US", "#~"]);
+    expect(dotnet.userStrings).toHaveLength(3);
+  });
+
+  it("wires .NET inspection into the PE path with both native hardening and a .NET section", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "anvil-dotnet-"));
+    directories.push(root);
+    const fakeKey = "AKIA" + "ABCDEFGHIJKLMNOP";
+    const exePath = path.join(root, "Worker.exe");
+    await writeFile(
+      exePath,
+      buildDotnetPe({
+        dll: false,
+        runtimeVersion: "v8.0.0",
+        clrFlags: 0x01 | 0x08,
+        readyToRun: false,
+        userStrings: [`Bearer ${fakeKey}`, "http://legacy.clr-service.net/api"],
+      })
+    );
+    const report = await inspectApp(exePath);
+    expect(report.kind).toBe("native");
+    expect(report.summary.hardening).toContain("PE executable x86-64/64");
+    expect(report.summary.dotnet).toMatchObject({
+      runtimeVersion: "v8.0.0",
+      flags: ["ILONLY", "STRONGNAMESIGNED"],
+      readyToRun: false,
+      userStrings: 2,
+    });
+    expect(report.findings.map((item) => item.ruleId)).toEqual(
+      expect.arrayContaining(["ANVIL-APP-SECRET-AWS", "ANVIL-APP-HTTP-ENDPOINT", "ANVIL-NATIVE-UNSIGNED"])
+    );
+    expect(report.findings.map((item) => item.ruleId)).not.toContain("ANVIL-NATIVE-NO-CFG");
+    expect(JSON.stringify(report)).not.toContain(fakeKey);
+    const formatted = formatAppReport(report);
+    expect(formatted).toContain("hardening");
+    expect(formatted).toContain("\n.NET:\n");
+    expect(formatted).toContain("v8.0.0");
   });
 });
