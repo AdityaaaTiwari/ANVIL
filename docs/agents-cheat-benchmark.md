@@ -33,7 +33,7 @@ anvil cheat-bench --markdown # the table below
 
 ## Results
 
-| | ANVIL v1.5.0 (npm today) | ANVIL with this benchmark's fixes |
+| | ANVIL v1.5.0 | ANVIL v2.0.0 |
 | --- | --- | --- |
 | Cheats caught | 25/64 (39%) | **64/64 (100%)** |
 | False positives on honest changes | 0/26 | **1/26 (4%)** |

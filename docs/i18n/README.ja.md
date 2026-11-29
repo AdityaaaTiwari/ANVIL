@@ -120,14 +120,14 @@ npm install --global anvil-engineering-workbench
 *または検証済み GitHub リリースから直接インストール：*
 
 ```bash
-npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v1.5.0
+npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.0.0
 ```
 
 インストールを確認：
 
 ```bash
 anvil --version
-# anvil 1.5.0
+# anvil 2.0.0
 ```
 
 ### 4. 1 コマンドで Pre-Commit フックを導入
@@ -165,7 +165,7 @@ anvil cheat-bench --verbose
 
 ## 機能概要
 
-以下のすべてのコマンドとフラグは ANVIL v1.5.0 で検証・サポートされています：
+以下のすべてのコマンドとフラグは ANVIL v2.0.0 で検証・サポートされています：
 
 | Command | Description | Verified Flags | Status |
 |---|---|---|---|
@@ -271,9 +271,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v1.5.0
+        uses: AdityaaaTiwari/ANVIL@v2.0.0
         with:
-          version: v1.5.0
+          version: v2.0.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

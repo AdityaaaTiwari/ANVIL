@@ -120,14 +120,14 @@ npm install --global anvil-engineering-workbench
 *Ou instale diretamente a partir do release verificado no GitHub:*
 
 ```bash
-npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v1.5.0
+npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.0.0
 ```
 
 Verifique sua instalação:
 
 ```bash
 anvil --version
-# anvil 1.5.0
+# anvil 2.0.0
 ```
 
 ### 4. Instale o hook pre-commit com 1 comando
@@ -165,7 +165,7 @@ anvil cheat-bench --verbose
 
 ## Visão geral dos recursos
 
-Todos os comandos e flags listados abaixo são verificados e suportados no ANVIL v1.5.0:
+Todos os comandos e flags listados abaixo são verificados e suportados no ANVIL v2.0.0:
 
 | Command | Description | Verified Flags | Status |
 |---|---|---|---|
@@ -271,9 +271,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v1.5.0
+        uses: AdityaaaTiwari/ANVIL@v2.0.0
         with:
-          version: v1.5.0
+          version: v2.0.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

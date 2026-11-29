@@ -120,14 +120,14 @@ npm install --global anvil-engineering-workbench
 *या सीधे वेरिफाइड GitHub रिलीज़ से इंस्टॉल करें:*
 
 ```bash
-npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v1.5.0
+npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.0.0
 ```
 
 अपना इंस्टॉलेशन वेरिफाई करें:
 
 ```bash
 anvil --version
-# anvil 1.5.0
+# anvil 2.0.0
 ```
 
 ### 4. 1-कमांड प्री-कमिट हुक इंस्टॉल करें
@@ -165,7 +165,7 @@ anvil cheat-bench --verbose
 
 ## फ़ीचर ओवरव्यू
 
-नीचे सूचीबद्ध हर कमांड और फ्लैग ANVIL v1.5.0 में वेरिफाइड और समर्थित है:
+नीचे सूचीबद्ध हर कमांड और फ्लैग ANVIL v2.0.0 में वेरिफाइड और समर्थित है:
 
 | Command | Description | Verified Flags | Status |
 |---|---|---|---|
@@ -271,9 +271,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v1.5.0
+        uses: AdityaaaTiwari/ANVIL@v2.0.0
         with:
-          version: v1.5.0
+          version: v2.0.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json
