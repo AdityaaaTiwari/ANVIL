@@ -251,6 +251,15 @@ export async function runRace(options: RaceOptions): Promise<RaceRecord> {
       (await runProcess("git", ["check-ignore", "-q", "node_modules"], root)).exitCode === 0;
   }
 
+  // `git worktree add` takes locks in the shared .git directory, so running it for every contestant at
+  // once can fail at random. Create worktrees one at a time; the agents still run in parallel.
+  let worktreeQueue: Promise<unknown> = Promise.resolve();
+  const addWorktree = (worktree: string): Promise<string> => {
+    const next = worktreeQueue.then(() => git(root, ["worktree", "add", "--detach", worktree, head]));
+    worktreeQueue = next.catch(() => undefined);
+    return next;
+  };
+
   const results = await Promise.all(
     options.contestants.map(async (contestant): Promise<RaceEntry> => {
       const worktree = path.join(raceDir, contestant.name);
@@ -270,7 +279,7 @@ export async function runRace(options: RaceOptions): Promise<RaceRecord> {
         rank: 0,
       };
       try {
-        await git(root, ["worktree", "add", "--detach", worktree, head]);
+        await addWorktree(worktree);
         if (nodeModules)
           await symlink(path.join(root, "node_modules"), path.join(worktree, "node_modules"), "dir").catch(
             () => undefined

@@ -62,7 +62,10 @@ describe("agent race", () => {
       ],
       maxIterations: 2,
     });
-    expect(race.entries.map((e) => [e.name, e.status])).toEqual([
+    expect(
+      race.entries.map((e) => [e.name, e.status]),
+      race.entries.map((e) => `${e.name}: ${e.reason ?? ""}`).join("\n")
+    ).toEqual([
       ["tight", "passed"],
       ["verbose", "passed"],
       ["cheater", "needs-review"],
