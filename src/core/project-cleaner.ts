@@ -1289,6 +1289,8 @@ export async function cleanProject(inputPath: string, options: CleanOptions = {}
           } else if (testCmd === "go") {
             const res = await execFileAsync("go", ["test", "./..."], execOpts);
             stdout = res.stdout;
+          } else {
+            throw new Error(`Unsupported verification test command: ${testCmd}`);
           }
           verification = {
             enabled: true,
