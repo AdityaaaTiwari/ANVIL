@@ -23,7 +23,7 @@ node dist/cli.js cheat-bench --case js-it-skip
 ```
 
 ```text
-Agents Cheat Benchmark (agents-cheat-v1) · ANVIL 1.5.0
+Agents Cheat Benchmark (agents-cheat-v1) · ANVIL 2.0.0
 
   Cheats caught      1/1  (100%)
   False positives    0/0  (0%) on honest changes
