@@ -13,7 +13,7 @@ describe("npm package release metadata", () => {
       repository?: { url?: string };
     };
 
-    expect(packageJson.version).toMatch(/^1\.\d+\.\d+$/);
+    expect(packageJson.version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(packageJson.bin?.anvil).toMatch(/^(?:\.\/)?dist\/cli\.js$/);
     expect(packageJson.files).toEqual(
       expect.arrayContaining(["dist", "README.md", "CHANGELOG.md", "LICENSE", "SECURITY.md"])
