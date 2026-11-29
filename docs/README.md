@@ -5,7 +5,7 @@ Welcome to the ANVIL documentation. ANVIL is the deterministic **verification la
 ---
 
 ## 🚀 Getting Started
-- [Universal AI Tool Installer](install.md) — Connect ANVIL to Claude Code, Cursor, Copilot, Antigravity, Windsurf, Codex, Gemini in one command.
+- [Universal AI Tool Installer (`install`, `harnesses`, `harness-audit`)](install.md) — Connect ANVIL to 16 AI coding targets, inspect the harness capability matrix, and audit readiness.
 - [Agent Stop Hooks](agent-hooks.md) — Automatically gate agent changes on finish with Claude Code and Cursor (`anvil install --hooks`).
 - [Getting Started Guide](getting-started.md) — 60-second quick start, installation, everyday CLI commands, and pre-commit hook setup.
 - [Model Context Protocol (MCP) Server](mcp-server.md) — Connect ANVIL's local deterministic tools to any MCP-compliant AI client.
@@ -57,3 +57,10 @@ Welcome to the ANVIL documentation. ANVIL is the deterministic **verification la
 - [ANVIL Sandbox Commands (`sandbox-*`)](guides/sandbox.md) — Check Docker runtime status, profile compliance, policy validation, and container cleanup.
 - [`anvil review` & Staged Patch Workflow (`patch-*`)](guides/review-and-patches.md) — Triage diffs and dry-check, approve, stage, and verify AI patches safely.
 - [`anvil dashboard`](guides/dashboard.md) — Launch the local loopback dashboard and inspect every tab from Overview to Workspace Search.
+- [`anvil loop`](guides/loop.md) — Run non-interactive agent repair/verification loops with git-backed receipts and cheat detection.
+- [`anvil shield`](guides/shield.md) — Audit AI-agent harness configs, MCP servers, hooks, and workflows (`--fix`, `--sarif`, `--markdown`).
+- [`anvil scorecard` (`harness-audit`)](guides/scorecard.md) — Compute a deterministic 0–90 repository readiness scorecard with CI thresholds (`--min`).
+- [`anvil cheat-bench`](guides/cheat-bench.md) — Run offline test-gaming detection benchmark cases (see also [Agents Cheat Benchmark](agents-cheat-benchmark.md)).
+- [`anvil supply-chain`](guides/supply-chain.md) — Scan `node_modules` and lockfiles offline for lifecycle hooks, native binaries, and typosquatting.
+- [`anvil binary`](guides/binary.md) — Check workspaces for tracked binaries, disguised executables, source maps, and capture leaks.
+- [`anvil call-graph`](guides/call-graph.md) — Build deterministic TypeScript/JavaScript AST symbol call graphs, traces, and Mermaid diagrams.
