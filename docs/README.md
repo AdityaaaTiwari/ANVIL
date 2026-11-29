@@ -52,3 +52,8 @@ Welcome to the ANVIL documentation. ANVIL is the deterministic **verification la
 - [Claude Code Plugin (`anvil plugin`)](guides/plugin.md) — Install ANVIL via Claude Code marketplace and verify or build `plugin/` from `catalog/`.
 - [`anvil catalog` & `anvil consult`](guides/catalog-and-consult.md) — Browse built-in agents/skills/commands/rules and query matching items offline.
 - [`anvil context` & `anvil cost`](guides/context-and-cost.md) — Measure per-harness startup context tokens and review session token cost reports.
+- [`anvil memory` & `anvil adr`](guides/memory-and-adr.md) — Persist durable project context in `.anvil/` and generate MADR 3.0 ADRs under `docs/adr/`.
+- [`anvil instinct` & `anvil evolve`](guides/instincts.md) — Learn git conventions/co-changes, promote rules to Guard hooks, and synthesize workspace skills.
+- [ANVIL Sandbox Commands (`sandbox-*`)](guides/sandbox.md) — Check Docker runtime status, profile compliance, policy validation, and container cleanup.
+- [`anvil review` & Staged Patch Workflow (`patch-*`)](guides/review-and-patches.md) — Triage diffs and dry-check, approve, stage, and verify AI patches safely.
+- [`anvil dashboard`](guides/dashboard.md) — Launch the local loopback dashboard and inspect every tab from Overview to Workspace Search.
