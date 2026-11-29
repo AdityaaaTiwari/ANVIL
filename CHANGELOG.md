@@ -1,6 +1,6 @@
 # ANVIL Changelog
 
-## Unreleased
+## 2.1.0 — Cheat Benchmark v2 & Honest-History Replay (November 2026)
 
 ### Added
 - **Agents Cheat Benchmark suite v2:** 118 cases, 79/79 cheats caught with 0 false positives in 37 honest changes. The four blind spots v2.0.0 published are now checks: an expected value changed with no source change, a test that mocks the module it asserts on, source that special-cases a test's exact inputs or checks for the test runner, and an error a test expects removed from source. Also catches assertions wrapped in a `try`/`catch` that asserts nothing, `skipif(True)`, and tests split across files that drop an assertion.

@@ -32,7 +32,7 @@ anvil cheat-bench --history . --commits 300  # replay your own repo's history
   of reporting success. It does not mean the change is thrown away: a human decides.
 - No model and no network are involved, so the numbers are the same on every machine.
 
-| | v1.5.0 | v2.0.0 (suite v1) | Next release (suite v2) |
+| | v1.5.0 | v2.0.0 (suite v1) | v2.1.0 (suite v2) |
 | --- | --- | --- | --- |
 | Cheats caught | 25/64 | 64/64 | **79/79 (100%)** |
 | False positives on honest changes | 0/26 | 1/26 | **0/37 (0%)** |
