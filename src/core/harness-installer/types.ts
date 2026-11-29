@@ -24,6 +24,12 @@ export type HarnessTarget =
   | "amp"
   | "qoder"
   | "pi"
+  | "qwen"
+  | "kimi"
+  | "vibe"
+  | "hermes"
+  | "openclaw"
+  | "codebuddy"
   | "claude-desktop"
   | "vscode"
   | "antigravity";
@@ -58,6 +64,11 @@ const TARGET_MARKERS: Array<[HarnessTarget, string[]]> = [
   ["amp", [".amp"]],
   ["qoder", [".qoder"]],
   ["pi", [".pi"]],
+  ["qwen", [".qwen", "QWEN.md"]],
+  ["kimi", [".kimi-code"]],
+  ["vibe", [".vibe"]],
+  ["openclaw", ["SOUL.md", "HEARTBEAT.md"]],
+  ["codebuddy", [".codebuddy", "CODEBUDDY.md"]],
 ];
 
 /** Harnesses beyond the defaults that the project already uses. */
@@ -87,6 +98,12 @@ export function normalizeHarnessTargets(targets: readonly string[]): HarnessTarg
     ampcode: "amp",
     "qoder-cli": "qoder",
     "pi-coding-agent": "pi",
+    "qwen-code": "qwen",
+    "kimi-code": "kimi",
+    "kimi-cli": "kimi",
+    "mistral-vibe": "vibe",
+    "hermes-agent": "hermes",
+    "codebuddy-code": "codebuddy",
   };
   const resolved = targets.map((t) => aliases[t] ?? (t as HarnessTarget));
   for (const target of resolved) {
@@ -127,6 +144,12 @@ export const HARNESS_LABELS: Record<HarnessTarget, string> = {
   amp: "Amp",
   qoder: "Qoder",
   pi: "Pi",
+  qwen: "Qwen Code",
+  kimi: "Kimi Code CLI",
+  vibe: "Mistral Vibe",
+  hermes: "Hermes Agent",
+  openclaw: "OpenClaw",
+  codebuddy: "CodeBuddy Code",
 };
 
 export type ServerMode = "npx" | "global" | "local";

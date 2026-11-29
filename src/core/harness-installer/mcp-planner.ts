@@ -289,6 +289,17 @@ function codexToml(launch: ServerLaunch): string {
   ].join("\n");
 }
 
+function vibeToml(launch: ServerLaunch, project: string): string {
+  return [
+    "[[mcp_servers]]",
+    `name = ${tomlString(SERVER_NAME)}`,
+    'transport = "stdio"',
+    `command = ${tomlString(launch.command)}`,
+    `args = [${launch.args.map(tomlString).join(", ")}]`,
+    `env = { ANVIL_WORKSPACE = ${tomlString(project)} }`,
+  ].join("\n");
+}
+
 export const AGENT_INSTRUCTIONS = `## ANVIL verification (installed by \`anvil install\`)
 
 This project uses [ANVIL](https://github.com/AdityaaaTiwari/ANVIL) to check AI-written changes locally.
@@ -369,12 +380,52 @@ export async function planHarnessInstall(options: InstallOptions, remove = false
         );
         break;
       case "qoder":
-        // Qoder CLI reads project MCP servers from .mcp.json, the same file Claude Code uses.
-        if (!targets.includes("claude")) {
+      case "codebuddy":
+        // Qoder CLI and CodeBuddy Code read project MCP servers from .mcp.json, the same file Claude Code
+        // uses; only the first of them writes it.
+        if (target === (["claude", "qoder", "codebuddy"] as const).find((t) => targets.includes(t))) {
           plans.push(
             await planJsonEntry(target, path.join(project, ".mcp.json"), "project", "mcpServers", pick(stdio))
           );
         }
+        break;
+      case "qwen":
+        plans.push(
+          await planJsonEntry(
+            target,
+            path.join(project, ".qwen", "settings.json"),
+            "project",
+            "mcpServers",
+            pick(stdio)
+          )
+        );
+        break;
+      case "kimi":
+        plans.push(
+          await planJsonEntry(
+            target,
+            path.join(project, ".kimi-code", "mcp.json"),
+            "project",
+            "mcpServers",
+            pick({ ...stdio, env })
+          )
+        );
+        break;
+      case "vibe":
+        plans.push(
+          await planBlock(
+            target,
+            path.join(project, ".vibe", "config.toml"),
+            "project",
+            TOML_START,
+            TOML_END,
+            remove ? undefined : vibeToml(launch, project),
+            (text) =>
+              /^\s*name\s*=\s*"anvil"/m.test(text)
+                ? 'Already has an mcp_servers entry named "anvil" that `anvil install` did not write; left untouched.'
+                : undefined
+          )
+        );
         break;
       case "gemini":
         plans.push(

@@ -21,7 +21,7 @@ node dist/cli.js catalog --kind command
 ```
 
 ```text
-ANVIL catalog: 54 agents · 106 skills · 34 commands · 26 rules
+ANVIL catalog: 54 agents · 164 skills · 44 commands · 39 rules
 
   command a11y                             full     Audit accessibility of a page or component
   command api-design                       standard Design or review an API surface

@@ -9,7 +9,8 @@ coverage/
 .DS_Store
 .vscode/
 .idea/
-.agents/
+.agents/*
+!.agents/plugins/
 
 # Local ANVIL runtime state (never commit memory, runs, or backups)
 .anvil/*

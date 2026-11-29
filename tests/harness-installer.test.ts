@@ -176,8 +176,57 @@ describe("anvil install (harness installer)", () => {
     expect(plans.filter((plan) => plan.path.endsWith(".mcp.json"))).toHaveLength(1);
   });
 
+  it("registers the MCP server for Qwen Code, Kimi Code, Mistral Vibe and CodeBuddy", async () => {
+    const { project, options } = await setup();
+    const npx = { command: "npx", args: ["-y", "anvil-engineering-workbench", "mcp", "start"] };
+    await install({ ...options, targets: ["qwen", "kimi", "vibe", "codebuddy", "hermes", "openclaw"] });
+    expect((await readJson(path.join(project, ".qwen/settings.json"))).mcpServers.anvil).toEqual(npx);
+    expect((await readJson(path.join(project, ".kimi-code/mcp.json"))).mcpServers.anvil).toEqual({
+      ...npx,
+      env: { ANVIL_WORKSPACE: project },
+    });
+    const vibe = await readFile(path.join(project, ".vibe/config.toml"), "utf8");
+    expect(vibe).toContain("[[mcp_servers]]");
+    expect(vibe).toContain('name = "anvil"');
+    expect(vibe).toContain('transport = "stdio"');
+    expect(vibe).toContain('args = ["-y", "anvil-engineering-workbench", "mcp", "start"]');
+    expect((await readJson(path.join(project, ".mcp.json"))).mcpServers.anvil).toEqual(npx);
+    // Hermes and OpenClaw keep MCP servers in user config that ANVIL does not edit.
+    expect(await exists(path.join(project, ".hermes"))).toBe(false);
+    expect(await exists(path.join(project, ".openclaw"))).toBe(false);
+
+    await install({ ...options, targets: ["vibe"] }, true);
+    const after = await readFile(path.join(project, ".vibe/config.toml"), "utf8").catch(() => "");
+    expect(after).not.toContain("mcp_servers");
+  });
+
+  it("leaves a hand-written Vibe anvil server alone", async () => {
+    const { project, options } = await setup();
+    await mkdir(path.join(project, ".vibe"), { recursive: true });
+    const mine = '[[mcp_servers]]\nname = "anvil"\ntransport = "stdio"\ncommand = "anvil"\n';
+    await writeFile(path.join(project, ".vibe/config.toml"), mine);
+    await install({ ...options, targets: ["vibe"] });
+    expect(await readFile(path.join(project, ".vibe/config.toml"), "utf8")).toBe(mine);
+  });
+
+  it("writes .mcp.json once for Claude Code, Qoder and CodeBuddy together", async () => {
+    const { options } = await setup();
+    for (const targets of [["qoder", "codebuddy"], ["codebuddy", "claude"], ["codebuddy"]] as const) {
+      const plans = await planHarnessInstall({ ...options, targets: [...targets] });
+      expect(plans.filter((plan) => plan.path.endsWith(".mcp.json"))).toHaveLength(1);
+    }
+  });
+
   it("parses target lists and aliases", () => {
     expect(parseTargets("ampcode,qoder-cli,pi-coding-agent")).toEqual(["amp", "qoder", "pi"]);
+    expect(parseTargets("qwen-code,kimi-cli,mistral-vibe,hermes-agent,openclaw,codebuddy-code")).toEqual([
+      "qwen",
+      "kimi",
+      "vibe",
+      "hermes",
+      "openclaw",
+      "codebuddy",
+    ]);
     expect(parseTargets(undefined)).toEqual([...DEFAULT_TARGETS]);
     expect(parseTargets("claude-code,copilot,cursor,cursor")).toEqual(["claude", "vscode", "cursor"]);
     expect(() => parseTargets("chatgpt")).toThrow(/Unknown target/);
