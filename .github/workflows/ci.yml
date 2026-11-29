@@ -65,13 +65,20 @@ jobs:
         run: |
           RUNNER_TEMP_POSIX="${RUNNER_TEMP//\\//}"
           npm pack --pack-destination "$RUNNER_TEMP_POSIX"
+          # Unpack the tarball and install its runtime dependencies from the lockfile,
+          # so the smoke test only uses files that ship and every dependency is pinned by hash.
+          PKG="$RUNNER_TEMP_POSIX/anvil-clean-install/package"
           mkdir -p "$RUNNER_TEMP_POSIX/anvil-clean-install"
-          npm install --prefix "$RUNNER_TEMP_POSIX/anvil-clean-install" "$RUNNER_TEMP_POSIX"/*engineering-workbench-*.tgz
-          "$RUNNER_TEMP_POSIX/anvil-clean-install/node_modules/.bin/anvil" --version
-          "$RUNNER_TEMP_POSIX/anvil-clean-install/node_modules/.bin/anvil" --help
+          # Relative paths keep GNU tar on Windows from reading "D:" as a remote host.
+          (cd "$RUNNER_TEMP_POSIX" && tar -xzf ./*engineering-workbench-*.tgz -C anvil-clean-install)
+          cp package-lock.json "$PKG/package-lock.json"
+          (cd "$PKG" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund)
+          ANVIL_BIN="$PKG/$(node -p "require('$PKG/package.json').bin.anvil")"
+          node "$ANVIL_BIN" --version
+          node "$ANVIL_BIN" --help
           mkdir -p "$RUNNER_TEMP_POSIX/anvil-smoke-project"
-          "$RUNNER_TEMP_POSIX/anvil-clean-install/node_modules/.bin/anvil" init "$RUNNER_TEMP_POSIX/anvil-smoke-project"
-          "$RUNNER_TEMP_POSIX/anvil-clean-install/node_modules/.bin/anvil" inspect "$RUNNER_TEMP_POSIX/anvil-smoke-project"
+          node "$ANVIL_BIN" init "$RUNNER_TEMP_POSIX/anvil-smoke-project"
+          node "$ANVIL_BIN" inspect "$RUNNER_TEMP_POSIX/anvil-smoke-project"
 
   docker-runtime:
     name: Real Docker sandbox integration

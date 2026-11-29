@@ -42,7 +42,7 @@ jobs:
           fi
           docker run --rm --memory=128m --cpus=0.5 --pids-limit=64 node:22-alpine node -e "if (process.pid !== 1) process.exit(1)"
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Pull sandbox image and resolve immutable digest
         id: image
         shell: bash

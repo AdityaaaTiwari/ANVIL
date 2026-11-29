@@ -24,6 +24,7 @@ Every release is built and published by GitHub Actions from a tagged commit, nev
 
 - **npm provenance:** the npm package is published with `--provenance`, which links it to the exact workflow run and commit. Check it with `npm audit signatures` in a project that installs ANVIL, or on the package's npm page.
 - **Build attestations:** the release tarball and SBOM carry GitHub build-provenance attestations. Verify a download with `gh attestation verify anvil-engineering-workbench-<version>.tgz --repo AdityaaaTiwari/ANVIL`.
+- **Signed provenance bundle:** each release also ships the Sigstore bundle for those attestations (`anvil-engineering-workbench-<version>.sigstore.json`, and the same bundle as `.intoto.jsonl`), so you can verify offline without querying GitHub: `gh attestation verify anvil-engineering-workbench-<version>.tgz --repo AdityaaaTiwari/ANVIL --bundle anvil-engineering-workbench-<version>.sigstore.json`.
 - **SBOM:** each GitHub release includes a CycloneDX SBOM (`anvil-engineering-workbench-<version>.cdx.json`) listing every runtime dependency.
 - **Checksums:** `SHA256SUMS.txt` in each release; run `sha256sum -c SHA256SUMS.txt` next to the downloaded files.
 - **OpenSSF Scorecard:** the repository is scored weekly; see the badge in the README.
