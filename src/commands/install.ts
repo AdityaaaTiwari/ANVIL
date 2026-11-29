@@ -1,9 +1,10 @@
 import os from "node:os";
 import path from "node:path";
 import { resolveMcpServerScript } from "../core/mcp-setup.js";
-import { HARNESS_CAPABILITIES } from "../core/harness-capabilities.js";
 import {
   applyHarnessPlan,
+  DEFAULT_TARGETS,
+  detectHarnessTargets,
   formatHarnessPlan,
   formatInstallResult,
   HARNESS_LABELS,
@@ -27,8 +28,10 @@ server in each tool's config, installs agents/skills/commands/rules when
 --profile or --with is used, and adds an ANVIL section to AGENTS.md.
 
 Options:
-  --target LIST      Comma-separated tools, or "all" (default).
+  --target LIST      Comma-separated tools, "default" or "all".
                      ${HARNESS_TARGETS.join(", ")}
+                     Without --target: ${DEFAULT_TARGETS.join(", ")},
+                     plus any other tool the project already uses (for example .qwen/ or .kiro/).
                      "all" covers every tool except claude-desktop.
   --profile LEVEL    Install catalog harness pack: minimal | standard | full
   --with LIST        Also install catalog extras (e.g. skill:e2e-testing,agent:architect)
@@ -76,7 +79,10 @@ export async function runInstall(command: string, rest: string[]): Promise<void>
     const server = (option("--server") ?? "npx") as ServerMode;
     if (!["npx", "global", "local"].includes(server))
       throw new Error(`--server must be npx, global or local (got "${server}").`);
-    const targets = parseTargets(targetArg);
+    // No --target: the common defaults plus any opt-in harness the project already uses (.qwen/, .kiro/, …).
+    const targets = targetArg
+      ? parseTargets(targetArg)
+      : [...new Set([...parseTargets(undefined), ...(await detectHarnessTargets(project))])];
 
     if (isRepair || profileArg !== undefined || withArg !== undefined) {
       const prior = await loadInstallState(project).catch(() => undefined);
@@ -84,7 +90,7 @@ export async function runInstall(command: string, rest: string[]): Promise<void>
         ? targets
         : prior?.targets?.length
           ? (prior.targets as HarnessTarget[])
-          : HARNESS_CAPABILITIES.map((c) => c.target as HarnessTarget);
+          : targets;
       const profile = parseProfile(profileArg ?? prior?.profile);
       const extras = [
         ...(prior?.extras ?? []),
