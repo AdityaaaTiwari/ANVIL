@@ -41,3 +41,13 @@ Welcome to the ANVIL documentation. ANVIL is the deterministic **verification la
 - [Capability Roadmap](ANVIL-CAPABILITY-ROADMAP.md) — Architectural roadmap, upcoming features, and development milestones.
 - [Provider Abstraction](providers.md) — Documentation of the AI provider subsystem.
 - [Architecture Notes](architecture-notes.md) — Positioning, architecture principles and guardrails for contributors and coding agents.
+
+---
+
+## 📖 Guides
+- [`anvil app`](guides/app.md) — Inspect shipped packages (`.apk`, `.ipa`, `.asar`, `.wasm`, `.map`, ELF/PE/Mach-O) for hardening gaps and secrets.
+- [`anvil guard`](guides/guard.md) — Dry-run Guard shell/file rules, check installed hooks, and inspect logged blocks.
+- [`anvil race`](guides/race.md) — Run 2–6 coding agents side by side in isolated git worktrees and pick the verified winner.
+- [Claude Code Plugin (`anvil plugin`)](guides/plugin.md) — Install ANVIL via Claude Code marketplace and verify or build `plugin/` from `catalog/`.
+- [`anvil catalog` & `anvil consult`](guides/catalog-and-consult.md) — Browse built-in agents/skills/commands/rules and query matching items offline.
+- [`anvil context` & `anvil cost`](guides/context-and-cost.md) — Measure per-harness startup context tokens and review session token cost reports.
