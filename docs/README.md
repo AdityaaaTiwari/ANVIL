@@ -41,3 +41,13 @@ Welcome to the ANVIL documentation. ANVIL is the deterministic **verification la
 - [Capability Roadmap](ANVIL-CAPABILITY-ROADMAP.md) — Architectural roadmap, upcoming features, and development milestones.
 - [Provider Abstraction](providers.md) — Documentation of the AI provider subsystem.
 - [Architecture Notes](architecture-notes.md) — Positioning, architecture principles and guardrails for contributors and coding agents.
+
+---
+
+## 📖 Guides
+- [`anvil memory` & `anvil adr`](guides/memory-and-adr.md) — Persist durable project context in `.anvil/` and generate MADR 3.0 ADRs under `docs/adr/`.
+- [`anvil instinct` & `anvil evolve`](guides/instincts.md) — Learn git conventions/co-changes, promote rules to Guard hooks, and synthesize workspace skills.
+- [ANVIL Sandbox Commands (`sandbox-*`)](guides/sandbox.md) — Check Docker runtime status, profile compliance, policy validation, and container cleanup.
+- [`anvil review` & Staged Patch Workflow (`patch-*`)](guides/review-and-patches.md) — Triage diffs and dry-check, approve, stage, and verify AI patches safely.
+- [`anvil dashboard`](guides/dashboard.md) — Launch the local loopback dashboard and inspect every tab from Overview to Workspace Search.
+- [CI Quality Gate & SARIF Integration](ci-gate-and-sarif.md) — Running `anvil gate` in CI, diff filtering, SARIF import/export, flags, and observed output.

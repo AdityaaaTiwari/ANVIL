@@ -86,3 +86,58 @@ Fingerprints use SHA-256 hashes of snippet contents so line insertions/deletions
 |---|---|
 | `0` | Gate passed: all policy thresholds and security checks satisfied. |
 | `1` | Gate failed: critical/high vulnerabilities, hardcoded secrets, or policy violations detected. |
+
+---
+
+## Observed Run on This Repository
+
+Running against `D:\ANVIL`:
+
+```bash
+node dist/cli.js gate .
+```
+
+```text
+# ANVIL CI Quality & Security Gate
+Target: D:\ANVIL
+Status: PASSED
+Policy: D:\ANVIL\.anvil\policy.json
+
+Findings Summary:
+  Critical: 0
+  High:     0
+  Medium:   1
+  Low:      40
+  Inline suppressions:   13
+  Advisory (low confidence): 33
+
+Advisory Notices:
+  ⚠ 33 heuristic finding(s) with confidence below 'medium' were demoted to non-blocking advisory notices.
+
+✓ Gate passed: all policy thresholds satisfied.
+```
+
+## CLI Options Reference
+
+| Flag | Description |
+|---|---|
+| `--sarif <PATH>` | Export active findings as OASIS SARIF v2.1.0 JSON |
+| `--policy <PATH>` | Path to custom policy JSON (defaults to `.anvil/policy.json` when present) |
+| `--policy-ref <REF>` | Load policy JSON from a Git ref (for example `origin/main`, `HEAD~1`) to prevent PRs from silently weakening thresholds |
+| `--baseline <PATH>` | Suppress findings matching fingerprints in a baseline JSON snapshot |
+| `--generate-baseline <PATH>` | Write current active findings as a baseline JSON snapshot |
+| `--since <REF>` | Evaluate only files modified relative to Git revision `REF` |
+| `--diff` | Evaluate only modified files in the current working tree vs `HEAD` |
+| `--min-confidence <high\|medium\|low>` | Minimum rule confidence that counts toward blocking thresholds (default: `medium`) |
+| `--import-sarif <PATH>` | Ingest external SARIF v2.1.0 findings (repeatable flag) |
+| `--supply-chain` | Include deep `node_modules` supply-chain and binary spoofing checks |
+| `--skip-agent-config` | Skip Shield checks on AI harness configs (`AGENTS.md`, Claude hooks, `.mcp.json`) |
+| `--fail-on-warnings` | Treat medium-severity findings as blocking policy failures |
+| `--json` | Output full JSON gate summary, counts, and findings |
+| `--help`, `-h`, `help` | Print gate CLI help |
+
+## Limitations
+
+- Git-based diff flags (`--since`, `--diff`, `--policy-ref`) require a valid Git repository and accessible ref (in shallow CI clones, pass `fetch-depth: 0` on `actions/checkout`).
+- Static secret, config, and pattern checks remain heuristic: passing `anvil gate` does not replace unit/integration test execution or dependency runtime testing.
+- Findings below `--min-confidence` (default `medium`) are demoted to non-blocking advisory notices unless `--min-confidence low` is requested.
