@@ -16,14 +16,16 @@ on:
         default: "main"
 
 permissions:
-  contents: write
-  id-token: write
-  attestations: write
+  contents: read
 
 jobs:
   verify-and-release:
     name: Verify package and publish GitHub release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     env:
       NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
@@ -77,11 +79,24 @@ jobs:
         working-directory: release-assets
         run: sha256sum -- * > SHA256SUMS.txt
       - name: Attest build provenance
+        id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             release-assets/*.tgz
             release-assets/*.cdx.json
+      - name: Attach signed provenance bundle
+        env:
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          PACKAGE_VERSION="$(node -p "require('./package.json').version")"
+          BASE="release-assets/anvil-engineering-workbench-${PACKAGE_VERSION}"
+          # Sigstore bundle with the signed SLSA provenance for the tarball and SBOM.
+          # Verify with: gh attestation verify <file> --repo AdityaaaTiwari/ANVIL --bundle <bundle>
+          cp "$BUNDLE_PATH" "${BASE}.sigstore.json"
+          node -e 'const fs=require("fs");process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(process.argv[1],"utf8")))+"\n")' "$BUNDLE_PATH" > "${BASE}.intoto.jsonl"
+          (cd release-assets && sha256sum -- *.sigstore.json *.intoto.jsonl >> SHA256SUMS.txt)
       - name: Create GitHub release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
@@ -92,6 +107,8 @@ jobs:
           files: |
             release-assets/*.tgz
             release-assets/*.cdx.json
+            release-assets/*.sigstore.json
+            release-assets/*.intoto.jsonl
             release-assets/SHA256SUMS.txt
           generate_release_notes: true
       - name: Publish package to npm

@@ -1,5 +1,12 @@
 # ANVIL Changelog
 
+## Unreleased
+
+### Security
+- **Signed release bundles:** GitHub releases now include the Sigstore bundle with the signed build provenance (`.sigstore.json` and `.intoto.jsonl`), so a download can be verified offline with `gh attestation verify --bundle`.
+- **Least-privilege workflow tokens:** every workflow now defaults to a read-only token; write scopes (CodeQL results, Pages deploy, release and npm provenance) are granted only to the job that needs them.
+- **Hash-pinned installs in CI:** the clean-install smoke test and the rootless sandbox workflow install dependencies with `npm ci` from the lockfile.
+
 ## 2.1.0 — Cheat Benchmark v2 & Honest-History Replay (November 2026)
 
 ### Added
