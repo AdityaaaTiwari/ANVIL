@@ -72,7 +72,7 @@ AI 编程代理很有野心，但在测试失败时经常投机取巧：
 - **100% 本地优先与隐私安全：** 直接在你的硬件上评估 AST 语法树、依赖图和 Git 差异。绝不会将任何专有源代码或凭据发送给第三方 LLM。
 - **紧凑代理上下文（<1.5k Token）：** 无需让代理读取数百个源文件（消耗 150k+ token），ANVIL 的只读 Model Context Protocol（MCP）服务器可在 1,400 token 内提供简洁的架构摘要、入口点和循环依赖图。
 - **确定性质量与策略门禁：** 在提交前或 CI Pull Request 检查中评估基线内容哈希、规则置信度、硬编码密钥与代码格式。
-- **原生目录与二进制溯源：** 内置精简目录（54 个专家代理、106 项目录技能、34 个命令、26 组规则），并提供纯 TypeScript 魔数（magic-byte）二进制检查（`anvil binary`）。
+- **原生目录与二进制溯源：** 内置精简目录（54 个专家代理、126 项目录技能、34 个命令、26 组规则），并提供纯 TypeScript 魔数（magic-byte）二进制检查（`anvil binary`）。
 
 ---
 
@@ -211,7 +211,7 @@ ANVIL 作为代理的本地检查与验证框架运行：
 - **Cursor IDE：**
   运行 `anvil install . --hooks --target cursor`。自动配置 `.cursor/mcp.json` 和 `.cursor/hooks.json`，使 Cursor 代理在停止前即时收到门禁反馈。
 - **ANVIL Harness Catalog & Binary Intelligence：**
-  随附可通过 `anvil install --profile standard` 安装的独立目录（54 个专家代理、106 项领域技能、34 个工作流命令与 26 组规则），以及纯 TypeScript 魔数二进制检测、来源校验和零依赖 `node_modules` 供应链离线审计（`anvil binary` / `anvil supply-chain` / `anvil_binary_intelligence` / `anvil_supply_chain_audit`）。
+  随附可通过 `anvil install --profile standard` 安装的独立目录（54 个专家代理、126 项领域技能、34 个工作流命令与 26 组规则），以及纯 TypeScript 魔数二进制检测、来源校验和零依赖 `node_modules` 供应链离线审计（`anvil binary` / `anvil supply-chain` / `anvil_binary_intelligence` / `anvil_supply_chain_audit`）。
 - **Codex & OpenCode：**
   遵循标准 `AGENTS.md` 指令，并在提交前运行 `anvil gate .` 验证改动。
 - **Google Antigravity (AGY)：**
