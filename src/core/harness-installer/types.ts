@@ -71,7 +71,7 @@ const TARGET_MARKERS: Array<[HarnessTarget, string[]]> = [
   ["codebuddy", [".codebuddy", "CODEBUDDY.md"]],
 ];
 
-/** Harnesses beyond the defaults that the project already uses. */
+/** Harnesses beyond the defaults that the project already uses (opt-in targets are added only when found). */
 export async function detectHarnessTargets(projectPath: string): Promise<HarnessTarget[]> {
   const found: HarnessTarget[] = [];
   for (const [target, markers] of TARGET_MARKERS) {
@@ -284,7 +284,8 @@ export function sha256(content: string): string {
 }
 
 export function parseTargets(value: string | undefined): HarnessTarget[] {
-  if (!value || value === "all" || value === "default") return [...DEFAULT_TARGETS];
+  if (!value || value === "default") return [...DEFAULT_TARGETS];
+  if (value === "all") return HARNESS_TARGETS.filter((target) => target !== "claude-desktop");
   const targets = value
     .split(",")
     .map((item) => item.trim().toLowerCase())
