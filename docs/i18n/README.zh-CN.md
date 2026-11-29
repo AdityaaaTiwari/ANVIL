@@ -151,6 +151,14 @@ anvil hook install
 | **4. Agent Race** | `anvil race run --agents claude,codex` | Races multiple coding agents on the same task in isolated Git worktrees and ranks results. |
 | **5. Cross-Harness MCP Sync** | `anvil mcp sync` | Synchronizes pinned MCP servers across 10 AI tools (Claude Code, Cursor, Codex, Gemini CLI, Copilot, OpenCode, Kiro, Amp, Qwen Code, Kimi Code). |
 
+### 代理作弊基准测试
+
+编码代理有时会通过取巧让检查通过：删除失败的测试、添加 `it.skip`、把 `toBe(4)` 弱化为 `toBeDefined()`、添加 `// @ts-ignore`、降低覆盖率阈值或使用 `--no-verify` 提交。`anvil cheat-bench` 通过 ANVIL 实际工作使用的同一套完整性门禁和 Guard 规则，在 JS/TS、Python、Go、Rust 与 Shell 命令上离线运行 94 个此类测试案例。目前它能捕获**列出的 64/64 种作弊行为，在 26 项诚实改动中仅有 1 例误报**，并如实报告 4 个看不见的盲点（硬编码答案、篡改预期结果、Mock 替换以及吞掉错误）。方法论、完整案例清单及已知盲点：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
+
+```bash
+anvil cheat-bench --verbose
+```
+
 ---
 
 <a id="feature-overview"></a>
@@ -181,6 +189,7 @@ anvil hook install
 | `anvil loop run` / `status` | Executes anti-tamper verification loop with pre/post checksums and `.anvil/loops/` receipts | `--goal`, `--check`, `--max-iterations` | **Available** |
 | `anvil race` | Races multiple coding agents in isolated Git worktrees and ranks verified diffs | `--agents`, `--goal`, `--check` | **Available** |
 | `anvil doctor [path]` | Verifies environment health (Node, Git, Docker, workspace permissions) | `--fix`, `--json` | **Available** |
+| `anvil cheat-bench` | 运行代理作弊基准测试：涵盖代理篡改测试与检查的离线案例以及诚实对照组，按检出率与误报数评分 | `--json`, `--markdown`, `--verbose`, `--case <id>`, `--out <file>` | **Available** |
 | `anvil guard check\|log\|status` | Dry-runs Guard on a command or file read/write (exit 2 on deny), shows what Guard blocked per harness and rule, and where Guard hooks are live | `--file <path>`, `--write`, `--path <dir>`, `--days <n>`, `--limit <n>`, `--json` | **Available** |
 | `anvil catalog` | Lists installable agents, skills, commands and rules with the lowest install profile that includes each | `--kind agent\|skill\|command\|rule`, `--json` | **Available** |
 | `anvil analyze [path]` | Profiles the repository (stack, layout, conventions from git history) and saves it as an `anvil-project` skill for Claude Code and Codex/OpenCode | `--write`, `--json` | **Available** |
