@@ -15,7 +15,7 @@ npx -y anvil-engineering-workbench install .
 
 ## Supported AI Tools & Configuration Files
 
-The table below covers core MCP-configured project/user targets (`anvil install --help` also supports opt-in harness targets `copilot`, `windsurf`, `kiro`, `cline`, `zed`, `amp`, `qoder`, and `pi` — 16 `--target` values total):
+`anvil install` supports 22 `--target` values. Without `--target` it sets up the 8 default tools (`claude`, `codex`, `cursor`, `vscode`, `windsurf`, `antigravity`, `gemini`, `opencode`) plus every opt-in tool the project already uses, detected from its folder or file (for example `.qwen/`, `.kiro/` or `CODEBUDDY.md`). `--target all` covers every tool except `claude-desktop`.
 
 | AI Tool | Target Name | Configuration File | Scope |
 |---|---|---|---|
@@ -28,7 +28,12 @@ The table below covers core MCP-configured project/user targets (`anvil install 
 | **OpenAI Codex CLI / IDE** | `codex` | `~/.codex/config.toml` | User Home |
 | **Windsurf** | `windsurf` | `~/.codeium/windsurf/mcp_config.json` | User Home |
 | **Claude Desktop** | `claude-desktop` | OS AppData / Application Support | User Home (`--target claude-desktop`) |
-| **GitHub Copilot / Kiro / Cline / Zed / Amp / Qoder / Pi** | `copilot`, `kiro`, `cline`, `zed`, `amp`, `qoder`, `pi` | Tool-specific harness/instructions files (opt-in via `--target`) | Project |
+| **Amp** | `amp` | `.amp/settings.json` (`amp.mcpServers`) | Project |
+| **Qoder / CodeBuddy Code** | `qoder`, `codebuddy` | `.mcp.json` (shared with Claude Code) | Project |
+| **Qwen Code** | `qwen` | `.qwen/settings.json` | Project |
+| **Kimi Code CLI** | `kimi` | `.kimi-code/mcp.json` | Project |
+| **Mistral Vibe** | `vibe` | `.vibe/config.toml` (`[[mcp_servers]]`) | Project |
+| **GitHub Copilot / Kiro / Cline / Zed / Pi / Hermes Agent / OpenClaw** | `copilot`, `kiro`, `cline`, `zed`, `pi`, `hermes`, `openclaw` | Instructions and catalog files only; no MCP file is written (Hermes and OpenClaw keep MCP servers in user config) | Project |
 
 > [!NOTE] ChatGPT vs. Codex
 > The **ChatGPT** consumer web and desktop chat application cannot execute or connect to local stdio MCP servers on your workstation. For OpenAI models and agentic workflows, use **Codex** (OpenAI's coding agent CLI/IDE), which `anvil install` natively supports.
@@ -47,7 +52,7 @@ Usage: anvil install [path] [options]
 
 | Flag | Description |
 |---|---|
-| `--target <list>` / `--targets <list>` | Comma-separated tools (`claude,cursor,codex,opencode,gemini,copilot,windsurf,kiro,cline,zed,amp,qoder,pi,vscode,antigravity,claude-desktop`), or `all` (default; covers all except `claude-desktop`) |
+| `--target <list>` / `--targets <list>` | Comma-separated tools (`claude,cursor,codex,opencode,gemini,copilot,windsurf,kiro,cline,zed,amp,qoder,pi,qwen,kimi,vibe,hermes,openclaw,codebuddy,claude-desktop,vscode,antigravity`), `default`, or `all` (every tool except `claude-desktop`). Without it: the 8 defaults plus detected tools |
 | `--profile <level>` | Install catalog harness pack: `minimal`, `standard`, or `full` |
 | `--with <list>` | Install extra catalog items (e.g. `skill:e2e-testing,agent:architect`) |
 | `--hooks` | Register Guard/stop hooks on Claude Code, Cursor, Codex, and Gemini CLI. See [Agent Stop Hooks](agent-hooks.md). |
@@ -79,7 +84,7 @@ Project: D:\ANVIL
   unchanged     Agent instructions         CLAUDE.md
 ```
 
-Check native vs. shared capability support across all 13 agent harness integrations with `anvil harnesses` (supports `--help` / `-h` only):
+Check native vs. shared capability support across all 19 agent harness integrations with `anvil harnesses` (supports `--help` / `-h` only):
 
 ```bash
 node dist/cli.js harnesses
@@ -102,6 +107,12 @@ Zed             shared       shared       shared       shared       unsupported
 Amp             shared       native       shared       shared       unsupported
 Qoder           shared       shared       shared       shared       unsupported
 Pi              shared       native       shared       shared       unsupported
+Qwen Code       shared       native       shared       shared       unsupported
+Kimi Code CLI   shared       native       shared       shared       unsupported
+Mistral Vibe    shared       native       shared       shared       unsupported
+Hermes Agent    shared       shared       shared       shared       unsupported
+OpenClaw        shared       native       shared       shared       unsupported
+CodeBuddy Code  native       native       native       native       unsupported
 ```
 
 Audit installed harness readiness (`anvil harness-audit`, alias for [`anvil scorecard`](guides/scorecard.md)):
@@ -152,7 +163,7 @@ ANVIL harness scorecard — 73/90 (81%, grade B)
 
 - **Preserves Existing Settings:** If a configuration file already exists (e.g. `.cursor/mcp.json` with other MCP servers), ANVIL preserves all existing entries and only adds or updates the `"anvil"` key.
 - **Comment-Safe:** If a configuration file contains JSON comments, ANVIL refuses to touch it destructively and instead prints the exact snippet for you to copy and paste manually.
-- **Idempotent (`anvil repair`):** Running `anvil install` or `anvil repair` preserves state in `.anvil/harness-state.json` and cleanly re-applies managed harness packs without churning unrelated files.
+- **Idempotent (`anvil repair`):** Running `anvil install` or `anvil repair` preserves state in `.anvil/install-state.json` and cleanly re-applies managed harness packs without churning unrelated files.
 
 ---
 

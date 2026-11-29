@@ -5,7 +5,7 @@ Welcome to the ANVIL documentation. ANVIL is the deterministic **verification la
 ---
 
 ## 🚀 Getting Started
-- [Universal AI Tool Installer (`install`, `harnesses`, `harness-audit`)](install.md) — Connect ANVIL to 16 AI coding targets, inspect the harness capability matrix, and audit readiness.
+- [Universal AI Tool Installer (`install`, `harnesses`, `harness-audit`)](install.md) — Connect ANVIL to 22 AI coding targets, inspect the harness capability matrix, and audit readiness.
 - [Agent Stop Hooks](agent-hooks.md) — Automatically gate agent changes on finish with Claude Code and Cursor (`anvil install --hooks`).
 - [Getting Started Guide](getting-started.md) — 60-second quick start, installation, everyday CLI commands, and pre-commit hook setup.
 - [Model Context Protocol (MCP) Server](mcp-server.md) — Connect ANVIL's local deterministic tools to any MCP-compliant AI client.
