@@ -4,6 +4,7 @@ import { findAll, parseAxml, type AxmlElement } from "./axml.js";
 import { isAsar, readAsar } from "./asar.js";
 import { DEX_METHOD_LIMIT, isDex, readDex, scanDexInfo } from "./dex.js";
 import { readDotnet } from "./dotnet.js";
+import { inspectHarBuffer, isHarJson } from "./har.js";
 import { parsePlist, type PlistValue } from "./plist.js";
 import {
   extractSources,
@@ -31,6 +32,7 @@ export type AppKind =
   | "electron-asar"
   | "zip"
   | "wasm"
+  | "har"
   | "source-map"
   | "js-bundle"
   | "native";
@@ -96,8 +98,10 @@ export function detectAppKind(file: string, buffer: Buffer): AppKind {
     if (ext === ".ipa") return "ios-ipa";
     return "zip";
   }
+  if (ext === ".har") return "har";
   const head = buffer.toString("utf8", 0, Math.min(buffer.length, 4096));
   if (ext === ".map" || looksLikeSourceMap(head)) return "source-map";
+  if (isHarJson(buffer)) return "har";
   if (
     /\.(m?js|cjs)$/.test(ext) ||
     /^\s*(?:["']use strict["'];?|!function|\(function|var |const |import |export )/.test(head)
@@ -105,7 +109,7 @@ export function detectAppKind(file: string, buffer: Buffer): AppKind {
     return "js-bundle";
   }
   throw new Error(
-    `Unrecognised app format for ${path.basename(file)} (expected .apk, .ipa, .asar, .aab, .dex, .wasm, .map, .js, a zip or an ELF/PE/Mach-O binary)`
+    `Unrecognised app format for ${path.basename(file)} (expected .apk, .ipa, .asar, .aab, .dex, .har, .wasm, .map, .js, a zip or an ELF/PE/Mach-O binary)`
   );
 }
 
@@ -633,6 +637,10 @@ export async function inspectApp(
     }
     findings.push(...nativeFindings([{ file: path.basename(resolved), info: hardening }]));
     scanText(path.basename(resolved), buffer.toString("latin1", 0, Math.min(buffer.length, MAX_SCAN_BYTES)), scan);
+  } else if (kind === "har") {
+    const har = inspectHarBuffer(buffer, scan);
+    summary = { ...har.summary };
+    findings.push(...har.findings);
   } else if (kind === "source-map") {
     const map = parseSourceMap(buffer.toString("utf8"));
     const info: SourceMapInfo = summarizeSourceMap(map);
@@ -706,13 +714,13 @@ export function formatAppReport(report: AppReport): string {
   for (const [key, value] of Object.entries(report.summary)) {
     if (value === undefined || value === null || value === "") continue;
     if (key === "dotnet" && typeof value === "object" && !Array.isArray(value)) continue;
-    lines.push(`  ${key.padEnd(20)}${formatValue(value)}`);
+    lines.push(`  ${key.padEnd(Math.max(20, key.length + 2))}${formatValue(value)}`);
   }
   if (report.summary.dotnet && typeof report.summary.dotnet === "object" && !Array.isArray(report.summary.dotnet)) {
     lines.push("", ".NET:");
     for (const [key, value] of Object.entries(report.summary.dotnet as Record<string, unknown>)) {
       if (value === undefined || value === null || value === "") continue;
-      lines.push(`  ${key.padEnd(20)}${formatValue(value)}`);
+      lines.push(`  ${key.padEnd(Math.max(20, key.length + 2))}${formatValue(value)}`);
     }
   }
   if (report.endpoints.length) {

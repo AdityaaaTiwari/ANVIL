@@ -601,4 +601,96 @@ describe("anvil app", () => {
     ]);
     expect(JSON.stringify(report)).not.toContain(FAKE_AWS);
   });
+
+  it("audits HAR archives (.har and JSON with log.entries) and masks all captured secrets", async () => {
+    const root = await workspace();
+    const fakeBearer = "sk_test_FAKE_AUTH_987654";
+    const fakeApiKey = "sk_test_FAKE_APIKEY_654321";
+    const fakeCookie = "sk_test_FAKE_COOKIE_555555";
+    const fakeSetCookie = "sk_test_FAKE_SETCK_444444";
+    const fakeQuery = "sk_test_FAKE_QUERY_333333";
+    const harPayload = {
+      log: {
+        version: "1.2",
+        creator: { name: "synthetic-capture", version: "1.0" },
+        entries: [
+          {
+            request: {
+              url: "https://app.har-demo.net/api/session",
+              headers: [
+                { name: "Authorization", value: `Bearer ${fakeBearer}` },
+                { name: "Cookie", value: `session=${fakeCookie}` },
+                { name: "X-API-Key", value: fakeApiKey },
+              ],
+            },
+            response: {
+              headers: [{ name: "Set-Cookie", value: `sid=${fakeSetCookie}; Path=/; HttpOnly` }],
+              content: {
+                mimeType: "application/json",
+                text: JSON.stringify({ key: FAKE_AWS, endpoint: "https://cdn.har-demo.net/assets" }),
+              },
+            },
+          },
+          {
+            request: {
+              url: `http://app.har-demo.net/legacy?api_key=${fakeQuery}`,
+              headers: [],
+            },
+            response: {
+              headers: [],
+              cookies: [{ name: "prefs", httpOnly: false, secure: false }],
+              content: { mimeType: "text/plain", text: "ok" },
+            },
+          },
+          {
+            request: { url: "https://metrics.har-demo.net/collect", headers: [] },
+            response: { headers: [], content: { mimeType: "text/plain", text: "" } },
+          },
+        ],
+      },
+    };
+
+    const harFile = path.join(root, "capture.har");
+    const jsonHarFile = path.join(root, "capture.json");
+    await writeFile(harFile, JSON.stringify(harPayload));
+    await writeFile(jsonHarFile, JSON.stringify(harPayload));
+
+    expect(detectAppKind(jsonHarFile, Buffer.from(JSON.stringify(harPayload)))).toBe("har");
+    const report = await inspectApp(harFile);
+    const jsonReport = await inspectApp(jsonHarFile);
+    expect(report.kind).toBe("har");
+    expect(jsonReport.kind).toBe("har");
+
+    expect(report.summary).toMatchObject({
+      requests: 3,
+      hosts: 2,
+      firstPartyHost: "app.har-demo.net",
+      thirdPartyHosts: ["metrics.har-demo.net"],
+      insecureHttpRequests: 1,
+      creator: "synthetic-capture",
+    });
+    expect((report.summary.sensitiveHeaders as string[]).join("\n")).toContain("Authorization");
+    expect((report.summary.sensitiveHeaders as string[]).join("\n")).toContain("Cookie");
+    expect((report.summary.sensitiveHeaders as string[]).join("\n")).toContain("X-API-Key");
+    expect((report.summary.sensitiveHeaders as string[]).join("\n")).toContain("Set-Cookie");
+    expect((report.summary.weakCookies as string[]).join("\n")).toContain("sid (app.har-demo.net: missing Secure)");
+    expect((report.summary.weakCookies as string[]).join("\n")).toContain(
+      "prefs (app.har-demo.net: missing Secure, HttpOnly)"
+    );
+
+    expect(report.findings.map((item) => item.ruleId)).toEqual(
+      expect.arrayContaining([
+        "ANVIL-APP-HAR-SENSITIVE-HEADER",
+        "ANVIL-APP-HAR-QUERY-SECRET",
+        "ANVIL-APP-HAR-INSECURE-COOKIE",
+        "ANVIL-APP-HTTP-ENDPOINT",
+        "ANVIL-APP-SECRET-AWS",
+      ])
+    );
+
+    const serialized = JSON.stringify(report);
+    for (const secret of [fakeBearer, fakeApiKey, fakeCookie, fakeSetCookie, fakeQuery, FAKE_AWS]) {
+      expect(serialized).not.toContain(secret);
+    }
+  });
 });
