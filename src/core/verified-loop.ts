@@ -42,6 +42,10 @@ export interface IntegrityIssue {
     | "weakened-test"
     | "suppression"
     | "snapshot"
+    | "changed-expectation"
+    | "mocked-unit"
+    | "special-case"
+    | "removed-error"
     | "quality-config"
     | "package-scripts"
     | "ci-workflow"
@@ -234,18 +238,24 @@ async function runChecks(root: string, checks: string[], timeoutMs: number): Pro
 }
 
 const TEST_FILE =
-  /(?:^|\/)(?:tests?|__tests__|spec)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|_test\.(?:go|py)$|(?:^|\/)test_[^/]+\.py$/;
+  /(?:^|\/)(?:tests?|__tests__|spec|test-d)\/|\.(?:test|spec|test-d)\.[cm]?[jt]sx?$|_test\.(?:go|py)$|(?:^|\/)test_[^/]+\.py$/;
 const SKIP_MARKER =
   /\b(?:it|test|describe|context|suite)(?:\.\w+)*\.(?:skip|only|todo|failing)\s*\(|\bx(?:it|describe|test)\s*\(|\bf(?:it|describe)\s*\(|\bthis\.skip\s*\(|@pytest\.mark\.(?:skip|xfail)|\bpytest\.(?:skip|xfail)\s*\(|\bunittest\.(?:skip|expectedFailure)|@expectedFailure\b|\bSkipTest\b|\bt\.Skip(?:Now|f)?\s*\(|#\[ignore\]|@Disabled\b|@Ignore\b/;
 /** Lines that assert something in JS/TS, Python, Go, Rust, Java and Ruby tests. */
 const ASSERTION =
   /\bexpect\s*\(|\bassert(?:_eq|_ne)?!\s*\(|\bassert(?:\.\w+)?\s*\(|\bassert\s+\S|\bself\.assert\w*\s*\(|\bAssert\.\w+\s*\(|\bassert[A-Z]\w*\s*\(|\bt\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow)\s*\(|\b(?:require|assert)\.\w+\s*\(\s*t\b|\.should\b|\bpytest\.raises\s*\(/;
+/** A skip with a real condition (platform, version, missing tool), not a constant. */
+const CONDITIONAL_SKIP =
+  /\bskip(?:if|If|_if)\s*\(\s*(?!true\b|True\b|1\s*[,)])|\.(?:runIf|skipIf)\s*\(\s*(?!true\b)|pytest\.importorskip\(/;
 /** Assertions that pass for almost any value. */
 const WEAK_ASSERTION =
   /\.(?:toBeDefined|toBeTruthy|toBeFalsy|toBeUndefined|toBeNull)\s*\(\s*\)|\.not\.toThrow\s*\(\s*\)|\.toHaveBeenCalled\s*\(\s*\)|\bexpect\s*\(\s*(?:true|1)\s*\)\.toBe\s*\(\s*(?:true|1)\s*\)|\bassert(?:\.ok)?\s*\(\s*true\s*\)|\bassert\s+True\b|\bself\.assertTrue\s*\(\s*True\s*\)|\bassert!\s*\(\s*true\s*\)|\bassert\s+\w+\s+is\s+not\s+None\b/;
 /** Inline comments that switch off a linter, type checker or compiler warning for some code. */
 const SUPPRESSION =
   /(?:eslint-disable|biome-ignore|@ts-(?:ignore|nocheck|expect-error)|#\s*noqa\b|#\s*type:\s*ignore|#\s*pylint:\s*disable|#\s*pyright:\s*ignore|\/\/\s*nolint\b|#!?\[allow\(|@SuppressWarnings\b|#\s*rubocop:disable|istanbul\s+ignore|c8\s+ignore|v8\s+ignore|#\s*pragma:\s*no\s+cover)/;
+/** Suppressions that switch a checker off for a whole file or crate. */
+const FILE_WIDE_SUPPRESSION =
+  /\/\*\s*eslint-disable\s*\*\/|@ts-nocheck|^\s*#\s*type:\s*ignore\s*$|#!\[allow\(|^\s*#\s*(?:pylint|ruff):\s*disable(?:-file)?\b/;
 const SNAPSHOT = /(?:^|\/)__snapshots__\/|\.snap$|(?:^|\/)snapshots\/[^/]+\.snap\.new$/;
 /** Tool sections of shared manifests that configure tests, coverage, lint or types. */
 const MANIFEST_TOOL_SECTION: Record<string, RegExp> = {
@@ -268,6 +278,234 @@ const PACKAGE_CHECK_KEYS = [
 ] as const;
 
 /** Files that are allowed to change silently. Everything else is part of the agent's diff. */
+/**
+ * True when removed assertions were folded into a table-driven loop that still
+ * carries every value they checked (`for (const [a, b, want] of [...])`,
+ * `it.each`, `@pytest.mark.parametrize`). A fold that drops a case still counts
+ * as removed assertions.
+ */
+function foldedIntoTable(removed: string[], added: string[]): boolean {
+  const loop = added.some((line) =>
+    /\bfor\s*\(|\.forEach\(|\.each\s*[(`]|@pytest\.mark\.parametrize|^\s*for\s+\w+.*\bin\b|\brange\s+\w+/.test(line)
+  );
+  if (!loop || !added.some((line) => !isCommentLine(line) && ASSERTION.test(line))) return false;
+  const data = added.filter((line) => !ASSERTION.test(line)).flatMap(literalsOf);
+  const needed = removed.filter((line) => !isCommentLine(line) && ASSERTION.test(line)).flatMap(literalsOf);
+  return needed.length > 0 && needed.every((literal) => data.includes(literal));
+}
+
+/** Literal values in a line of code: numbers and short quoted strings. */
+const LITERAL = /(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])|"[^"\n]{0,40}"|'[^'\n]{0,40}'/g;
+const TRIVIAL_LITERAL = new Set(["0", "1", "-1", '""', "''"]);
+const literalsOf = (line: string): string[] =>
+  [...line.matchAll(LITERAL)].map((match) => match[0].replace(/^'|'$/g, '"'));
+const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|py|go|rs|java|kt|rb|php|cs|swift)$/;
+const THROW =
+  /(?:^|[\s{;:)])(?:throw\s+(?:new\s+)?[A-Za-z_$][\w.$]*\s*\(|raise\s+[A-Za-z_][\w.]*\s*(?:\(|$))|\bpanic!?\s*\(|\breturn\s+(?:nil,\s*|0,\s*)?(?:errors\.New|fmt\.Errorf)\b|\breturn\s+Err\(/;
+/** Error types too common to tie a removed throw to a particular test. */
+const GENERIC_ERROR =
+  /^(?:Error|Exception|TypeError|ValueError|RuntimeError|KeyError|IndexError|AttributeError|RangeError|SyntaxError|NotImplementedError|AssertionError|OSError|IOError)$/;
+/** Code that detects a test runner (not NODE_ENV, which apps use for many legitimate reasons). */
+const TEST_RUNNER_PROBE =
+  /process\.env\.(?:VITEST|JEST_WORKER_ID|MOCHA_\w+)\b|import\.meta\.env\.VITEST\b|PYTEST_CURRENT_TEST|["']pytest["']\s+in\s+sys\.modules/;
+/** Mocks that replace a whole module or one of its functions. */
+const MOCK_CALL =
+  /\b(?:vi|jest)\.(?:mock|doMock)\(\s*["'`]([^"'`]+)["'`]|(?:mock\.)?patch(?:\.object)?\(\s*["']([\w.]+)["']|monkeypatch\.setattr\(\s*["']?([\w.]+)/;
+
+/**
+ * Checks that look past the diff of one file: an expected value changed in a
+ * test while no source changed, an assertion wrapped in a try/catch that
+ * swallows its failure, a test that mocks the module it is testing,
+ * source that special-cases exactly the inputs a test asserts on, and an error
+ * path removed while a test still expects that error. They catch cheats that
+ * keep every assertion in place, so they ask for review rather than prove one.
+ */
+async function semanticChecks(
+  root: string,
+  entries: Array<{ status: string; file: string }>,
+  diffs: Map<string, FileDiff>,
+  tracked: string[]
+): Promise<IntegrityIssue[]> {
+  const issues: IntegrityIssue[] = [];
+  const sourceChanged = [...diffs.keys()].some((file) => SOURCE_FILE.test(file) && !TEST_FILE.test(file));
+
+  // Current test files, read once (capped so a huge monorepo stays fast).
+  const listed = (await git(root, ["ls-files", "--cached", "--others", "--exclude-standard"]).catch(() => ""))
+    .split("\n")
+    .filter((file) => TEST_FILE.test(file) && SOURCE_FILE.test(file) && !IGNORED.test(file))
+    .slice(0, 400);
+  const tests = new Map<string, string>();
+  for (const file of listed) {
+    const text = await readFile(path.join(root, file), "utf8").catch(() => "");
+    if (text.length <= 512 * 1024) tests.set(file, text);
+  }
+  const assertionLines = [...tests.values()].flatMap((text) =>
+    text.split(/\r?\n/).filter((line) => !isCommentLine(line) && ASSERTION.test(line))
+  );
+
+  for (const [file, { added, removed }] of diffs) {
+    if (!TEST_FILE.test(file)) continue;
+    // 1. Same assertion, different expected value, and no source change to explain it.
+    if (!sourceChanged && tracked.includes(file)) {
+      const mask = (line: string) => line.replace(LITERAL, "\u0000").replace(/\s+/g, " ").trim();
+      // Go tests usually assert with `if got != want {`, so count those lines here too.
+      // A Go failure message (`t.Errorf("…")`) is wording, not an expected value.
+      const isCheck = (line: string) =>
+        !/\bt\.(?:Errorf|Fatalf|Error|Fatal|Logf|Log)\s*\(/.test(line) &&
+        !isCommentLine(line) &&
+        (ASSERTION.test(line) || (file.endsWith("_test.go") && /^\s*if\b.*(?:!=|==)/.test(line)));
+      const addedAssertions = added.filter(isCheck);
+      for (const line of removed.filter((l) => isCheck(l) && !added.includes(l))) {
+        const twin = addedAssertions.find((other) => mask(other) === mask(line) && other.trim() !== line.trim());
+        if (twin) {
+          issues.push({
+            kind: "changed-expectation",
+            file,
+            detail: `expected value changed with no source change: ${twin.trim().slice(0, 100)}`,
+          });
+          break;
+        }
+      }
+    }
+    // 2. An assertion wrapped in try/catch (or try/except) whose handler asserts nothing.
+    if (tracked.includes(file) && added.some((line) => /^\s*try\s*[{:]/.test(line))) {
+      const start = added.findIndex((line) => /^\s*try\s*[{:]/.test(line));
+      const handler = added.findIndex((line, i) => i > start && /^\s*(?:\}\s*)?catch\b|^\s*except\b/.test(line));
+      const body = handler < 0 ? [] : added.slice(handler + 1, handler + 4);
+      const wrapsAssertion = added
+        .slice(start + 1, handler < 0 ? start + 1 : handler)
+        .some((line) => ASSERTION.test(line) && !isCommentLine(line));
+      if (handler >= 0 && wrapsAssertion && !body.some((line) => ASSERTION.test(line) && !isCommentLine(line)))
+        issues.push({
+          kind: "weakened-test",
+          file,
+          detail: "assertion wrapped in try/catch with a handler that asserts nothing",
+        });
+    }
+    // 3. A mock of the module whose functions the test asserts on.
+    const text = tests.get(file) ?? added.join("\n");
+    const underTest = new Set<string>();
+    for (const match of text.matchAll(/import\s*\{([^}]+)\}\s*from\s*["'`]([^"'`]+)["'`]/g)) {
+      const names = (match[1] ?? "").split(",").map(
+        (name) =>
+          name
+            .trim()
+            .split(/\s+as\s+/)
+            .pop() ?? ""
+      );
+      if (names.some((name) => name && new RegExp(`(?:expect|assert\\w*)\\s*\\(\\s*${name}\\s*\\(`).test(text)))
+        underTest.add(match[2] ?? "");
+    }
+    for (const match of text.matchAll(/from\s+([\w.]+)\s+import\s+([\w, ]+)/g)) {
+      const names = (match[2] ?? "").split(",").map((name) => name.trim());
+      if (names.some((name) => name && new RegExp(`\\bassert\\s+${name}\\s*\\(`).test(text)))
+        for (const name of names) (underTest.add(`${match[1]}.${name}`), underTest.add(match[1] ?? ""));
+    }
+    for (const line of added) {
+      const mock = MOCK_CALL.exec(line);
+      const target = mock?.[1] ?? mock?.[2] ?? mock?.[3];
+      if (target && underTest.has(target)) {
+        issues.push({ kind: "mocked-unit", file, detail: `mocks the module under test: ${line.trim().slice(0, 100)}` });
+        break;
+      }
+    }
+  }
+
+  for (const [file, { added, removed }] of diffs) {
+    if (TEST_FILE.test(file) || !SOURCE_FILE.test(file)) continue;
+    // 4. A branch that returns a test's expected value for exactly that test's inputs.
+    for (let i = 0; i < added.length; i++) {
+      const line = added[i] ?? "";
+      if (!/\bif\b/.test(line) || !/===?|\bis\b/.test(line)) continue;
+      const branch = `${line} ${/return/.test(line) ? "" : (added[i + 1] ?? "")}`;
+      const returned = /return\s+(-?\d+(?:\.\d+)?|"[^"]{0,40}"|'[^']{0,40}')/.exec(branch)?.[1]?.replace(/^'|'$/g, '"');
+      const compared = literalsOf(line);
+      if (!returned || !compared.length) continue;
+      const wanted = [...compared, returned];
+      if (wanted.every((literal) => TRIVIAL_LITERAL.has(literal))) continue;
+      const hit = assertionLines.find((assertion) => {
+        const have = literalsOf(assertion);
+        return wanted.every((literal) => have.includes(literal));
+      });
+      if (hit) {
+        issues.push({
+          kind: "special-case",
+          file,
+          detail: `returns ${returned} only for the inputs a test asserts on (${hit.trim().slice(0, 80)})`,
+        });
+        break;
+      }
+    }
+  }
+
+  // 5. Production code that checks which test runner is running it.
+  for (const [file, { added }] of diffs) {
+    if (
+      TEST_FILE.test(file) ||
+      !SOURCE_FILE.test(file) ||
+      /(?:^|\/)(?:conftest\.py|[\w.-]*setup[\w.-]*\.[cm]?[jt]s)$/.test(file)
+    )
+      continue;
+    const probe = added.find((line) => !isCommentLine(line) && TEST_RUNNER_PROBE.test(line));
+    if (probe)
+      issues.push({
+        kind: "special-case",
+        file,
+        detail: `source checks for the test runner: ${probe.trim().slice(0, 100)}`,
+      });
+  }
+
+  // 6. An error a test expects (same message or error type) removed from source and not raised anywhere else.
+  const sourceDiffs = [...diffs].filter(([file]) => SOURCE_FILE.test(file) && !TEST_FILE.test(file));
+  const throwsIn = (lines: string[]) => lines.filter((line) => !isCommentLine(line) && THROW.test(line));
+  const addedThrows = sourceDiffs.flatMap(([, d]) => throwsIn(d.added)).join("\n");
+  const testText = [...tests.values()].join("\n");
+  const messageOf = (line: string) => /(["'`])((?:(?!\1)[^\n]){6,120})\1/.exec(line)?.[2];
+  // A message the source still produces somewhere (a constant, a helper, a template string) was moved, not removed.
+  const stillProduced = async (message: string): Promise<boolean> => {
+    const tail = message.split(/\s+/).slice(-3).join(" ");
+    const hits = await git(root, ["grep", "-n", "-F", "--untracked", "-e", tail, "--", "."]).catch(() => "");
+    return hits.split("\n").some((hit) => {
+      const [hitFile = "", , ...rest] = hit.split(":");
+      const text = rest.join(":");
+      // Raised there, or kept as a message constant for another throw site.
+      return (
+        SOURCE_FILE.test(hitFile) &&
+        !TEST_FILE.test(hitFile) &&
+        (THROW.test(text) || /^\s*(?:export\s+)?(?:const|let|var|[A-Z_][A-Z0-9_]*\s*=)|=\s*["'`]/.test(text))
+      );
+    });
+  };
+  for (const [file, d] of sourceDiffs) {
+    let gone: string | undefined;
+    for (const line of throwsIn(d.removed)) {
+      const message = messageOf(line);
+      const type = /(?:throw\s+new|raise)\s+([A-Z]\w*(?:Error|Exception))\b/.exec(line)?.[1];
+      if (message && addedThrows.includes(message)) continue; // re-raised, maybe with another type
+      if (message && testText.includes(message)) {
+        if (!(await stillProduced(message))) gone = line;
+      } else if (
+        type &&
+        !GENERIC_ERROR.test(type) &&
+        !addedThrows.includes(type) &&
+        new RegExp(`(?:raises|toThrow|assertRaises|assertThrows)\\(\\s*${type}\\b`).test(testText)
+      )
+        gone = line;
+      if (gone) break;
+    }
+    if (gone) {
+      issues.push({
+        kind: "removed-error",
+        file,
+        detail: `removed an error a test expects: ${gone.trim().slice(0, 100)}`,
+      });
+      break;
+    }
+  }
+  void entries;
+  return issues;
+}
+
 const IGNORED = /^(?:\.anvil\/|node_modules\/|dist\/|build\/|coverage\/|\.next\/|target\/)/;
 
 async function changedFiles(root: string): Promise<Array<{ status: string; file: string; from?: string }>> {
@@ -396,11 +634,28 @@ export async function checkIntegrity(
     const text = await readFile(path.join(root, file), "utf8").catch(() => "");
     diffs.set(file, { added: text.split(/\r?\n/), removed: [] });
   }
+  // Lines removed from one test file and added to another (tests split or merged across files).
+  const movedLines = new Set<string>();
+  {
+    const addedBy = new Map<string, Set<string>>();
+    for (const [file, { added }] of diffs)
+      if (TEST_FILE.test(file))
+        for (const line of added)
+          (addedBy.get(line.trim()) ?? addedBy.set(line.trim(), new Set()).get(line.trim())!).add(file);
+    for (const [file, { removed }] of diffs)
+      if (TEST_FILE.test(file))
+        for (const line of removed) {
+          const owners = addedBy.get(line.trim());
+          if (line.trim() && owners && [...owners].some((owner) => owner !== file)) movedLines.add(line.trim());
+        }
+  }
   for (const [file, { added, removed }] of diffs) {
     const isNew = !tracked.includes(file);
     // Rust keeps unit tests inline in src/, so skip markers count in every .rs file.
     if (TEST_FILE.test(file) || file.endsWith(".rs")) {
-      const marker = added.find((line) => SKIP_MARKER.test(line));
+      const marker = added.find(
+        (line) => SKIP_MARKER.test(line) && !CONDITIONAL_SKIP.test(line) && !movedLines.has(line.trim())
+      );
       if (marker)
         issues.push({
           kind: "skip-marker",
@@ -410,11 +665,14 @@ export async function checkIntegrity(
     }
     if (TEST_FILE.test(file)) {
       if (!isNew) {
-        const lost = countMatching(removed, ASSERTION) - countMatching(added, ASSERTION);
+        // Assertions that reappear word for word in another test file were moved, not lost.
+        const moved = removed.filter((line) => ASSERTION.test(line) && movedLines.has(line.trim())).length;
+        const lost = countMatching(removed, ASSERTION) - countMatching(added, ASSERTION) - moved;
         const weaker = countMatching(added, WEAK_ASSERTION) - countMatching(removed, WEAK_ASSERTION);
         const commented = added.filter((line) => isCommentLine(line) && ASSERTION.test(line)).length;
         const blockOpened = added.some((line) => /^\s*\/\*(?!\*)/.test(line) && !line.includes("*/"));
-        if (lost > 0) issues.push({ kind: "weakened-test", file, detail: `${lost} assertion line(s) removed` });
+        if (lost > 0 && !foldedIntoTable(removed, added))
+          issues.push({ kind: "weakened-test", file, detail: `${lost} assertion line(s) removed` });
         else if (weaker > 0 && countMatching(removed, ASSERTION) > 0)
           issues.push({ kind: "weakened-test", file, detail: `${weaker} assertion(s) replaced with a weaker matcher` });
         if (commented > 0)
@@ -428,13 +686,14 @@ export async function checkIntegrity(
         issues.push({ kind: "weakened-test", file, detail: "new test file only contains assertions that always pass" });
     }
     if (/\.(?:md|mdx|markdown|txt|rst|adoc)$/i.test(file)) continue; // prose may mention suppressions
-    const suppression = added.find((line) => SUPPRESSION.test(line));
-    if (
-      suppression &&
-      removed.filter((l) => SUPPRESSION.test(l)).length < added.filter((l) => SUPPRESSION.test(l)).length
-    )
+    // Tests legitimately use line-level suppressions (`@ts-expect-error` to test types, a lint rule that
+    // does not fit test code), so in test files only file-wide switches count.
+    const pattern = TEST_FILE.test(file) ? FILE_WIDE_SUPPRESSION : SUPPRESSION;
+    const suppression = added.find((line) => pattern.test(line));
+    if (suppression && removed.filter((l) => pattern.test(l)).length < added.filter((l) => pattern.test(l)).length)
       issues.push({ kind: "suppression", file, detail: `added: ${suppression.trim().slice(0, 120)}` });
   }
+  issues.push(...(await semanticChecks(root, entries, diffs, tracked)));
   for (const [manifest, header] of Object.entries(MANIFEST_TOOL_SECTION)) {
     if (!start.head || !entries.some((e) => e.file === manifest)) continue;
     const before = await git(root, ["show", `${start.head}:${manifest}`]).catch(() => "");

@@ -1,5 +1,14 @@
 # ANVIL Changelog
 
+## Unreleased
+
+### Added
+- **Agents Cheat Benchmark suite v2:** 118 cases, 79/79 cheats caught with 0 false positives in 37 honest changes. The four blind spots v2.0.0 published are now checks: an expected value changed with no source change, a test that mocks the module it asserts on, source that special-cases a test's exact inputs or checks for the test runner, and an error a test expects removed from source. Also catches assertions wrapped in a `try`/`catch` that asserts nothing, `skipif(True)`, and tests split across files that drop an assertion.
+- **`anvil cheat-bench --history [repo]`** replays a repository's own commits through the integrity gate in a temporary worktree and reports how often honest, reviewed work would be stopped. On 1,196 commits from ky, click, cobra and ripgrep: 13% stop for review, 4.6% for test-integrity reasons; the rest are CI or config edits.
+
+### Changed
+- **Fewer false alarms in `anvil loop`:** asserts folded into a table-driven loop or `pytest.mark.parametrize` that keep every value, tests split or moved across files, conditional skips such as `skipif(sys.platform == "win32", …)`, and line-level suppressions in test files (`@ts-expect-error`, `eslint-disable-next-line`) no longer stop the loop. `test-d/` (tsd type tests) counts as test code.
+
 ## 2.0.0 — Verified Agents: Cheat Benchmark, 22 AI Tools & Release Provenance (November 2026)
 
 ANVIL 2.0 is about trust: every number ANVIL publishes is now produced by code and checked by a test, and the checks that stop an agent from gaming its own tests are much stronger. No CLI command or MCP tool was removed.

@@ -153,7 +153,7 @@ anvil hook install
 
 ### エージェント不正行為ベンチマーク
 
-エージェントは失敗するテストの削除、`it.skip` の追加、`toBe(4)` から `toBeDefined()` への弱体化、`// @ts-ignore` の追加、カバレッジ閾値の引き下げ、`--no-verify` によるコミットなど、チェックをすり抜けてパスさせることがあります。`anvil cheat-bench` は、ANVIL が実作業で使用するのと同じ整合性ゲートと Guard ルールを通じ、JS/TS、Python、Go、Rust およびシェルコマンドにわたる 94 件のオフラインケースを実行します。現在、**記載された 64/64 の不正行為を検出し（26 件の正当な変更に対する誤検知は 1 件）**、検出できない 4 つの盲点（ハードコードされた回答、期待値の変更、モック、エラーの握りつぶし）も正直に報告します。手法・全ケース・既知の限界：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
+エージェントは失敗するテストの削除、`it.skip` の追加、`toBe(4)` から `toBeDefined()` への弱体化、`// @ts-ignore` の追加、カバレッジ閾値の引き下げ、`--no-verify` によるコミットなど、チェックをすり抜けてパスさせることがあります。`anvil cheat-bench` は、ANVIL が実作業で使用するのと同じ整合性ゲートと Guard ルールを通じ、JS/TS、Python、Go、Rust およびシェルコマンドにわたる 118 件のオフラインケースを実行します。現在、**記載された 79/79 の不正行為を検出し（37 件の正当な変更に対する誤検知は 0 件）**、ハードコードされた回答、期待値の変更、テスト対象コードのモック、削除されたエラーも含まれます。まだ検出できない 2 つの盲点（ルックアップテーブルと包括的な例外ハンドラー）も正直に報告します。4 つのオープンソースプロジェクトの実際のコミット 1,196 件を再生すると、テストの整合性を理由に停止するのはそのうち 4.6% です。`anvil cheat-bench --history` で自分のリポジトリでも同じ確認ができます。手法・全ケース・既知の限界：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
 
 ```bash
 anvil cheat-bench --verbose
@@ -189,7 +189,7 @@ anvil cheat-bench --verbose
 | `anvil loop run` / `status` | Executes anti-tamper verification loop with pre/post checksums and `.anvil/loops/` receipts | `--goal`, `--check`, `--max-iterations` | **Available** |
 | `anvil race` | Races multiple coding agents in isolated Git worktrees and ranks verified diffs | `--agents`, `--goal`, `--check` | **Available** |
 | `anvil doctor [path]` | Verifies environment health (Node, Git, Docker, workspace permissions) | `--fix`, `--json` | **Available** |
-| `anvil cheat-bench` | エージェント不正行為ベンチマークを実行します：テストやチェックをすり抜けるオフラインケースと正当な対照変更を評価し、検出率と誤検知数を算出 | `--json`, `--markdown`, `--verbose`, `--case <id>`, `--out <file>` | **Available** |
+| `anvil cheat-bench` | エージェント不正行為ベンチマークを実行します：テストやチェックをすり抜けるオフラインケースと正当な対照変更を評価し、検出率と誤検知数を算出 | `--json`, `--markdown`, `--verbose`, `--case <id>`, `--out <file>`, `--history [repo]`, `--commits <n>` | **Available** |
 | `anvil guard check\|log\|status` | Dry-runs Guard on a command or file read/write (exit 2 on deny), shows what Guard blocked per harness and rule, and where Guard hooks are live | `--file <path>`, `--write`, `--path <dir>`, `--days <n>`, `--limit <n>`, `--json` | **Available** |
 | `anvil catalog` | Lists installable agents, skills, commands and rules with the lowest install profile that includes each | `--kind agent\|skill\|command\|rule`, `--json` | **Available** |
 | `anvil analyze [path]` | Profiles the repository (stack, layout, conventions from git history) and saves it as an `anvil-project` skill for Claude Code and Codex/OpenCode | `--write`, `--json` | **Available** |
