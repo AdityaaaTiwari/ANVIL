@@ -162,6 +162,73 @@ export const HARNESS_CAPABILITIES: readonly HarnessCapability[] = [
       "Opt-in target: ANVIL adds it when .pi/ exists.",
     ],
   },
+  {
+    target: "qwen",
+    displayName: "Qwen Code",
+    schemaVersion: HARNESS_CAPABILITY_SCHEMA_VERSION,
+    capabilities: { agents: "shared", skills: "native", commands: "shared", rules: "shared", hooks: "unsupported" },
+    notes: [
+      "Qwen Code reads AGENTS.md (alongside QWEN.md), so ANVIL installs the shared harness and its managed AGENTS.md block.",
+      "Skills are copied to .qwen/skills/, the project skills folder Qwen Code loads natively.",
+      "The ANVIL MCP server goes in .qwen/settings.json (mcpServers).",
+      "Opt-in target: ANVIL adds it when .qwen/ or QWEN.md exists.",
+    ],
+  },
+  {
+    target: "kimi",
+    displayName: "Kimi Code CLI",
+    schemaVersion: HARNESS_CAPABILITY_SCHEMA_VERSION,
+    capabilities: { agents: "shared", skills: "native", commands: "shared", rules: "shared", hooks: "unsupported" },
+    notes: [
+      "Kimi Code CLI reads AGENTS.md and loads project skills natively from .agents/skills/.",
+      "The ANVIL MCP server goes in .kimi-code/mcp.json (mcpServers); project servers load only in a trusted folder.",
+      "Opt-in target: ANVIL adds it when .kimi-code/ exists.",
+    ],
+  },
+  {
+    target: "vibe",
+    displayName: "Mistral Vibe",
+    schemaVersion: HARNESS_CAPABILITY_SCHEMA_VERSION,
+    capabilities: { agents: "shared", skills: "native", commands: "shared", rules: "shared", hooks: "unsupported" },
+    notes: [
+      "Mistral Vibe reads the root AGENTS.md and loads project skills natively from .agents/skills/.",
+      "The ANVIL MCP server is a [[mcp_servers]] entry in .vibe/config.toml; Vibe loads project config only when the folder is trusted.",
+      "Opt-in target: ANVIL adds it when .vibe/ exists.",
+    ],
+  },
+  {
+    target: "hermes",
+    displayName: "Hermes Agent",
+    schemaVersion: HARNESS_CAPABILITY_SCHEMA_VERSION,
+    capabilities: { agents: "shared", skills: "shared", commands: "shared", rules: "shared", hooks: "unsupported" },
+    notes: [
+      "Hermes Agent reads AGENTS.md, but a .hermes.md or HERMES.md file wins if present; add a pointer to AGENTS.md there.",
+      "Hermes keeps skills and MCP servers in ~/.hermes/config.yaml, which ANVIL does not edit. Add .agents/skills to skills.external_dirs and register the server with hermes mcp add.",
+      "Opt-in only (--target hermes): a project with .hermes.md is exactly the case where Hermes skips AGENTS.md.",
+    ],
+  },
+  {
+    target: "openclaw",
+    displayName: "OpenClaw",
+    schemaVersion: HARNESS_CAPABILITY_SCHEMA_VERSION,
+    capabilities: { agents: "shared", skills: "native", commands: "shared", rules: "shared", hooks: "unsupported" },
+    notes: [
+      "OpenClaw reads AGENTS.md and skills from its agent workspace, so this target helps only when the project is that workspace (agents.defaults.workspace).",
+      "Skills go in .agents/skills/, which OpenClaw loads as project agent skills. ANVIL does not register an MCP server for OpenClaw.",
+      "Opt-in target: ANVIL adds it when SOUL.md or HEARTBEAT.md exists.",
+    ],
+  },
+  {
+    target: "codebuddy",
+    displayName: "CodeBuddy Code",
+    schemaVersion: HARNESS_CAPABILITY_SCHEMA_VERSION,
+    capabilities: { agents: "native", skills: "native", commands: "native", rules: "native", hooks: "unsupported" },
+    notes: [
+      "Agents, skills, commands and rules go in .codebuddy/agents, .codebuddy/skills, .codebuddy/commands and .codebuddy/rules.",
+      "The ANVIL MCP server goes in the project .mcp.json, shared with Claude Code and Qoder.",
+      "Opt-in target: ANVIL adds it when .codebuddy/ or CODEBUDDY.md exists.",
+    ],
+  },
 ] as const;
 
 export function getHarnessCapability(target: HarnessTarget): HarnessCapability {

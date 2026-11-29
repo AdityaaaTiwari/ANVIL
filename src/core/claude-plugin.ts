@@ -9,6 +9,12 @@ import { NPM_PACKAGE } from "./harness-installer/types.js";
  * every agent, skill, command, rule, Guard hook and the MCP server with
  * `/plugin marketplace add AdityaaaTiwari/ANVIL` and `/plugin install anvil@anvil`.
  *
+ * The same folder is also an OpenAI Codex plugin: `.codex-plugin/plugin.json`
+ * points Codex at the shared `skills/` and `.mcp.json`, and the repository
+ * marketplace at `.agents/plugins/marketplace.json` lets users run
+ * `codex plugin marketplace add AdityaaaTiwari/ANVIL`. Codex does not load the
+ * agents, commands or hooks; those stay Claude Code only.
+ *
  * The plugin is generated from `catalog/` and committed under `plugin/`.
  * `anvil plugin build --check` (run in CI) fails when the two drift.
  */
@@ -116,6 +122,31 @@ export function renderClaudePlugin(catalog: HarnessCatalog, version: string): Pl
       }),
     },
     {
+      path: ".codex-plugin/plugin.json",
+      content: json({
+        name: PLUGIN_NAME,
+        version,
+        description:
+          "Deterministic verification layer for AI coding agents: " +
+          `${skills.length + rules.length} skills and the read-only ANVIL MCP server.`,
+        author: { name: "Aditya Tiwari", url: "https://github.com/AdityaaaTiwari" },
+        homepage: "https://github.com/AdityaaaTiwari/ANVIL",
+        repository: "https://github.com/AdityaaaTiwari/ANVIL",
+        license: "MIT",
+        keywords: ["verification", "security", "code-review", "skills", "mcp"],
+        skills: "./skills/",
+        mcpServers: "./.mcp.json",
+        interface: {
+          displayName: "ANVIL",
+          shortDescription: "Verify AI-written changes locally before you trust them",
+          developerName: "Aditya Tiwari",
+          category: "Coding",
+          capabilities: ["Read"],
+          websiteURL: "https://github.com/AdityaaaTiwari/ANVIL",
+        },
+      }),
+    },
+    {
       path: ".mcp.json",
       content: json({ mcpServers: { anvil: { command: run.command, args: [...run.args, "mcp", "start"] } } }),
     },
@@ -197,6 +228,22 @@ export function renderMarketplace(version: string): string {
   });
 }
 
+/** The repository marketplace that points OpenAI Codex at the same `plugin/` folder. */
+export function renderCodexMarketplace(): string {
+  return json({
+    name: PLUGIN_NAME,
+    interface: { displayName: "ANVIL" },
+    plugins: [
+      {
+        name: PLUGIN_NAME,
+        source: { source: "local", path: `./${PLUGIN_DIR}` },
+        policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" },
+        category: "Coding",
+      },
+    ],
+  });
+}
+
 async function listFiles(root: string, relative = ""): Promise<string[]> {
   let entries;
   try {
@@ -220,8 +267,8 @@ export interface PluginSyncResult {
 }
 
 /**
- * Writes (or, with `check`, only compares) `plugin/` and
- * `.claude-plugin/marketplace.json` under `repoRoot`.
+ * Writes (or, with `check`, only compares) `plugin/`,
+ * `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json` under `repoRoot`.
  */
 export async function syncClaudePlugin(
   repoRoot: string,
@@ -233,6 +280,7 @@ export async function syncClaudePlugin(
   const pluginRoot = path.join(repoRoot, PLUGIN_DIR);
   const wanted = new Map<string, string>(build.files.map((file) => [`${PLUGIN_DIR}/${file.path}`, file.content]));
   wanted.set(".claude-plugin/marketplace.json", renderMarketplace(version));
+  wanted.set(".agents/plugins/marketplace.json", renderCodexMarketplace());
 
   const drift: string[] = [];
   for (const [relative, content] of wanted) {

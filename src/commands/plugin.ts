@@ -4,12 +4,17 @@ import { resolvePackageVersion } from "./shared.js";
 
 const USAGE = `Usage: anvil plugin build [path] [--check] [--json]
 
-Generate the ANVIL Claude Code plugin (plugin/ and .claude-plugin/marketplace.json)
-from catalog/. With --check, change nothing and exit 1 if the committed plugin is stale.
+Generate the ANVIL plugin for Claude Code and OpenAI Codex (plugin/,
+.claude-plugin/marketplace.json and .agents/plugins/marketplace.json) from catalog/.
+With --check, change nothing and exit 1 if the committed plugin is stale.
 
 Install the plugin in Claude Code:
   /plugin marketplace add AdityaaaTiwari/ANVIL
   /plugin install anvil@anvil
+
+Add the marketplace to Codex (skills and the MCP server; agents, commands and
+hooks are Claude Code only), then install ANVIL from the plugin directory:
+  codex plugin marketplace add AdityaaaTiwari/ANVIL
 `;
 
 export async function runPlugin(_command: string, rest: string[]): Promise<void> {

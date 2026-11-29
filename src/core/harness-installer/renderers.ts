@@ -144,6 +144,21 @@ function sharedSkill(item: CatalogItem, target: HarnessTarget): PlannedFile {
   };
 }
 
+/** Qwen Code does not read .agents/skills, so skills also go to its own project folder. */
+function qwenSkill(item: CatalogItem): PlannedFile {
+  const shared = sharedSkill(item, "qwen");
+  return { ...shared, path: shared.path.replace(/^\.agents\//, ".qwen/") };
+}
+
+/** CodeBuddy Code uses the same Markdown formats as Claude Code under .codebuddy/. */
+function codebuddyFiles(item: CatalogItem): PlannedFile[] {
+  return claudeFiles(item).map((file) => ({
+    ...file,
+    path: file.path.replace(/^\.claude\//, ".codebuddy/"),
+    targets: ["codebuddy"],
+  }));
+}
+
 function opencodeFiles(item: CatalogItem): PlannedFile[] {
   const note = GENERATED_NOTE(item);
   if (item.kind === "agent") {
@@ -328,6 +343,10 @@ function renderTarget(target: HarnessTarget, item: CatalogItem): PlannedFile[] {
       return [...kiroFiles(item), ...sharedFiles(item, target)];
     case "cline":
       return [...clineFiles(item), ...sharedFiles(item, target)];
+    case "qwen":
+      return [...sharedFiles(item, target), ...(item.kind === "skill" ? [qwenSkill(item)] : [])];
+    case "codebuddy":
+      return codebuddyFiles(item);
     case "zed":
     default:
       return sharedFiles(item, target);
@@ -347,6 +366,11 @@ const TARGET_BLOCK_FILES: Partial<Record<HarnessTarget, string[]>> = {
   amp: ["AGENTS.md"],
   qoder: ["AGENTS.md"],
   pi: ["AGENTS.md"],
+  qwen: ["AGENTS.md"],
+  kimi: ["AGENTS.md"],
+  vibe: ["AGENTS.md"],
+  hermes: ["AGENTS.md"],
+  openclaw: ["AGENTS.md"],
 };
 
 /** First clause of a description, capped, for always-loaded indexes. */
