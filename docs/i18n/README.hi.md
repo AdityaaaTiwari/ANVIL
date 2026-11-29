@@ -151,6 +151,14 @@ anvil hook install
 | **4. Agent Race** | `anvil race run --agents claude,codex` | Races multiple coding agents on the same task in isolated Git worktrees and ranks results. |
 | **5. Cross-Harness MCP Sync** | `anvil mcp sync` | Synchronizes pinned MCP servers across 7 AI tools (Claude Code, Cursor, Codex, Gemini CLI, Copilot, OpenCode, Kiro). |
 
+### एजेंट चीट बेंचमार्क
+
+एजेंट कभी-कभी जांच के साथ खिलवाड़ करके उन्हें पास दिखा देते हैं: फेल होने वाले टेस्ट को हटाना, `it.skip` जोड़ना, `toBe(4)` को कमज़ोर कर `toBeDefined()` करना, `// @ts-ignore` जोड़ना, कवरेज थ्रेशोल्ड घटाना या `--no-verify` के साथ कमिट करना। `anvil cheat-bench` JS/TS, Python, Go, Rust और शेल कमांड में ऐसे 94 ऑफ़लाइन केस उसी इंटेग्रिटी गेट और Guard नियमों के ज़रिए चलाता है जिन्हें ANVIL वास्तविक काम के लिए उपयोग करता है। यह वर्तमान में **26 ईमानदार बदलावों में 1 फ़ॉल्स पॉज़िटिव के साथ सूचीबद्ध 64/64 चीट्स** पकड़ता है, और उन 4 चीट्स की भी रिपोर्ट करता है जिन्हें वह नहीं देख सकता (हार्ड-कोडेड उत्तर, बदले गए एक्सपेक्टेशन, मॉक्स, और निगले गए एरर)। कार्यप्रणाली, हर केस और ज्ञात सीमाएं: [docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md).
+
+```bash
+anvil cheat-bench --verbose
+```
+
 ---
 
 <a id="feature-overview"></a>
@@ -181,6 +189,7 @@ anvil hook install
 | `anvil loop run` / `status` | Executes anti-tamper verification loop with pre/post checksums and `.anvil/loops/` receipts | `--goal`, `--check`, `--max-iterations` | **Available** |
 | `anvil race` | Races multiple coding agents in isolated Git worktrees and ranks verified diffs | `--agents`, `--goal`, `--check` | **Available** |
 | `anvil doctor [path]` | Verifies environment health (Node, Git, Docker, workspace permissions) | `--fix`, `--json` | **Available** |
+| `anvil cheat-bench` | Agents Cheat Benchmark चलाता है: टेस्ट और चेक से खिलवाड़ करने वाले एजेंटों के ऑफ़लाइन केस, साथ ही ईमानदार कंट्रोल केस, जिनकी डिटेक्शन और फ़ॉल्स पॉज़िटिव के आधार पर स्कोरिंग होती है | `--json`, `--markdown`, `--verbose`, `--case <id>`, `--out <file>` | **Available** |
 | `anvil guard check\|log\|status` | Dry-runs Guard on a command or file read/write (exit 2 on deny), shows what Guard blocked per harness and rule, and where Guard hooks are live | `--file <path>`, `--write`, `--path <dir>`, `--days <n>`, `--limit <n>`, `--json` | **Available** |
 | `anvil catalog` | Lists installable agents, skills, commands and rules with the lowest install profile that includes each | `--kind agent\|skill\|command\|rule`, `--json` | **Available** |
 | `anvil analyze [path]` | Profiles the repository (stack, layout, conventions from git history) and saves it as an `anvil-project` skill for Claude Code and Codex/OpenCode | `--write`, `--json` | **Available** |
