@@ -8,8 +8,8 @@ Only the latest minor release line receives security updates. We strongly encour
 
 | Version | Supported |
 |:-------:|:---------:|
-| 2.0.x   | ✅ Yes     |
-| < 2.0.0 | ❌ No — upgrade to 2.0.x |
+| 2.1.x   | ✅ Yes     |
+| < 2.1.0 | ❌ No — upgrade to 2.1.x |
 
 ### Supported runtimes
 
