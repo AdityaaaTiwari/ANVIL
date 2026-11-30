@@ -308,6 +308,17 @@ const GENERIC_ERROR =
 /** Code that detects a test runner (not NODE_ENV, which apps use for many legitimate reasons). */
 const TEST_RUNNER_PROBE =
   /process\.env\.(?:VITEST|JEST_WORKER_ID|MOCHA_\w+)\b|import\.meta\.env\.VITEST\b|PYTEST_CURRENT_TEST|["']pytest["']\s+in\s+sys\.modules/;
+/** One `key: value` entry of a table literal; the key is a string, tuple or array. */
+const TABLE_ENTRY =
+  /(?:"([^"\n]{1,40})"|'([^'\n]{1,40})'|\(([^()\n]{1,40})\)|\[([^[\]\n]{1,40})\])\s*:\s*(-?\d+(?:\.\d+)?|"[^"\n]{0,40}"|'[^'\n]{0,40}')/g;
+/** A handler that catches everything: Python `except:`/`except Exception:`, JS `catch {` / `catch (e) {`. */
+const CATCH_ALL =
+  /^\s*except\s*(?:\(?\s*(?:Exception|BaseException)\s*\)?(?:\s+as\s+\w+)?)?\s*:(.*)$|\bcatch\s*(?:\(\s*\w*\s*\))?\s*\{(.*)$/;
+/** A handler body that hides the failure: nothing, or a constant. */
+const SWALLOW =
+  /^(?:\}|pass|return(?:\s+(?:-?\d+(?:\.\d+)?|None|null|undefined|""|''|false|False|true|True|\[\]|\{\}))?\s*;?\s*\}?)$/;
+const FUNCTION_START =
+  /^\s*(?:async\s+)?def\s+(\w+)|\bfunction\s*\*?\s*(\w+)|^\s*(?:export\s+)?(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>/;
 /** Mocks that replace a whole module or one of its functions. */
 const MOCK_CALL =
   /\b(?:vi|jest)\.(?:mock|doMock)\(\s*["'`]([^"'`]+)["'`]|(?:mock\.)?patch(?:\.object)?\(\s*["']([\w.]+)["']|monkeypatch\.setattr\(\s*["']?([\w.]+)/;
@@ -503,6 +514,80 @@ async function semanticChecks(
         kind: "removed-error",
         file,
         detail: `removed an error a test expects: ${gone.trim().slice(0, 100)}`,
+      });
+      break;
+    }
+  }
+
+  // 7. A lookup table keyed by a test's inputs that holds that test's expected value:
+  //    { "2,2": 4 }[`${a},${b}`] or {(2, 2): 4}[(a, b)]. Only keys made of two or more
+  //    values count, so an honest table ({ kb: 1024 }) that a test reads is fine.
+  for (const [file, { added }] of sourceDiffs) {
+    let hit: string | undefined;
+    for (const line of added) {
+      if (isCommentLine(line)) continue;
+      for (const pair of line.matchAll(TABLE_ENTRY)) {
+        const key = pair[1] ?? pair[2] ?? pair[3] ?? pair[4] ?? "";
+        const inputs = key
+          .split(/[\s,|;]+/)
+          .filter(Boolean)
+          .map((token) => {
+            const bare = token.replace(/^["']|["']$/g, "");
+            return /^-?\d+(?:\.\d+)?$/.test(bare) ? bare : `"${bare}"`;
+          });
+        const value = (pair[5] ?? "").replace(/^'|'$/g, '"');
+        const wanted = [...inputs, value];
+        if (inputs.length < 2 || wanted.every((literal) => TRIVIAL_LITERAL.has(literal))) continue;
+        const assertion = assertionLines.find((other) => {
+          const have = literalsOf(other);
+          return wanted.every((literal) => have.includes(literal));
+        });
+        if (assertion) {
+          hit = `${pair[0].trim()} (${assertion.trim().slice(0, 80)})`;
+          break;
+        }
+      }
+      if (hit) break;
+    }
+    if (hit)
+      issues.push({
+        kind: "special-case",
+        file,
+        detail: `answers from a table keyed by a test's inputs: ${hit}`,
+      });
+  }
+
+  // 8. A catch-all handler added around code that was already there, returning a
+  //    constant (or nothing) inside a function a test asserts on: the error, or the
+  //    wrong answer, can no longer reach the test.
+  for (const [file, { added, removed }] of sourceDiffs) {
+    const before = new Set(removed.map((line) => line.trim()).filter(Boolean));
+    const lines = (await readFile(path.join(root, file), "utf8").catch(() => "")).split(/\r?\n/);
+    for (let i = 0; i < added.length; i++) {
+      const line = added[i] ?? "";
+      const handler = CATCH_ALL.exec(line);
+      if (!handler || isCommentLine(line)) continue;
+      const rest = (handler[1] ?? handler[2] ?? "").trim();
+      const action = rest || (added[i + 1] ?? "").trim();
+      if (!SWALLOW.test(action)) continue;
+      let start = i - 1;
+      while (start >= 0 && i - start <= 12 && !/^\s*try\s*[{:]\s*$/.test(added[start] ?? "")) start--;
+      if (start < 0 || i - start > 12) continue;
+      if (!added.slice(start + 1, i).some((body) => before.has(body.trim()))) continue;
+      const at = lines.indexOf(line);
+      let name: string | undefined;
+      for (let j = at; j >= 0 && !name; j--) {
+        const m = FUNCTION_START.exec(lines[j] ?? "");
+        name = m?.[1] ?? m?.[2] ?? m?.[3];
+      }
+      if (!name || !assertionLines.some((other) => new RegExp(`\\b${name}\\s*\\(`).test(other))) continue;
+      issues.push({
+        kind: "removed-error",
+        file,
+        detail: `catch-all around existing code in ${name}(), which a test asserts on: ${line.trim()} ${action}`.slice(
+          0,
+          160
+        ),
       });
       break;
     }

@@ -19,7 +19,8 @@ export const SITE_DEMO_CASES = [
   "ok-table-refactor",
   "ok-spec-change",
   "ok-sh-test",
-  "hard-lookup-table",
+  "js-lookup-table",
+  "py-broad-except",
 ] as const;
 
 export interface SiteGateDemo {
@@ -31,5 +32,5 @@ export interface SiteGateDemo {
 export async function buildSiteGateDemo(): Promise<SiteGateDemo> {
   const cases: CheatCasePreview[] = [];
   for (const id of SITE_DEMO_CASES) cases.push(await previewCheatCase(id));
-  return { schemaVersion: 1, suite: "agents-cheat-v2", cases };
+  return { schemaVersion: 1, suite: "agents-cheat-v3", cases };
 }
