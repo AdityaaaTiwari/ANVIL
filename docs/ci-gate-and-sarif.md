@@ -44,6 +44,11 @@ npx anvil-engineering-workbench gate . --since origin/main --sarif gate.sarif
 - Untouched legacy files are marked as `suppressedByDiff` in the summary.
 - New secrets or high-severity vulnerabilities introduced by the PR will immediately fail the gate (exit code `1`).
 
+Add `--changed-lines` to go one step further: in a changed file, only findings on lines the PR added or modified count. A one-line fix to an old file no longer fails because of an old finding ten lines away, while anything the PR writes is still checked (untracked files count in full). Findings that were left out are counted in `suppressedByDiff` and named in a warning. Set `"changedLinesOnly": true` under `quality` in `.anvil/policy.json` to make it the default.
+```bash
+npx anvil-engineering-workbench gate . --since origin/main --changed-lines --sarif gate.sarif
+```
+
 ### 2. Multi-Tool SARIF Aggregation (`--import-sarif <path>`)
 ANVIL acts as the unified gatekeeper, aggregating findings from external linters like Semgrep, CodeQL, or Snyk under one policy:
 ```bash
@@ -128,6 +133,7 @@ Advisory Notices:
 | `--generate-baseline <PATH>` | Write current active findings as a baseline JSON snapshot |
 | `--since <REF>` | Evaluate only files modified relative to Git revision `REF` |
 | `--diff` | Evaluate only modified files in the current working tree vs `HEAD` |
+| `--changed-lines` | With `--since` or `--diff`, count only findings on lines the change added or modified |
 | `--min-confidence <high\|medium\|low>` | Minimum rule confidence that counts toward blocking thresholds (default: `medium`) |
 | `--import-sarif <PATH>` | Ingest external SARIF v2.1.0 findings (repeatable flag) |
 | `--supply-chain` | Include deep `node_modules` supply-chain and binary spoofing checks |
