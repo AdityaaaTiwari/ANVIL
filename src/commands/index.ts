@@ -83,6 +83,7 @@ import { runApp } from "./app.js";
 import { runInstincts } from "./instincts.js";
 import { runCost } from "./cost.js";
 import { runRaceCommand } from "./race.js";
+import { runLead } from "./lead.js";
 import { runLoopCommand } from "./loop.js";
 import { runShieldCommand } from "./shield.js";
 import { runHarnesses } from "./harnesses.js";
@@ -115,6 +116,7 @@ export const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map<string, Com
   ["cost", runCost],
   ["cost-report", runCost],
   ["race", runRaceCommand],
+  ["lead", runLead],
   ["loop", runLoopCommand],
   ["shield", runShieldCommand],
   ["harnesses", runHarnesses],
