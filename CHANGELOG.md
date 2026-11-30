@@ -1,5 +1,11 @@
 # ANVIL Changelog
 
+## Unreleased
+
+### Changed
+- **GitHub App everywhere:** the website header, GitHub App section, final call to action, FAQ and footer have an **App Install** button, and the README has a GitHub App section and quick buttons (Website, Install GitHub App, Try the gate, Benchmark), in every translation.
+- **README:** rewritten opening with a real `anvil loop` run, the three layers (Connect, Guard, Verify), measured numbers and what is new in 2.2. Fixed `anvil install --guard` (the flag is `--hooks`), the `anvil loop` subcommands and the `anvil map` flags.
+
 ## 2.2.0 — Hooks that work without a global install, quieter gates & a new look (November 2026)
 
 Found by installing and using ANVIL on its own repository. If you used `anvil install --hooks` with 2.1, re-run it: hooks now start ANVIL the same way the MCP server does, and Claude Code gets ANVIL Guard.
