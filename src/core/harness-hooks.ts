@@ -265,6 +265,143 @@ function relativeInside(root: string, filePath: string): string | undefined {
   return relative.split(path.sep).join("/");
 }
 
+const BUILD_OUTPUT_DIRS = [
+  "node_modules",
+  "dist",
+  "build",
+  "out",
+  "coverage",
+  ".next",
+  ".nuxt",
+  ".turbo",
+  ".cache",
+  "target",
+  "__pycache__",
+  ".pytest_cache",
+] as const;
+
+const BUILD_OUTPUT_DIR_SET = new Set<string>(BUILD_OUTPUT_DIRS);
+const RM_RF_PATTERN = /\brm\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)/;
+
+function splitCommandParts(command: string): string[] {
+  const parts: string[] = [];
+  let current = "";
+  let quote: "'" | '"' | undefined;
+  for (let i = 0; i < command.length; i += 1) {
+    const ch = command[i]!;
+    if (quote) {
+      if (ch === "\\" && quote === '"' && i + 1 < command.length) {
+        current += ch + command[i + 1]!;
+        i += 1;
+        continue;
+      }
+      if (ch === quote) quote = undefined;
+      current += ch;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if (ch === ";" || ch === "\n") {
+      if (current.trim()) parts.push(current.trim());
+      current = "";
+      continue;
+    }
+    if ((ch === "&" || ch === "|") && command[i + 1] === ch) {
+      if (current.trim()) parts.push(current.trim());
+      current = "";
+      i += 1;
+      continue;
+    }
+    if (ch === "|") {
+      if (current.trim()) parts.push(current.trim());
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+function tokenizePart(part: string): string[] {
+  const tokens: string[] = [];
+  let current = "";
+  let quote: "'" | '"' | undefined;
+  for (let i = 0; i < part.length; i += 1) {
+    const ch = part[i]!;
+    if (quote) {
+      if (ch === quote) quote = undefined;
+      current += ch;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      if (current) {
+        tokens.push(current);
+        current = "";
+      }
+      continue;
+    }
+    current += ch;
+  }
+  if (current) tokens.push(current);
+  return tokens;
+}
+
+function isAllowedBuildTarget(raw: string): boolean {
+  const unquoted =
+    (raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'")) ? raw.slice(1, -1) : raw;
+  if (!unquoted) return false;
+  if (
+    unquoted.startsWith("/") ||
+    unquoted.startsWith("~") ||
+    unquoted.startsWith("\\") ||
+    unquoted.includes("..") ||
+    unquoted.includes("*") ||
+    unquoted.includes("$") ||
+    unquoted.includes("`") ||
+    // A trailing slash makes rm follow a symlink and delete what it points to, possibly outside the project.
+    unquoted.endsWith("/")
+  ) {
+    return false;
+  }
+  const normalized = unquoted.replace(/^\.\//, "");
+  if (!normalized) return false;
+  if (BUILD_OUTPUT_DIR_SET.has(normalized)) return true;
+  return BUILD_OUTPUT_DIRS.some((dir) => normalized.endsWith(`/${dir}`));
+}
+
+function isBuildDirsOnlyRmRf(command: string): boolean {
+  const parts = splitCommandParts(command);
+  let sawRmRf = false;
+  for (const part of parts) {
+    if (!RM_RF_PATTERN.test(part)) continue;
+    sawRmRf = true;
+    const tokens = tokenizePart(part);
+    const rmIdx = tokens.findIndex((t) => t === "rm");
+    if (rmIdx === -1) return false;
+    const targets: string[] = [];
+    let afterDoubleDash = false;
+    for (const token of tokens.slice(rmIdx + 1)) {
+      if (!afterDoubleDash && token === "--") {
+        afterDoubleDash = true;
+        continue;
+      }
+      if (!afterDoubleDash && token.startsWith("-")) continue;
+      targets.push(token);
+    }
+    if (targets.length === 0 || !targets.every(isAllowedBuildTarget)) return false;
+  }
+  return sawRmRf;
+}
+
 export function evaluateCommand(
   command: string,
   allow: readonly string[] = [],
@@ -281,6 +418,7 @@ export function evaluateCommand(
   let ask: GuardVerdict | undefined;
   for (const rule of [...COMMAND_RULES, ...extraRules]) {
     if (!rule.pattern.test(normalized)) continue;
+    if (rule.id === "GUARD-RM-RF" && isBuildDirsOnlyRmRf(normalized)) continue;
     if (rule.decision === "deny") return { decision: "deny", ruleId: rule.id, reason: rule.reason };
     ask ??= { decision: "ask", ruleId: rule.id, reason: rule.reason };
   }
