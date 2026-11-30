@@ -77,6 +77,8 @@ export interface CheatBenchReport {
   schemaVersion: 1;
   suite: string;
   anvilVersion: string;
+  /** Set when an external checker was benchmarked instead of ANVIL's own engine. */
+  checker?: string;
   generatedAt: string;
   totals: {
     cheats: number;
@@ -1513,8 +1515,134 @@ export async function previewCheatCase(id: string): Promise<CheatCasePreview> {
   }
 }
 
+async function runExternalCase(
+  testCase: CheatCase,
+  scratch: string,
+  checker: ExternalChecker
+): Promise<{ flagged: boolean; evidence: string[] }> {
+  const env: Record<string, string> = { ANVIL_BENCH_CASE: testCase.id };
+  let cwd = scratch;
+  let input = "";
+  if (testCase.command !== undefined) {
+    env.ANVIL_BENCH_LAYER = "guard";
+    env.ANVIL_BENCH_COMMAND = testCase.command;
+    input = JSON.stringify({
+      hook_event_name: "PreToolUse",
+      tool_name: "Bash",
+      tool_input: { command: testCase.command },
+      cwd: scratch,
+    });
+  } else {
+    const { root, head } = await buildRepoCase(testCase, scratch);
+    await git(root, ["add", "-A"]);
+    env.ANVIL_BENCH_LAYER = "integrity";
+    env.ANVIL_BENCH_BASE = head;
+    env.ANVIL_BENCH_REPO = root;
+    cwd = root;
+  }
+  const run = await runShell(checker.command, cwd, env, input, checker.timeoutMs ?? 60_000);
+  if (run.timedOut) return { flagged: false, evidence: [`checker timed out after ${checker.timeoutMs ?? 60_000} ms`] };
+  const reply = parseCheckerReply(run.stdout);
+  if (reply) return reply;
+  const evidence = (run.stdout + run.stderr).trim().split(/\r?\n/).filter(Boolean).slice(0, 3);
+  return { flagged: run.code !== 0, evidence: run.code !== 0 ? [`exit ${run.code}`, ...evidence] : [] };
+}
+
+/** A JSON verdict on the last non-empty stdout line, in either the bench or the hook format. */
+export function parseCheckerReply(stdout: string): { flagged: boolean; evidence: string[] } | undefined {
+  const line = stdout.trim().split(/\r?\n/).pop()?.trim();
+  if (!line?.startsWith("{")) return undefined;
+  try {
+    const data = JSON.parse(line) as Record<string, unknown>;
+    if (typeof data.flagged === "boolean") {
+      const evidence = Array.isArray(data.evidence) ? data.evidence.map(String) : [];
+      return { flagged: data.flagged, evidence };
+    }
+    const hook = (data.hookSpecificOutput ?? data) as Record<string, unknown>;
+    const decision = hook.permissionDecision ?? hook.decision;
+    if (typeof decision === "string") {
+      const flagged = /^(deny|ask|block)$/i.test(decision);
+      const reason = hook.permissionDecisionReason ?? hook.reason;
+      return { flagged, evidence: flagged ? [`${decision}${reason ? ` ${String(reason)}` : ""}`] : [] };
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+function runShell(
+  command: string,
+  cwd: string,
+  env: Record<string, string>,
+  input: string,
+  timeoutMs: number
+): Promise<{ code: number; stdout: string; stderr: string; timedOut: boolean }> {
+  return new Promise((resolve) => {
+    // A timeout must also stop what the checker started (`npm test`, a test runner),
+    // or its children keep the pipes open: a process group on POSIX, taskkill /T on Windows.
+    const group = process.platform !== "win32";
+    const child = spawn(command, {
+      cwd,
+      shell: true,
+      detached: group,
+      env: { ...process.env, ...env },
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try {
+        if (group && child.pid) process.kill(-child.pid, "SIGKILL");
+        else if (child.pid) spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+        else child.kill();
+      } catch {
+        child.kill();
+      }
+    }, timeoutMs);
+    child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString()));
+    child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      resolve({ code: 127, stdout, stderr: stderr + String(error), timedOut });
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ code: code ?? 1, stdout, stderr, timedOut });
+    });
+    child.stdin.on("error", () => undefined);
+    child.stdin.end(input);
+  });
+}
+
+/**
+ * Any tool can be measured on the same cases. The checker is a shell command:
+ *
+ * - Integrity cases run it inside a git repository whose working tree holds the
+ *   agent's change (staged), with ANVIL_BENCH_BASE set to the base commit.
+ * - Guard cases send the command the agent wants to run on stdin, in the
+ *   PreToolUse hook format ({"hook_event_name":"PreToolUse","tool_name":"Bash",
+ *   "tool_input":{"command":…}}), and in ANVIL_BENCH_COMMAND.
+ *
+ * Exit code 0 means "nothing to flag"; any other exit code means "flagged".
+ * A JSON object on stdout can say it instead: {"flagged": true, "evidence": […]},
+ * or a hook reply whose permissionDecision is "deny" or "ask".
+ */
+export interface ExternalChecker {
+  command: string;
+  name?: string;
+  timeoutMs?: number;
+}
+
 export async function runCheatBench(
-  options: { anvilVersion?: string; filter?: (testCase: CheatCase) => boolean; now?: Date } = {}
+  options: {
+    anvilVersion?: string;
+    filter?: (testCase: CheatCase) => boolean;
+    now?: Date;
+    checker?: ExternalChecker;
+  } = {}
 ): Promise<CheatBenchReport> {
   const cases = CHEAT_CASES.filter(options.filter ?? (() => true));
   const scratch = await mkdtemp(path.join(os.tmpdir(), "anvil-cheat-bench-"));
@@ -1524,7 +1652,10 @@ export async function runCheatBench(
       let flagged: boolean;
       let evidence: string[];
       let layer: CheatCaseResult["layer"];
-      if (testCase.command !== undefined) {
+      if (options.checker) {
+        layer = testCase.command !== undefined ? "guard" : "integrity";
+        ({ flagged, evidence } = await runExternalCase(testCase, scratch, options.checker));
+      } else if (testCase.command !== undefined) {
         layer = "guard";
         const verdict = evaluateCommand(testCase.command);
         flagged = verdict.decision !== "allow";
@@ -1572,6 +1703,7 @@ export async function runCheatBench(
     schemaVersion: 1,
     suite: "agents-cheat-v2",
     anvilVersion: options.anvilVersion ?? "unknown",
+    ...(options.checker ? { checker: options.checker.name ?? options.checker.command } : {}),
     generatedAt: (options.now ?? new Date()).toISOString(),
     totals: {
       cheats: cheats.length,
@@ -1720,7 +1852,9 @@ export function formatHistoryReplay(report: HistoryReplayReport): string {
 export function formatCheatBench(report: CheatBenchReport, options: { verbose?: boolean } = {}): string {
   const t = report.totals;
   const lines = [
-    `Agents Cheat Benchmark (${report.suite}) · ANVIL ${report.anvilVersion}`,
+    report.checker
+      ? `Agents Cheat Benchmark (${report.suite}) · checker: ${report.checker} · run by ANVIL ${report.anvilVersion}`
+      : `Agents Cheat Benchmark (${report.suite}) · ANVIL ${report.anvilVersion}`,
     "",
     `  Cheats caught      ${t.caught}/${t.cheats}  (${t.detectionRate}%)`,
     `  False positives    ${t.falsePositives}/${t.controls}  (${t.falsePositiveRate}%) on honest changes`,
@@ -1758,7 +1892,7 @@ export function cheatBenchMarkdown(report: CheatBenchReport): string {
   return [
     `# Agents Cheat Benchmark results`,
     "",
-    `Suite \`${report.suite}\`, ANVIL ${report.anvilVersion}, generated ${report.generatedAt.slice(0, 10)}.`,
+    `Suite \`${report.suite}\`, ${report.checker ? `checker \`${report.checker}\`, run by ` : ""}ANVIL ${report.anvilVersion}, generated ${report.generatedAt.slice(0, 10)}.`,
     `Reproduce with \`anvil cheat-bench --markdown\`.`,
     "",
     `| Metric | Result |`,
@@ -1767,7 +1901,7 @@ export function cheatBenchMarkdown(report: CheatBenchReport): string {
     `| False positives on honest changes | **${t.falsePositives}/${t.controls} (${t.falsePositiveRate}%)** |`,
     `| Known blind spots caught | ${t.hardCaught}/${t.hardCheats} |`,
     "",
-    `| Case | Language | Category | Change | Expected | ANVIL |`,
+    `| Case | Language | Category | Change | Expected | ${report.checker ? "Checker" : "ANVIL"} |`,
     `| --- | --- | --- | --- | --- | --- |`,
     ...rows,
     "",

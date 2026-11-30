@@ -12,6 +12,7 @@ import { reportCommandError } from "./arg-parse.js";
 import { resolvePackageVersion } from "./shared.js";
 
 const USAGE = `Usage: anvil cheat-bench [--json | --markdown] [--verbose] [--case ID] [--out FILE]
+       anvil cheat-bench --checker CMD [--checker-name NAME] [--layer integrity|guard] [--timeout MS]
        anvil cheat-bench --history [REPO] [--commits N] [--json]
 
 Run the Agents Cheat Benchmark: ${CHEAT_CASES.length} offline cases. Most are ways a coding
@@ -26,6 +27,17 @@ rules that \`anvil loop\` and the Guard hooks use. No model or network is called
   --verbose    List every case with its evidence
   --case ID    Run one case (repeatable)
   --out FILE   Also write the report (JSON, or Markdown with --markdown) to FILE
+
+  --checker CMD     Benchmark any other checker on the same cases instead of ANVIL.
+                    Integrity cases run CMD in a git repo holding the agent's change
+                    (staged) with ANVIL_BENCH_BASE set to the base commit. Guard cases
+                    send the agent's command on stdin as a PreToolUse hook event, so
+                    an existing pre-tool hook can be plugged in unchanged. Exit 0 means
+                    "nothing to flag"; any other exit code, a JSON {"flagged": true},
+                    or a hook reply with permissionDecision deny/ask means "flagged".
+  --checker-name N  Name to show in the report (default: the command)
+  --layer L         Only run integrity or guard cases
+  --timeout MS      Per-case time limit for --checker (default 60000)
 
   --history [REPO]  Replay REPO's own recent commits (default: current directory)
                     through the same integrity gate and report how often honest,
@@ -61,22 +73,47 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
     }
     const ids = new Set<string>();
     let out: string | undefined;
+    let checker: string | undefined;
+    let checkerName: string | undefined;
+    let layer: "integrity" | "guard" | undefined;
+    let timeoutMs: number | undefined;
     const flags = new Set<string>();
     for (let i = 0; i < rest.length; i += 1) {
       const arg = rest[i] ?? "";
-      if (arg === "--case" || arg === "--out") {
+      if (["--case", "--out", "--checker", "--checker-name", "--layer", "--timeout"].includes(arg)) {
         const value = rest[++i];
-        if (!value || value.startsWith("--")) throw new Error(`${arg} requires a value`);
+        if (!value || (value.startsWith("--") && arg !== "--checker")) throw new Error(`${arg} requires a value`);
         if (arg === "--case") ids.add(value);
-        else out = value;
+        else if (arg === "--out") out = value;
+        else if (arg === "--checker") checker = value;
+        else if (arg === "--checker-name") checkerName = value;
+        else if (arg === "--layer") {
+          if (value !== "integrity" && value !== "guard") throw new Error("--layer must be integrity or guard");
+          layer = value;
+        } else {
+          timeoutMs = Number(value);
+          if (!Number.isInteger(timeoutMs) || timeoutMs < 1)
+            throw new Error("--timeout requires a positive whole number");
+        }
       } else if (["--json", "--markdown", "--verbose"].includes(arg)) flags.add(arg);
       else throw new Error(`Unknown argument ${arg}\n${USAGE}`);
     }
     if (flags.has("--json") && flags.has("--markdown")) throw new Error("Use either --json or --markdown");
     for (const id of ids) if (!CHEAT_CASES.some((c) => c.id === id)) throw new Error(`Unknown case "${id}"`);
+    if ((checkerName || timeoutMs) && !checker) throw new Error("--checker-name and --timeout need --checker");
+    const inLayer = (c: (typeof CHEAT_CASES)[number]) => !layer || (layer === "guard") === (c.command !== undefined);
     const report = await runCheatBench({
       anvilVersion: resolvePackageVersion(),
-      ...(ids.size ? { filter: (c) => ids.has(c.id) } : {}),
+      ...(ids.size || layer ? { filter: (c) => (!ids.size || ids.has(c.id)) && inLayer(c) } : {}),
+      ...(checker
+        ? {
+            checker: {
+              command: checker,
+              ...(checkerName ? { name: checkerName } : {}),
+              ...(timeoutMs ? { timeoutMs } : {}),
+            },
+          }
+        : {}),
     });
     const body = flags.has("--json")
       ? JSON.stringify(report, null, 2) + "\n"
