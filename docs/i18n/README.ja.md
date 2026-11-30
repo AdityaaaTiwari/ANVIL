@@ -3,7 +3,11 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/AdityaaaTiwari/ANVIL/main/docs/anvil-dashboard.png?v=2" alt="ANVIL Verification Layer Dashboard" width="100%" />
+  <img src="https://raw.githubusercontent.com/AdityaaaTiwari/ANVIL/main/public/anvil-logo.svg" alt="ANVIL" width="360" />
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/AdityaaaTiwari/ANVIL/main/docs/anvil-hero.png" alt="ANVIL website: any agent writes the code, ANVIL verifies it before merge" width="100%" />
 </p>
 
 <h1 align="center">ANVIL — AI コーディングエージェントのための決定論的検証レイヤー</h1>

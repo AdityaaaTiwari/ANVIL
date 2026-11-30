@@ -5,7 +5,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#07080c">
-  <link rel="icon" type="image/svg+xml" href="anvil-mark.svg">
+  <meta property="og:image" content="https://adityaaatiwari.github.io/ANVIL/social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://adityaaatiwari.github.io/ANVIL/social-preview.png">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="anvil-mark-512.png">
   <meta property="og:title" content="ANVIL — The Deterministic Verification Layer for AI Coding Agents">
   <meta property="og:description"
     content="Any agent writes the code. ANVIL verifies it before merge. Local-first deterministic verification layer checking blast radius, policy-as-code, secrets, and tests before pull requests. Zero code sent to LLMs.">
@@ -2082,8 +2086,8 @@
 
   <!-- Top Announcement Bar -->
   <aside class="top-announcement" aria-label="Version announcement">
-    <span class="badge-mini">New in 1.5</span>
-    <span class="announce-text"><strong>Supply-chain scanner, symbol call-graph and JIT skill injection</strong><span class="announce-extra"> · all local, no code leaves your machine</span></span>
+    <span class="badge-mini">New in 2.1</span>
+    <span class="announce-text"><strong>Agents Cheat Benchmark v2: 79 of 79 cheats caught, 0 false positives</strong><span class="announce-extra"> · replay your own git history with <code>anvil cheat-bench --history</code></span></span>
     <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="announce-link">What's new →</a>
   </aside>
 
@@ -2092,26 +2096,8 @@
     <div class="wrap nav">
       <a class="brand" href="#">
         <span class="brand-mark" aria-label="ANVIL Logo">
-          <svg viewBox="0 0 512 512" width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="brand-neon" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#38bdf8" />
-                <stop offset="50%" stop-color="#f97316" />
-                <stop offset="100%" stop-color="#fb923c" />
-              </linearGradient>
-              <linearGradient id="brand-metal" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#1e293b" />
-                <stop offset="100%" stop-color="#0f172a" />
-              </linearGradient>
-            </defs>
-            <path d="M120 404 L392 404 L368 360 L144 360 Z" fill="url(#brand-metal)" stroke="#38bdf8" stroke-width="12" stroke-linejoin="round" />
-            <path d="M144 360 L368 360 L336 312 L176 312 Z" fill="url(#brand-metal)" stroke="url(#brand-neon)" stroke-width="12" stroke-linejoin="round" />
-            <path d="M176 312 L220 186 L256 186 L224 312 Z" fill="url(#brand-metal)" stroke="url(#brand-neon)" stroke-width="10" />
-            <path d="M336 312 L292 186 L256 186 L288 312 Z" fill="url(#brand-metal)" stroke="url(#brand-neon)" stroke-width="10" />
-            <path d="M188 266 L256 232 L324 266 L256 280 Z" fill="url(#brand-neon)" />
-            <path d="M68 186 C104 184 156 180 188 162 L200 136 L416 136 C432 136 444 148 440 164 L424 186 L374 186 L344 212 L168 212 L136 186 Z" fill="url(#brand-metal)" stroke="url(#brand-neon)" stroke-width="14" stroke-linejoin="round" />
-            <line x1="202" y1="140" x2="414" y2="140" stroke="#ffffff" stroke-width="10" stroke-linecap="round" />
-          </svg>
+          <svg viewBox="200 280 540 420" width="31" height="24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="#FF7A1A" d="M223 428 H372 V406 H721 V450 C660 458 595 495 589 560 C589 600 610 634 649 640 V681 H583 C570 660 540 648 511 648 C482 648 452 660 437 681 H372 V640 C400 630 430 605 429 574 C428 545 405 528 371 524 V518 C300 505 240 470 223 428 Z"/>
+  <path fill="#E6EDF3" stroke="#0D1117" stroke-width="40" stroke-linejoin="miter" stroke-miterlimit="8" paint-order="stroke" d="M708 302 L511 588 L440 496 L463 472 L508 516 Z"/></svg>
         </span>
         <span>ANVIL</span>
         <span class="version-badge">v2.1.0</span>
@@ -2202,6 +2188,14 @@
         <span class="harness-pill">Amp</span>
         <span class="harness-pill">Qoder</span>
         <span class="harness-pill">Pi</span>
+        <span class="harness-pill">Qwen Code</span>
+        <span class="harness-pill">Kimi Code</span>
+        <span class="harness-pill">Mistral Vibe</span>
+        <span class="harness-pill">CodeBuddy</span>
+        <span class="harness-pill">OpenClaw</span>
+        <span class="harness-pill">Hermes Agent</span>
+        <span class="harness-pill">VS Code</span>
+        <span class="harness-pill">Claude Desktop</span>
         <span class="harness-pill">GitHub Actions</span>
       </div>
 
@@ -4167,11 +4161,8 @@ jobs:
         <div class="footer-brand">
           <div class="brand">
             <span class="brand-mark">
-              <svg viewBox="0 0 512 512" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M120 404 L392 404 L368 360 L144 360 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="12" />
-                <path d="M144 360 L368 360 L336 312 L176 312 Z" fill="#1e293b" stroke="#f97316" stroke-width="12" />
-                <path d="M68 186 C104 184 156 180 188 162 L200 136 L416 136 C432 136 444 148 440 164 L424 186 L374 186 L344 212 L168 212 L136 186 Z" fill="#1e293b" stroke="#f97316" stroke-width="14" />
-              </svg>
+              <svg viewBox="200 280 540 420" width="28" height="22" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="#FF7A1A" d="M223 428 H372 V406 H721 V450 C660 458 595 495 589 560 C589 600 610 634 649 640 V681 H583 C570 660 540 648 511 648 C482 648 452 660 437 681 H372 V640 C400 630 430 605 429 574 C428 545 405 528 371 524 V518 C300 505 240 470 223 428 Z"/>
+  <path fill="#E6EDF3" stroke="#0D1117" stroke-width="40" stroke-linejoin="miter" stroke-miterlimit="8" paint-order="stroke" d="M708 302 L511 588 L440 496 L463 472 L508 516 Z"/></svg>
             </span>
             <span>ANVIL</span>
             <span class="version-badge">v2.1.0</span>

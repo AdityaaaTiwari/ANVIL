@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Changed
+- **New ANVIL logo:** an anvil with a check mark, as vector files (`public/anvil-mark.svg`, `anvil-icon.svg`, `anvil-logo.svg`, `anvil-logo-mono.svg`, `favicon.svg`) used across the website, the Control Center page, the local dashboard header and the README. Adds a GitHub social preview image (`public/social-preview.png`).
+- **Fresh screenshots:** the README banner and the Control Center preview now show the current v2.1 website and the real local dashboard.
+- **Website:** the announcement bar shows 2.1, and "Works with" lists all 22 targets.
+- **Dashboard:** the Skills tab counts all 22 install targets (it showed 19).
+
+### Removed
+- Old images that did not belong to ANVIL (third-party dashboard screenshots, a stock background and video) and unused logo files.
+
 ### Security
 - **Signed release bundles:** GitHub releases now include the Sigstore bundle with the signed build provenance (`.sigstore.json` and `.intoto.jsonl`), so a download can be verified offline with `gh attestation verify --bundle`.
 - **Least-privilege workflow tokens:** every workflow now defaults to a read-only token; write scopes (CodeQL results, Pages deploy, release and npm provenance) are granted only to the job that needs them.

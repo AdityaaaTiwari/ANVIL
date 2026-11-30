@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0e0f0a">
 <meta name="robots" content="noindex">
-<link rel="icon" type="image/svg+xml" href="/anvil-mark.svg">
+<meta property="og:image" content="https://adityaaatiwari.github.io/ANVIL/social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://adityaaatiwari.github.io/ANVIL/social-preview.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <title>ANVIL Control Center</title>
 <style>
 :root{color-scheme:dark;--bg:#0e0f0a;--panel:#15160f;--panel2:#1b1c13;--panel3:#23241a;--ink:#f2efe1;--muted:#a8a38c;--faint:#716d58;--line:rgba(228,222,186,.12);--line2:rgba(228,222,186,.2);--accent:#e3b468;--accent2:#b9c97c;--ok:#b5d48a;--warn:#f0c77a;--high:#f29b7c;--crit:#ff6b6b;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
@@ -17,7 +20,7 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 .top{position:sticky;top:10px;z-index:5;display:flex;align-items:center;gap:18px;padding:0 10px 0 18px;height:56px;margin:10px 14px 0;border:1px solid var(--line2);border-radius:16px;background:rgba(14,15,10,.8);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 12px 40px rgba(0,0,0,.3)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.08em;text-decoration:none}
-.brand img{width:26px;height:26px}
+.brand img{width:33px;height:26px}
 .brand small{font-weight:600;letter-spacing:.02em;color:var(--muted)}
 .topnav{display:flex;gap:4px;height:100%;margin-left:8px}
 .topnav a{display:flex;align-items:center;padding:0 12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px;border-bottom:2px solid transparent}
@@ -46,9 +49,7 @@ main{padding:26px 30px 70px;max-width:1320px;width:100%;min-width:0}
 .welcome{position:relative;isolation:isolate;overflow:hidden;min-height:calc(100vh - 66px)}
 .welcome:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(80% 70% at 50% 28%,rgba(14,15,10,.62),rgba(14,15,10,.9) 75%),linear-gradient(180deg,transparent 60%,var(--bg) 100%)}
 .welcome .empty{margin:9vh auto 0;max-width:720px}
-.welcome-bg{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 80%;opacity:.72;filter:blur(3px) saturate(1.1);transform:scale(1.04)}
-@media (max-width:760px){.welcome-bg{filter:blur(2px) saturate(1.05);transform:none}}
-@media (prefers-reduced-motion:reduce){.welcome-bg{display:none}.welcome{background:url('/assets/hero-loop.jpg') 50% 78%/cover no-repeat}}
+.welcome-mark{display:block;margin:0 auto 22px}
 .welcome .empty h1{font-size:48px;letter-spacing:-.03em}
 .welcome .empty h1 span{color:var(--accent)}
 .shot{max-width:1100px;margin:44px auto 60px;padding:0 24px}
@@ -212,7 +213,7 @@ kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line2);borde
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/"><img src="/anvil-mark.svg" alt=""> ANVIL <small>Control Center</small></a>
+  <a class="brand" href="/"><img src="/anvil-icon.svg" alt=""> ANVIL <small>Control Center</small></a>
   <nav class="topnav" id="topnav" hidden>
     <a href="#/" id="nav-fleet">Fleet</a>
     <a href="#/" id="nav-repo">Repository</a>
@@ -299,10 +300,8 @@ let current = { name: "", tab: "overview" };
 // Signed out
 // ---------------------------------------------------------------------------
 function signedOut() {
-  const bg = h("video", { class: "welcome-bg", src: "/assets/hero-loop.mp4", poster: "/assets/hero-loop.jpg", muted: true, loop: true, autoplay: true, playsinline: true, preload: "metadata", "aria-hidden": "true" });
-  bg.muted = true;
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { const p = bg.play(); if (p && p.catch) p.catch(() => {}); }
-  root.replaceChildren(h("div", { class: "welcome" }, bg, h("div", { class: "empty" },
+  root.replaceChildren(h("div", { class: "welcome" }, h("div", { class: "empty" },
+    h("img", { class: "welcome-mark", src: "/anvil-icon.svg", alt: "", width: "96", height: "75" }),
     h("h1", {}, "Every agent change, ", h("span", {}, "verified.")),
     h("p", {}, "Sign in with GitHub to see readiness scores, Shield findings, pull request risk, team memory, learned instincts and verified loop receipts for every repository where the ANVIL app is installed."),
     h("div", { class: "actions" },
@@ -313,8 +312,8 @@ function signedOut() {
       h("div", {}, h("b", {}, "Shield · 60 rules"), h("span", {}, "Agent permissions, hooks, MCP servers, instructions and CI.")),
       h("div", {}, h("b", {}, "Memory and loops"), h("span", {}, "Handoffs, approved instincts and loop receipts your team committed."))),
     h("p", { class: "muted", style: "margin-top:26px;font-size:12px" }, "ANVIL reads repository metadata, manifests, commit subjects and agent configuration files. Source code is not stored.")),
-    h("div", { class: "shot" }, h("div", { class: "frame" }, h("div", { class: "bar2" }, h("i"), h("i"), h("i"), h("span", { style: "margin-left:8px" }, "anvil-virid-sigma.vercel.app/app")), h("img", { src: "/assets/dashboard-preview.jpg", alt: "ANVIL Control Center with readiness scorecard, Shield, setup health, PR risk, handoffs, instincts and loop receipts", loading: "lazy", width: "1440", height: "1250" })),
-      h("p", {}, "Control Center preview with sample data. Sign in to see your repositories."))));
+    h("div", { class: "shot" }, h("div", { class: "frame" }, h("div", { class: "bar2" }, h("i"), h("i"), h("i"), h("span", { style: "margin-left:8px" }, "127.0.0.1:4173 · anvil dashboard")), h("img", { src: "/assets/dashboard-local.jpg", alt: "ANVIL local dashboard: policy and quality gate passing on ANVIL's own repository", loading: "lazy", width: "1440", height: "900" })),
+      h("p", {}, "The local dashboard (anvil dashboard) running on ANVIL's own repository. Sign in to see your repositories here."))));
 }
 
 // ---------------------------------------------------------------------------

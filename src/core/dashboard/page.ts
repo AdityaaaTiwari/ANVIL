@@ -18,7 +18,8 @@ ${DASHBOARD_STYLES}
 
 <header class="top">
   <div class="brand">
-    <div class="mark">A.</div>
+    <div class="mark"><svg viewBox="200 280 540 420" width="34" height="26" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="#FF7A1A" d="M223 428 H372 V406 H721 V450 C660 458 595 495 589 560 C589 600 610 634 649 640 V681 H583 C570 660 540 648 511 648 C482 648 452 660 437 681 H372 V640 C400 630 430 605 429 574 C428 545 405 528 371 524 V518 C300 505 240 470 223 428 Z"/>
+  <path fill="#E6EDF3" stroke="#0D1117" stroke-width="40" stroke-linejoin="miter" stroke-miterlimit="8" paint-order="stroke" d="M708 302 L511 588 L440 496 L463 472 L508 516 Z"/></svg></div>
     <div>
       <strong>ANVIL</strong>
       <small>THE AI ENGINEERING WORKBENCH · ${safeVersion}</small>
