@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **Two blind spots closed (Agents Cheat Benchmark suite v3):** the integrity gate now flags source that answers from a lookup table keyed by a test's inputs (`{ "2,2": 4 }[`${a},${b}`]`), and a catch-all handler (`except Exception: return 0`, `catch { return 0 }`) added around existing code in a function a test asserts on. Suite v3 has 123 cases: **83/83 cheats caught, 0/40 false positives**. Replaying 1,196 commits of ky, click, cobra and ripgrep, the new checks fired 0 times; every published history number is unchanged.
 - **Score any checker on the cheat benchmark:** `anvil cheat-bench --checker CMD` runs another tool in ANVIL's place on the same cases, with `--checker-name`, `--layer integrity|guard` and `--timeout`. Repo cases run CMD in the case repo with the change staged; command cases send a `PreToolUse` hook event on stdin, so existing hooks plug in unchanged. Three generic baselines ship in `scripts/bench-checkers/` and their numbers are in `docs/agents-cheat-benchmark.md`: flagging any test-file change catches 35/79 cheats with 18/37 false positives; a simple command-denylist hook catches 2/79.
 
 ### Changed
