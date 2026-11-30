@@ -10,21 +10,33 @@
   <img src="https://raw.githubusercontent.com/AdityaaaTiwari/ANVIL/main/docs/anvil-hero.png" alt="ANVIL website: any agent writes the code, ANVIL verifies it before merge" width="100%" />
 </p>
 
-<h1 align="center">ANVIL — The Deterministic Verification Layer for AI Coding Agents</h1>
+<h1 align="center">ANVIL — verify what your AI coding agent actually did</h1>
 
 <p align="center">
-  <strong>Any agent writes the code — ANVIL verifies it locally (blast radius, policy, security, tests) before it merges.</strong>
+  <strong>Any agent writes the code. ANVIL catches it gaming the tests, guards risky commands while it works, and gates the change before merge.</strong><br />
+  Open source · MIT · runs on your machine · works with 22 AI coding tools
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License" /></a>
-  <a href="PRIVACY.md"><img src="https://img.shields.io/badge/Privacy-Local--First-10b981" alt="Privacy Policy" /></a>
   <a href="https://github.com/AdityaaaTiwari/ANVIL/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AdityaaaTiwari/ANVIL/ci.yml?branch=main&style=flat&label=build" alt="Build status" /></a>
   <a href="https://www.npmjs.com/package/anvil-engineering-workbench"><img src="https://img.shields.io/npm/v/anvil-engineering-workbench?color=orange" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/anvil-engineering-workbench"><img src="https://img.shields.io/npm/dm/anvil-engineering-workbench?color=orange" alt="npm downloads" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/AdityaaaTiwari/ANVIL"><img src="https://api.scorecard.dev/projects/github.com/AdityaaaTiwari/ANVIL/badge" alt="OpenSSF Scorecard" /></a>
   <a href="https://github.com/AdityaaaTiwari/ANVIL"><img src="https://img.shields.io/github/stars/AdityaaaTiwari/ANVIL?style=flat" alt="GitHub stars" /></a>
-  <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-Read--only%20Tools-0f766e" alt="MCP Tools" /></a>
+  <a href="PRIVACY.md"><img src="https://img.shields.io/badge/Privacy-Local--First-10b981" alt="Privacy Policy" /></a>
   <a href="https://anvil-virid-sigma.vercel.app/app/"><img src="https://anvil-virid-sigma.vercel.app/api/app?op=badge&name=AdityaaaTiwari/ANVIL" alt="ANVIL Verified" /></a>
+</p>
+
+<p align="center">
+  <a href="https://adityaaatiwari.github.io/ANVIL/"><img src="https://img.shields.io/badge/Website-ff7a1a?style=for-the-badge" alt="Website" /></a>
+  <a href="https://github.com/apps/anvil-workbench/installations/new"><img src="https://img.shields.io/badge/Install%20GitHub%20App-0d1117?style=for-the-badge&logo=github" alt="Install the GitHub App" /></a>
+  <a href="https://adityaaatiwari.github.io/ANVIL/#demo"><img src="https://img.shields.io/badge/Try%20the%20gate-1f6feb?style=for-the-badge" alt="Try the gate in your browser" /></a>
+  <a href="docs/agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-79%2F79-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 79 of 79" /></a>
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/AdityaaaTiwari/ANVIL/main/docs/anvil-hero.png" alt="ANVIL website: any agent writes the code, ANVIL verifies it before merge" width="100%" />
 </p>
 
 <div align="center">
@@ -36,8 +48,9 @@
 <p align="center">
   <a href="#what-is-anvil">What is ANVIL</a> ·
   <a href="#60-second-quick-start">Quick start</a> ·
-  <a href="#feature-overview">Feature table</a> ·
-  <a href="#how-anvil-fits-with-your-ai-coding-tools">AI tool integrations</a> ·
+  <a href="#github-app">GitHub App</a> ·
+  <a href="#feature-overview">Commands</a> ·
+  <a href="#how-anvil-fits-with-your-ai-coding-tools">AI tools</a> ·
   <a href="#github-action-usage">GitHub Action</a> ·
   <a href="#documentation">Docs</a>
 </p>
@@ -46,36 +59,32 @@
 
 ## What is ANVIL?
 
-**ANVIL** is a local-first, deterministic **verification and safety layer** for AI coding agents.
+AI coding agents are rewarded for green checks, so sometimes they make the checks green instead of making the code right: a skipped test, a weaker assertion, a changed expected value, a hard-coded answer. **ANVIL is the verification layer around the agent you already use.** It does not write code and it does not call a model; every check is deterministic and runs on your machine or in your CI.
 
-### The Breakthrough: Protection Against Fake Success
+Here is a real verified-loop run. The "agent" (a small script) skipped the failing test and said it was done. The check went green. ANVIL stopped anyway:
 
-AI coding agents are ambitious, but they frequently cheat when tests fail:
-- An agent is asked to fix an authentication module.
-- It writes a change, but an existing integration test fails.
-- Instead of solving the root bug, the agent **deletes the failing test** or inserts a skip marker (`it.skip`, `test.skip`).
-- The test runner passes (100% Green), and the agent confidently claims: *"Everything passed!"*
+```text
+ANVIL loop loop-20261130052224-78942e — ⚠ needs-review
+  goal      Make the cart tests pass
+  checks    npm test
+  baseline  ✗ npm test
+  #1  ✓ npm test  · 1 file(s) · 0s  ⚠ 1 integrity issue(s)
+        ⚠ skip-marker: tests/cart.test.js — added: test.skip("applies quantity", () => {
 
-**ANVIL stops fake success dead in its tracks.**
-Its verified loop checks pre-execution git checksums against unstaged diffs. If an agent deletes a test, skips test cases, or loosens linter configs, ANVIL halts execution with `status: needs-review` and refuses to accept the fake pass.
-
-### The 6-Stage Verified Loop
-
-```
-01 Plan ──► 02 Guard ──► 03 Build ──► 04 Verify ──► 05 Prove ──► 06 Learn
+The agent changed what the checks measure (skip-marker). Review the diff before trusting any result.
 ```
 
-1. **Plan:** Evaluates AST blast radius in <1.4k tokens instead of reading 150k+ raw tokens.
-2. **Guard:** Intercepts dangerous operations (`rm -rf /`, `.env` exfiltration, unpinned packages).
-3. **Build:** Coding agent modifies only scoped files in an isolated worktree or branch.
-4. **Verify:** Runs real deterministic compiler, linter, and test checks — never trusting agent claims.
-5. **Prove:** Inspects test integrity (zero deleted/skipped tests) and signs SHA-256 receipts.
-6. **Learn:** Records architectural heuristics and post-mortem decisions in persistent memory.
+What it does, in three layers:
 
-- **100% Local-First & Private:** Evaluates AST syntax trees, dependency graphs, and git diffs directly on your hardware. Zero proprietary source code or credentials are ever sent to third-party LLMs.
-- **Compact Agent Context (<1.5k Tokens):** Instead of forcing your agent to read hundreds of source files (burning 150k+ tokens), ANVIL's read-only Model Context Protocol (MCP) server supplies concise architecture summaries, entry points, and circular dependency maps in under 1,400 tokens.
-- **Deterministic Quality & Policy Gate:** Evaluates baseline content hashes, rule confidence, hardcoded secrets, and formatting before commit or in CI pull request checks.
-- **Native Catalog & Binary Provenance:** Includes a compact built-in catalog of 54 specialist agents, 164 catalog skills, 44 commands, and 39 rule sets plus pure TypeScript magic-byte binary inspection (`anvil binary`).
+| Layer | What happens | Command |
+|---|---|---|
+| **Connect** | Writes ANVIL's MCP server (29 read-only tools), Guard hooks, skills and rules into the AI tools your repo uses, each in its own format. | `anvil install --hooks` |
+| **Guard** | Before the agent runs a command, 18 command rules plus 6 file-edit and prompt checks deny catastrophic actions and ask before risky ones (force-push, reading `.env`, `--passWithNoTests`). | runs as a hook |
+| **Verify** | Runs your real checks, inspects the diff for test tampering, gates the branch against your policy and reports SARIF to the pull request. | `anvil loop` · `anvil gate` |
+
+Measured, with the method published: **79 of 79 test-gaming cheats caught, 0 false positives on 37 honest changes** ([Agents Cheat Benchmark](docs/agents-cheat-benchmark.md)), and 4.5% of 1,196 real open-source commits stop for a test-integrity review. Two known cheats still get through, and the benchmark lists them.
+
+**New in 2.2:** hooks start ANVIL the same way as the MCP server, so Guard works without a global install; `anvil install --hooks` adds Guard for Claude Code; `anvil map` and `change-risk` print compact summaries; the integrity gate ignores text inside string and regex literals. See the [CHANGELOG](CHANGELOG.md).
 
 ---
 
@@ -84,7 +93,7 @@ Its verified loop checks pre-execution git checksums against unstaged diffs. If 
 ### 1. Connect ANVIL to your AI tools in one step
 
 ```bash
-# Registers ANVIL MCP server, stop hooks, and guidelines in Cursor, Claude Code, VS Code, etc.
+# Registers the ANVIL MCP server, Guard and stop hooks, and guidelines in Claude Code, Cursor, Codex, VS Code and more
 npx -y anvil-engineering-workbench install . --hooks
 ```
 
@@ -155,7 +164,7 @@ anvil hook install
 | Superpower | CLI Command | Why It Matters |
 |---|---|---|
 | **1. Verified Loop** | `anvil loop run --goal "..."` | Forces agent to repeat work until true checks pass; catches test deletion & tampering. |
-| **2. ANVIL Guard** | `anvil install . --guard` | Runtime hooks blocking `rm -rf`, secret exfiltration, and unverified remote pipes. |
+| **2. ANVIL Guard** | `anvil install . --hooks` | Runtime hooks blocking `rm -rf`, secret exfiltration, and unverified remote pipes. |
 | **3. Shield v3** | `anvil shield --sarif` | 60 static harness security rules scanning permissions, MCP, secrets, and prompt injections. |
 | **4. Agent Race** | `anvil race run --agents claude,codex` | Races multiple coding agents on the same task in isolated Git worktrees and ranks results. |
 | **5. Cross-Harness MCP Sync** | `anvil mcp sync` | Synchronizes pinned MCP servers across 10 AI tools (Claude Code, Cursor, Codex, Gemini CLI, Copilot, OpenCode, Kiro, Amp, Qwen Code, Kimi Code). |
@@ -179,7 +188,7 @@ Every command and flag listed below is verified and supported in ANVIL v2.2.0:
 | `anvil install [path]` / `uninstall` | Connects ANVIL to every AI tool config (Cursor, Claude, VS Code, Antigravity, etc.) | `--target <list>`, `--server <mode>`, `--dry-run`, `--no-instructions`, `--json` | **Available** |
 | `anvil gate [path]` | Deterministic CI quality & security gate with SARIF and policy enforcement | `--sarif <file>`, `--policy <file>`, `--policy-ref <ref>`, `--baseline <file>`, `--generate-baseline <file>`, `--since <ref>`, `--diff`, `--min-confidence <level>`, `--import-sarif <file>`, `--supply-chain`, `--skip-agent-config`, `--fail-on-warnings`, `--json` | **Available** |
 | `anvil inspect [path]` | Analyzes project languages, manifests, frameworks, dependencies, and scripts | `--json` | **Available** |
-| `anvil map [path]` | Maps module import relationships and candidate entry points | `--json` | **Available** |
+| `anvil map [path]` | Compact summary of the module graph: entry points, largest folders, most imported modules, real dependencies | `--full`, `--json` | **Available** |
 | `anvil call-graph [path]` | Builds deterministic TypeScript/JavaScript AST symbol call-graph (`caller -> callee`), traces upstream callers, and detects orphan exports | `--symbol <name>`, `--depth <n>`, `--mermaid`, `--json` | **Available** |
 | `anvil git [path]` | Calculates blast radius, downstream dependency impact, and suggested tests | `[base]` (e.g. `origin/main`, `HEAD~1`) | **Available** |
 | `anvil clean [path]` | Scans and deletes junk files/caches with transactional snapshot backups | `--apply`, `--fix`, `--json` | **Available** |
@@ -193,7 +202,7 @@ Every command and flag listed below is verified and supported in ANVIL v2.2.0:
 | `anvil binary [path]` | Inspects native binaries (.node/PE/ELF/Mach-O/WASM), spoofed headers, source maps, and captures with SHA-256 checksums | `--supply-chain`, `--findings-only`, `--json` | **Available** |
 | `anvil supply-chain [path]` | Scans `node_modules` install hooks, native addons, disguised executables, lockfile integrity, and typosquats offline | `--findings-only`, `--max-packages <n>`, `--json` | **Available** |
 | `anvil context [path]` | Measures pre-prompt token cost per AI harness and flags duplicate/sprawl waste | `--verbose`, `--max <tokens>`, `--json` | **Available** |
-| `anvil loop run` / `status` | Executes anti-tamper verification loop with pre/post checksums and `.anvil/loops/` receipts | `--goal`, `--check`, `--max-iterations` | **Available** |
+| `anvil loop run` / `list` / `show` | Runs your agent and your checks until they pass, stops with `needs-review` when the agent tampers with the checks, and saves each loop under `.anvil/loops/` | `--goal`, `--check`, `--checks`, `--agent`, `--max-iterations`, `--dry-run`, `--json` | **Available** |
 | `anvil race` | Races multiple coding agents in isolated Git worktrees and ranks verified diffs | `--agents`, `--goal`, `--check` | **Available** |
 | `anvil doctor [path]` | Verifies environment health (Node, Git, Docker, workspace permissions) | `--fix`, `--json` | **Available** |
 | `anvil cheat-bench` | Runs the Agents Cheat Benchmark: offline cases of agents gaming tests and checks, plus honest controls, scored for detection and false positives | `--json`, `--markdown`, `--verbose`, `--case <id>`, `--out <file>`, `--history [repo]`, `--commits <n>` | **Available** |
@@ -254,6 +263,21 @@ All ANVIL MCP tools are strictly read-only and enforce safety bounds:
 - `anvil_jit_skills`: Sub-1k token task-scoped JIT skill & instinct selector for prompt hooks (`anvil hook prompt-submit`).
 - `anvil_clean_preview`: Safe dry-run inspection for caches and junk.
 - `anvil_doctor`: Diagnostic environment check for Node, Git, Docker, and permissions.
+
+---
+
+## GitHub App
+
+<a href="https://github.com/apps/anvil-workbench/installations/new"><img src="https://img.shields.io/badge/Install%20the%20ANVIL%20GitHub%20App-0d1117?style=for-the-badge&logo=github" alt="Install the ANVIL GitHub App" /></a>
+
+The **ANVIL GitHub App** (`anvil-workbench[bot]`) brings the same checks to every pull request without adding a workflow:
+
+- **Pull request verification:** comments on each PR with the gate result, change risk and the tests to run.
+- **Control Center:** readiness scorecard, Shield findings and PR risk for every repository you install it on, at [anvil-virid-sigma.vercel.app/app](https://anvil-virid-sigma.vercel.app/app/).
+- **Commands in comments:** `/anvil analyze`, `/anvil audit`, `/anvil risk`, `/anvil doctor`, `/anvil repair`.
+- **Reads metadata, not your code:** manifests, agent configuration and commit subjects. Source code is not stored, and you pick which repositories it can see.
+
+Prefer everything in your own CI? Use the GitHub Action below; both run the same engine.
 
 ---
 
