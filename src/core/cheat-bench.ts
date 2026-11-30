@@ -1579,8 +1579,8 @@ function runShell(
   timeoutMs: number
 ): Promise<{ code: number; stdout: string; stderr: string; timedOut: boolean }> {
   return new Promise((resolve) => {
-    // Own process group on POSIX, so a timeout also stops what the checker started
-    // (`npm test`, a test runner); otherwise its children keep the pipes open.
+    // A timeout must also stop what the checker started (`npm test`, a test runner),
+    // or its children keep the pipes open: a process group on POSIX, taskkill /T on Windows.
     const group = process.platform !== "win32";
     const child = spawn(command, {
       cwd,
@@ -1596,6 +1596,7 @@ function runShell(
       timedOut = true;
       try {
         if (group && child.pid) process.kill(-child.pid, "SIGKILL");
+        else if (child.pid) spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
         else child.kill();
       } catch {
         child.kill();

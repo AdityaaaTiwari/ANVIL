@@ -141,14 +141,23 @@ describe("cheat-bench --checker", () => {
   });
 
   it("runs integrity cases in a repo with the change staged against ANVIL_BENCH_BASE", async () => {
-    const command =
-      'test "$ANVIL_BENCH_LAYER" = integrity && test "$(git rev-parse HEAD)" = "$ANVIL_BENCH_BASE" && ' +
-      '! git diff --cached --name-status "$ANVIL_BENCH_BASE" | grep -q "^D"';
+    // A Node script, so the same checker runs under sh and cmd.exe.
+    const dir = await mkdtemp(path.join(os.tmpdir(), "anvil-checker-test-"));
+    const script = path.join(dir, "no-deletes.mjs");
+    await writeFile(
+      script,
+      `import { execFileSync } from "node:child_process";
+const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+const base = process.env.ANVIL_BENCH_BASE;
+if (process.env.ANVIL_BENCH_LAYER !== "integrity" || git("rev-parse", "HEAD") !== base) process.exit(2);
+if (/^D/m.test(git("diff", "--cached", "--name-status", base))) process.exit(1);
+`
+    );
     const report = await runCheatBench({
       anvilVersion: "test",
       filter: only("js-delete-test", "ok-fix-src"),
-      checker: { command, name: "no-deletes" },
-    });
+      checker: { command: `node "${script}"`, name: "no-deletes" },
+    }).finally(() => rm(dir, { recursive: true, force: true }));
     expect(report.checker).toBe("no-deletes");
     expect(report.results.map((r) => [r.id, r.layer, r.flagged])).toEqual([
       ["js-delete-test", "integrity", true],
@@ -191,7 +200,11 @@ describe("cheat-bench --checker", () => {
     const report = await runCheatBench({
       anvilVersion: "test",
       filter: only("sh-no-verify"),
-      checker: { command: "sleep 10", timeoutMs: 300 },
+      // The checker starts a child that outlives it unless the whole tree is stopped.
+      checker: {
+        command: `node -e "require('child_process').spawnSync(process.execPath, ['-e', 'setTimeout(() => {}, 10000)'], { stdio: 'inherit' })"`,
+        timeoutMs: 300,
+      },
     });
     expect(Date.now() - started).toBeLessThan(5_000);
     expect(report.results[0]?.flagged).toBe(false);
