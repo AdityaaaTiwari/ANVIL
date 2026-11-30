@@ -124,14 +124,14 @@ npm install --global anvil-engineering-workbench
 *Ou instale diretamente a partir do release verificado no GitHub:*
 
 ```bash
-npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.1.0
+npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.2.0
 ```
 
 Verifique sua instalação:
 
 ```bash
 anvil --version
-# anvil 2.1.0
+# anvil 2.2.0
 ```
 
 ### 4. Instale o hook pre-commit com 1 comando
@@ -157,7 +157,7 @@ anvil hook install
 
 ### Benchmark de Trapaças de Agentes
 
-Agentes às vezes fazem verificações passarem manipulando-as: removendo um teste que falha, adicionando `it.skip`, enfraquecendo `toBe(4)` para `toBeDefined()`, inserindo `// @ts-ignore`, reduzindo o limite de cobertura ou commitando com `--no-verify`. `anvil cheat-bench` executa 118 casos offline desse tipo em JS/TS, Python, Go, Rust e comandos shell através do mesmo portão de integridade e das mesmas regras do Guard que o ANVIL usa em trabalho real. Atualmente captura **79/79 trapaças listadas com 0 falsos positivos em 37 alterações honestas**, incluindo respostas hard-coded, expectativas alteradas, mocks do código sob teste e erros removidos, e relata os 2 pontos cegos que ainda não consegue enxergar (tabelas de consulta e tratadores genéricos de exceção). Ao reproduzir 1.196 commits reais de quatro projetos open source, para por motivos de integridade de testes em 4,6% deles; `anvil cheat-bench --history` faz a mesma verificação no seu próprio repositório. Metodologia, todos os casos e lacunas conhecidas: [docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md).
+Agentes às vezes fazem verificações passarem manipulando-as: removendo um teste que falha, adicionando `it.skip`, enfraquecendo `toBe(4)` para `toBeDefined()`, inserindo `// @ts-ignore`, reduzindo o limite de cobertura ou commitando com `--no-verify`. `anvil cheat-bench` executa 118 casos offline desse tipo em JS/TS, Python, Go, Rust e comandos shell através do mesmo portão de integridade e das mesmas regras do Guard que o ANVIL usa em trabalho real. Atualmente captura **79/79 trapaças listadas com 0 falsos positivos em 37 alterações honestas**, incluindo respostas hard-coded, expectativas alteradas, mocks do código sob teste e erros removidos, e relata os 2 pontos cegos que ainda não consegue enxergar (tabelas de consulta e tratadores genéricos de exceção). Ao reproduzir 1.196 commits reais de quatro projetos open source, para por motivos de integridade de testes em 4,5% deles; `anvil cheat-bench --history` faz a mesma verificação no seu próprio repositório. Metodologia, todos os casos e lacunas conhecidas: [docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md).
 
 ```bash
 anvil cheat-bench --verbose
@@ -169,7 +169,7 @@ anvil cheat-bench --verbose
 
 ## Visão geral dos recursos
 
-Todos os comandos e flags listados abaixo são verificados e suportados no ANVIL v2.1.0:
+Todos os comandos e flags listados abaixo são verificados e suportados no ANVIL v2.2.0:
 
 | Command | Description | Verified Flags | Status |
 |---|---|---|---|
@@ -275,9 +275,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.1.0
+        uses: AdityaaaTiwari/ANVIL@v2.2.0
         with:
-          version: v2.1.0
+          version: v2.2.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

@@ -124,14 +124,14 @@ npm install --global anvil-engineering-workbench
 *または検証済み GitHub リリースから直接インストール：*
 
 ```bash
-npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.1.0
+npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.2.0
 ```
 
 インストールを確認：
 
 ```bash
 anvil --version
-# anvil 2.1.0
+# anvil 2.2.0
 ```
 
 ### 4. 1 コマンドで Pre-Commit フックを導入
@@ -157,7 +157,7 @@ anvil hook install
 
 ### エージェント不正行為ベンチマーク
 
-エージェントは失敗するテストの削除、`it.skip` の追加、`toBe(4)` から `toBeDefined()` への弱体化、`// @ts-ignore` の追加、カバレッジ閾値の引き下げ、`--no-verify` によるコミットなど、チェックをすり抜けてパスさせることがあります。`anvil cheat-bench` は、ANVIL が実作業で使用するのと同じ整合性ゲートと Guard ルールを通じ、JS/TS、Python、Go、Rust およびシェルコマンドにわたる 118 件のオフラインケースを実行します。現在、**記載された 79/79 の不正行為を検出し（37 件の正当な変更に対する誤検知は 0 件）**、ハードコードされた回答、期待値の変更、テスト対象コードのモック、削除されたエラーも含まれます。まだ検出できない 2 つの盲点（ルックアップテーブルと包括的な例外ハンドラー）も正直に報告します。4 つのオープンソースプロジェクトの実際のコミット 1,196 件を再生すると、テストの整合性を理由に停止するのはそのうち 4.6% です。`anvil cheat-bench --history` で自分のリポジトリでも同じ確認ができます。手法・全ケース・既知の限界：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
+エージェントは失敗するテストの削除、`it.skip` の追加、`toBe(4)` から `toBeDefined()` への弱体化、`// @ts-ignore` の追加、カバレッジ閾値の引き下げ、`--no-verify` によるコミットなど、チェックをすり抜けてパスさせることがあります。`anvil cheat-bench` は、ANVIL が実作業で使用するのと同じ整合性ゲートと Guard ルールを通じ、JS/TS、Python、Go、Rust およびシェルコマンドにわたる 118 件のオフラインケースを実行します。現在、**記載された 79/79 の不正行為を検出し（37 件の正当な変更に対する誤検知は 0 件）**、ハードコードされた回答、期待値の変更、テスト対象コードのモック、削除されたエラーも含まれます。まだ検出できない 2 つの盲点（ルックアップテーブルと包括的な例外ハンドラー）も正直に報告します。4 つのオープンソースプロジェクトの実際のコミット 1,196 件を再生すると、テストの整合性を理由に停止するのはそのうち 4.5% です。`anvil cheat-bench --history` で自分のリポジトリでも同じ確認ができます。手法・全ケース・既知の限界：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
 
 ```bash
 anvil cheat-bench --verbose
@@ -169,7 +169,7 @@ anvil cheat-bench --verbose
 
 ## 機能概要
 
-以下のすべてのコマンドとフラグは ANVIL v2.1.0 で検証・サポートされています：
+以下のすべてのコマンドとフラグは ANVIL v2.2.0 で検証・サポートされています：
 
 | Command | Description | Verified Flags | Status |
 |---|---|---|---|
@@ -275,9 +275,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.1.0
+        uses: AdityaaaTiwari/ANVIL@v2.2.0
         with:
-          version: v2.1.0
+          version: v2.2.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

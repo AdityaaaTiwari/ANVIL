@@ -1,6 +1,6 @@
 {
   "name": "anvil",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Deterministic verification layer for AI coding agents: 178 skills and the read-only ANVIL MCP server.",
   "author": {
     "name": "Aditya Tiwari",
