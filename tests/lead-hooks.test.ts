@@ -14,15 +14,15 @@ const PLAN = `# Goal: Math helpers
 - check: node tests/mul.test.mjs
 `;
 
+type HookJson = Record<string, any> | undefined;
+
 describe("ANVIL Lead in the agent hooks", () => {
   it("keeps the agent on the running task and lets it stop once the task is done", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "anvil-lead-hooks-"));
     const git = (...args: string[]) =>
       execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root, encoding: "utf8" });
     const hook = async (event: Parameters<typeof runHarnessHook>[0], input: Record<string, unknown>) =>
-      (await runHarnessHook(event, JSON.stringify({ cwd: root, ...input }), { cwd: root })).json as
-        | Record<string, any>
-        | undefined;
+      (await runHarnessHook(event, JSON.stringify({ cwd: root, ...input }), { cwd: root })).json as HookJson;
     try {
       await mkdir(path.join(root, "src"));
       await mkdir(path.join(root, "tests"));
