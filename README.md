@@ -6,10 +6,6 @@
   <img src="https://raw.githubusercontent.com/AdityaaaTiwari/ANVIL/main/public/anvil-logo.svg" alt="ANVIL" width="360" />
 </p>
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/AdityaaaTiwari/ANVIL/main/docs/anvil-hero.png" alt="ANVIL website: any agent writes the code, ANVIL verifies it before merge" width="100%" />
-</p>
-
 <h1 align="center">ANVIL — verify what your AI coding agent actually did</h1>
 
 <p align="center">
