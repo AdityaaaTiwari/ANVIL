@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { LEAD_STATE_PATH, finishTask, inScope, nextTask, readLeadState } from "../src/core/lead-runner.js";
+import { fileHash } from "../src/core/verified-loop.js";
 import { safeRm } from "./test-helpers.js";
 
 const PLAN = `# Goal: Math helpers
@@ -47,6 +48,19 @@ describe("ANVIL Lead runner", () => {
     expect(inScope("src/x/y.ts", ["src/**/*.ts"])).toBe(true);
     expect(inScope("src/x/y.js", ["src/**/*.ts"])).toBe(false);
     expect(inScope("README.md", ["src/a.ts"])).toBe(false);
+  });
+
+  it("treats CRLF and LF copies of a check file as the same content", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "anvil-lead-eol-"));
+    try {
+      await writeFile(path.join(root, "lf.txt"), "a\nb\n");
+      await writeFile(path.join(root, "crlf.txt"), "a\r\nb\r\n");
+      await writeFile(path.join(root, "other.txt"), "a\nc\n");
+      expect(await fileHash(root, "crlf.txt")).toBe(await fileHash(root, "lf.txt"));
+      expect(await fileHash(root, "other.txt")).not.toBe(await fileHash(root, "lf.txt"));
+    } finally {
+      await safeRm(root);
+    }
   });
 
   it("runs a plan task by task and records proof, committed or not", async () => {

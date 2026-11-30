@@ -759,11 +759,11 @@ function parseDiff(diff: string): Map<string, FileDiff> {
 const countMatching = (lines: string[], pattern: RegExp): number =>
   lines.filter((line) => !isCommentLine(line) && pattern.test(line)).length;
 
+/** Hash of a file's content, ignoring CRLF vs LF so a Windows checkout of the same content matches. */
 export async function fileHash(root: string, file: string): Promise<string | undefined> {
   try {
-    return createHash("sha256")
-      .update(await readFile(path.join(root, file)))
-      .digest("hex");
+    const text = (await readFile(path.join(root, file))).toString("latin1").replace(/\r\n/g, "\n");
+    return createHash("sha256").update(text, "latin1").digest("hex");
   } catch {
     return undefined;
   }
