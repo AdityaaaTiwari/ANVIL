@@ -9,6 +9,7 @@ import {
   formatInstallResult,
   HARNESS_LABELS,
   HARNESS_TARGETS,
+  anvilCommandBase,
   installHarness,
   loadInstallState,
   parseProfile,
@@ -101,14 +102,15 @@ export async function runInstall(command: string, rest: string[]): Promise<void>
               .filter(Boolean)
           : []),
       ];
+      const catalogHooks = rest.includes("--hooks") || Boolean(prior?.settings) || Boolean(prior?.nativeHooks?.length);
       const harnessResult = await installHarness({
         projectPath: project,
         targets: catalogTargets,
         profile,
         extras,
-        hooks: rest.includes("--hooks") || Boolean(prior?.settings) || Boolean(prior?.nativeHooks?.length),
+        hooks: catalogHooks,
         statusLine: rest.includes("--statusline"),
-        hookCommand: "anvil",
+        hookCommand: anvilCommandBase({ server: server as ServerMode, localServerScript: resolveMcpServerScript() }),
         anvilVersion: resolvePackageVersion(),
         dryRun,
         force,

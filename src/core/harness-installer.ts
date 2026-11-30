@@ -27,6 +27,7 @@ export {
   AGENT_INSTRUCTIONS,
   applyHarnessPlan,
   formatHarnessPlan,
+  anvilCommandBase,
   hookCommand,
   planHarnessInstall,
 } from "./harness-installer/mcp-planner.js";

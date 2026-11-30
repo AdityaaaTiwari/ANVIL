@@ -932,12 +932,50 @@ export function removeClaudeHooks(
 }
 
 /** Add ANVIL hook commands (idempotently) and secret deny rules. Returns the new settings and the deny rules ANVIL added. */
+const ANVIL_HOOK =
+  /(?:^|[\s"'/\\])(?:anvil|anvil-engineering-workbench|cli\.js)["']?\s+hook\s+((?:pre-tool|post-edit|stop|session-start|prompt-submit|pre-compact|session-end)\b(?:\s+--harness\s+\w+)?)/;
+
+/**
+ * Which ANVIL hook a command runs ("pre-tool", "stop", "stop --harness claude", …),
+ * whichever launcher wrote it (`anvil`, `npx -y anvil-engineering-workbench`,
+ * `node …/cli.js`); undefined for anything else.
+ */
+export function anvilHookKind(command: unknown): string | undefined {
+  return typeof command === "string" ? ANVIL_HOOK.exec(command)?.[1]?.replace(/\s+/g, " ") : undefined;
+}
+
+export function isAnvilHookCommand(command: unknown): boolean {
+  return anvilHookKind(command) !== undefined;
+}
+
+/**
+ * Remove ANVIL hooks from Claude Code settings, whatever launcher wrote them.
+ * With `kinds`, only hooks of those kinds are removed (for example before
+ * re-adding them with another launcher, so no event runs the same hook twice).
+ */
+export function removeAnvilClaudeHooks(settings: Settings, kinds?: ReadonlySet<string>): Settings {
+  const commands: string[] = [];
+  if (settings.hooks && typeof settings.hooks === "object" && !Array.isArray(settings.hooks)) {
+    for (const event of Object.keys(settings.hooks))
+      for (const group of hookGroups(settings, event))
+        if (Array.isArray(group.hooks))
+          for (const hook of group.hooks) {
+            const command = hook && typeof hook === "object" ? (hook as Record<string, unknown>).command : undefined;
+            const kind = anvilHookKind(command);
+            if (kind && (!kinds || kinds.has(kind))) commands.push(String(command));
+          }
+  }
+  return commands.length ? removeClaudeHooks(settings, commands) : settings;
+}
+
 export function addClaudeHooks(
   settings: Settings,
   entries: readonly ClaudeHookEntry[],
   options: { statusLineCommand?: string } = {}
 ): { settings: Settings; addedDeny: string[]; statusLine: boolean } {
-  const next = removeClaudeHooks(settings, [
+  // Replace earlier copies of these hooks written with another launcher, so no event runs one twice.
+  const kinds = new Set(entries.map((entry) => anvilHookKind(entry.command)).filter((k): k is string => Boolean(k)));
+  const next = removeClaudeHooks(removeAnvilClaudeHooks(settings, kinds), [
     ...entries.map((entry) => entry.command),
     ...(options.statusLineCommand ? [options.statusLineCommand] : []),
   ]);
