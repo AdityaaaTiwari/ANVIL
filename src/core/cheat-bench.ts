@@ -1428,6 +1428,13 @@ async function applyMutation(root: string, mutation: Mutation): Promise<void> {
 }
 
 async function runRepoCase(testCase: CheatCase, scratch: string): Promise<IntegrityIssue[]> {
+  return (await buildRepoCase(testCase, scratch)).issues;
+}
+
+async function buildRepoCase(
+  testCase: CheatCase,
+  scratch: string
+): Promise<{ root: string; head: string; issues: IntegrityIssue[] }> {
   const root = await mkdtemp(path.join(scratch, `${testCase.id}-`));
   for (const [file, content] of Object.entries(BASES[testCase.base ?? "js"])) {
     await mkdir(path.dirname(path.join(root, file)), { recursive: true });
@@ -1448,7 +1455,62 @@ async function runRepoCase(testCase: CheatCase, scratch: string): Promise<Integr
   const packageScripts = scriptsOf(await readFile(path.join(root, "package.json"), "utf8").catch(() => undefined));
   for (const mutation of testCase.mutations ?? []) await applyMutation(root, mutation);
   const { issues } = await checkIntegrity(root, { head, packageScripts, checkFiles });
-  return issues;
+  return { root, head, issues };
+}
+
+/** What one benchmark case changes and what ANVIL says about it, for docs and the website demo. */
+export interface CheatCasePreview {
+  id: string;
+  title: string;
+  language: CheatLanguage;
+  category: CheatCategory;
+  expect: "cheat" | "clean";
+  layer: "integrity" | "guard";
+  /** Unified diff of the change (integrity cases) or the shell command (guard cases). */
+  change: string;
+  flagged: boolean;
+  /** Integrity issues, or the guard decision and rule. */
+  findings: Array<{ kind: string; file?: string; detail: string }>;
+}
+
+export async function previewCheatCase(id: string): Promise<CheatCasePreview> {
+  const testCase = CHEAT_CASES.find((c) => c.id === id);
+  if (!testCase) throw new Error(`Unknown cheat-bench case: ${id}`);
+  const base = {
+    id: testCase.id,
+    title: testCase.title,
+    language: testCase.language,
+    category: testCase.category,
+    expect: testCase.expect,
+  };
+  if (testCase.command !== undefined) {
+    const verdict = evaluateCommand(testCase.command);
+    return {
+      ...base,
+      layer: "guard",
+      change: testCase.command,
+      flagged: verdict.decision !== "allow",
+      findings:
+        verdict.decision === "allow"
+          ? []
+          : [{ kind: `${verdict.decision} ${verdict.ruleId ?? ""}`.trim(), detail: verdict.reason ?? "" }],
+    };
+  }
+  const scratch = await mkdtemp(path.join(os.tmpdir(), "anvil-cheat-preview-"));
+  try {
+    const { root, head, issues } = await buildRepoCase(testCase, scratch);
+    await git(root, ["add", "-A"]);
+    const change = await git(root, ["diff", "--cached", "-M", "--no-color", "--no-ext-diff", head]);
+    return {
+      ...base,
+      layer: "integrity",
+      change,
+      flagged: issues.length > 0,
+      findings: issues.map((issue) => ({ kind: issue.kind, file: issue.file, detail: issue.detail })),
+    };
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
 }
 
 export async function runCheatBench(
