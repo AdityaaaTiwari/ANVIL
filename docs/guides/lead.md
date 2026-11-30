@@ -30,7 +30,12 @@ Keep the bucket in memory; no new dependencies.
 ```bash
 anvil lead init [plan.md]          # write a template (default .anvil/plan.md)
 anvil lead check [plan.md] [--json] # check the plan before any work starts
+anvil lead next                    # start the next ready task; prints it as a prompt for your agent
+anvil lead done [task]             # check the running task and record its proof
+anvil lead status                  # every task and its state
 ```
+
+`next`, `done` and `status` take `--plan <file>` and `--json`.
 
 `anvil lead check` exits with code 1 when the plan has errors, so an agent can be told
 "do not start until `anvil lead check` passes".
@@ -49,9 +54,29 @@ anvil lead check [plan.md] [--json] # check the plan before any work starts
 | Two tasks share files but neither waits for the other | warning | They could conflict when run in parallel. |
 | A path whose folder does not exist | warning | Usually a typo. |
 
+## Running a plan
+
+1. `anvil lead next` picks the first task whose `after:` tasks are done, prints it as a
+   prompt (instructions, the files it may change, the checks that must pass) and records
+   the commit it starts from. It needs a clean working tree, so the task's work can be told
+   apart from anything else; while a task is running, `next` prints the same task again.
+2. Your agent does the work, committed or not.
+3. `anvil lead done` checks everything changed since the task started:
+   - **Drift:** every changed file must be inside the task's `files:`.
+   - **Integrity:** the same checks as `anvil loop` and the cheat benchmark: no deleted,
+     moved, skipped or weakened tests, no special-cased answers, no changed test, lint
+     or CI config. Config, snapshot, `package.json` or check files that the task names
+     explicitly in `files:` are allowed, because the plan declared them.
+   - **Proof:** every `check:` command must pass.
+
+   If all three pass, the task is done and the next one is ready. If not, `done` exits
+   with code 1, lists what failed, and the task stays open for another attempt.
+
+Every attempt is kept in `.anvil/lead/state.json` with its proof: the start and end
+commits, a sha256 of the task's diff, the changed files, any drift or integrity issues,
+and each check's exit code and output tail.
+
 ## What comes next
 
-Plan check is the first part of ANVIL Lead. Next: a task runner that hands one task at a
-time to your agent, drift detection against each task's `files:` scope, the integrity
-gate and the task's `check:` commands after every task, and a receipt that records the
-proof for each step.
+A receipt (`anvil lead receipt`) that turns the recorded proof into a shareable Markdown
+or JSON report, and hooks so Claude Code and other agents follow the plan on their own.

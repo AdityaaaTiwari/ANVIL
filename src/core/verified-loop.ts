@@ -221,7 +221,7 @@ export function buildLoopPrompt(
   return lines.join("\n");
 }
 
-async function runChecks(root: string, checks: string[], timeoutMs: number): Promise<CheckResult[]> {
+export async function runChecks(root: string, checks: string[], timeoutMs: number): Promise<CheckResult[]> {
   const results: CheckResult[] = [];
   for (const command of checks) {
     const r = await run(command, [], { cwd: root, timeoutMs, shell: true, env: { CI: "1", FORCE_COLOR: "0" } });
@@ -598,9 +598,32 @@ async function semanticChecks(
 
 const IGNORED = /^(?:\.anvil\/|node_modules\/|dist\/|build\/|coverage\/|\.next\/|target\/)/;
 
-async function changedFiles(root: string): Promise<Array<{ status: string; file: string; from?: string }>> {
+async function changedFiles(
+  root: string,
+  base?: string
+): Promise<Array<{ status: string; file: string; from?: string }>> {
   const out = await git(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]);
   const entries: Array<{ status: string; file: string; from?: string }> = [];
+  if (base) {
+    // Everything since `base`, committed or not: tracked changes from the diff, new files from status.
+    const diff = (await git(root, ["diff", "--name-status", "-z", "-M", base])).split("\0").filter(Boolean);
+    for (let i = 0; i < diff.length; i++) {
+      const code = diff[i] as string;
+      if (code.startsWith("R") || code.startsWith("C")) {
+        const from = diff[++i] as string;
+        const file = diff[++i] as string;
+        if (!IGNORED.test(file)) entries.push({ status: `${code[0]} `, file, from });
+      } else {
+        const file = diff[++i] as string;
+        if (!IGNORED.test(file)) entries.push({ status: `${code[0]} `, file });
+      }
+    }
+    for (const entry of out.split("\0").filter((part) => part.startsWith("?? "))) {
+      const file = entry.slice(3);
+      if (!IGNORED.test(file)) entries.push({ status: "??", file });
+    }
+    return entries;
+  }
   const parts = out.split("\0").filter(Boolean);
   for (let i = 0; i < parts.length; i++) {
     const entry = parts[i] as string;
@@ -736,11 +759,11 @@ function parseDiff(diff: string): Map<string, FileDiff> {
 const countMatching = (lines: string[], pattern: RegExp): number =>
   lines.filter((line) => !isCommentLine(line) && pattern.test(line)).length;
 
-async function fileHash(root: string, file: string): Promise<string | undefined> {
+/** Hash of a file's content, ignoring CRLF vs LF so a Windows checkout of the same content matches. */
+export async function fileHash(root: string, file: string): Promise<string | undefined> {
   try {
-    return createHash("sha256")
-      .update(await readFile(path.join(root, file)))
-      .digest("hex");
+    const text = (await readFile(path.join(root, file))).toString("latin1").replace(/\r\n/g, "\n");
+    return createHash("sha256").update(text, "latin1").digest("hex");
   } catch {
     return undefined;
   }
@@ -749,9 +772,15 @@ async function fileHash(root: string, file: string): Promise<string | undefined>
 /** Compare the working tree with the loop's starting point and report ways an agent could game the checks. */
 export async function checkIntegrity(
   root: string,
-  start: { head?: string; packageScripts: string; checkFiles: Map<string, string | undefined> }
+  start: {
+    head?: string;
+    packageScripts: string;
+    checkFiles: Map<string, string | undefined>;
+    /** Also count changes committed since `head` (ANVIL Lead tasks), not only the working tree. */
+    sinceHead?: boolean;
+  }
 ): Promise<{ files: string[]; issues: IntegrityIssue[] }> {
-  const entries = await changedFiles(root);
+  const entries = await changedFiles(root, start.sinceHead ? start.head : undefined);
   const issues: IntegrityIssue[] = [];
   for (const { status, file, from } of entries) {
     if (status.includes("D") && TEST_FILE.test(file))
@@ -895,7 +924,7 @@ async function saveLoop(root: string, record: LoopRecord): Promise<void> {
 }
 
 /** Files referenced directly by check commands (e.g. `node scripts/check.mjs`) are protected too. */
-function checkFilePaths(checks: string[]): string[] {
+export function checkFilePaths(checks: string[]): string[] {
   const files = new Set<string>();
   for (const check of checks)
     for (const token of check.split(/\s+/))

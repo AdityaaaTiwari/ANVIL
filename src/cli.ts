@@ -114,7 +114,7 @@ Commands:
   evolve [path]    Compile active learned instincts into workspace skills
   cost [path]      Report session and daily token spend and USD estimates
   race <run|list>  Competitive multi-agent race across isolated Git worktrees
-  lead <init|check> Plan work with a files: scope and a check: per task, then check the plan
+  lead <init|check|next|done|status> Plan work with proof per task: scope, drift and checks
   loop [path]      Autonomous self-healing verification loop
   shield [path]    Static security audit running 60 Shield rules across all harnesses
   harnesses        List the capability matrix of every supported AI coding tool
