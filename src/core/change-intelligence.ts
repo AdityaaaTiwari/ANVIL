@@ -95,13 +95,10 @@ export async function analyzeChangeIntelligence(inputPath: string, base = "HEAD"
       // Only the git signals about this file count towards its score and reasons; branch-wide
       // signals ("Large change set", another file's deletion) belong in the overall risk.
       const fileReasons = git.risk.reasons.filter((reason) => reason.endsWith(": " + change.file));
-      const fileGitBoost = fileReasons.some(
-        (reason) => reason.startsWith("Security-sensitive") || reason.startsWith("Tracked file deleted")
-      )
-        ? 15
-        : fileReasons.length
-          ? 8
-          : 0;
+      const fileIsRisky = fileReasons.some((reason) => /^(?:Security-sensitive|Tracked file deleted)/.test(reason));
+      let fileGitBoost = 0;
+      if (fileIsRisky) fileGitBoost = 15;
+      else if (fileReasons.length) fileGitBoost = 8;
       const score = Math.min(100, Math.round(structuralScore * 0.65 + impactScore + fileGitBoost));
       const reasons: string[] = [];
       if (hotspot) reasons.push("Changed module has a structural hotspot score of " + hotspot.score + "/100.");
