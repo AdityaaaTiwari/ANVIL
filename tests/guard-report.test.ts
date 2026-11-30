@@ -73,4 +73,31 @@ describe("anvil guard", () => {
     expect(buildGuardReport(events, { since: new Date(Date.now() + 60_000) }).total).toBe(0);
     expect(formatGuardReport(buildGuardReport([]))).toContain("anvil install --hooks");
   });
+
+  it("allows recursive force-delete only when every target is a relative build or cache folder", async () => {
+    const root = await project();
+
+    for (const command of ["rm -rf node_modules", "rm -rf dist build", "rm -rf ./dist", "rm -rf packages/app/dist"]) {
+      const result = await checkGuard(root, { command });
+      expect(result.verdict.decision, command).toBe("allow");
+    }
+
+    for (const command of ["rm -rf /", "rm -rf ~"]) {
+      const result = await checkGuard(root, { command });
+      expect(result.verdict.decision, command).toBe("deny");
+    }
+
+    for (const command of [
+      "rm -rf ../dist",
+      "rm -rf /tmp/dist",
+      "rm -rf dist src",
+      "rm -rf *",
+      'rm -rf "$DIR"',
+      "rm -rf node_modules && rm -rf src",
+    ]) {
+      const result = await checkGuard(root, { command });
+      expect(result.verdict.decision, command).toBe("ask");
+      expect(result.verdict.ruleId, command).toBe("GUARD-RM-RF");
+    }
+  });
 });

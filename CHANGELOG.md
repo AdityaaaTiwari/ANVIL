@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changed
+- **Guard:** deleting build output folders inside the project (node_modules, dist, build, coverage, …) no longer asks for confirmation.
 - **GitHub App everywhere:** the website header, GitHub App section, final call to action, FAQ and footer have an **App Install** button, and the README has a GitHub App section and quick buttons (Website, Install GitHub App, Try the gate, Benchmark), in every translation.
 - **README:** rewritten opening with a real `anvil loop` run, the three layers (Connect, Guard, Verify), measured numbers and what is new in 2.2. Fixed `anvil install --guard` (the flag is `--hooks`), the `anvil loop` subcommands and the `anvil map` flags.
 
