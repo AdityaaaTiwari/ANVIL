@@ -10,6 +10,7 @@ import {
   type InstallOptions,
   type PlannedMcpFile,
 } from "./types.js";
+import { claudeHookEntries, removeAnvilClaudeHooks } from "../harness-hooks.js";
 
 const HOOK_TIMEOUT_SECONDS = 180;
 const SERVER_NAME = "anvil";
@@ -40,51 +41,54 @@ function launchFor(options: InstallOptions, target: HarnessTarget): ServerLaunch
   return launch;
 }
 
-export function hookCommand(options: InstallOptions, harness: "claude" | "cursor"): string {
+/** How hooks start the ANVIL CLI; matches the --server choice used for the MCP server. */
+export function anvilCommandBase(options: Pick<InstallOptions, "server" | "localServerScript">): string {
   const mode = options.server ?? "npx";
-  const tail = `hook stop --harness ${harness}`;
-  if (mode === "global") return `anvil ${tail}`;
+  if (mode === "global") return "anvil";
   if (mode === "local") {
     if (!options.localServerScript) throw new Error("--server local needs the path to dist/mcp/server.js.");
     const cli = path.join(path.dirname(path.dirname(options.localServerScript)), "cli.js");
-    return `node ${JSON.stringify(cli)} ${tail}`;
+    return `node ${JSON.stringify(cli)}`;
   }
-  return `npx -y ${NPM_PACKAGE} ${tail}`;
+  return `npx -y ${NPM_PACKAGE}`;
+}
+
+export function hookCommand(options: InstallOptions, harness: "claude" | "cursor"): string {
+  return `${anvilCommandBase(options)} hook stop --harness ${harness}`;
 }
 
 const isAnvilHook = (command: unknown) =>
   typeof command === "string" && /\banvil\b/i.test(command) && /\bhook\s+stop\s+--harness\b/.test(command);
 
-function transformClaudeHooks(data: Record<string, unknown>, command: string | undefined): Record<string, unknown> {
+/**
+ * `--hooks` for Claude Code: ANVIL Guard before each tool call and the stop gate.
+ * Earlier copies of those two hooks are replaced, whichever launcher wrote them,
+ * so re-running install (or switching --server) never leaves one running twice.
+ */
+function transformClaudeHooks(data: Record<string, unknown>, base: string | undefined): Record<string, unknown> {
+  // Uninstall removes every ANVIL hook; install replaces only the two it writes.
+  const next = removeAnvilClaudeHooks(
+    data,
+    base ? new Set(["pre-tool", "stop --harness claude"]) : undefined
+  ) as Record<string, unknown>;
+  if (!base) return next;
+  const guard = claudeHookEntries(base).find((entry) => entry.event === "PreToolUse");
   const hooks =
-    data.hooks && typeof data.hooks === "object" && !Array.isArray(data.hooks)
-      ? { ...(data.hooks as Record<string, unknown>) }
+    next.hooks && typeof next.hooks === "object" && !Array.isArray(next.hooks)
+      ? { ...(next.hooks as Record<string, unknown>) }
       : {};
-  const groups = Array.isArray(hooks.Stop) ? (hooks.Stop as unknown[]) : [];
-  const kept = groups
-    .map((group) => {
-      if (!group || typeof group !== "object" || !Array.isArray((group as Record<string, unknown>).hooks)) return group;
-      const filtered = ((group as Record<string, unknown>).hooks as unknown[]).filter(
-        (h) => !(h && typeof h === "object" && isAnvilHook((h as Record<string, unknown>).command))
-      );
-      return { ...(group as Record<string, unknown>), hooks: filtered };
-    })
-    .filter(
-      (group) =>
-        !(
-          group &&
-          typeof group === "object" &&
-          Array.isArray((group as Record<string, unknown>).hooks) &&
-          ((group as Record<string, unknown>).hooks as unknown[]).length === 0
-        )
-    );
-  if (command) kept.push({ hooks: [{ type: "command", command, timeout: HOOK_TIMEOUT_SECONDS }] });
-  const next: Record<string, unknown> = { ...data };
-  if (kept.length) hooks.Stop = kept;
-  else delete hooks.Stop;
-  if (Object.keys(hooks).length) next.hooks = hooks;
-  else delete next.hooks;
-  return next;
+  const add = (event: string, group: Record<string, unknown>) => {
+    hooks[event] = [...(Array.isArray(hooks[event]) ? (hooks[event] as unknown[]) : []), group];
+  };
+  if (guard)
+    add("PreToolUse", {
+      matcher: guard.matcher,
+      hooks: [{ type: "command", command: guard.command, timeout: guard.timeout }],
+    });
+  add("Stop", {
+    hooks: [{ type: "command", command: `${base} hook stop --harness claude`, timeout: HOOK_TIMEOUT_SECONDS }],
+  });
+  return { ...next, hooks };
 }
 
 function transformCursorHooks(data: Record<string, unknown>, command: string | undefined): Record<string, unknown> {
@@ -104,10 +108,10 @@ function transformCursorHooks(data: Record<string, unknown>, command: string | u
   return next;
 }
 
-const withHookNote = (plan: PlannedMcpFile): PlannedMcpFile =>
-  plan.note || (plan.action !== "create" && plan.action !== "update")
-    ? plan
-    : { ...plan, note: "stop hook: runs `anvil gate --diff` when the agent finishes" };
+const withHookNote = (
+  plan: PlannedMcpFile,
+  note = "stop hook: runs `anvil gate --diff` when the agent finishes"
+): PlannedMcpFile => (plan.note || (plan.action !== "create" && plan.action !== "update") ? plan : { ...plan, note });
 
 async function readText(file: string): Promise<string | undefined> {
   try {
@@ -494,15 +498,20 @@ export async function planHarnessInstall(options: InstallOptions, remove = false
   if (options.hooks || remove) {
     for (const target of targets) {
       if (target === "claude") {
-        const command = remove ? undefined : hookCommand(options, "claude");
+        const base = remove ? undefined : anvilCommandBase(options);
         const plan = await planJsonTransform(
           target,
           path.join(project, ".claude", "settings.json"),
-          (data) => transformClaudeHooks(data, command),
+          (data) => transformClaudeHooks(data, base),
           remove,
           {}
         );
-        plans.push(withHookNote(plan));
+        plans.push(
+          withHookNote(
+            plan,
+            "ANVIL Guard checks each tool call; stop hook runs `anvil gate --diff` when the agent finishes"
+          )
+        );
       } else if (target === "cursor") {
         const command = remove ? undefined : hookCommand(options, "cursor");
         const plan = await planJsonTransform(

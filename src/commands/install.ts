@@ -9,6 +9,7 @@ import {
   formatInstallResult,
   HARNESS_LABELS,
   HARNESS_TARGETS,
+  anvilCommandBase,
   installHarness,
   loadInstallState,
   parseProfile,
@@ -101,14 +102,15 @@ export async function runInstall(command: string, rest: string[]): Promise<void>
               .filter(Boolean)
           : []),
       ];
+      const catalogHooks = rest.includes("--hooks") || Boolean(prior?.settings) || Boolean(prior?.nativeHooks?.length);
       const harnessResult = await installHarness({
         projectPath: project,
         targets: catalogTargets,
         profile,
         extras,
-        hooks: rest.includes("--hooks") || Boolean(prior?.settings) || Boolean(prior?.nativeHooks?.length),
+        hooks: catalogHooks,
         statusLine: rest.includes("--statusline"),
-        hookCommand: "anvil",
+        hookCommand: anvilCommandBase({ server: server as ServerMode, localServerScript: resolveMcpServerScript() }),
         anvilVersion: resolvePackageVersion(),
         dryRun,
         force,
@@ -162,9 +164,7 @@ export async function runInstall(command: string, rest: string[]): Promise<void>
         '  2. Ask your agent: "Use the ANVIL tools to map this project\'s architecture."',
         "  3. Before merging, run: anvil gate .",
         "",
-        "Configs for Antigravity, Windsurf and Claude Desktop contain this project's",
-        "absolute path; keep .agents/mcp_config.json out of git if others share the repo.",
-        "",
+        ...absolutePathNote(targets),
       ].join("\n")
     );
   } catch (error) {
@@ -173,4 +173,23 @@ export async function runInstall(command: string, rest: string[]): Promise<void>
     );
     process.exitCode = 1;
   }
+}
+
+/** Some tools only accept absolute paths in their MCP config; warn only about the ones installed. */
+function absolutePathNote(targets: readonly HarnessTarget[]): string[] {
+  const absolute: Array<[HarnessTarget, string, string]> = [
+    ["antigravity", "Antigravity", ".agents/mcp_config.json"],
+    ["windsurf", "Windsurf", ""],
+    ["claude-desktop", "Claude Desktop", ""],
+  ];
+  const hit = absolute.filter(([target]) => targets.includes(target));
+  if (!hit.length) return [];
+  const names = hit.map(([, label]) => label);
+  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+  const files = hit.map(([, , file]) => file).filter(Boolean);
+  return [
+    `${list} config${hit.length > 1 ? "s contain" : " contains"} this project's absolute path` +
+      (files.length ? `; keep ${files.join(" and ")} out of git if others share the repo.` : "."),
+    "",
+  ];
 }

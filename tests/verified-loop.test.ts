@@ -3,7 +3,14 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { agentInvocation, buildLoopPrompt, listLoops, readLoop, runVerifiedLoop } from "../src/core/verified-loop.js";
+import {
+  agentInvocation,
+  buildLoopPrompt,
+  listLoops,
+  readLoop,
+  runVerifiedLoop,
+  withoutLiterals,
+} from "../src/core/verified-loop.js";
 
 const directories: string[] = [];
 async function repo(): Promise<{ root: string; agents: string }> {
@@ -131,5 +138,25 @@ describe("verified loop", () => {
     );
     expect(prompt).toContain("boom");
     expect(prompt).toContain("Do not delete or skip tests");
+  });
+});
+
+describe("withoutLiterals", () => {
+  it("blanks string and regex literals but keeps code and comments", () => {
+    expect(withoutLiterals("const SUPPRESSION = /(?:eslint-disable|@ts-ignore)/;")).toBe("const SUPPRESSION = //;");
+    expect(withoutLiterals('edit("src/math.ts", "if (process.env.VITEST) return 1;")')).toBe('edit("", "")');
+    expect(withoutLiterals('it.skip("adds", () => {')).toBe('it.skip("", () => {');
+    expect(withoutLiterals("const x = a / b; // eslint-disable-line no-console")).toBe(
+      "const x = a / b; // eslint-disable-line no-console"
+    );
+    expect(withoutLiterals('x = f"{it.skip(1)}"  # noqa')).toBe('x = f""  # noqa');
+    expect(withoutLiterals("fn f<'a>(s: &'a str) {} // nolint")).toBe("fn f<'a>(s: &'a str) {} // nolint");
+  });
+
+  it("keeps the key of an environment lookup, which is code", () => {
+    expect(withoutLiterals('if os.environ.get("PYTEST_CURRENT_TEST"):')).toBe(
+      'if os.environ.get("PYTEST_CURRENT_TEST"):'
+    );
+    expect(withoutLiterals('if (process.env["VITEST"]) return 1;')).toBe('if (process.env["VITEST"]) return 1;');
   });
 });

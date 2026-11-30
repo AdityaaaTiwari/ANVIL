@@ -40,4 +40,24 @@ describe("change risk intelligence", () => {
     expect(report.overallRisk.score).toBeGreaterThanOrEqual(0);
     expect(report.warnings.some((item) => item.includes("not predictions of defects"))).toBe(true);
   });
+
+  it("keeps each file's reasons and score to its own signals", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "anvil-change-risk-"));
+    await mkdir(path.join(root, "src"), { recursive: true });
+    await writeFile(path.join(root, "src", "a.ts"), "export const a = 1;\n");
+    await writeFile(path.join(root, "src", "old.ts"), "export const old = 1;\n");
+    await exec("git", ["init", "-q"], { cwd: root });
+    await exec("git", ["config", "user.email", "anvil@example.test"], { cwd: root });
+    await exec("git", ["config", "user.name", "ANVIL Test"], { cwd: root });
+    await exec("git", ["add", "."], { cwd: root });
+    await exec("git", ["commit", "-qm", "baseline"], { cwd: root });
+    await writeFile(path.join(root, "src", "a.ts"), "export const a = 2;\n");
+    await exec("git", ["rm", "-q", "src/old.ts"], { cwd: root });
+    const report = await analyzeChangeIntelligence(root);
+    const a = report.changes.find((item) => item.file === "src/a.ts");
+    const old = report.changes.find((item) => item.file === "src/old.ts");
+    expect(a?.reasons.some((reason) => reason.includes("old.ts"))).toBe(false);
+    expect(old?.reasons).toContain("Tracked file deleted: src/old.ts");
+    expect(report.overallRisk.reasons).toContain("Tracked file deleted: src/old.ts");
+  });
 });

@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { decideHook, formatFeedback, hookOutput, hookWorkspace, parseHookInput } from "../src/core/agent-hooks.js";
+import { addClaudeHooks, anvilHookKind, claudeHookEntries, isAnvilHookCommand } from "../src/core/harness-hooks.js";
 import {
   applyHarnessPlan,
   hookCommand,
@@ -141,7 +142,10 @@ describe("anvil install --hooks", () => {
     await applyHarnessPlan(await planHarnessInstall(options));
     const settings = await readJson(path.join(project, ".claude", "settings.json"));
     expect(settings.permissions).toEqual(userSettings.permissions);
-    expect(settings.hooks.PreToolUse).toEqual(userSettings.hooks.PreToolUse);
+    // The user's own hooks stay first; ANVIL Guard is added with the same launcher as the MCP server.
+    expect(settings.hooks.PreToolUse).toHaveLength(2);
+    expect(settings.hooks.PreToolUse[0]).toEqual(userSettings.hooks.PreToolUse[0]);
+    expect(settings.hooks.PreToolUse[1].hooks[0].command).toBe("npx -y anvil-engineering-workbench hook pre-tool");
     expect(settings.hooks.Stop).toHaveLength(2);
     expect(settings.hooks.Stop[0].hooks[0].command).toBe("echo mine");
     expect(settings.hooks.Stop[1].hooks[0]).toMatchObject({ type: "command", timeout: 180 });
@@ -157,6 +161,8 @@ describe("anvil install --hooks", () => {
     const again = await readJson(path.join(project, ".claude", "settings.json"));
     expect(again.hooks.Stop).toHaveLength(2);
     expect(again.hooks.Stop[1].hooks[0].command).toBe("anvil hook stop --harness claude");
+    expect(again.hooks.PreToolUse).toHaveLength(2);
+    expect(again.hooks.PreToolUse[1].hooks[0].command).toBe("anvil hook pre-tool");
     expect((await planHarnessInstall({ ...options, server: "global" })).every((p) => p.action === "unchanged")).toBe(
       true
     );
@@ -226,5 +232,33 @@ describe("anvil install --hooks", () => {
     expect(plans.find((p) => p.path.endsWith("settings.json"))?.action).toBe("skip");
     await applyHarnessPlan(plans);
     expect(await readFile(path.join(options.projectPath, ".claude", "settings.json"), "utf8")).toBe(jsonc);
+  });
+
+  it("replaces earlier ANVIL hooks from any launcher instead of running an event twice", () => {
+    const legacy = {
+      hooks: {
+        Stop: [
+          { hooks: [{ type: "command", command: "echo mine" }] },
+          { hooks: [{ type: "command", command: "npx -y anvil-engineering-workbench hook stop --harness claude" }] },
+        ],
+        PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "anvil hook pre-tool" }] }],
+      },
+    };
+    const { settings } = addClaudeHooks(legacy, claudeHookEntries("npx -y anvil-engineering-workbench"));
+    const commands = (event: string) =>
+      ((settings.hooks as Record<string, Array<{ hooks: Array<{ command: string }> }>>)[event] ?? []).flatMap((g) =>
+        g.hooks.map((h) => h.command)
+      );
+    // The stop gate (`hook stop --harness claude`) is a different hook from `hook stop`, so both stay.
+    expect(commands("Stop")).toEqual([
+      "echo mine",
+      "npx -y anvil-engineering-workbench hook stop --harness claude",
+      "npx -y anvil-engineering-workbench hook stop",
+    ]);
+    // The same hook written with another launcher is replaced, not run twice.
+    expect(commands("PreToolUse")).toEqual(["npx -y anvil-engineering-workbench hook pre-tool"]);
+    expect(anvilHookKind("anvil hook stop --harness claude")).toBe("stop --harness claude");
+    expect(isAnvilHookCommand("echo mine")).toBe(false);
+    expect(isAnvilHookCommand('node "D:\\ANVIL\\dist\\cli.js" hook stop --harness claude')).toBe(true);
   });
 });

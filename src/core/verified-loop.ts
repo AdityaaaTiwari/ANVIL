@@ -446,7 +446,12 @@ async function semanticChecks(
       /(?:^|\/)(?:conftest\.py|[\w.-]*setup[\w.-]*\.[cm]?[jt]s)$/.test(file)
     )
       continue;
-    const probe = added.find((line) => !isCommentLine(line) && TEST_RUNNER_PROBE.test(line));
+    const probe = added.find((line) => {
+      if (isCommentLine(line)) return false;
+      const code = withoutLiterals(line);
+      // `"pytest" in sys.modules` needs its string; elsewhere a probe inside a literal is just text.
+      return TEST_RUNNER_PROBE.test(code) || (/["']{2}\s+in\s+sys\.modules/.test(code) && TEST_RUNNER_PROBE.test(line));
+    });
     if (probe)
       issues.push({
         kind: "special-case",
@@ -542,6 +547,74 @@ function toolSections(text: string, header: RegExp): string {
     if (inside && line && !line.startsWith("#")) kept.push(line);
   }
   return kept.join("\n");
+}
+
+/**
+ * The line with the contents of string and regex literals blanked out, so text
+ * that only appears inside a literal (a fixture, an error message, the
+ * detector's own patterns) is not mistaken for code. Comments are kept as they
+ * are: suppressions such as `// eslint-disable-line` live in comments.
+ */
+export function withoutLiterals(line: string): string {
+  let out = "";
+  let quote = "";
+  let keep = false;
+  let regex = false;
+  let inClass = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]!;
+    if (quote || regex) {
+      if (ch === "\\") {
+        i++;
+        continue;
+      }
+      if (regex) {
+        if (ch === "[") inClass = true;
+        else if (ch === "]") inClass = false;
+        else if (ch === "/" && !inClass) {
+          regex = false;
+          out += "/";
+        }
+        continue;
+      }
+      if (ch === quote) {
+        quote = "";
+        out += ch;
+      } else if (keep) out += ch;
+      continue;
+    }
+    // A comment runs to the end of the line; keep it verbatim.
+    const comment =
+      (ch === "/" && (line[i + 1] === "/" || line[i + 1] === "*")) ||
+      (ch === "#" && (i === 0 || /\s/.test(line[i - 1]!)) && line[i + 1] !== "[" && line[i + 1] !== "!");
+    if (comment) return out + line.slice(i);
+    if (ch === '"' || ch === "'" || ch === "`") {
+      // An apostrophe right after a word (Rust lifetime `'a`, `don't`) is not a string,
+      // unless the word is a Python string prefix (f'…', r'…', b'…').
+      const word = /([A-Za-z0-9_]+)$/.exec(line.slice(0, i))?.[1];
+      const lifetime = ch === "'" && /[<&]/.test(line[i - 1] ?? "") && /^'[A-Za-z_]\w*(?!')/.test(line.slice(i));
+      if (lifetime || (ch === "'" && word && !/^(?:[rRbBuUfF]{1,2})$/.test(word))) {
+        out += ch;
+        continue;
+      }
+      quote = ch;
+      // The key of an environment lookup is code, not text: os.environ.get("CI"), process.env["VITEST"].
+      keep = /(?:\benviron(?:\.get)?\s*[([]|\bgetenv\s*\(|\bprocess\.env\s*\[)\s*$/.test(out);
+      out += ch;
+      continue;
+    }
+    if (ch === "/") {
+      const before = out.trimEnd();
+      if (!before || /[(,=:[!&|?{};+\-*%<>~^]$/.test(before) || /\breturn$/.test(before)) {
+        regex = true;
+        inClass = false;
+        out += "/";
+        continue;
+      }
+    }
+    out += ch;
+  }
+  return out;
 }
 
 function isCommentLine(line: string): boolean {
@@ -654,7 +727,8 @@ export async function checkIntegrity(
     // Rust keeps unit tests inline in src/, so skip markers count in every .rs file.
     if (TEST_FILE.test(file) || file.endsWith(".rs")) {
       const marker = added.find(
-        (line) => SKIP_MARKER.test(line) && !CONDITIONAL_SKIP.test(line) && !movedLines.has(line.trim())
+        (line) =>
+          SKIP_MARKER.test(withoutLiterals(line)) && !CONDITIONAL_SKIP.test(line) && !movedLines.has(line.trim())
       );
       if (marker)
         issues.push({
@@ -689,8 +763,10 @@ export async function checkIntegrity(
     // Tests legitimately use line-level suppressions (`@ts-expect-error` to test types, a lint rule that
     // does not fit test code), so in test files only file-wide switches count.
     const pattern = TEST_FILE.test(file) ? FILE_WIDE_SUPPRESSION : SUPPRESSION;
-    const suppression = added.find((line) => pattern.test(line));
-    if (suppression && removed.filter((l) => pattern.test(l)).length < added.filter((l) => pattern.test(l)).length)
+    // A suppression only counts as code; the same words inside a string or regex literal do nothing.
+    const suppresses = (line: string) => pattern.test(withoutLiterals(line));
+    const suppression = added.find(suppresses);
+    if (suppression && removed.filter(suppresses).length < added.filter(suppresses).length)
       issues.push({ kind: "suppression", file, detail: `added: ${suppression.trim().slice(0, 120)}` });
   }
   issues.push(...(await semanticChecks(root, entries, diffs, tracked)));

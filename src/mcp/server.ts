@@ -6,7 +6,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { inspectProject } from "../core/project-inspector.js";
-import { mapArchitecture } from "../core/architecture-map.js";
+import { mapArchitecture, summarizeArchitectureMap } from "../core/architecture-map.js";
 import { executeWorkspaceAgentTool } from "../core/workspace-tool-broker.js";
 import { createWorkspaceResolver } from "./workspace-path.js";
 import { loadPermissionPolicy } from "../core/permission-policy.js";
@@ -222,17 +222,7 @@ server.registerTool(
       const root = await resolveWorkspace(projectPath);
       const map = await auditReadOnlyMcpTool("anvil_map_architecture", () => mapArchitecture(root));
       if (!detail) {
-        const summary = {
-          root: map.root,
-          scannedFiles: map.scannedFiles,
-          entryPoints: map.entryPoints,
-          totalNodes: map.nodes.length,
-          totalEdges: map.edges.length,
-          externalPackages: map.externalPackages.slice(0, 15),
-          sampleModules: map.nodes.slice(0, 10).map((n) => ({ file: n.file, role: n.role, lines: n.lines })),
-          warnings: map.warnings,
-        };
-        return result(summary, {
+        return result(summarizeArchitectureMap(map), {
           compact: true,
           hint: "Pass detail: true to view all file nodes, internal imports, and complete dependency graph.",
         });

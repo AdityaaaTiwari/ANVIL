@@ -2,7 +2,12 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { formatArchitectureMap, mapArchitecture } from "../src/core/architecture-map.js";
+import {
+  formatArchitectureMap,
+  formatArchitectureSummary,
+  mapArchitecture,
+  summarizeArchitectureMap,
+} from "../src/core/architecture-map.js";
 
 describe("mapArchitecture", () => {
   let root = "";
@@ -38,6 +43,24 @@ describe("mapArchitecture", () => {
     expect(result.edges).toContainEqual({ from: "src/main.ts", to: "src/lib/math.ts", kind: "internal" });
     expect(result.entryPoints).toContain("src/main.ts");
     expect(formatArchitectureMap(result)).toContain("# ANVIL Architecture Map");
+  });
+
+  it("summarizes the map compactly: most imported modules, folders, real dependencies", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "anvil-map-summary-"));
+    await mkdir(path.join(root, "src", "lib"), { recursive: true });
+    await writeFile(path.join(root, "src", "lib", "math.ts"), 'import fs from "node:fs";\nexport const add = 1;');
+    for (const name of ["a", "b", "c"])
+      await writeFile(
+        path.join(root, "src", `${name}.ts`),
+        'import { add } from "./lib/math";\nimport z from "zod";\n'
+      );
+    const summary = summarizeArchitectureMap(await mapArchitecture(root));
+    expect(summary.mostImported[0]).toEqual({ file: "src/lib/math.ts", importedBy: 3 });
+    expect(summary.folders[0]).toEqual({ folder: "src", files: 3 });
+    expect(summary.externalPackages.map((item) => item.name)).toEqual(["zod"]);
+    const text = formatArchitectureSummary(summary);
+    expect(text).toContain("## Most imported modules");
+    expect(text).toContain("anvil map --full");
   });
 
   it("maps multi-language architectures (Python, Rust, C/C++)", async () => {

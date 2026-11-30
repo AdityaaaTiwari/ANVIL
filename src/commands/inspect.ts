@@ -1,10 +1,19 @@
 import { formatProjectReport, inspectProject } from "../core/project-inspector.js";
 import path from "node:path";
-import { formatArchitectureMap, mapArchitecture } from "../core/architecture-map.js";
+import {
+  formatArchitectureMap,
+  formatArchitectureSummary,
+  mapArchitecture,
+  summarizeArchitectureMap,
+} from "../core/architecture-map.js";
 
 export async function runInspect(command: string, rest: string[]): Promise<void> {
   if (rest.includes("--help")) {
-    process.stdout.write(`Usage: anvil ${command} [path] [--json]\n`);
+    process.stdout.write(
+      command === "map"
+        ? "Usage: anvil map [path] [--full] [--json]\n  Default: a compact summary. --full lists every module and import; --json prints the full graph.\n"
+        : `Usage: anvil ${command} [path] [--json]\n`
+    );
     return;
   }
   const json = rest.includes("--json");
@@ -15,7 +24,10 @@ export async function runInspect(command: string, rest: string[]): Promise<void>
       process.stdout.write(json ? `${JSON.stringify(report, null, 2)}\n` : `${formatProjectReport(report)}\n`);
     } else {
       const report = await mapArchitecture(path.resolve(target));
-      process.stdout.write(json ? `${JSON.stringify(report, null, 2)}\n` : `${formatArchitectureMap(report)}\n`);
+      const text = rest.includes("--full")
+        ? formatArchitectureMap(report)
+        : formatArchitectureSummary(summarizeArchitectureMap(report));
+      process.stdout.write(json ? `${JSON.stringify(report, null, 2)}\n` : `${text}\n`);
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

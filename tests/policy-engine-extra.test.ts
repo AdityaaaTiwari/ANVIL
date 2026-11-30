@@ -142,6 +142,20 @@ describe("policy-engine uncovered branches", () => {
     expect(res.violations.some((v) => v.includes("detected tool execution in src/app.ts"))).toBe(true);
   });
 
+  it("says so when a diff-scoped gate has no changed files to check", async () => {
+    const repo = await workspace();
+    await writeFile(path.join(repo, "package.json"), JSON.stringify({ name: "demo" }), "utf8");
+    const policyFile = path.join(repo, "diff-policy.json");
+    await writeFile(policyFile, JSON.stringify({ version: 1, quality: { diffOnly: true } }), "utf8");
+    git(repo, "init", "-q");
+    git(repo, "add", "-A");
+    git(repo, "commit", "-qm", "base");
+    const res = await evaluateGate(repo, { policyPath: policyFile });
+    expect(res.warnings.some((w) => w.includes("No changed files relative to HEAD") && w.includes("--since"))).toBe(
+      true
+    );
+  });
+
   it("enforces supply-chain maxInstallHooks, clean git dirty check, and maxReviewHigh limits", async () => {
     const repo = await workspace();
     await writeFile(path.join(repo, "package.json"), JSON.stringify({ name: "sc-demo" }), "utf8");
