@@ -89,7 +89,13 @@ describe("ANVIL Lead runner", () => {
       git("checkout", "-q", "--", "tests/math.test.mjs");
       await rm(path.join(root, "README.md"));
       const fixed = await finishTask(root, ".anvil/plan.md", "sub");
-      expect({ passed: fixed.proof.passed, drift: fixed.proof.drift, integrity: fixed.proof.integrity, checks: fixed.proof.checks.map((c) => c.passed) }).toEqual({ passed: true, drift: [], integrity: [], checks: [true, true] });
+      const { passed, drift, integrity, checks } = fixed.proof;
+      expect({ passed, drift, integrity, checks: checks.map((check) => check.passed) }).toEqual({
+        passed: true,
+        drift: [],
+        integrity: [],
+        checks: [true, true],
+      });
       const state = await readLeadState(root);
       expect(state?.tasks.sub?.attempts).toHaveLength(2);
       expect(state?.tasks.mul?.status).toBe("done");
