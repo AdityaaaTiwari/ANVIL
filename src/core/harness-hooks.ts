@@ -256,6 +256,17 @@ function canonicalPathSync(target: string): string {
   }
 }
 
+/** ANVIL Lead's running task, loaded lazily (Lead imports Guard from this module). Never throws. */
+async function leadRunning(root: string) {
+  try {
+    const lead = await import("./lead-hooks.js");
+    const running = await lead.runningLeadTask(root);
+    return running ? { lead, running } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function relativeInside(root: string, filePath: string): string | undefined {
   const resolvedRoot = canonicalPathSync(root);
   const candidate = path.isAbsolute(filePath) ? filePath : path.resolve(resolvedRoot, filePath);
@@ -678,7 +689,29 @@ function projectRoot(input: HookInput, fallback: string): string {
 async function preTool(root: string, input: HookInput, config: HarnessHookConfig, now: Date): Promise<HookOutput> {
   const toolName = input.tool_name ?? "";
   const verdict = evaluateToolUse(root, toolName, input.tool_input ?? {}, config);
-  if (verdict.decision === "allow") return { exitCode: 0 };
+  if (verdict.decision === "allow") {
+    const target = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
+    if (
+      !config.guard.enabled ||
+      !/^(?:Write|Edit|MultiEdit|NotebookEdit)$/.test(toolName) ||
+      typeof target !== "string"
+    )
+      return { exitCode: 0 };
+    const relative = relativeInside(root, target);
+    const lead = relative === undefined ? undefined : await leadRunning(root);
+    const reason = lead && relative !== undefined ? lead.lead.leadScopeReason(lead.running, relative) : undefined;
+    if (!reason) return { exitCode: 0 };
+    return {
+      exitCode: 0,
+      json: {
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          permissionDecision: "ask",
+          permissionDecisionReason: reason,
+        },
+      },
+    };
+  }
   const command =
     typeof input.tool_input?.command === "string"
       ? input.tool_input.command
@@ -753,6 +786,11 @@ async function postEdit(root: string, input: HookInput, config: HarnessHookConfi
 async function stop(root: string, input: HookInput, config: HarnessHookConfig, now: Date): Promise<HookOutput> {
   if (config.cost.enabled && input.session_id && typeof input.transcript_path === "string")
     await recordSessionCost(root, input.session_id, input.transcript_path, { now, rates: config.cost.pricing });
+  if (!input.stop_hook_active) {
+    const lead = await leadRunning(root);
+    const reason = lead ? lead.lead.leadStopReason(lead.running) : undefined;
+    if (reason) return { exitCode: 0, json: { decision: "block", reason } };
+  }
   if (input.stop_hook_active || (!config.verifyOnStop.scripts.length && !config.verifyOnStop.coChangeRules.length))
     return { exitCode: 0 };
   const edits = await readEdits(root);
@@ -812,7 +850,13 @@ async function stop(root: string, input: HookInput, config: HarnessHookConfig, n
 }
 
 async function sessionStart(root: string, _input: HookInput, config: HarnessHookConfig): Promise<HookOutput> {
-  if (!config.sessionContext.enabled) return { exitCode: 0 };
+  const lead = await leadRunning(root);
+  const leadContext = lead ? lead.lead.leadSessionContext(lead.running) : undefined;
+  if (!config.sessionContext.enabled) {
+    return leadContext
+      ? { exitCode: 0, json: { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: leadContext } } }
+      : { exitCode: 0 };
+  }
   let entries;
   try {
     entries = await listProjectMemory(root);
@@ -824,6 +868,7 @@ async function sessionStart(root: string, _input: HookInput, config: HarnessHook
     () => ({ text: "" })
   );
   const parts: string[] = [];
+  if (leadContext) parts.push(leadContext);
   if (handoff) parts.push(`Latest ANVIL handoff (${handoff.updatedAt}):\n${handoff.content}`);
   if (memory.text) parts.push(memory.text);
   const instincts = formatInstinctContext(await activeInstincts(root, { includeGlobal: true }).catch(() => []));
@@ -865,22 +910,26 @@ async function promptSubmit(root: string, input: HookInput, config: HarnessHookC
     }
   }
 
+  const context: string[] = [];
+  const lead = await leadRunning(root);
+  if (lead) context.push(lead.lead.leadPromptReminder(lead.running));
   if (config.jitSkills.enabled) {
     const injection = await injectJitSkills(root, input.prompt.slice(0, 20_000), {
       maxTokens: config.jitSkills.maxTokens,
       maxSkills: config.jitSkills.maxSkills,
     }).catch(() => null);
-    if (injection?.formattedContext) {
-      return {
-        exitCode: 0,
-        json: {
-          hookSpecificOutput: {
-            hookEventName: "UserPromptSubmit",
-            additionalContext: injection.formattedContext,
-          },
+    if (injection?.formattedContext) context.push(injection.formattedContext);
+  }
+  if (context.length) {
+    return {
+      exitCode: 0,
+      json: {
+        hookSpecificOutput: {
+          hookEventName: "UserPromptSubmit",
+          additionalContext: context.join("\n\n"),
         },
-      };
-    }
+      },
+    };
   }
 
   return { exitCode: 0 };

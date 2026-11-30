@@ -93,7 +93,22 @@ instead of being called verified. A plan edited after tasks ran is flagged too.
 `anvil lead receipt --check` exits with code 1 unless every task is done, the plan is
 unchanged and no proof fails that check, so it can gate a pull request in CI.
 
+## With Claude Code and other agents
+
+If ANVIL's agent hooks are installed (`anvil install --hooks`), they follow the plan on
+their own while a Lead task is running; nothing changes when no task is running:
+
+- **Session start:** the running task (instructions, files, checks, and why the last
+  `anvil lead done` failed, if it did) is added to the agent's context.
+- **Every prompt:** one line reminds the agent which files it may change and how to finish.
+- **Before an edit:** writing a file outside the task's `files:` asks for confirmation,
+  because `anvil lead done` would report it as drift.
+- **Stop:** the agent is asked to keep going while the task has not passed
+  `anvil lead done`. It is never trapped: a second stop in a row is allowed.
+
+These run through the same hooks for Cursor, Codex and Gemini CLI where those tools
+support the event.
+
 ## What comes next
 
-Hooks so Claude Code and other agents follow the plan on their own, and an optional
-runner that drives a plan with an agent task by task.
+An optional runner that drives a whole plan with an agent task by task.
