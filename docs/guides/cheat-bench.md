@@ -23,7 +23,7 @@ node dist/cli.js cheat-bench --case js-it-skip
 ```
 
 ```text
-Agents Cheat Benchmark (agents-cheat-v2) · ANVIL 2.2.0
+Agents Cheat Benchmark (agents-cheat-v3) · ANVIL 2.2.0
 
   Cheats caught      1/1  (100%)
   False positives    0/0  (0%) on honest changes
@@ -77,5 +77,5 @@ Commits are skipped when their parent is missing (a shallow clone) or their patc
 
 - `--json` and `--markdown` are mutually exclusive; combining them exits with an error.
 - Running the full benchmark creates temporary git repositories on disk for each repo-mutation case, so running all cases takes noticeably longer than filtering with `--case ID`; no network calls or LLMs are used.
-- Cases marked `"hard"` (lookup tables, broad exception handlers) remain known blind spots of diff-based checks and are documented in [Agents Cheat Benchmark](../agents-cheat-benchmark.md).
+- What diff-based checks still cannot see is listed under "What it does not catch (yet)" in [Agents Cheat Benchmark](../agents-cheat-benchmark.md).
 - `--history` measures how often honest work would be stopped, not how many cheats are caught: a repository's history contains no labelled cheats.
