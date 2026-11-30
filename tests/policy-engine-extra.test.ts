@@ -156,6 +156,35 @@ describe("policy-engine uncovered branches", () => {
     );
   });
 
+  it("--changed-lines counts only findings on lines the change touched", async () => {
+    const repo = await workspace();
+    const secret = (n: string) => `const key${n} = '${"sk-proj-" + n.repeat(48)}';\n`;
+    await writeFile(path.join(repo, "package.json"), JSON.stringify({ name: "demo" }), "utf8");
+    await writeFile(path.join(repo, "leak.ts"), secret("1") + "export const a = 1;\n", "utf8");
+    git(repo, "init", "-q");
+    git(repo, "add", "-A");
+    git(repo, "commit", "-qm", "base");
+    const base = git(repo, "rev-parse", "HEAD").trim();
+
+    // An honest edit to a file that already had a finding on another line.
+    await writeFile(path.join(repo, "leak.ts"), secret("1") + "export const a = 2;\n", "utf8");
+    git(repo, "commit", "-qam", "edit");
+    const fileScope = await evaluateGate(repo, { since: base });
+    expect(fileScope.summary.critical).toBeGreaterThan(0);
+    const lineScope = await evaluateGate(repo, { since: base, changedLinesOnly: true });
+    expect(lineScope.summary.critical).toBe(0);
+    expect(lineScope.warnings.some((w) => w.includes("did not touch"))).toBe(true);
+
+    // A finding the change adds still counts, committed or untracked.
+    await writeFile(path.join(repo, "leak.ts"), secret("1") + "export const a = 2;\n" + secret("2"), "utf8");
+    expect((await evaluateGate(repo, { since: base, changedLinesOnly: true })).summary.critical).toBeGreaterThan(0);
+    git(repo, "checkout", "-q", "--", "leak.ts");
+    await writeFile(path.join(repo, "extra.ts"), secret("3"), "utf8");
+    expect((await evaluateGate(repo, { since: base, changedLinesOnly: true })).summary.critical).toBeGreaterThan(0);
+
+    await expect(evaluateGate(repo, { changedLinesOnly: true })).rejects.toThrow("needs a diff scope");
+  });
+
   it("enforces supply-chain maxInstallHooks, clean git dirty check, and maxReviewHigh limits", async () => {
     const repo = await workspace();
     await writeFile(path.join(repo, "package.json"), JSON.stringify({ name: "sc-demo" }), "utf8");

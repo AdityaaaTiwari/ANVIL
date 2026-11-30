@@ -19,6 +19,8 @@ Options:
   --generate-baseline PATH  Export current findings as a baseline JSON file
   --since REF               Evaluate only files modified since git revision (e.g. origin/main, HEAD~1)
   --diff                    Evaluate only modified files in current working tree relative to HEAD
+  --changed-lines           With --since or --diff, count only findings on lines the change added or
+                            modified (old findings elsewhere in a changed file no longer block)
   --min-confidence LEVEL    Minimum rule confidence to block gate (high, medium, low; default: medium)
   --import-sarif PATH       Import external SARIF v2.1.0 report (e.g. Semgrep, CodeQL, Snyk)
   --supply-chain            Include deep node_modules supply-chain & binary spoofing checks
@@ -77,6 +79,7 @@ Exit codes:
       failOnWarnings,
       since,
       diffOnly,
+      ...(rest.includes("--changed-lines") ? { changedLinesOnly: true } : {}),
       minConfidence,
       externalSarifPaths: externalSarifPaths.length > 0 ? externalSarifPaths : undefined,
       skipAgentConfig: rest.includes("--skip-agent-config"),
