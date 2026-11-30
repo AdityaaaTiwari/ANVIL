@@ -4,7 +4,10 @@
 ANVIL is an open-source, local-first verification harness and Model Context Protocol (MCP) server. Any AI coding agent — Claude Code, Codex, Cursor, Antigravity, OpenCode — writes the code; ANVIL verifies it locally (blast radius, policy-as-code, secrets, tests) before it merges. Zero source code or tokens are sent to third-party LLMs.
 
 ## Core Capabilities
-- **Universal Tool Installer:** 1-command connection (`anvil install .`) registering ANVIL in Claude Code, Codex, Cursor, VS Code (Copilot), Windsurf, Google Antigravity, Gemini CLI, and OpenCode.
+- **Verified loop & integrity gate:** `anvil loop` runs your agent and your real checks until they pass, and stops with `needs-review` when the agent games them instead: deleted or skipped tests, weaker assertions, changed expected values, mocks of the unit under test, hard-coded answers, loosened lint/coverage/CI config.
+- **Agents Cheat Benchmark:** 79 of 79 test-gaming cheats caught with 0 false positives on 37 honest changes (`anvil cheat-bench`); `--history` replays your own commits to measure false alarms. Method: docs/agents-cheat-benchmark.md.
+- **ANVIL Guard:** pre-tool hooks in Claude Code, Cursor, Codex and Gemini CLI deny catastrophic commands and ask before risky ones (force-push, reading `.env`, test-gaming flags) — 18 command rules plus 6 file-edit and prompt checks.
+- **Universal Tool Installer:** 1-command connection (`anvil install .`) for 22 AI coding tools, each in its own format: Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode, Kiro, Amp, Qwen Code, Kimi Code, Windsurf, Cline, CodeBuddy, Zed, Qoder, Pi, Mistral Vibe, OpenClaw, Hermes Agent, VS Code, Antigravity and Claude Desktop.
 - **Deterministic Architecture Mapping:** Multi-language import graph across TypeScript, JavaScript, Python, Go, Rust, Java, Kotlin, C/C++, C#, Ruby, PHP; TypeScript AST symbol analysis in <1,400 compact tokens.
 - **Change Risk & Blast Radius:** AST-backed dependency tracing from uncommitted git diffs to downstream impacted modules and recommended test candidates.
 - **Pre-Commit Quality & Security Gate:** Local policy-as-code gate (`anvil gate`) with content-hash baselines (`.anvil/baseline.json`), secret entropy scanning, inline suppression governance, and SARIF export.
