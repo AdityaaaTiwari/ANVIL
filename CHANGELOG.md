@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- **Score any checker on the cheat benchmark:** `anvil cheat-bench --checker CMD` runs another tool in ANVIL's place on the same cases, with `--checker-name`, `--layer integrity|guard` and `--timeout`. Repo cases run CMD in the case repo with the change staged; command cases send a `PreToolUse` hook event on stdin, so existing hooks plug in unchanged. Three generic baselines ship in `scripts/bench-checkers/` and their numbers are in `docs/agents-cheat-benchmark.md`: flagging any test-file change catches 35/79 cheats with 18/37 false positives; a simple command-denylist hook catches 2/79.
+
 ### Changed
 - **Guard:** deleting build output folders inside the project (node_modules, dist, build, coverage, …) no longer asks for confirmation.
 - **GitHub App everywhere:** the website header, GitHub App section, final call to action, FAQ and footer have an **App Install** button, and the README has a GitHub App section and quick buttons (Website, Install GitHub App, Try the gate, Benchmark), in every translation.
