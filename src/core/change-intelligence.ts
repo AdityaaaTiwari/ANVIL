@@ -51,17 +51,19 @@ function isTestFile(file: string): boolean {
 export async function analyzeChangeIntelligence(inputPath: string, base = "HEAD"): Promise<ChangeIntelligenceReport> {
   const root = path.resolve(inputPath);
   const [gitResult, structural, architecture] = await Promise.all([
-    analyzeGitChanges(root, base).catch((error): GitIntelligenceReport => ({
-      root,
-      generatedAt: new Date().toISOString(),
-      branch: "(Git unavailable)",
-      base,
-      changes: [],
-      impact: [],
-      suggestedTests: [],
-      risk: { level: "low", reasons: [] },
-      warnings: ["Git change analysis is unavailable: " + (error instanceof Error ? error.message : String(error))],
-    })),
+    analyzeGitChanges(root, base).catch(
+      (error): GitIntelligenceReport => ({
+        root,
+        generatedAt: new Date().toISOString(),
+        branch: "(Git unavailable)",
+        base,
+        changes: [],
+        impact: [],
+        suggestedTests: [],
+        risk: { level: "low", reasons: [] },
+        warnings: ["Git change analysis is unavailable: " + (error instanceof Error ? error.message : String(error))],
+      })
+    ),
     analyzeEngineeringRisk(root),
     mapArchitecture(root),
   ]);
@@ -90,19 +92,22 @@ export async function analyzeChangeIntelligence(inputPath: string, base = "HEAD"
       const structuralScore = Math.max(hotspot?.score ?? 0, ...affectedHotspots.map((item) => item.score), 0);
       const downstreamCount = affectedModules.length;
       const impactScore = Math.min(25, downstreamCount * 5);
-      const score = Math.min(
-        100,
-        Math.round(
-          structuralScore * 0.65 +
-            impactScore +
-            (git.risk.level === "high" ? 15 : git.risk.level === "moderate" ? 8 : 0)
-        )
-      );
+      // Only the git signals about this file count towards its score and reasons; branch-wide
+      // signals ("Large change set", another file's deletion) belong in the overall risk.
+      const fileReasons = git.risk.reasons.filter((reason) => reason.endsWith(": " + change.file));
+      const fileGitBoost = fileReasons.some(
+        (reason) => reason.startsWith("Security-sensitive") || reason.startsWith("Tracked file deleted")
+      )
+        ? 15
+        : fileReasons.length
+          ? 8
+          : 0;
+      const score = Math.min(100, Math.round(structuralScore * 0.65 + impactScore + fileGitBoost));
       const reasons: string[] = [];
       if (hotspot) reasons.push("Changed module has a structural hotspot score of " + hotspot.score + "/100.");
       if (downstreamCount) reasons.push(downstreamCount + " downstream module(s) may consume this change.");
       if (affectedHotspots.length) reasons.push("At least one affected module is a structural hotspot.");
-      if (git.risk.reasons.length) reasons.push(...git.risk.reasons);
+      reasons.push(...fileReasons);
       if (!existingTests.length)
         reasons.push(
           "No filename-matched existing test was found; review the suggested test path or identify integration tests."

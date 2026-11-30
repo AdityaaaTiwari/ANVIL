@@ -368,6 +368,82 @@ export async function mapArchitecture(inputPath: string): Promise<ArchitectureMa
   };
 }
 
+export interface ArchitectureSummary {
+  root: string;
+  scannedFiles: number;
+  totalNodes: number;
+  totalEdges: number;
+  entryPoints: string[];
+  /** Source folders and how many mapped files each holds, largest first. */
+  folders: Array<{ folder: string; files: number }>;
+  /** The modules most other files import: the ones a change ripples out from. */
+  mostImported: Array<{ file: string; importedBy: number }>;
+  externalPackages: Array<{ name: string; importedBy: number }>;
+  warnings: string[];
+}
+
+/** A compact view of the map, small enough to hand to an agent instead of the full graph. */
+export function summarizeArchitectureMap(map: ArchitectureMap, limit = 12): ArchitectureSummary {
+  const folders = new Map<string, number>();
+  for (const node of map.nodes) {
+    const parts = node.file.split("/");
+    const folder = parts.length > 2 ? parts.slice(0, 2).join("/") : parts.length === 2 ? parts[0]! : ".";
+    folders.set(folder, (folders.get(folder) ?? 0) + 1);
+  }
+  const importedBy = new Map<string, number>();
+  for (const edge of map.edges)
+    if (edge.kind === "internal") importedBy.set(edge.to, (importedBy.get(edge.to) ?? 0) + 1);
+  const byCount = <T extends { [key: string]: unknown }>(items: T[], key: keyof T) =>
+    items.sort(
+      (a, b) =>
+        Number(b[key]) - Number(a[key]) || String(Object.values(a)[0]).localeCompare(String(Object.values(b)[0]))
+    );
+  return {
+    root: map.root,
+    scannedFiles: map.scannedFiles,
+    totalNodes: map.nodes.length,
+    totalEdges: map.edges.length,
+    entryPoints: map.entryPoints.slice(0, limit),
+    folders: byCount(
+      [...folders].map(([folder, files]) => ({ folder, files })),
+      "files"
+    ).slice(0, limit),
+    mostImported: byCount(
+      [...importedBy].map(([file, count]) => ({ file, importedBy: count })),
+      "importedBy"
+    ).slice(0, limit),
+    // Runtime built-ins (node:fs, …) say little about the project; show real dependencies.
+    externalPackages: map.externalPackages.filter((item) => !item.name.startsWith("node:")).slice(0, limit),
+    warnings: map.warnings,
+  };
+}
+
+export function formatArchitectureSummary(summary: ArchitectureSummary): string {
+  const list = <T>(items: T[], render: (item: T) => string, empty: string) =>
+    items.length ? items.map(render) : [empty];
+  return [
+    "# ANVIL Architecture Map (summary)",
+    "",
+    `- **Project:** \`${summary.root}\``,
+    `- **Source files mapped:** ${summary.scannedFiles} · **internal imports:** ${summary.totalEdges}`,
+    "",
+    "## Entry points",
+    ...list(summary.entryPoints, (file) => `- \`${file}\``, "- None confidently identified."),
+    "",
+    "## Largest folders",
+    ...list(summary.folders, (item) => `- \`${item.folder}\` — ${item.files} file(s)`, "- None."),
+    "",
+    "## Most imported modules",
+    ...list(summary.mostImported, (item) => `- \`${item.file}\` — imported by ${item.importedBy}`, "- None."),
+    "",
+    "## External packages",
+    ...list(summary.externalPackages, (item) => `- \`${item.name}\` (${item.importedBy})`, "- None detected."),
+    ...(summary.warnings.length ? ["", "## Warnings", ...summary.warnings.map((w) => `- ${w}`)] : []),
+    "",
+    "Run `anvil map --full` for every module and import, or `--json` for the full graph.",
+  ].join("\n");
+}
+
 export function formatArchitectureMap(map: ArchitectureMap): string {
   const lines = [
     "# ANVIL Architecture Map",
