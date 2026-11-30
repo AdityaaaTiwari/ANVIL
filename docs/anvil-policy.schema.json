@@ -61,6 +61,11 @@
           "type": "boolean",
           "default": false,
           "description": "Require inline suppression comments to provide an explicit justification reason (e.g., '// anvil-disable-line RULE -- justification')."
+        },
+        "changedLinesOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "With a diff scope (--since or --diff), count only findings on lines the change added or modified. Findings on untouched lines of a changed file do not block."
         }
       },
       "additionalProperties": false

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { scanProjectSecurity, type SecurityAuditReport } from "./security-scanner.js";
 import { reviewProject, type CodeReviewReport, type InlineSuppressionRecord } from "./code-review.js";
 import { analyzeGitChanges } from "./git-intelligence.js";
+import { changedLinesSince, isChangedLine, type ChangedLines } from "./changed-lines.js";
 import { auditAgentConfiguration } from "./agent-security-audit.js";
 import { analyzeBinaryIntelligence } from "./binary-intelligence.js";
 import { scanSupplyChain } from "./supply-chain-scanner.js";
@@ -36,6 +37,7 @@ export const GatePolicySchema = z
         requireSuppressionReason: z.boolean().default(false),
         minConfidence: z.enum(["high", "medium", "low"]).default("medium"),
         diffOnly: z.boolean().default(false),
+        changedLinesOnly: z.boolean().default(false),
       })
       .strict()
       .default({
@@ -45,6 +47,7 @@ export const GatePolicySchema = z
         requireSuppressionReason: false,
         minConfidence: "medium",
         diffOnly: false,
+        changedLinesOnly: false,
       }),
     sandbox: z
       .object({
@@ -86,6 +89,7 @@ export const DEFAULT_GATE_POLICY: GatePolicy = GatePolicySchema.parse({
     requireSuppressionReason: false,
     minConfidence: "medium",
     diffOnly: false,
+    changedLinesOnly: false,
   },
 });
 
@@ -322,6 +326,8 @@ export interface EvaluateGateOptions {
   failOnWarnings?: boolean | undefined;
   since?: string | undefined;
   diffOnly?: boolean | undefined;
+  /** With a diff scope, count only findings on lines the change added or modified. */
+  changedLinesOnly?: boolean | undefined;
   minConfidence?: "high" | "medium" | "low" | undefined;
   externalSarifPaths?: string[] | undefined;
   /** Skip the AI-agent configuration scan (AGENTS.md, Claude settings/hooks, MCP configs). */
@@ -344,6 +350,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
       ...policy.quality,
       ...(options.minConfidence ? { minConfidence: options.minConfidence } : {}),
       ...(options.diffOnly !== undefined ? { diffOnly: options.diffOnly } : {}),
+      ...(options.changedLinesOnly !== undefined ? { changedLinesOnly: options.changedLinesOnly } : {}),
     },
   };
 
@@ -362,13 +369,17 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
 
   // PR-Diff mode resolution
   let changedFilesSet: Set<string> | undefined;
+  let changedLines: ChangedLines | undefined;
   const diffBase = options.since ?? (effectivePolicy.quality?.diffOnly ? "HEAD" : undefined);
+  if (effectivePolicy.quality?.changedLinesOnly && !diffBase)
+    throw new Error("Changed-lines mode needs a diff scope: add --since <base> or --diff.");
   if (diffBase) {
     try {
       const gitIntel = await analyzeGitChanges(targetPath, diffBase);
       changedFilesSet = new Set(
         gitIntel.changes.filter((c) => c.status !== "D").map((c) => c.file.replace(/\\/g, "/"))
       );
+      if (effectivePolicy.quality?.changedLinesOnly) changedLines = await changedLinesSince(targetPath, diffBase);
       if (!changedFilesSet.size)
         warnings.push(
           `No changed files relative to ${diffBase}, so the diff-scoped gate checked nothing. ` +
@@ -566,6 +577,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   const activeFindings: NormalizedFinding[] = [];
   const suppressedFindings: NormalizedFinding[] = [];
   let suppressedByDiffCount = 0;
+  let outsideChangedLines = 0;
   const resolvedTarget = path.resolve(targetPath);
 
   for (const f of allFindings) {
@@ -578,6 +590,18 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
         : normFile;
       if (!changedFilesSet.has(relFile) && !changedFilesSet.has(normFile)) {
         suppressedByDiffCount++;
+        continue;
+      }
+      // Line-level scope: a finding the change did not add (an untouched line of a changed file) does not count.
+      // Findings about the whole file (supply chain) have no line of their own and always count.
+      if (
+        changedLines &&
+        f.category !== "supply-chain" &&
+        f.category !== "binary-provenance" &&
+        !isChangedLine(changedLines, relFile, f.line)
+      ) {
+        suppressedByDiffCount++;
+        outsideChangedLines++;
         continue;
       }
     }
@@ -595,6 +619,11 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
       activeFindings.push(f);
     }
   }
+
+  if (outsideChangedLines)
+    warnings.push(
+      `${outsideChangedLines} finding(s) in changed files are on lines this change did not touch and were not counted (changed-lines mode).`
+    );
 
   // Confidence filtering: demote findings below minConfidence to non-blocking advisory notices
   const minConfidence = effectivePolicy.quality?.minConfidence ?? "medium";
