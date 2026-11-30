@@ -369,6 +369,13 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
       changedFilesSet = new Set(
         gitIntel.changes.filter((c) => c.status !== "D").map((c) => c.file.replace(/\\/g, "/"))
       );
+      if (!changedFilesSet.size)
+        warnings.push(
+          `No changed files relative to ${diffBase}, so the diff-scoped gate checked nothing. ` +
+            (diffBase === "HEAD"
+              ? "To review committed work on a branch, use --since <base> (for example --since origin/main)."
+              : "")
+        );
     } catch (err) {
       if (options.since) {
         throw new Error(
