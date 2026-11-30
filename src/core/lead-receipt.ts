@@ -163,7 +163,8 @@ export function verificationSummary(receipt: LeadReceipt): string {
   return parts.length ? parts.join(", ") : "no proof yet";
 }
 
-const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\n/g, " ");
+/** Markdown table cell: escape backslashes first, then pipes, and keep it on one line. */
+const cell = (text: string) => text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 
 export function formatLeadReceipt(receipt: LeadReceipt): string {
   const short = (sha: string) => sha.slice(0, 7);
