@@ -9,8 +9,8 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "ANVIL — An open-source AI engineering harness with codebase intelligence, review history, regression signals, and a local engineering dashboard.",
-  "homepage": "https://github.com/AdityaaaTiwari/ANVIL",
+  "description": "Verify what AI coding agents actually did: catch test-gaming cheats, guard risky commands, and gate changes before merge. Local-first MCP server and CLI for 22 AI coding tools.",
+  "homepage": "https://adityaaatiwari.github.io/ANVIL/",
   "type": "module",
   "bin": {
     "anvil": "dist/cli.js"
@@ -52,16 +52,21 @@
     "node": ">=22"
   },
   "keywords": [
-    "ai",
-    "developer-tools",
-    "engineering",
+    "ai-agents",
+    "ai-coding",
+    "verification",
+    "test-integrity",
+    "claude-code",
+    "codex",
+    "cursor",
+    "mcp",
+    "mcp-server",
     "code-quality",
-    "workflows",
-    "doctor",
-    "cleaner",
-    "autofix",
-    "architecture-map",
-    "mcp-server"
+    "security",
+    "guardrails",
+    "sarif",
+    "developer-tools",
+    "cli"
   ],
   "license": "MIT",
   "devDependencies": {
