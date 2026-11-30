@@ -2,9 +2,10 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DEFAULT_PLAN_PATH, PLAN_TEMPLATE, checkLeadPlan, formatPlanCheck, parseLeadPlan } from "../core/lead-plan.js";
+import { buildLeadReceipt, formatLeadReceipt, verificationSummary } from "../core/lead-receipt.js";
 import { finishTask, formatLeadStatus, formatProof, loadPlan, nextTask, readLeadState } from "../core/lead-runner.js";
 
-const USAGE = `Usage: anvil lead <init|check|next|done|status> [options]
+const USAGE = `Usage: anvil lead <init|check|next|done|status|receipt> [options]
 
   init [plan.md]         Write a plan template (default ${DEFAULT_PLAN_PATH})
   check [plan.md]        Check a plan before work starts: every task needs a files: scope
@@ -14,8 +15,11 @@ const USAGE = `Usage: anvil lead <init|check|next|done|status> [options]
   done [task]            Check the running task: no drift outside its files:, no deleted or
                          weakened tests, and every check: passes. Records the proof. Exit 1 if not done.
   status                 Show every task and its state
+  receipt                Report the plan with each task's proof (Markdown; --json for JSON,
+                         --out <file> to write it). --check exits 1 unless every task is done,
+                         the plan is unchanged and every committed proof re-hashes from git.
 
-Options: --plan <file> (default ${DEFAULT_PLAN_PATH}), --json
+Options: --plan <file> (default ${DEFAULT_PLAN_PATH}), --json, --out <file>, --check
 `;
 
 function option(args: string[], name: string): string | undefined {
@@ -27,7 +31,9 @@ export async function runLead(_command: string, rest: string[]): Promise<void> {
   const [action, ...args] = rest;
   const json = args.includes("--json");
   const planOption = option(args, "--plan");
-  const positional = args.filter((arg, i) => !arg.startsWith("--") && args[i - 1] !== "--plan");
+  const positional = args.filter(
+    (arg, i) => !arg.startsWith("--") && args[i - 1] !== "--plan" && args[i - 1] !== "--out"
+  );
   const root = process.cwd();
   try {
     if (action === "init" || action === "check") {
@@ -76,6 +82,20 @@ export async function runLead(_command: string, rest: string[]): Promise<void> {
       const { plan } = await loadPlan(root, planPath);
       const state = await readLeadState(root);
       process.stdout.write(json ? `${JSON.stringify(state ?? {}, null, 2)}\n` : formatLeadStatus(plan, state));
+      return;
+    }
+    if (action === "receipt") {
+      const receipt = await buildLeadReceipt(root, planPath);
+      const body = json ? `${JSON.stringify(receipt, null, 2)}\n` : formatLeadReceipt(receipt);
+      const out = option(args, "--out");
+      if (out) {
+        await mkdir(path.dirname(path.resolve(out)), { recursive: true });
+        await writeFile(path.resolve(out), body, "utf8");
+        process.stdout.write(
+          `Wrote ${out}: ${receipt.done}/${receipt.total} tasks done, ${verificationSummary(receipt).replace(/\*\*/g, "")}.\n`
+        );
+      } else process.stdout.write(body);
+      if (args.includes("--check") && !receipt.ok) process.exitCode = 1;
       return;
     }
     process.stdout.write(USAGE);

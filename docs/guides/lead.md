@@ -33,6 +33,7 @@ anvil lead check [plan.md] [--json] # check the plan before any work starts
 anvil lead next                    # start the next ready task; prints it as a prompt for your agent
 anvil lead done [task]             # check the running task and record its proof
 anvil lead status                  # every task and its state
+anvil lead receipt [--out r.md]    # the plan with each task's proof (--json, --check)
 ```
 
 `next`, `done` and `status` take `--plan <file>` and `--json`.
@@ -76,7 +77,23 @@ Every attempt is kept in `.anvil/lead/state.json` with its proof: the start and 
 commits, a sha256 of the task's diff, the changed files, any drift or integrity issues,
 and each check's exit code and output tail.
 
+## Receipt
+
+`anvil lead receipt` turns the recorded proof into one report for a reviewer or a pull
+request: the goal, the plan's sha256, and for every task its status, attempts, commits,
+changed files, checks with exit codes, and why earlier attempts failed. `--json` gives the
+same data for tools; `--out receipt.md` writes it to a file.
+
+The receipt also checks the proof against git. When a task's work was committed at the
+time `anvil lead done` passed it, the receipt re-hashes the diff between the two recorded
+commits and compares it with the recorded hash, so a proof edited by hand shows up as
+**not matching git**. Work that was not committed when it was checked is marked as such
+instead of being called verified. A plan edited after tasks ran is flagged too.
+
+`anvil lead receipt --check` exits with code 1 unless every task is done, the plan is
+unchanged and no proof fails that check, so it can gate a pull request in CI.
+
 ## What comes next
 
-A receipt (`anvil lead receipt`) that turns the recorded proof into a shareable Markdown
-or JSON report, and hooks so Claude Code and other agents follow the plan on their own.
+Hooks so Claude Code and other agents follow the plan on their own, and an optional
+runner that drives a plan with an agent task by task.

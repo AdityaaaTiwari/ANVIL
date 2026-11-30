@@ -28,6 +28,8 @@ export interface TaskProof {
   toHead: string;
   /** sha256 of the task's diff (tracked changes since `fromHead` plus new files). */
   diffHash: string;
+  /** True when all of the work was committed at `toHead` when it was checked (re-hashable from git). */
+  committed?: boolean;
   files: string[];
   drift: string[];
   integrity: IntegrityIssue[];
@@ -254,10 +256,14 @@ export async function finishTask(
   for (const file of untracked.filter((f) => !f.startsWith(".anvil/")).sort())
     diffText += `\n--- new ${file}\n${await readFile(path.join(root, file)).catch(() => "")}`;
 
+  const dirty = (await git(root, ["status", "--porcelain=v1", "--untracked-files=all"]))
+    .split("\n")
+    .some((line) => line.trim() && !line.slice(3).startsWith(".anvil/"));
   const proof: TaskProof = {
     fromHead: head,
     toHead,
     diffHash: sha256(diffText),
+    committed: !dirty,
     files,
     drift,
     integrity,
