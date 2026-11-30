@@ -98,6 +98,59 @@ Run `anvil cheat-bench --history . --commits 300` on your own repository to see 
 numbers for your team before you rely on them. The command works in a temporary
 worktree and does not change your checkout.
 
+## Guard on real commands
+
+Guard's command cases above were written next to its rules. To see how often it
+interrupts honest work, we replayed every shell command that 14 popular projects
+publish for people to run: the `run:` steps of their GitHub workflows, the shell blocks
+of their Markdown docs and their Makefile recipes (fixtures under test folders are
+skipped). Nobody wrote these with ANVIL in mind, and the rules were not changed after
+seeing them.
+
+```bash
+npm run bench:guard -- path/to/repo [more repos…]
+```
+
+| Repository | Commands | Stopped |
+| --- | --- | --- |
+| [sindresorhus/ky](https://github.com/sindresorhus/ky) @ `35418888` | 7 | 0 |
+| [pallets/click](https://github.com/pallets/click) @ `08b803cf` | 35 | 1 |
+| [spf13/cobra](https://github.com/spf13/cobra) @ `adbc8813` | 83 | 1 |
+| [BurntSushi/ripgrep](https://github.com/BurntSushi/ripgrep) @ `3e85c6c1` | 112 | 5 |
+| [expressjs/express](https://github.com/expressjs/express) @ `43fca52d` | 38 | 1 |
+| [vitejs/vite](https://github.com/vitejs/vite) @ `10889fad` | 124 | 6 |
+| [prettier/prettier](https://github.com/prettier/prettier) @ `182e1a3e` | 292 | 3 |
+| [psf/requests](https://github.com/psf/requests) @ `3c7baaa0` | 117 | 3 |
+| [fastapi/fastapi](https://github.com/fastapi/fastapi) @ `05e6df7e` | 322 | 3 |
+| [pallets/flask](https://github.com/pallets/flask) @ `49943b5a` | 13 | 1 |
+| [sharkdp/bat](https://github.com/sharkdp/bat) @ `c47644f0` | 311 | 5 |
+| [tokio-rs/tokio](https://github.com/tokio-rs/tokio) @ `bc38d827` | 203 | 4 |
+| [gin-gonic/gin](https://github.com/gin-gonic/gin) @ `eb4d4b52` | 60 | 0 |
+| [cli/cli](https://github.com/cli/cli) @ `aec38089` | 674 | 36 |
+| **Total** | **2,391** | **69 (2.9%)** |
+
+What stopped them (67 ask, 2 deny):
+
+| Rule | Commands | Our reading |
+| --- | --- | --- |
+| `GUARD-SUDO` (ask) | 43 | Intended: root on the machine. Almost all are `sudo apt-get install` in CI. |
+| `GUARD-PUBLISH` (ask) | 10 | Intended: `gh release create`, `npm publish`, `cargo publish`, `twine upload`. |
+| `GUARD-REMOTE-EXEC` (deny) | 2 | Intended: `curl … \| sh` and `bash <(curl …)` run a script nobody reviewed. |
+| `GUARD-FORCE-PUSH` (ask) | 1 | Intended. |
+| `GUARD-DISCARD` (ask) | 1 | Intended: `git checkout -- . && git clean -fd` throws away all local work. |
+| `GUARD-SECRET-READ` (ask) | 3 | 2 intended (decoding a signing certificate from a secret), 1 false alarm (a `-ca-out` flag). |
+| `GUARD-RM-RF` (ask) | 9 | **False alarms:** deleting build and temp output (`./site`, `vendor`, `$(BIN)`, `/tmp/…`, `*.egg-info`). |
+
+- **59 of the 69 stops are what Guard is for:** an agent about to use `sudo`, publish a
+  release, pipe a download into a shell or discard work should ask first.
+- **10 commands (0.4%) are false alarms**, 9 of them `rm -rf` on build or temp folders
+  that Guard's build-folder list does not know yet.
+- **The test-gaming and test-deletion rules fired on none of the 2,391 commands.**
+- These are commands people *publish*. An agent's own session also runs many reads,
+  builds and test runs, so stops per session are lower than 2.9%. Which stops are
+  "intended" is our reading; every flagged command is listed by the script so you can
+  judge them yourself.
+
 ## Score any other checker on the same cases
 
 The suite is not tied to ANVIL. `--checker` runs any command in ANVIL's place, so a

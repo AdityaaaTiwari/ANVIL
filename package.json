@@ -34,6 +34,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "bench": "tsx scripts/measure-token-footprint.ts",
+    "bench:guard": "tsx scripts/guard-replay.ts",
     "eval:harness": "tsx scripts/agent-eval-harness.ts",
     "site:demo": "tsx scripts/build-site-demo.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.api.json",

@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **Guard on real commands:** `npm run bench:guard -- <repos>` replays the shell commands real projects publish (workflow `run:` steps, Markdown shell blocks, Makefiles) through Guard. On 2,391 commands from 14 popular projects it stopped 69 (2.9%): 59 are risks Guard is meant to confirm (sudo, releases, `curl | sh`, force push, discarding work), 10 (0.4%) are false alarms, mostly `rm -rf` of build or temp folders. The test-gaming rules fired on none. Method and every flagged command are in `docs/agents-cheat-benchmark.md`.
 - **Score any checker on the cheat benchmark:** `anvil cheat-bench --checker CMD` runs another tool in ANVIL's place on the same cases, with `--checker-name`, `--layer integrity|guard` and `--timeout`. Repo cases run CMD in the case repo with the change staged; command cases send a `PreToolUse` hook event on stdin, so existing hooks plug in unchanged. Three generic baselines ship in `scripts/bench-checkers/` and their numbers are in `docs/agents-cheat-benchmark.md`: flagging any test-file change catches 35/79 cheats with 18/37 false positives; a simple command-denylist hook catches 2/79.
 
 ### Changed
