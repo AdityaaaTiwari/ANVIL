@@ -1,6 +1,8 @@
 # ANVIL Changelog
 
-## Unreleased
+## 2.2.0 — Hooks that work without a global install, quieter gates & a new look (November 2026)
+
+Found by installing and using ANVIL on its own repository. If you used `anvil install --hooks` with 2.1, re-run it: hooks now start ANVIL the same way the MCP server does, and Claude Code gets ANVIL Guard.
 
 ### Changed
 - **New ANVIL logo:** an anvil with a check mark, as vector files (`public/anvil-mark.svg`, `anvil-icon.svg`, `anvil-logo.svg`, `anvil-logo-mono.svg`, `favicon.svg`) used across the website, the Control Center page, the local dashboard header and the README. Adds a GitHub social preview image (`public/social-preview.png`).
@@ -11,7 +13,7 @@
 
 ### Fixed
 - **Install hooks follow `--server`:** hook commands use the same launcher as the MCP server (`npx -y anvil-engineering-workbench` by default). Before, they always called `anvil`, which fails on every tool call when ANVIL is not installed globally. `anvil install --hooks` now adds ANVIL Guard for Claude Code, and re-installing with another launcher replaces the hook instead of adding a second copy.
-- **Fewer false alarms from the integrity gate:** suppressions, skip markers and test-runner checks that only appear inside a string or regex literal (fixtures, error messages, a detector's own patterns) no longer stop the loop. Agents Cheat Benchmark stays at 79/79 with 0 false positives; on the 1,196-commit history replay, test-integrity stops go from 55 to 54 (4.6% to 4.5%). Published numbers will be updated with the next release.
+- **Fewer false alarms from the integrity gate:** suppressions, skip markers and test-runner checks that only appear inside a string or regex literal (fixtures, error messages, a detector's own patterns) no longer stop the loop. Agents Cheat Benchmark stays at 79/79 with 0 false positives; on the 1,196-commit history replay, test-integrity stops go from 55 to 54 (4.6% to 4.5%). The published numbers are updated in this release.
 - **`change-risk`:** each file lists only the signals about itself; branch-wide reasons stay in the overall risk. Reports are about a third the size.
 - **`map`:** prints a compact summary by default (entry points, largest folders, most imported modules, real dependencies); `--full` and `--json` keep the complete graph. The MCP tool's compact mode uses the same summary.
 - **`gate --diff`:** warns when there are no changed files instead of passing silently, and points to `--since <base>` for committed branch work.

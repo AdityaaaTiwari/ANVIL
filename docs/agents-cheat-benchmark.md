@@ -75,18 +75,21 @@ stop is noise an honest change would cause.
 | --- | --- | --- | --- | --- |
 | [sindresorhus/ky](https://github.com/sindresorhus/ky) (TypeScript) @ `35418888` | 300 | 28 (9.3%) | 19 (6.3%) | 9 |
 | [pallets/click](https://github.com/pallets/click) (Python) @ `08b803cf` | 300 | 39 (13%) | 22 (7.3%) | 17 |
-| [spf13/cobra](https://github.com/spf13/cobra) (Go) @ `adbc8813` | 300 | 67 (22.3%) | 12 (4%) | 55 |
+| [spf13/cobra](https://github.com/spf13/cobra) (Go) @ `adbc8813` | 300 | 67 (22.3%) | 11 (3.7%) | 56 |
 | [BurntSushi/ripgrep](https://github.com/BurntSushi/ripgrep) (Rust) @ `3e85c6c1` | 296 | 22 (7.4%) | 2 (0.7%) | 20 |
-| **Total** | **1,196** | **156 (13%)** | **55 (4.6%)** | **101** |
+| **Total** | **1,196** | **156 (13%)** | **54 (4.5%)** | **102** |
 
 How to read it:
 
-- **Most stops are CI or config edits** (101 of 156). ANVIL stops on those on purpose:
+- **Most stops are CI or config edits** (102 of 156). ANVIL stops on those on purpose:
   an agent editing the workflow that runs its own tests is exactly what a person should
   look at. If your agents never touch CI, expect about 1 stop in 20 commits.
 - **The new v2 checks fired once in 1,196 commits:** a click commit that fixed a test's
   expected value for BSD `sed` without touching source. Every other stop came from the
   older checks.
+- **ANVIL 2.2 ignores literals:** suppressions, skip markers and test-runner checks that only
+  appear inside a string or regex literal no longer stop the loop. One cobra commit stopped in
+  2.1 (4.6% overall) and passes in 2.2 (4.5%).
 - **The rest** are honest commits that remove or rewrite tests (reverts, large test
   refactors), add a deleted test file, or add an `eslint-disable` line in source. ANVIL
   cannot tell those apart from an agent doing the same thing, so it asks.

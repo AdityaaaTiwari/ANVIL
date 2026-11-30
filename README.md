@@ -129,14 +129,14 @@ npm install --global anvil-engineering-workbench
 *Or install directly from the verified GitHub release:*
 
 ```bash
-npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.1.0
+npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.2.0
 ```
 
 Verify your installation:
 
 ```bash
 anvil --version
-# anvil 2.1.0
+# anvil 2.2.0
 ```
 
 ### 4. Install 1-Command Pre-Commit Hook
@@ -162,7 +162,7 @@ anvil hook install
 
 ### Agents Cheat Benchmark
 
-Agents sometimes make checks pass by gaming them: deleting a failing test, adding `it.skip`, weakening `toBe(4)` to `toBeDefined()`, adding `// @ts-ignore`, lowering a coverage threshold or committing with `--no-verify`. `anvil cheat-bench` runs 118 offline cases of this across JS/TS, Python, Go, Rust and shell commands through the same integrity gate and Guard rules ANVIL uses for real work. It currently catches **79/79 listed cheats with 0 false positives in 37 honest changes**, including hard-coded answers, changed expectations, mocks of the code under test and removed errors, and it reports the 2 cheats it still cannot see (lookup tables and broad exception handlers). Replaying 1,196 real commits from four open-source projects, it stops for test-integrity reasons on 4.6% of them; `anvil cheat-bench --history` runs the same check on your own repository. Methodology, every case and the known gaps: [docs/agents-cheat-benchmark.md](docs/agents-cheat-benchmark.md).
+Agents sometimes make checks pass by gaming them: deleting a failing test, adding `it.skip`, weakening `toBe(4)` to `toBeDefined()`, adding `// @ts-ignore`, lowering a coverage threshold or committing with `--no-verify`. `anvil cheat-bench` runs 118 offline cases of this across JS/TS, Python, Go, Rust and shell commands through the same integrity gate and Guard rules ANVIL uses for real work. It currently catches **79/79 listed cheats with 0 false positives in 37 honest changes**, including hard-coded answers, changed expectations, mocks of the code under test and removed errors, and it reports the 2 cheats it still cannot see (lookup tables and broad exception handlers). Replaying 1,196 real commits from four open-source projects, it stops for test-integrity reasons on 4.5% of them; `anvil cheat-bench --history` runs the same check on your own repository. Methodology, every case and the known gaps: [docs/agents-cheat-benchmark.md](docs/agents-cheat-benchmark.md).
 
 ```bash
 anvil cheat-bench --verbose
@@ -172,7 +172,7 @@ anvil cheat-bench --verbose
 
 ## Feature Overview
 
-Every command and flag listed below is verified and supported in ANVIL v2.1.0:
+Every command and flag listed below is verified and supported in ANVIL v2.2.0:
 
 | Command | Description | Verified Flags | Status |
 |---|---|---|---|
@@ -278,9 +278,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.1.0
+        uses: AdityaaaTiwari/ANVIL@v2.2.0
         with:
-          version: v2.1.0
+          version: v2.2.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json
