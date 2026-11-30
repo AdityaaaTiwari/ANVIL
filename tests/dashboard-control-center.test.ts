@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { SHIELD_RULES } from "../src/core/anvil-shield.js";
-import { HARNESS_CAPABILITIES } from "../src/core/harness-capabilities.js";
+import { HARNESS_TARGETS } from "../src/core/harness-installer/types.js";
 import { buildControlCenter } from "../src/core/dashboard/control-center.js";
 import { renderDashboardPage } from "../src/core/dashboard/page.js";
 import { safeRm } from "./test-helpers.js";
@@ -26,7 +26,7 @@ describe("dashboard control center data", () => {
     expect(data.benchmarks).toEqual({ suites: 0, trials: 0, passed: 0, passRate: null });
     expect(data.loops).toEqual({ total: 0, passed: 0, failed: 0, latest: null });
     expect(data.shieldRules).toBe(Object.keys(SHIELD_RULES).length);
-    expect(data.harnessTargets).toBe(HARNESS_CAPABILITIES.length);
+    expect(data.harnessTargets).toBe(HARNESS_TARGETS.length);
     expect(data.stopGateSeconds).toBe(180);
     expect(data.scorecard?.max).toBeGreaterThan(0);
     expect(data.scorecard?.categories.length).toBeGreaterThan(0);

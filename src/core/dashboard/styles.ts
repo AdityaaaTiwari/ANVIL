@@ -40,15 +40,13 @@ body{
 }
 .brand{display:flex;gap:12px;align-items:center}
 .mark{
-  width:40px;height:40px;
-  border:1px solid rgba(249,115,22,0.4);
-  background:linear-gradient(135deg,rgba(249,115,22,0.2),rgba(56,189,248,0.15));
-  color:var(--accent-light);
+  width:44px;height:44px;
+  border:1px solid #262b33;
+  background:#0d1117;
   display:grid;place-items:center;
   border-radius:11px;
-  font-weight:900;font-size:18px;
-  box-shadow:0 0 20px var(--accent-glow);
 }
+.mark svg{display:block}
 .brand strong{font-size:17px;letter-spacing:1.5px;color:#fff}
 .brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:0.8px;font-family:'JetBrains Mono',monospace}
 .header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}

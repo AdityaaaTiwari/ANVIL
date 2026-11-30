@@ -2,6 +2,10 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { MCP_TARGETS } from "../src/core/mcp-sync.js";
+import { HARNESS_CAPABILITIES } from "../src/core/harness-capabilities.js";
+import { HARNESS_TARGETS } from "../src/core/harness-installer/types.js";
+import { COMMAND_RULES } from "../src/core/harness-hooks.js";
+import { SHIELD_RULES } from "../src/core/anvil-shield.js";
 
 /**
  * Numbers we publish (README, translations, landing page) must match the
@@ -67,5 +71,22 @@ describe("published numbers match the repository", () => {
     const readme = await readFile(path.resolve("README.md"), "utf8");
     expect(readme).toContain(`across ${MCP_TARGETS.length} AI tools`);
     expect(readme).not.toMatch(/mcp[^\n]{0,80}10\+ AI tools/i);
+  });
+
+  it("the landing page states the real tool, guard and shield counts", async () => {
+    const html = await readFile(path.resolve("public", "index.html"), "utf8");
+    const toolsGrid = html.slice(html.indexOf('id="toolsGrid"'), html.indexOf('class="legend'));
+    for (const harness of HARNESS_CAPABILITIES)
+      expect(toolsGrid, harness.displayName).toContain(`</span>${harness.displayName}</div>`);
+    expect(toolsGrid.match(/class="tool"/g)?.length).toBe(HARNESS_TARGETS.length);
+    expect(html).toContain(`${HARNESS_TARGETS.length} AI coding tools`);
+    expect(html).toContain(`against ${new Set(COMMAND_RULES.map((rule) => rule.id)).size} command rules`);
+    const hookSource = await readFile(path.resolve("src", "core", "harness-hooks.ts"), "utf8");
+    const allGuardIds = new Set([...hookSource.matchAll(/"(GUARD-[A-Z-]+)"/g)].map((m) => m[1]));
+    const chips = html.slice(html.indexOf('aria-label="Guard rules"'));
+    expect(chips.slice(0, chips.indexOf("</div>")).match(/<span>/g)?.length).toBe(allGuardIds.size);
+    for (const id of allGuardIds) expect(html, id).toContain(`<span>${id.replace(/^GUARD-/, "")}</span>`);
+    expect(html).toContain(`Shield, ${Object.keys(SHIELD_RULES).length} rules`);
+    expect(html).toContain(`across ${MCP_TARGETS.length} AI tools`);
   });
 });

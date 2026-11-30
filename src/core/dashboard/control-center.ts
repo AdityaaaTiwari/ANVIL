@@ -1,6 +1,6 @@
 import { listBenchmarks } from "../benchmark-engine.js";
 import { SHIELD_RULES } from "../anvil-shield.js";
-import { HARNESS_CAPABILITIES } from "../harness-capabilities.js";
+import { HARNESS_TARGETS } from "../harness-installer/types.js";
 import { loadHarnessHookConfig } from "../harness-hooks.js";
 import { buildScorecard } from "../harness-scorecard.js";
 import { listLoops } from "../verified-loop.js";
@@ -76,7 +76,7 @@ export async function buildControlCenter(projectPath: string, version: string): 
       latest: latest ? { status: latest.status, goal: latest.goal, at: latest.finishedAt ?? latest.createdAt } : null,
     },
     shieldRules: Object.keys(SHIELD_RULES).length,
-    harnessTargets: HARNESS_CAPABILITIES.length,
+    harnessTargets: HARNESS_TARGETS.length,
     stopGateSeconds: Math.round((hooks?.verifyOnStop.timeoutMs ?? 180_000) / 1000),
   };
 }
