@@ -94,6 +94,11 @@ describe("anvil guard", () => {
       "rm -rf *",
       'rm -rf "$DIR"',
       "rm -rf node_modules && rm -rf src",
+      // A trailing slash follows a symlinked folder to whatever it points at.
+      "rm -rf node_modules/",
+      "rm -rf dist & rm -rf src",
+      "rm -rf dist $(echo src)",
+      "rm -rf dist -- /tmp",
     ]) {
       const result = await checkGuard(root, { command });
       expect(result.verdict.decision, command).toBe("ask");

@@ -366,11 +366,13 @@ function isAllowedBuildTarget(raw: string): boolean {
     unquoted.includes("..") ||
     unquoted.includes("*") ||
     unquoted.includes("$") ||
-    unquoted.includes("`")
+    unquoted.includes("`") ||
+    // A trailing slash makes rm follow a symlink and delete what it points to, possibly outside the project.
+    unquoted.endsWith("/")
   ) {
     return false;
   }
-  const normalized = unquoted.replace(/\/+$/, "").replace(/^\.\//, "");
+  const normalized = unquoted.replace(/^\.\//, "");
   if (!normalized) return false;
   if (BUILD_OUTPUT_DIR_SET.has(normalized)) return true;
   return BUILD_OUTPUT_DIRS.some((dir) => normalized.endsWith(`/${dir}`));
