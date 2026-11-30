@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="200 280 1514 420" width="1514" height="420">
+  <title>ANVIL</title>
+  <path fill="#E6EDF3" d="M223 428 H372 V406 H721 V450 C660 458 595 495 589 560 C589 600 610 634 649 640 V681 H583 C570 660 540 648 511 648 C482 648 452 660 437 681 H372 V640 C400 630 430 605 429 574 C428 545 405 528 371 524 V518 C300 505 240 470 223 428 Z"/>
+  <path fill="#E6EDF3" stroke="#0D1117" stroke-width="40" stroke-linejoin="miter" stroke-miterlimit="8" paint-order="stroke" d="M708 302 L511 588 L440 496 L463 472 L508 516 Z"/>
+  <path fill="#E6EDF3" fill-rule="evenodd" transform="translate(800.0 468) scale(1.0)" d="M0 175 L66 0 H118 L184 175 H138 L124 136 H60 L46 175 Z M73 100 H111 L92 46 Z"/>
+  <path fill="#E6EDF3" fill-rule="evenodd" transform="translate(1030.0 468) scale(1.0)" d="M0 175 V0 H42 L118 108 V0 H160 V175 H118 L42 67 V175 Z"/>
+  <path fill="#E6EDF3" fill-rule="evenodd" transform="translate(1236.0 468) scale(1.0)" d="M0 0 H46 L88 120 L130 0 H176 L110 175 H66 Z"/>
+  <path fill="#E6EDF3" fill-rule="evenodd" transform="translate(1458.0 468) scale(1.0)" d="M0 0 H44 V175 H0 Z"/>
+  <path fill="#E6EDF3" fill-rule="evenodd" transform="translate(1548.0 468) scale(1.0)" d="M0 0 H44 V137 H126 V175 H0 Z"/>
+</svg>
