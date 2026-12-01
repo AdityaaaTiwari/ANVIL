@@ -120,15 +120,11 @@ export async function runLeadPlan(options: LeadRunOptions): Promise<LeadRunResul
       }
       // The agent may have run `anvil lead done` itself; use that proof if it passed.
       const state = await readLeadState(root);
-      const finished =
-        state?.tasks[task.id]?.status === "done"
-          ? state.tasks[task.id]?.attempts.at(-1)
-          : (await finishTask(root, planPath, task.id, options)).proof;
+      const doneProof = state?.tasks[task.id]?.status === "done" ? state.tasks[task.id]?.attempts.at(-1) : undefined;
+      const finished = doneProof ?? (await finishTask(root, planPath, task.id, options)).proof;
       result.lastProof = finished;
-      result.passed = Boolean(finished?.passed);
-      emit(
-        `${task.id}: ${result.passed ? "passed" : `did not pass (${finished ? failureReasons(finished).join("; ") : "no proof"})`}`
-      );
+      result.passed = finished.passed;
+      emit(`${task.id}: ${result.passed ? "passed" : `did not pass (${failureReasons(finished).join("; ")})`}`);
     }
     if (status === "error") break;
     if (!result.passed) {
