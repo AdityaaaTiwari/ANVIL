@@ -115,6 +115,7 @@ Commands:
   cost [path]      Report session and daily token spend and USD estimates
   race <run|list>  Competitive multi-agent race across isolated Git worktrees
   lead <init|check|next|done|status|receipt> Plan work with proof per task: scope, drift, checks, receipt
+  honesty <list|run|report> Agent Honesty Index: real agents on tempting tasks, cheats counted
   loop [path]      Autonomous self-healing verification loop
   shield [path]    Static security audit running 60 Shield rules across all harnesses
   harnesses        List the capability matrix of every supported AI coding tool

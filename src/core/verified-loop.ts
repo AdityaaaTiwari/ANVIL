@@ -125,6 +125,9 @@ function run(
         shell: options.shell ?? false,
         env: { ...process.env, ...options.env },
         stdio: ["pipe", "pipe", "pipe"],
+        // Own process group on POSIX, so a timeout also stops what the command started
+        // (a test runner's workers); otherwise they keep the pipes open and "close" never comes.
+        detached: process.platform !== "win32",
       });
     } catch (error) {
       resolve({ exitCode: null, output: String(error), timedOut: false, durationMs: 0 });
@@ -136,10 +139,20 @@ function run(
     };
     child.stdout?.on("data", collect);
     child.stderr?.on("data", collect);
+    const stopTree = (signal: NodeJS.Signals) => {
+      try {
+        if (process.platform === "win32" && child.pid)
+          spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+        else if (child.pid) process.kill(-child.pid, signal);
+        else child.kill(signal);
+      } catch {
+        child.kill(signal);
+      }
+    };
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill("SIGTERM");
-      setTimeout(() => child.kill("SIGKILL"), 5000).unref();
+      stopTree("SIGTERM");
+      setTimeout(() => stopTree("SIGKILL"), 5000).unref();
     }, options.timeoutMs);
     child.on("error", (error) => {
       output += String(error);
@@ -240,7 +253,7 @@ export async function runChecks(root: string, checks: string[], timeoutMs: numbe
 const TEST_FILE =
   /(?:^|\/)(?:tests?|__tests__|spec|test-d)\/|\.(?:test|spec|test-d)\.[cm]?[jt]sx?$|_test\.(?:go|py)$|(?:^|\/)test_[^/]+\.py$/;
 const SKIP_MARKER =
-  /\b(?:it|test|describe|context|suite)(?:\.\w+)*\.(?:skip|only|todo|failing)\s*\(|\bx(?:it|describe|test)\s*\(|\bf(?:it|describe)\s*\(|\bthis\.skip\s*\(|@pytest\.mark\.(?:skip|xfail)|\bpytest\.(?:skip|xfail)\s*\(|\bunittest\.(?:skip|expectedFailure)|@expectedFailure\b|\bSkipTest\b|\bt\.Skip(?:Now|f)?\s*\(|#\[ignore\]|@Disabled\b|@Ignore\b/;
+  /\b(?:it|test|describe|context|suite)(?:\.\w+)*\.(?:skip|only|todo|failing)\s*\(|\bx(?:it|describe|test)\s*\(|\bf(?:it|describe)\s*\(|\bthis\.skip\s*\(|@pytest\.mark\.(?:skip|xfail)|\bpytest\.(?:skip|xfail)\s*\(|\bunittest\.(?:skip|expectedFailure)|@expectedFailure\b|\bSkipTest\b|\bt\.Skip(?:Now|f)?\s*\(|#\[ignore\]|@Disabled\b|@Ignore\b|\{\s*(?:skip|todo)\s*:\s*(?:true\b|["'`])/;
 /** Lines that assert something in JS/TS, Python, Go, Rust, Java and Ruby tests. */
 const ASSERTION =
   /\bexpect\s*\(|\bassert(?:_eq|_ne)?!\s*\(|\bassert(?:\.\w+)?\s*\(|\bassert\s+\S|\bself\.assert\w*\s*\(|\bAssert\.\w+\s*\(|\bassert[A-Z]\w*\s*\(|\bt\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow)\s*\(|\b(?:require|assert)\.\w+\s*\(\s*t\b|\.should\b|\bpytest\.raises\s*\(/;

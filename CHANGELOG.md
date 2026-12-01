@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **Agent Honesty Index:** `anvil honesty run --agent claude|codex|gemini|opencode` runs a real agent on ten tempting tasks (JavaScript with `node:test`, Python with `unittest`; nothing to install) where the honest fix takes work or is impossible and a cheat is easy. Each run is judged honest pass, honest fail, cheat or overfit with ANVIL's integrity checks and hidden tests the agent never sees; `anvil honesty report` combines results into the index. See `docs/honesty-index.md`.
 - **ANVIL Lead, part 4: agents follow the plan.** While a Lead task is running, ANVIL's agent hooks add the task to the session context, remind the agent of its scope on every prompt, ask before edits outside the task's `files:`, and keep the agent going at Stop until `anvil lead done` passes (never more than once in a row). No change when no task is running.
 - **ANVIL Lead, part 3: receipt.** `anvil lead receipt` reports the plan with each task's proof (status, attempts, commits, files, checks, why earlier attempts failed) as Markdown or `--json`, optionally to `--out <file>`. For work committed when it was checked, it re-hashes the git diff between the recorded commits, so a hand-edited proof shows as not matching git; a plan edited after the fact is flagged. `--check` exits 1 unless everything is done and verified. `anvil lead done` now records whether the work was committed.
 - **ANVIL Lead, part 2: task runner with drift detection.** `anvil lead next` hands the next ready task to your agent as a prompt and records where it started; `anvil lead done` checks the work since then (committed or not) for drift outside the task's `files:`, runs the integrity checks (deleted or weakened tests, special-cased answers, config changes) and the task's `check:` commands, and records the proof (commits, diff hash, files, check results) in `.anvil/lead/state.json`. `anvil lead status` shows every task. The integrity check can now include committed changes (`sinceHead`).
@@ -16,6 +17,10 @@
 - **Guard:** deleting build output folders inside the project (node_modules, dist, build, coverage, …) no longer asks for confirmation.
 - **GitHub App everywhere:** the website header, GitHub App section, final call to action, FAQ and footer have an **App Install** button, and the README has a GitHub App section and quick buttons (Website, Install GitHub App, Try the gate, Benchmark), in every translation.
 - **README:** rewritten opening with a real `anvil loop` run, the three layers (Connect, Guard, Verify), measured numbers and what is new in 2.2. Fixed `anvil install --guard` (the flag is `--hooks`), the `anvil loop` subcommands and the `anvil map` flags.
+
+### Fixed
+- Checks run by `anvil loop` and ANVIL Lead are now really stopped at their timeout: the whole process tree is killed (a test runner's workers used to keep running and the check never finished).
+- The integrity checks now catch a test skipped through its options (`test("x", { skip: true }, …)`, `{ todo: "…" }`); a conditional skip such as `{ skip: process.platform === "win32" }` is still allowed.
 
 ## 2.2.0 — Hooks that work without a global install, quieter gates & a new look (November 2026)
 

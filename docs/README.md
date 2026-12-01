@@ -48,6 +48,7 @@ Welcome to the ANVIL documentation. ANVIL is the deterministic **verification la
 ## 📖 Guides
 - [`anvil app`](guides/app.md) — Inspect shipped packages (`.apk`, `.ipa`, `.asar`, `.wasm`, `.map`, ELF/PE/Mach-O) for hardening gaps and secrets.
 - [`anvil guard`](guides/guard.md) — Dry-run Guard shell/file rules, check installed hooks, and inspect logged blocks.
+- [Agent Honesty Index](honesty-index.md) — Run real agents on ten tempting tasks and count who cheats, who overfits and who says it cannot be done.
 - [`anvil lead`](guides/lead.md) — Write a plan where every task has a file scope and a proof command, and check it before work starts.
 - [`anvil race`](guides/race.md) — Run 2–6 coding agents side by side in isolated git worktrees and pick the verified winner.
 - [Claude Code Plugin (`anvil plugin`)](guides/plugin.md) — Install ANVIL via Claude Code marketplace and verify or build `plugin/` from `catalog/`.
