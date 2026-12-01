@@ -1,4 +1,5 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { resolveCommand, type ResolvedCommand } from "./command-resolve.js";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -120,10 +121,12 @@ export function run(
     let timedOut = false;
     let child;
     try {
+      // On Windows, npm-installed agents are .cmd wrappers that spawn cannot start without a shell.
+      const resolved: ResolvedCommand = options.shell ? { command, args } : resolveCommand(command, args);
       // anvil-disable-next-line ANVIL-R002 -- uses shell: false with argument arrays for git/agent runs; shell: true only for configured check strings
-      child = spawn(command, args, {
+      child = spawn(resolved.command, resolved.args, {
         cwd: options.cwd,
-        shell: options.shell ?? false,
+        shell: options.shell ?? resolved.shell ?? false,
         env: { ...process.env, ...options.env },
         stdio: ["pipe", "pipe", "pipe"],
         // Own process group on POSIX, so a timeout also stops what the command started
@@ -167,10 +170,20 @@ export function run(
   });
 }
 
-async function git(root: string, args: string[]): Promise<string> {
-  const result = await run("git", args, { cwd: root, timeoutMs: 60_000 });
-  if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${tail(result.output, 300)}`);
-  return result.output;
+/** Runs git and returns stdout only: warnings on stderr (such as Windows CRLF notices) must not mix into parsed output. */
+function git(root: string, args: string[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    // anvil-disable-next-line ANVIL-R002 -- fixed "git" executable with an argument array, no shell
+    execFile(
+      "git",
+      args,
+      { cwd: root, timeout: 60_000, maxBuffer: 256 * 1024 * 1024, encoding: "utf8", windowsHide: true },
+      (error, stdout, stderr) => {
+        if (error) reject(new Error(`git ${args.join(" ")} failed: ${tail(`${stdout}${stderr}`, 300)}`));
+        else resolve(stdout);
+      }
+    );
+  });
 }
 
 /** Built-in non-interactive agent invocations. None of them bypass the agent's own permission system. */
