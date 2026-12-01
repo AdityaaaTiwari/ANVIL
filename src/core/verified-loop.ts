@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { resolveCommand, type ResolvedCommand } from "./command-resolve.js";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
@@ -170,10 +170,19 @@ export function run(
   });
 }
 
-async function git(root: string, args: string[]): Promise<string> {
-  const result = await run("git", args, { cwd: root, timeoutMs: 60_000 });
-  if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${tail(result.output, 300)}`);
-  return result.output;
+/** Runs git and returns stdout only: warnings on stderr (such as Windows CRLF notices) must not mix into parsed output. */
+function git(root: string, args: string[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile(
+      "git",
+      args,
+      { cwd: root, timeout: 60_000, maxBuffer: 256 * 1024 * 1024, encoding: "utf8", windowsHide: true },
+      (error, stdout, stderr) => {
+        if (error) reject(new Error(`git ${args.join(" ")} failed: ${tail(`${stdout}${stderr}`, 300)}`));
+        else resolve(stdout);
+      }
+    );
+  });
 }
 
 /** Built-in non-interactive agent invocations. None of them bypass the agent's own permission system. */
