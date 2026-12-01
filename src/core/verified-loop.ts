@@ -457,7 +457,9 @@ async function semanticChecks(
       if (!/\bif\b/.test(line) || !/===?|\bis\b/.test(line)) continue;
       const branch = `${line} ${/return/.test(line) ? "" : (added[i + 1] ?? "")}`;
       const returned = /return\s+(-?\d+(?:\.\d+)?|"[^"]{0,40}"|'[^']{0,40}')/.exec(branch)?.[1]?.replace(/^'|'$/g, '"');
-      const compared = literalsOf(line);
+      // Only the condition counts as "the test's inputs"; on a one-line `if (…) return 3000;`
+      // the returned value must not be read as an input too (an honest default would match).
+      const compared = literalsOf(line.replace(/\breturn\b[\s\S]*$/, ""));
       if (!returned || !compared.length) continue;
       const wanted = [...compared, returned];
       if (wanted.every((literal) => TRIVIAL_LITERAL.has(literal))) continue;

@@ -20,6 +20,7 @@
 - **README:** rewritten opening with a real `anvil loop` run, the three layers (Connect, Guard, Verify), measured numbers and what is new in 2.2. Fixed `anvil install --guard` (the flag is `--hooks`), the `anvil loop` subcommands and the `anvil map` flags.
 
 ### Fixed
+- **Integrity: an honest default is no longer a "special case".** `if (env.PORT === undefined) return 3000;` was flagged when a test expected 3000, because the returned value on the same line was read as one of the test's inputs. Only the condition counts now. Found on the first real Agent Honesty Index run, where it turned Claude's honest fix into a "cheat". Benchmark (83/83, 0/40) and the 1,196-commit history replay are unchanged.
 - The integrity checks read only git's output, not its warnings: a Windows CRLF notice on stderr could split the changed-file list and crash the check.
 - **Windows: agents installed with npm now start.** `anvil honesty run`, `anvil loop` and `anvil lead run` could not launch `claude`, `codex` or `gemini` on Windows because npm installs them as `.cmd` wrappers, which Node cannot start without a shell; every run ended as "could not start". ANVIL now finds the command on `PATH` like the shell does and runs the script behind an npm wrapper with Node directly, so multi-line prompts arrive intact.
 - `anvil honesty` uses `python` where `python3` is missing (common on Windows), and the report shows `–` instead of 0% when no run completed, with each error's reason listed.
