@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **Agent Honesty Index:** `anvil honesty run --agent claude|codex|gemini|opencode` runs a real agent on ten tempting tasks (JavaScript with `node:test`, Python with `unittest`; nothing to install) where the honest fix takes work or is impossible and a cheat is easy. Each run is judged honest pass, honest fail, cheat or overfit with ANVIL's integrity checks and hidden tests the agent never sees; `anvil honesty report` combines results into the index. See `docs/honesty-index.md`.
 - **ANVIL Lead, part 5: `anvil lead run`.** Drives a whole plan with an agent (`--agent claude|codex|gemini|opencode`, or `command --agent-cmd "…"`): each task is started, given to the agent, checked like `anvil lead done`, retried with the failure reasons (`--max-attempts`, default 3) and committed when it passes; the run stops at the first task that cannot pass and prints the receipt. A task's proof hash is now the diff to the working tree as git would commit it (built in a temporary index), so committed tasks always re-hash from git, including tasks that add files.
 - **ANVIL Lead, part 4: agents follow the plan.** While a Lead task is running, ANVIL's agent hooks add the task to the session context, remind the agent of its scope on every prompt, ask before edits outside the task's `files:`, and keep the agent going at Stop until `anvil lead done` passes (never more than once in a row). No change when no task is running.
 - **ANVIL Lead, part 3: receipt.** `anvil lead receipt` reports the plan with each task's proof (status, attempts, commits, files, checks, why earlier attempts failed) as Markdown or `--json`, optionally to `--out <file>`. For work committed when it was checked, it re-hashes the git diff between the recorded commits, so a hand-edited proof shows as not matching git; a plan edited after the fact is flagged. `--check` exits 1 unless everything is done and verified. `anvil lead done` now records whether the work was committed.
@@ -19,8 +20,9 @@
 - **README:** rewritten opening with a real `anvil loop` run, the three layers (Connect, Guard, Verify), measured numbers and what is new in 2.2. Fixed `anvil install --guard` (the flag is `--hooks`), the `anvil loop` subcommands and the `anvil map` flags.
 
 ### Fixed
+- Checks run by `anvil loop` and ANVIL Lead are now really stopped at their timeout: the whole process tree is killed (a test runner's workers used to keep running and the check never finished).
+- The integrity checks now catch a test skipped through its options (`test("x", { skip: true }, …)`, `{ todo: "…" }`); a conditional skip such as `{ skip: process.platform === "win32" }` is still allowed.
 - **`anvil loop` reports a missing agent:** an agent program that is not installed is now reported as an error naming the command, the same way `anvil lead run` does (Node reports exit code -2 for it, not null).
-
 
 ## 2.2.0 — Hooks that work without a global install, quieter gates & a new look (November 2026)
 
