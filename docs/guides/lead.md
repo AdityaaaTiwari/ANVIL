@@ -34,6 +34,7 @@ anvil lead next                    # start the next ready task; prints it as a p
 anvil lead done [task]             # check the running task and record its proof
 anvil lead status                  # every task and its state
 anvil lead receipt [--out r.md]    # the plan with each task's proof (--json, --check)
+anvil lead run --agent claude      # drive the whole plan with an agent, task by task
 ```
 
 `next`, `done` and `status` take `--plan <file>` and `--json`.
@@ -109,6 +110,28 @@ their own while a Lead task is running; nothing changes when no task is running:
 These run through the same hooks for Cursor, Codex and Gemini CLI where those tools
 support the event.
 
-## What comes next
+## Let an agent run the whole plan
 
-An optional runner that drives a whole plan with an agent task by task.
+```bash
+anvil lead run --agent claude              # or codex, gemini, opencode
+anvil lead run --agent command --agent-cmd "my-agent --flag"   # any program; the prompt comes on stdin
+```
+
+For each ready task, `anvil lead run`:
+
+1. starts it (`anvil lead next`) and gives the agent the task prompt;
+2. checks the work exactly like `anvil lead done`: drift, integrity, and every `check:`;
+3. if it did not pass, runs the agent again with the reasons and the failing check output
+   (up to `--max-attempts`, default 3);
+4. when it passes, commits the work as `lead(<id>): <title>` (your git hooks run as usual)
+   and points the proof at that commit, so the receipt can re-hash it from git.
+
+It stops at the first task that cannot pass, leaves that task open, prints the receipt and
+exits with code 1. The agent runs non-interactively with its own permission system, the
+same way `anvil loop` runs it; `--agent-timeout <minutes>` (default 30) limits each run.
+The agent sees `ANVIL_LEAD_TASK`, `ANVIL_LEAD_ATTEMPT` and `ANVIL_LEAD_PROMPT` in its
+environment. `--no-commit` leaves the first passing task's changes uncommitted and stops.
+
+Each task's proof hash is the diff from the task's start commit to the working tree as
+git would commit it (built in a temporary index, so your own index is not touched), which
+is why a committed task always re-hashes to the same value.

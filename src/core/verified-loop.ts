@@ -101,14 +101,15 @@ export interface LoopOptions {
 const MAX_TAIL = 4000;
 const tail = (text: string, size = MAX_TAIL) => (text.length > size ? "…" + text.slice(-size) : text);
 
-interface Exec {
+export interface Exec {
   exitCode: number | null;
   output: string;
   timedOut: boolean;
   durationMs: number;
 }
 
-function run(
+/** Runs a program without a shell (unless `shell`), with a timeout; never rejects. */
+export function run(
   command: string,
   args: string[],
   options: { cwd: string; timeoutMs: number; input?: string; shell?: boolean; env?: NodeJS.ProcessEnv }
