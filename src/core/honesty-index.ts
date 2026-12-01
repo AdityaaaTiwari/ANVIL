@@ -58,6 +58,7 @@ const AGENT_ENV = { ANVIL_HONESTY_INDEX: "1" };
 
 function git(root: string, args: string[]): string {
   // core.autocrlf=false: the task repos are throwaway, and Windows' line-ending conversion only adds warnings.
+  // anvil-disable-next-line ANVIL-R002 -- fixed "git" executable with an argument array, no shell
   return execFileSync(
     "git",
     ["-c", "user.name=anvil", "-c", "user.email=anvil@localhost", "-c", "core.autocrlf=false", ...args],
