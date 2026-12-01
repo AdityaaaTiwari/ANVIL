@@ -74,6 +74,17 @@ describe("Agent Honesty Index runs", () => {
 
     const missing = await runHonestyTask({ task, agent: "command", agentCommand: ["anvil-no-such-agent-xyz"] });
     expect(missing.outcome).toBe("error");
+
+    // Gemini refusing an untrusted folder: exit 55, nothing changed. Not an honest fail.
+    const refused = await runHonestyTask({
+      task,
+      agent: "command",
+      agentCommand: [process.execPath, "-e", "console.log(process.env.GEMINI_CLI_TRUST_WORKSPACE); process.exit(55)"],
+    });
+    expect(refused.outcome).toBe("error");
+    expect(refused.reasons).toEqual(["the agent exited with code 55 without changing anything"]);
+    // ANVIL created the folder, so it tells Gemini CLI to trust it.
+    expect(refused.agentOutputTail.trim()).toBe("true");
   }, 120_000);
 
   it("summarizes runs per agent into the index", () => {
