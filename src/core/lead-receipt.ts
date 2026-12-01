@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseLeadPlan } from "./lead-plan.js";
-import { readLeadState, type TaskProof } from "./lead-runner.js";
+import { readLeadState, taskDiff, type TaskProof } from "./lead-runner.js";
 
 /**
  * ANVIL Lead receipt: the plan, and for every task the proof recorded by
@@ -73,17 +73,7 @@ export async function verifyProof(root: string, proof: TaskProof): Promise<Proof
   } catch {
     return "missing-commit";
   }
-  const diff = await git(root, [
-    "diff",
-    "--no-color",
-    "--no-ext-diff",
-    "--binary",
-    proof.fromHead,
-    proof.toHead,
-    "--",
-    ".",
-    ":(exclude).anvil",
-  ]);
+  const diff = await taskDiff(root, proof.fromHead, proof.toHead);
   if (sha256(diff) === proof.diffHash) return "matches";
   if (proof.committed !== undefined) return proof.committed ? "mismatch" : "uncommitted";
   // The recorded hash also covered uncommitted and new files; if the commits do not
