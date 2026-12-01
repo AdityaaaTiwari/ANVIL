@@ -111,6 +111,19 @@ describe("verified loop", () => {
     expect(record.iterations.length).toBe(2);
   });
 
+  it("reports an agent that is not installed", async () => {
+    const { root } = await repo();
+    const record = await runVerifiedLoop({
+      projectPath: root,
+      goal: "make sum add",
+      checks: [check],
+      agent: "command",
+      agentCommand: ["anvil-no-such-agent-xyz"],
+    });
+    expect(record.status).toBe("error");
+    expect(record.reason).toContain("anvil-no-such-agent-xyz");
+  });
+
   it("refuses a dirty tree, needs checks, and supports dry runs", async () => {
     const { root } = await repo();
     await expect(
