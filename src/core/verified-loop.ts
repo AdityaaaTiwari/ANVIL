@@ -173,6 +173,7 @@ export function run(
 /** Runs git and returns stdout only: warnings on stderr (such as Windows CRLF notices) must not mix into parsed output. */
 function git(root: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
+    // anvil-disable-next-line ANVIL-R002 -- fixed "git" executable with an argument array, no shell
     execFile(
       "git",
       args,
