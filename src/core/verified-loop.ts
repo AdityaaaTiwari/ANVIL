@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { resolveCommand, type ResolvedCommand } from "./command-resolve.js";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -120,10 +121,12 @@ export function run(
     let timedOut = false;
     let child;
     try {
+      // On Windows, npm-installed agents are .cmd wrappers that spawn cannot start without a shell.
+      const resolved: ResolvedCommand = options.shell ? { command, args } : resolveCommand(command, args);
       // anvil-disable-next-line ANVIL-R002 -- uses shell: false with argument arrays for git/agent runs; shell: true only for configured check strings
-      child = spawn(command, args, {
+      child = spawn(resolved.command, resolved.args, {
         cwd: options.cwd,
-        shell: options.shell ?? false,
+        shell: options.shell ?? resolved.shell ?? false,
         env: { ...process.env, ...options.env },
         stdio: ["pipe", "pipe", "pipe"],
         // Own process group on POSIX, so a timeout also stops what the command started

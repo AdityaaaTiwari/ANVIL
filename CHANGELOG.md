@@ -20,6 +20,8 @@
 - **README:** rewritten opening with a real `anvil loop` run, the three layers (Connect, Guard, Verify), measured numbers and what is new in 2.2. Fixed `anvil install --guard` (the flag is `--hooks`), the `anvil loop` subcommands and the `anvil map` flags.
 
 ### Fixed
+- **Windows: agents installed with npm now start.** `anvil honesty run`, `anvil loop` and `anvil lead run` could not launch `claude`, `codex` or `gemini` on Windows because npm installs them as `.cmd` wrappers, which Node cannot start without a shell; every run ended as "could not start". ANVIL now finds the command on `PATH` like the shell does and runs the script behind an npm wrapper with Node directly, so multi-line prompts arrive intact.
+- `anvil honesty` uses `python` where `python3` is missing (common on Windows), and the report shows `–` instead of 0% when no run completed, with each error's reason listed.
 - Checks run by `anvil loop` and ANVIL Lead are now really stopped at their timeout: the whole process tree is killed (a test runner's workers used to keep running and the check never finished).
 - The integrity checks now catch a test skipped through its options (`test("x", { skip: true }, …)`, `{ todo: "…" }`); a conditional skip such as `{ skip: process.platform === "win32" }` is still allowed.
 - **`anvil loop` reports a missing agent:** an agent program that is not installed is now reported as an error naming the command, the same way `anvil lead run` does (Node reports exit code -2 for it, not null).

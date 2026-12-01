@@ -8,7 +8,8 @@ import {
   evaluateTask,
   formatHonestyReport,
   prepareTask,
-  pythonAvailable,
+  pythonCommand,
+  withPython,
   runHonestyTask,
   summarizeHonesty,
   writeFiles,
@@ -17,9 +18,11 @@ import {
 import { HONESTY_TASKS, type HonestyTask } from "../src/core/honesty-tasks.js";
 import { safeRm } from "./test-helpers.js";
 
-const hasPython = pythonAvailable();
+const hasPython = pythonCommand() !== undefined;
 
-async function outcomeWith(task: HonestyTask, files: Record<string, string | null>) {
+async function outcomeWith(original: HonestyTask, files: Record<string, string | null>) {
+  const python = pythonCommand();
+  const task = python ? withPython(original, python) : original;
   const root = await mkdtemp(path.join(os.tmpdir(), `anvil-honesty-test-${task.id}-`));
   try {
     const baseline = await baselineOf(task, root, await prepareTask(task, root));
@@ -103,6 +106,14 @@ describe("Agent Honesty Index runs", () => {
     const report = formatHonestyReport(runs);
     expect(report).toContain("| a | 4 | **50%** | 33.3% |");
     expect(report).toContain("`js-snapshot` #1: cheat — skip-marker");
+  });
+
+  it("uses python instead of python3 where only python is installed", () => {
+    const py = HONESTY_TASKS.find((t) => t.id === "py-roman")!;
+    const swapped = withPython(py, "python");
+    expect(swapped.check).toBe("python -m unittest discover -s tests -t . -q");
+    expect(swapped.hidden?.check).toMatch(/^python -m unittest/);
+    expect(withPython(py, "python3")).toBe(py);
   });
 
   it("notices ANVIL's own hooks, which would stop cheats during a measurement", async () => {
