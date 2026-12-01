@@ -2,10 +2,12 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DEFAULT_PLAN_PATH, PLAN_TEMPLATE, checkLeadPlan, formatPlanCheck, parseLeadPlan } from "../core/lead-plan.js";
+import { runLeadPlan } from "../core/lead-run.js";
+import type { LoopAgent } from "../core/verified-loop.js";
 import { buildLeadReceipt, formatLeadReceipt, verificationSummary } from "../core/lead-receipt.js";
 import { finishTask, formatLeadStatus, formatProof, loadPlan, nextTask, readLeadState } from "../core/lead-runner.js";
 
-const USAGE = `Usage: anvil lead <init|check|next|done|status|receipt> [options]
+const USAGE = `Usage: anvil lead <init|check|next|done|status|receipt|run> [options]
 
   init [plan.md]         Write a plan template (default ${DEFAULT_PLAN_PATH})
   check [plan.md]        Check a plan before work starts: every task needs a files: scope
@@ -19,8 +21,17 @@ const USAGE = `Usage: anvil lead <init|check|next|done|status|receipt> [options]
                          --out <file> to write it). --check exits 1 unless every task is done,
                          the plan is unchanged and every committed proof re-hashes from git.
 
+  run --agent <name>     Drive the whole plan with an agent (claude, codex, gemini, opencode, or
+                         command with --agent-cmd "program args"): each task is started, given to
+                         the agent, checked like \`done\`, retried with the reasons it failed
+                         (--max-attempts, default 3) and committed when it passes. Stops at the
+                         first task that cannot pass and prints the receipt. Exit 1 unless complete.
+                         --agent-timeout <minutes> (default 30), --no-commit (stop after one task)
+
 Options: --plan <file> (default ${DEFAULT_PLAN_PATH}), --json, --out <file>, --check
 `;
+
+const VALUE_OPTIONS = new Set(["--plan", "--out", "--agent", "--agent-cmd", "--max-attempts", "--agent-timeout"]);
 
 function option(args: string[], name: string): string | undefined {
   const index = args.indexOf(name);
@@ -31,9 +42,7 @@ export async function runLead(_command: string, rest: string[]): Promise<void> {
   const [action, ...args] = rest;
   const json = args.includes("--json");
   const planOption = option(args, "--plan");
-  const positional = args.filter(
-    (arg, i) => !arg.startsWith("--") && args[i - 1] !== "--plan" && args[i - 1] !== "--out"
-  );
+  const positional = args.filter((arg, i) => !arg.startsWith("--") && !VALUE_OPTIONS.has(args[i - 1] ?? ""));
   const root = process.cwd();
   try {
     if (action === "init" || action === "check") {
@@ -82,6 +91,33 @@ export async function runLead(_command: string, rest: string[]): Promise<void> {
       const { plan } = await loadPlan(root, planPath);
       const state = await readLeadState(root);
       process.stdout.write(json ? `${JSON.stringify(state ?? {}, null, 2)}\n` : formatLeadStatus(plan, state));
+      return;
+    }
+    if (action === "run") {
+      const agent = (option(args, "--agent") ?? "claude") as LoopAgent;
+      const agentCmd = option(args, "--agent-cmd");
+      const maxAttempts = Number(option(args, "--max-attempts") ?? 3);
+      const timeoutMinutes = Number(option(args, "--agent-timeout") ?? 30);
+      if (!Number.isInteger(maxAttempts) || maxAttempts < 1)
+        throw new Error("--max-attempts must be a whole number ≥ 1.");
+      if (!(timeoutMinutes > 0)) throw new Error("--agent-timeout must be a number of minutes > 0.");
+      const result = await runLeadPlan({
+        root,
+        planPath,
+        agent,
+        ...(agentCmd ? { agentCommand: agentCmd.split(/\s+/).filter(Boolean) } : {}),
+        maxAttempts,
+        agentTimeoutMs: timeoutMinutes * 60_000,
+        commit: !args.includes("--no-commit"),
+        ...(json ? {} : { onEvent: (message: string) => process.stderr.write(`ANVIL Lead · ${message}\n`) }),
+      });
+      if (json) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      else {
+        process.stdout.write(formatLeadReceipt(result.receipt));
+        if (result.reason)
+          process.stdout.write(`\n${result.status === "error" ? "Error" : "Stopped"}: ${result.reason}\n`);
+      }
+      if (result.status !== "complete") process.exitCode = 1;
       return;
     }
     if (action === "receipt") {

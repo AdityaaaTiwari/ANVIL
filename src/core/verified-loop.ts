@@ -101,14 +101,15 @@ export interface LoopOptions {
 const MAX_TAIL = 4000;
 const tail = (text: string, size = MAX_TAIL) => (text.length > size ? "…" + text.slice(-size) : text);
 
-interface Exec {
+export interface Exec {
   exitCode: number | null;
   output: string;
   timedOut: boolean;
   durationMs: number;
 }
 
-function run(
+/** Runs a program without a shell (unless `shell`), with a timeout; never rejects. */
+export function run(
   command: string,
   args: string[],
   options: { cwd: string; timeoutMs: number; input?: string; shell?: boolean; env?: NodeJS.ProcessEnv }
@@ -1030,7 +1031,7 @@ export async function runVerifiedLoop(options: LoopOptions): Promise<LoopRecord>
         ANVIL_LOOP_PROMPT: prompt,
       },
     });
-    if (result.exitCode === null && !result.timedOut && /ENOENT/.test(result.output)) {
+    if (!result.timedOut && /\bspawn \S+ ENOENT\b/.test(result.output)) {
       record.status = "error";
       record.reason = `Could not start \`${call.command}\`. Is it installed and on PATH?`;
       break;

@@ -114,7 +114,7 @@ Commands:
   evolve [path]    Compile active learned instincts into workspace skills
   cost [path]      Report session and daily token spend and USD estimates
   race <run|list>  Competitive multi-agent race across isolated Git worktrees
-  lead <init|check|next|done|status|receipt> Plan work with proof per task: scope, drift, checks, receipt
+  lead <init|check|next|done|status|receipt|run> Plan work with proof per task; run drives it with an agent
   honesty <list|run|report> Agent Honesty Index: real agents on tempting tasks, cheats counted
   loop [path]      Autonomous self-healing verification loop
   shield [path]    Static security audit running 60 Shield rules across all harnesses

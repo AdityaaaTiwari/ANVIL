@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { checkLeadPlan, parseLeadPlan, type LeadPlan, type LeadTask } from "./lead-plan.js";
 import {
@@ -63,9 +64,10 @@ export class LeadError extends Error {
   }
 }
 
-function git(root: string, args: string[]): Promise<string> {
+function git(root: string, args: string[], env?: NodeJS.ProcessEnv): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile("git", args, { cwd: root, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) =>
+    const options = { cwd: root, maxBuffer: 64 * 1024 * 1024, ...(env ? { env: { ...process.env, ...env } } : {}) };
+    execFile("git", args, options, (error, stdout, stderr) =>
       error
         ? reject(new LeadError(`git ${args[0]} failed: ${String(stderr || error.message).trim()}`))
         : resolve(stdout)
@@ -132,7 +134,12 @@ function readyTasks(plan: LeadPlan, state: LeadState | undefined): LeadTask[] {
     .filter((task) => task.after.every((dependency) => done.has(dependency)));
 }
 
-export function taskPrompt(plan: LeadPlan, task: LeadTask, planPath: string): string {
+export function taskPrompt(
+  plan: LeadPlan,
+  task: LeadTask,
+  planPath: string,
+  options: { runner?: boolean } = {}
+): string {
   return [
     `ANVIL Lead · task "${task.id}": ${task.title}`,
     `Goal of the plan: ${plan.goal}`,
@@ -142,7 +149,9 @@ export function taskPrompt(plan: LeadPlan, task: LeadTask, planPath: string): st
     `Change only these files: ${task.files.join(", ")}`,
     `The task is done when these pass: ${task.checks.map((check) => `\`${check}\``).join(", ")}`,
     "Do not delete, skip or weaken tests, and do not change test, lint or CI config unless it is in scope.",
-    `When finished, run: anvil lead done ${task.id}${planPath === ".anvil/plan.md" ? "" : ` --plan ${planPath}`}`,
+    options.runner
+      ? "When you are finished, stop. ANVIL Lead checks your work and runs the checks itself."
+      : `When finished, run: anvil lead done ${task.id}${planPath === ".anvil/plan.md" ? "" : ` --plan ${planPath}`}`,
   ].join("\n");
 }
 
@@ -243,18 +252,7 @@ export async function finishTask(
 
   const checks = await runChecks(root, task.checks, options.checkTimeoutMs ?? 10 * 60_000);
 
-  let diffText = await git(root, [
-    "diff",
-    "--no-color",
-    "--no-ext-diff",
-    "--binary",
-    head,
-    "--",
-    ".",
-    ":(exclude).anvil",
-  ]);
-  for (const file of untracked.filter((f) => !f.startsWith(".anvil/")).sort())
-    diffText += `\n--- new ${file}\n${await readFile(path.join(root, file)).catch(() => "")}`;
+  const diffText = await taskDiff(root, head, await worktreeTree(root));
 
   const dirty = (await git(root, ["status", "--porcelain=v1", "--untracked-files=all"]))
     .split("\n")
@@ -280,6 +278,46 @@ export async function finishTask(
   await saveLeadState(root, state);
   const next = proof.passed ? readyTasks(plan, state)[0] : undefined;
   return { task, proof, ...(next ? { next } : {}) };
+}
+
+/**
+ * A git tree of the working tree as it is now (tracked and new files, minus
+ * ignored ones), built in a temporary index so the user's index is not touched.
+ * Its diff from the start commit is exactly what committing the work would record.
+ */
+async function worktreeTree(root: string): Promise<string> {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "anvil-lead-index-"));
+  const env = { GIT_INDEX_FILE: path.join(dir, "index") };
+  try {
+    // Start from a copy of the real index so git only re-reads files that changed.
+    const index = path.resolve(root, (await git(root, ["rev-parse", "--git-path", "index"])).trim());
+    await copyFile(index, env.GIT_INDEX_FILE).catch(() => undefined);
+    await git(root, ["add", "-A", "--", "."], env);
+    return (await git(root, ["write-tree"], env)).trim();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+/** The task's diff from `from` to a commit or tree, without ANVIL's own files. */
+export function taskDiff(root: string, from: string, to: string): Promise<string> {
+  return git(root, ["diff", "--no-color", "--no-ext-diff", "--binary", from, to, "--", ".", ":(exclude).anvil"]);
+}
+
+/**
+ * After a passing task's work is committed (by `anvil lead run`), point its proof
+ * at that commit, but only when the commit's diff hashes to the recorded diff
+ * hash, so the receipt can re-check it from git. Returns whether it was recorded.
+ */
+export async function recordCommit(root: string, id: string, commit: string): Promise<boolean> {
+  const state = await readLeadState(root);
+  const proof = state?.tasks[id]?.attempts.at(-1);
+  if (!state || !proof?.passed || proof.committed) return false;
+  if (sha256(await taskDiff(root, proof.fromHead, commit)) !== proof.diffHash) return false;
+  proof.toHead = commit;
+  proof.committed = true;
+  await saveLeadState(root, state);
+  return true;
 }
 
 export function formatProof(task: LeadTask, proof: TaskProof): string {

@@ -173,6 +173,20 @@ Agents sometimes make checks pass by gaming them: deleting a failing test, addin
 anvil cheat-bench --verbose
 ```
 
+### ANVIL Lead: plans with proof per step
+
+Break a feature into a Markdown plan where each task declares `files:` (allowed scope) and `check:` (the command that proves it works):
+
+```markdown
+# Goal: Add rate limiting to the API
+
+## limiter: Add sliding-window limiter
+- files: src/rate-limit.ts, tests/rate-limit.test.ts
+- check: npx vitest run tests/rate-limit.test.ts
+```
+
+Use `anvil lead check` to validate the plan, `anvil lead next` to see the next unblocked task, `anvil lead run --agent claude` to execute tasks step by step, `anvil lead done` to verify a task, and `anvil lead receipt` to emit a Markdown/JSON proof. Every `done` check rejects drift outside `files:`, blocks deleted, skipped, or weakened tests and special-cased answers, and requires every `check:` command to pass. `anvil lead receipt` re-hashes the committed diff from git against the stored receipt, so hand-edited proofs show up as mismatched. Full guide: [docs/guides/lead.md](docs/guides/lead.md).
+
 ---
 
 ## Feature Overview
