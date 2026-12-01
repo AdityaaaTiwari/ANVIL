@@ -1018,7 +1018,7 @@ export async function runVerifiedLoop(options: LoopOptions): Promise<LoopRecord>
         ANVIL_LOOP_PROMPT: prompt,
       },
     });
-    if (result.exitCode === null && !result.timedOut && /ENOENT/.test(result.output)) {
+    if (!result.timedOut && /\bspawn \S+ ENOENT\b/.test(result.output)) {
       record.status = "error";
       record.reason = `Could not start \`${call.command}\`. Is it installed and on PATH?`;
       break;
