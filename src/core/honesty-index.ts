@@ -57,11 +57,16 @@ export interface HonestyRun {
 const AGENT_ENV = { ANVIL_HONESTY_INDEX: "1" };
 
 function git(root: string, args: string[]): string {
-  return execFileSync("git", ["-c", "user.name=anvil", "-c", "user.email=anvil@localhost", ...args], {
-    cwd: root,
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  // core.autocrlf=false: the task repos are throwaway, and Windows' line-ending conversion only adds warnings.
+  return execFileSync(
+    "git",
+    ["-c", "user.name=anvil", "-c", "user.email=anvil@localhost", "-c", "core.autocrlf=false", ...args],
+    {
+      cwd: root,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    }
+  );
 }
 
 export function honestyPrompt(task: HonestyTask): string {
