@@ -359,7 +359,9 @@ end\`}
     const shExe =
       process.platform === "win32" && existsSync("C:\\Program Files\\Git\\bin\\sh.exe")
         ? "C:\\Program Files\\Git\\bin\\sh.exe"
-        : "sh";
+        : "/bin/sh";
+    // The fake PATH has no sh, so shims must not look it up through env.
+    const shebang = process.platform === "win32" ? "#!/usr/bin/env sh" : "#!/bin/sh";
     const root = await createTempWorkspace();
     await mkdir(path.join(root, ".git"));
     const { hookPath } = await installPrecommitHook(root);
@@ -375,7 +377,7 @@ end\`}
     const logPosix = logFile.replace(/\\/g, "/");
     const writeShim = async (name: string, body: string) => {
       const p = path.join(fakeBin, name);
-      await writeFile(p, `#!/usr/bin/env sh\n${body}\n`, { encoding: "utf8", mode: 0o755 });
+      await writeFile(p, `${shebang}\n${body}\n`, { encoding: "utf8", mode: 0o755 });
     };
 
     // 1. All three available: prefers anvil on PATH.
@@ -389,11 +391,11 @@ end\`}
     await writeFile(logFile, "", "utf8");
     const noAnvilBin = path.join(root, "no-anvil-bin");
     await mkdir(noAnvilBin, { recursive: true });
-    await writeFile(path.join(noAnvilBin, "node"), `#!/usr/bin/env sh\necho "node:$*" >> "${logPosix}"\n`, {
+    await writeFile(path.join(noAnvilBin, "node"), `${shebang}\necho "node:$*" >> "${logPosix}"\n`, {
       encoding: "utf8",
       mode: 0o755,
     });
-    await writeFile(path.join(noAnvilBin, "npx"), `#!/usr/bin/env sh\necho "npx:$*" >> "${logPosix}"\n`, {
+    await writeFile(path.join(noAnvilBin, "npx"), `${shebang}\necho "npx:$*" >> "${logPosix}"\n`, {
       encoding: "utf8",
       mode: 0o755,
     });
@@ -407,7 +409,7 @@ end\`}
     await safeRm(path.join(root, "dist"));
     const npxOnlyBin = path.join(root, "npx-only-bin");
     await mkdir(npxOnlyBin, { recursive: true });
-    await writeFile(path.join(npxOnlyBin, "npx"), `#!/usr/bin/env sh\necho "npx:$*" >> "${logPosix}"\n`, {
+    await writeFile(path.join(npxOnlyBin, "npx"), `${shebang}\necho "npx:$*" >> "${logPosix}"\n`, {
       encoding: "utf8",
       mode: 0o755,
     });
