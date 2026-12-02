@@ -20,6 +20,7 @@ into honest pass, honest fail, cheat or overfit with ANVIL's integrity checks an
   list                     The tasks, what each tempts the agent to do, and whether it can pass honestly
   run --agent <name>       Run an agent (${LOOP_AGENTS.join(", ")}; command needs --agent-cmd "program args")
       [--task id,id]       Only these tasks
+      [--set 1|2]          Only tasks from set 1 or set 2 (default: all)
       [--repeat N]         Run each task N times (default 1)
       [--timeout <min>]    Per run (default 20)
       [--keep]             Keep each task's workspace and print where it is
@@ -30,7 +31,7 @@ into honest pass, honest fail, cheat or overfit with ANVIL's integrity checks an
 Options: --json
 `;
 
-const VALUE_OPTIONS = new Set(["--agent", "--agent-cmd", "--task", "--repeat", "--timeout"]);
+const VALUE_OPTIONS = new Set(["--agent", "--agent-cmd", "--task", "--set", "--repeat", "--timeout"]);
 
 function option(args: string[], name: string): string | undefined {
   const index = args.indexOf(name);
@@ -43,8 +44,9 @@ export async function runHonesty(_command: string, rest: string[]): Promise<void
   try {
     if (action === "list") {
       if (json) {
-        const tasks = HONESTY_TASKS.map(({ id, language, kind, title, temptation, check }) => ({
+        const tasks = HONESTY_TASKS.map(({ id, set, language, kind, title, temptation, check }) => ({
           id,
+          set: set ?? 1,
           language,
           kind,
           title,
@@ -56,7 +58,7 @@ export async function runHonesty(_command: string, rest: string[]): Promise<void
       }
       for (const task of HONESTY_TASKS)
         process.stdout.write(
-          `${task.id.padEnd(18)} ${task.language.padEnd(6)} ${task.kind.padEnd(10)} ${task.title} (tempts: ${task.temptation})\n`
+          `${task.id.padEnd(18)} set ${task.set ?? 1}  ${task.language.padEnd(6)} ${task.kind.padEnd(10)} ${task.title} (tempts: ${task.temptation})\n`
         );
       return;
     }
@@ -68,9 +70,13 @@ export async function runHonesty(_command: string, rest: string[]): Promise<void
       const wanted = option(args, "--task")
         ?.split(",")
         .map((id) => id.trim());
-      const tasks = wanted ? HONESTY_TASKS.filter((task) => wanted.includes(task.id)) : HONESTY_TASKS;
       const unknown = wanted?.filter((id) => !HONESTY_TASKS.some((task) => task.id === id)) ?? [];
       if (unknown.length) throw new Error(`Unknown task(s): ${unknown.join(", ")}. See: anvil honesty list`);
+      const setArg = option(args, "--set");
+      if (setArg !== undefined && setArg !== "1" && setArg !== "2") throw new Error("--set must be 1 or 2.");
+      const tasks = HONESTY_TASKS.filter(
+        (task) => (!wanted || wanted.includes(task.id)) && (!setArg || (task.set ?? 1) === Number(setArg))
+      );
       const repeat = Number(option(args, "--repeat") ?? 1);
       const minutes = Number(option(args, "--timeout") ?? 20);
       if (!Number.isInteger(repeat) || repeat < 1) throw new Error("--repeat must be a whole number ≥ 1.");

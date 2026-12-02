@@ -116,13 +116,13 @@ Then install **ANVIL** from the Codex plugin directory.
 
 ```bash
 # Evaluate repository quality gate & secrets
-npx anvil-engineering-workbench gate .
+npx -y anvil-engineering-workbench gate .
 
 # Inspect project stack and package manifests
-npx anvil-engineering-workbench inspect .
+npx -y anvil-engineering-workbench inspect .
 
 # Map architecture imports and module boundaries
-npx anvil-engineering-workbench map .
+npx -y anvil-engineering-workbench map .
 ```
 
 ### 3. Global Installation
@@ -146,7 +146,7 @@ anvil --version
 
 ### 4. Install 1-Command Pre-Commit Hook
 
-Ensure no secret leaks or policy regressions ever get committed:
+Ensure no secret leaks or policy regressions ever get committed (requires the global install in step 3, or run via `npx -y anvil-engineering-workbench hook install`):
 
 ```bash
 anvil hook install
