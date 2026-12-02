@@ -94,6 +94,11 @@ instead of being called verified. A plan edited after tasks ran is flagged too.
 `anvil lead receipt --check` exits with code 1 unless every task is done, the plan is
 unchanged and no proof fails that check, so it can gate a pull request in CI.
 
+To show the receipt in ANVIL's pull-request comment automatically, write the JSON report
+and commit `.anvil/lead-receipt.json` with your pull request:
+`anvil lead receipt --json --out .anvil/lead-receipt.json`. ANVIL's GitHub App reads that
+file at the PR head commit and notes whether its commit matches the pull request head.
+
 ## With Claude Code and other agents
 
 If ANVIL's agent hooks are installed (`anvil install --hooks`), they follow the plan on

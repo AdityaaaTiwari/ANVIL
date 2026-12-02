@@ -17,6 +17,7 @@ import {
   type InstallState,
 } from "../core/harness-installer.js";
 import { formatShieldMarkdown, runShield, type ShieldFinding, type ShieldReport } from "../core/anvil-shield.js";
+import { verificationSummary, type LeadReceipt, type ProofVerification } from "../core/lead-receipt.js";
 import { GitHubApiError, type GitHubClient, type TreeEntry } from "./github-client.js";
 import { assessPullRequestRisk, formatRiskMarkdown } from "./pr-risk.js";
 import { analyzeRepository, MANIFEST_FILES, renderProjectSkill, type RepoProfile } from "./repo-analysis.js";
@@ -736,12 +737,101 @@ function receiptDigest(
   return createHash("sha256").update(payload).digest("hex").slice(0, 16);
 }
 
+const LEAD_STATUS_TEXT: Record<LeadReceipt["tasks"][number]["status"], string> = {
+  done: "✓ done",
+  failing: "✗ failing",
+  running: "… running",
+  pending: "pending",
+};
+
+const LEAD_PROOF_TEXT: Record<ProofVerification, string> = {
+  matches: "✓ matches git",
+  uncommitted: "uncommitted",
+  mismatch: "✗ mismatch",
+  "missing-commit": "✗ missing commit",
+};
+
+const escapeCell = (text: string) =>
+  text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\r?\n/g, " ");
+
+export const LEAD_RECEIPT_PATH = ".anvil/lead-receipt.json";
+
+export function formatPullLeadSection(receipt: LeadReceipt, headSha?: string): string {
+  const rows = receipt.tasks.map((task) => {
+    const proof = task.verification ? LEAD_PROOF_TEXT[task.verification] : "–";
+    return `| \`${task.id}\` ${escapeCell(task.title)} | ${LEAD_STATUS_TEXT[task.status] ?? "pending"} | ${task.attempts} | ${proof} |`;
+  });
+  const headNote = headSha
+    ? receipt.head === headSha
+      ? "Receipt generated at this commit."
+      : `⚠ This receipt was generated at ${receipt.head.slice(0, 7)}, not at the PR head ${headSha.slice(0, 7)}; run \`anvil lead receipt --out .anvil/lead-receipt.json --json\` again and commit it.`
+    : undefined;
+  return [
+    `<details><summary>ANVIL Lead (recorded): ${receipt.done}/${receipt.total} tasks done · ${verificationSummary(receipt)}</summary>`,
+    "",
+    "| Task | Status | Attempts | Proof |",
+    "| --- | --- | --- | --- |",
+    ...rows,
+    "",
+    ...(headNote ? [headNote, ""] : []),
+    "Run `anvil lead receipt --check` to verify this receipt locally.",
+    "",
+    "</details>",
+  ].join("\n");
+}
+
+function isLeadReceipt(value: unknown): value is LeadReceipt {
+  if (!value || typeof value !== "object") return false;
+  const r = value as Partial<LeadReceipt>;
+  return (
+    r.schema === "anvil-lead-receipt/v1" &&
+    typeof r.done === "number" &&
+    typeof r.total === "number" &&
+    typeof r.head === "string" &&
+    Array.isArray(r.tasks) &&
+    r.tasks.every(isLeadReceiptTask)
+  );
+}
+
+/** The receipt comes from the PR author: check every field the comment renders, so a bad file is skipped, not thrown on. */
+function isLeadReceiptTask(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const t = value as Record<string, unknown>;
+  return (
+    typeof t.id === "string" &&
+    /^[\w.-]{1,80}$/.test(t.id) &&
+    typeof t.title === "string" &&
+    typeof t.status === "string" &&
+    t.status in LEAD_STATUS_TEXT &&
+    typeof t.attempts === "number" &&
+    Number.isInteger(t.attempts) &&
+    (t.verification === undefined || (typeof t.verification === "string" && t.verification in LEAD_PROOF_TEXT))
+  );
+}
+
+async function readRemoteLeadReceipt(
+  client: GitHubClient,
+  owner: string,
+  repo: string,
+  headSha: string
+): Promise<LeadReceipt | undefined> {
+  try {
+    const text = await client.getFileText(owner, repo, LEAD_RECEIPT_PATH, headSha);
+    if (!text) return undefined;
+    const parsed: unknown = JSON.parse(text);
+    return isLeadReceipt(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function buildPullVerificationReceipt(
   headSha: string,
   shield: ShieldReport,
   risk: ReturnType<typeof assessPullRequestRisk>,
   changed: Set<string>,
-  anvilVersion: string
+  anvilVersion: string,
+  lead?: LeadReceipt
 ): { conclusion: "success" | "neutral" | "failure"; markdown: string; digest: string } {
   const introduced = shield.findings.filter((item) => changed.has(item.file));
   const blocking = introduced.filter((item) => item.severity === "critical" || item.severity === "high");
@@ -764,6 +854,7 @@ export function buildPullVerificationReceipt(
         ? `⚠️ **Review Recommended** — Risk \`${risk.level}\` (${risk.score}/100) · Shield ${shield.score}/100 (${shield.grade})`
         : `✅ **ANVIL Verified** — Risk \`${risk.level}\` (${risk.score}/100) · Shield ${shield.score}/100 (${shield.grade})`;
   const digest = receiptDigest(headSha, shield, risk, changed);
+  const leadSection = lead ? ["", formatPullLeadSection(lead, headSha)] : [];
   const markdown = [
     PR_VERIFICATION_MARKER,
     "## 🛡️ ANVIL Pull Request Verification",
@@ -784,6 +875,7 @@ export function buildPullVerificationReceipt(
     introduced.length
       ? `> **${introduced.length} Shield finding(s)** occur in files changed by this PR.`
       : "> No Shield findings introduced in files changed by this PR.",
+    ...leadSection,
     "",
     `<sub>Evaluated deterministically by ANVIL ${anvilVersion} · Run \`/anvil risk\`, \`/anvil audit\`, or \`/anvil repair\` in a comment.</sub>`,
   ]
@@ -837,7 +929,8 @@ export async function handlePullRequest(context: AppContext, payload: PullPayloa
   const risk = assessPullRequestRisk(files);
   const shield = await remoteShield(client, owner, repo, headSha);
   const check = buildCheckRun(headSha, shield, risk, changed);
-  const receipt = buildPullVerificationReceipt(headSha, shield, risk, changed, appVersion);
+  const lead = await readRemoteLeadReceipt(client, owner, repo, headSha);
+  const receipt = buildPullVerificationReceipt(headSha, shield, risk, changed, appVersion, lead);
   const commentUrl = await upsertPullComment(client, owner, repo, number, receipt.markdown);
 
   let checkUrl: string | undefined;

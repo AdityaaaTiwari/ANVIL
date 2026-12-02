@@ -1,5 +1,6 @@
 import { generateKeyPairSync, createVerify } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import type { LeadReceipt } from "../src/core/lead-receipt.js";
 import {
   buildCheckRun,
   gitBlobSha,
@@ -274,6 +275,161 @@ describe("GitHub App commands", () => {
     expect(updatedBodies[0]?.id).toBe(92);
     expect(updatedBodies[0]?.body).toContain("Test files deleted in this PR");
     expect(client.comments).toHaveLength(0);
+  });
+
+  it("renders ANVIL Lead (recorded) in the PR comment when .anvil/lead-receipt.json matches the PR head SHA", async () => {
+    const receipt: LeadReceipt = {
+      schema: "anvil-lead-receipt/v1",
+      goal: "Math helpers",
+      plan: ".anvil/plan.md",
+      planHash: "a".repeat(64),
+      planUnchanged: true,
+      head: "leadhead1234567",
+      generatedAt: "2026-12-02T00:00:00Z",
+      done: 1,
+      total: 1,
+      complete: true,
+      ok: true,
+      tasks: [
+        {
+          id: "mul",
+          title: "Add multiplication",
+          status: "done",
+          attempts: 1,
+          failedAttempts: [],
+          verification: "matches",
+        },
+      ],
+    };
+    const client = new FakeClient(
+      { ...REPO, ".anvil/lead-receipt.json": JSON.stringify(receipt) },
+      { pullFiles: [{ filename: "src/math.mjs", status: "modified", additions: 1, deletions: 0, changes: 1 }] }
+    );
+    await handlePullRequest(context(client), {
+      action: "opened",
+      pull_request: { number: 8, head: { sha: "leadhead1234567" } },
+      repository: { name: "app", owner: { login: "acme" } },
+    });
+    expect(client.comments).toHaveLength(1);
+    const body = client.comments[0]!;
+    expect(body).toContain(
+      "<details><summary>ANVIL Lead (recorded): 1/1 tasks done · 1 re-hashed from git and matching</summary>"
+    );
+    expect(body).toContain("| Task | Status | Attempts | Proof |");
+    expect(body).toContain("| `mul` Add multiplication | ✓ done | 1 | ✓ matches git |");
+    expect(body).toContain("Receipt generated at this commit.");
+    expect(body).toContain("anvil lead receipt --check");
+    expect(body).toContain("</details>");
+    expect(body.trimEnd().endsWith("</sub>")).toBe(true);
+  });
+
+  it("warns in the PR comment when .anvil/lead-receipt.json was generated for an older commit", async () => {
+    const receipt: LeadReceipt = {
+      schema: "anvil-lead-receipt/v1",
+      goal: "Math helpers",
+      plan: ".anvil/plan.md",
+      planHash: "b".repeat(64),
+      planUnchanged: true,
+      head: "oldsha123456789",
+      generatedAt: "2026-12-02T00:00:00Z",
+      done: 1,
+      total: 1,
+      complete: true,
+      ok: true,
+      tasks: [
+        {
+          id: "mul",
+          title: "Add multiplication",
+          status: "done",
+          attempts: 1,
+          failedAttempts: [],
+          verification: "matches",
+        },
+      ],
+    };
+    const client = new FakeClient(
+      { ...REPO, ".anvil/lead-receipt.json": JSON.stringify(receipt) },
+      { pullFiles: [{ filename: "src/math.mjs", status: "modified", additions: 1, deletions: 0, changes: 1 }] }
+    );
+    await handlePullRequest(context(client), {
+      action: "opened",
+      pull_request: { number: 9, head: { sha: "newhead89012345" } },
+      repository: { name: "app", owner: { login: "acme" } },
+    });
+    expect(client.comments).toHaveLength(1);
+    const body = client.comments[0]!;
+    expect(body).toContain(
+      "⚠ This receipt was generated at oldsha1, not at the PR head newhead; run `anvil lead receipt --out .anvil/lead-receipt.json --json` again and commit it."
+    );
+    expect(body).not.toContain("Receipt generated at this commit.");
+  });
+
+  it("leaves the PR comment unchanged when .anvil/lead-receipt.json is invalid JSON", async () => {
+    const baselineClient = new FakeClient(
+      { ...REPO },
+      { pullFiles: [{ filename: "src/users.ts", status: "modified", additions: 5, deletions: 0, changes: 5 }] }
+    );
+    const brokenClient = new FakeClient(
+      { ...REPO, ".anvil/lead-receipt.json": "{not valid json" },
+      { pullFiles: [{ filename: "src/users.ts", status: "modified", additions: 5, deletions: 0, changes: 5 }] }
+    );
+    const payload = {
+      action: "opened",
+      pull_request: { number: 10, head: { sha: "badjson123456" } },
+      repository: { name: "app", owner: { login: "acme" } },
+    };
+    await handlePullRequest(context(baselineClient), payload);
+    await handlePullRequest(context(brokenClient), payload);
+    expect(brokenClient.comments).toHaveLength(1);
+    expect(brokenClient.comments[0]).not.toContain("ANVIL Lead");
+    expect(brokenClient.comments[0]).toBe(baselineClient.comments[0]);
+  });
+
+  it("leaves the PR comment unchanged when a receipt task has missing or unsafe fields", async () => {
+    const pullFiles = [{ filename: "src/users.ts", status: "modified", additions: 5, deletions: 0, changes: 5 }];
+    const base = { schema: "anvil-lead-receipt/v1", done: 1, total: 1, head: "badtask123456" };
+    const baselineClient = new FakeClient({ ...REPO }, { pullFiles });
+    const missingTitle = new FakeClient(
+      {
+        ...REPO,
+        ".anvil/lead-receipt.json": JSON.stringify({ ...base, tasks: [{ id: "a", status: "done", attempts: 1 }] }),
+      },
+      { pullFiles }
+    );
+    const unsafeId = new FakeClient(
+      {
+        ...REPO,
+        ".anvil/lead-receipt.json": JSON.stringify({
+          ...base,
+          tasks: [{ id: "x`</details><img src=x>", title: "t", status: "done", attempts: 1 }],
+        }),
+      },
+      { pullFiles }
+    );
+    const payload = {
+      action: "opened",
+      pull_request: { number: 12, head: { sha: "badtask123456" } },
+      repository: { name: "app", owner: { login: "acme" } },
+    };
+    await handlePullRequest(context(baselineClient), payload);
+    await handlePullRequest(context(missingTitle), payload);
+    await handlePullRequest(context(unsafeId), payload);
+    expect(missingTitle.comments[0]).toBe(baselineClient.comments[0]);
+    expect(unsafeId.comments[0]).toBe(baselineClient.comments[0]);
+  });
+
+  it("leaves the PR comment unchanged when .anvil/lead-receipt.json is missing", async () => {
+    const client = new FakeClient(
+      { ...REPO },
+      { pullFiles: [{ filename: "src/users.ts", status: "modified", additions: 5, deletions: 0, changes: 5 }] }
+    );
+    await handlePullRequest(context(client), {
+      action: "opened",
+      pull_request: { number: 11, head: { sha: "nolead123456" } },
+      repository: { name: "app", owner: { login: "acme" } },
+    });
+    expect(client.comments).toHaveLength(1);
+    expect(client.comments[0]).not.toContain("ANVIL Lead");
   });
 });
 
