@@ -177,19 +177,21 @@ export async function runInstall(command: string, rest: string[]): Promise<void>
 
 /** Some tools only accept absolute paths in their MCP config; warn only about the ones installed. */
 function absolutePathNote(targets: readonly HarnessTarget[]): string[] {
-  const absolute: Array<[HarnessTarget, string, string]> = [
-    ["antigravity", "Antigravity", ".agents/mcp_config.json"],
-    ["windsurf", "Windsurf", ""],
-    ["claude-desktop", "Claude Desktop", ""],
+  const notes: string[] = [];
+  if (targets.includes("antigravity")) {
+    notes.push(
+      "Note: .agents/mcp_config.json contains a machine-specific path; add it to .gitignore if you don't want it committed."
+    );
+  }
+  const other: Array<[HarnessTarget, string]> = [
+    ["windsurf", "Windsurf"],
+    ["claude-desktop", "Claude Desktop"],
   ];
-  const hit = absolute.filter(([target]) => targets.includes(target));
-  if (!hit.length) return [];
-  const names = hit.map(([, label]) => label);
-  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
-  const files = hit.map(([, , file]) => file).filter(Boolean);
-  return [
-    `${list} config${hit.length > 1 ? "s contain" : " contains"} this project's absolute path` +
-      (files.length ? `; keep ${files.join(" and ")} out of git if others share the repo.` : "."),
-    "",
-  ];
+  const hit = other.filter(([target]) => targets.includes(target));
+  if (hit.length) {
+    const names = hit.map(([, label]) => label);
+    const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+    notes.push(`${list} config${hit.length > 1 ? "s contain" : " contains"} this project's absolute path.`);
+  }
+  return notes.length ? [...notes, ""] : [];
 }

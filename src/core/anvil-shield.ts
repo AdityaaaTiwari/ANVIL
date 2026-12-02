@@ -3,6 +3,7 @@ import { lstat, open, readdir, realpath, rename, rm, writeFile } from "node:fs/p
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { auditAgentConfiguration } from "./agent-security-audit.js";
+import { parseJsonText } from "./json-reader.js";
 import {
   EXTENDED_DIRECTORIES,
   EXTENDED_INSTRUCTION_FILES,
@@ -895,7 +896,7 @@ export async function runShield(projectPath: string, options: { now?: () => Date
     if (file.endsWith(".json")) {
       let json: unknown;
       try {
-        json = JSON.parse(content);
+        json = parseJsonText(content);
       } catch {
         json = undefined;
       }
@@ -1149,7 +1150,7 @@ export async function applyShieldFixes(
         });
     }
     if (rules.has("SHIELD-PERM-006")) {
-      const settings = asRecord(JSON.parse(content));
+      const settings = asRecord(parseJsonText(content));
       if (settings) {
         const permissions = asRecord(settings.permissions) ?? {};
         const deny = Array.isArray(permissions.deny)

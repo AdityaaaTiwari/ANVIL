@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { mapArchitecture } from "./architecture-map.js";
+import { parseJsonText } from "./json-reader.js";
 
 export interface DependencyGraphNode {
   id: string;
@@ -81,7 +82,7 @@ export async function buildDependencyGraph(inputPath: string): Promise<Dependenc
   let manifest: Record<string, unknown> = {};
   const warnings = [...architecture.warnings];
   try {
-    const parsed: unknown = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
+    const parsed: unknown = parseJsonText(await readFile(path.join(root, "package.json"), "utf8"));
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) manifest = parsed as Record<string, unknown>;
     else warnings.push("package.json does not contain a JSON object; package status is incomplete.");
   } catch {

@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { isExcludedScanDirectory } from "./workspace-scan-policy.js";
+import { parseJsonText } from "./json-reader.js";
 
 const IGNORED_DIRECTORIES = { has: isExcludedScanDirectory };
 
@@ -161,7 +162,7 @@ export async function inspectProject(inputPath: string): Promise<ProjectReport> 
 
   const readJson = async (file: string): Promise<Record<string, unknown> | null> => {
     try {
-      return JSON.parse(await readFile(path.join(root, file), "utf8")) as Record<string, unknown>;
+      return parseJsonText<Record<string, unknown>>(await readFile(path.join(root, file), "utf8"));
     } catch {
       return null;
     }

@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { lstat, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { parseJsonText } from "./json-reader.js";
 
 export type VerificationStatus = "passed" | "failed" | "timed_out" | "spawn_error";
 export interface AvailableCheck {
@@ -39,7 +40,7 @@ async function verifiedProjectRoot(inputPath: string): Promise<string> {
 }
 
 async function packageScripts(root: string): Promise<Record<string, string>> {
-  const parsed: unknown = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
+  const parsed: unknown = parseJsonText(await readFile(path.join(root, "package.json"), "utf8"));
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error("package.json must contain a JSON object.");
   const scripts = (parsed as { scripts?: unknown }).scripts;

@@ -1,6 +1,7 @@
 import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
+import { parseJsonText } from "./json-reader.js";
 
 /**
  * One MCP configuration for every harness.
@@ -436,7 +437,7 @@ function parseJsonDoc(text: string | undefined, file: string): Json {
   if (text === undefined || !text.trim()) return {};
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = parseJsonText(text);
   } catch {
     throw new Error(`${file} is not plain JSON (comments or trailing commas?); ANVIL will not rewrite it.`);
   }
@@ -451,7 +452,7 @@ export async function configuredServers(root: string, target: McpTarget): Promis
   if (text === undefined) return [];
   if (target === "codex") return codexServerNames(text).all;
   try {
-    return Object.keys(asRecord(asRecord(JSON.parse(text))?.[jsonKey(target)]) ?? {});
+    return Object.keys(asRecord(asRecord(parseJsonText(text))?.[jsonKey(target)]) ?? {});
   } catch {
     return [];
   }

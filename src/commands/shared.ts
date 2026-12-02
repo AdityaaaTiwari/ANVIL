@@ -2,12 +2,13 @@
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { getAnvilEnv } from "../core/env-compat.js";
+import { parseJsonText } from "../core/json-reader.js";
 
 export function resolvePackageVersion(): string {
   try {
     const pkgUrl = new URL("../../package.json", import.meta.url);
     const raw = readFileSync(pkgUrl, "utf8");
-    const parsed = JSON.parse(raw) as { version?: unknown };
+    const parsed = parseJsonText<{ version?: unknown }>(raw);
     if (typeof parsed.version === "string" && parsed.version.trim()) return parsed.version;
   } catch {
     /* ignore and use fallback */

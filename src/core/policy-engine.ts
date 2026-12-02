@@ -10,6 +10,7 @@ import { auditAgentConfiguration } from "./agent-security-audit.js";
 import { analyzeBinaryIntelligence } from "./binary-intelligence.js";
 import { scanSupplyChain } from "./supply-chain-scanner.js";
 import { importExternalSarif } from "./sarif-formatter.js";
+import { parseJsonText, stripUtf8Bom } from "./json-reader.js";
 export { importExternalSarif } from "./sarif-formatter.js";
 
 export const GatePolicySchema = z
@@ -195,7 +196,7 @@ export function computeFindingFingerprint(
 export function validateGatePolicy(rawContent: string, sourcePath: string): GatePolicy {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(rawContent);
+    parsed = parseJsonText(rawContent);
   } catch (err) {
     throw new Error(
       `Failed to parse policy JSON at ${sourcePath}: ${err instanceof Error ? err.message : String(err)}`
@@ -268,7 +269,7 @@ export async function loadBaseline(baselinePath?: string): Promise<Set<string>> 
   const fullPath = path.resolve(baselinePath);
   try {
     const raw = await readFile(fullPath, "utf-8");
-    const data = JSON.parse(raw);
+    const data = JSON.parse(stripUtf8Bom(raw));
     const items = Array.isArray(data.findings) ? data.findings : Array.isArray(data) ? data : [];
     for (const item of items) {
       if (typeof item === "string") {
@@ -756,7 +757,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
       const pkgPath = path.join(targetPath, "package.json");
       const pkgRaw = await readFile(pkgPath, "utf-8").catch(() => null);
       if (pkgRaw) {
-        const pkgData = JSON.parse(pkgRaw);
+        const pkgData = parseJsonText<{ scripts?: Record<string, unknown> }>(pkgRaw);
         if (pkgData && typeof pkgData.scripts === "object" && pkgData.scripts !== null) {
           for (const [scriptName, scriptCmd] of Object.entries(pkgData.scripts)) {
             if (typeof scriptCmd !== "string") continue;
