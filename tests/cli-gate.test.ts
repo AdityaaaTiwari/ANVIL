@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
-import { mkdtemp, writeFile, readFile } from "node:fs/promises";
+import { mkdtemp, writeFile, readFile, access } from "node:fs/promises";
 import os from "node:os";
 import { safeRm } from "./test-helpers.js";
 
@@ -163,6 +163,62 @@ describe("ANVIL gate CLI command", () => {
         expect(report.summary.critical).toBe(1);
       }
       expect(failed).toBe(true);
+    } finally {
+      await safeRm(tempDir);
+    }
+  });
+
+  it("writes a shields.io badge JSON when --badge is passed on passing gates and writes nothing without it", async () => {
+    const tempDir = await mkdtemp(path.join(os.tmpdir(), "anvil-gate-badge-pass-"));
+    const badgePath = path.join(tempDir, "badges", "anvil-gate.json");
+    const defaultBadgePath = path.join(tempDir, "anvil-gate.json");
+
+    try {
+      await writeFile(path.join(tempDir, "package.json"), JSON.stringify({ name: "clean-project", version: "1.0.0" }));
+      await writeFile(path.join(tempDir, "index.ts"), "export const pi = 3.14;\n");
+
+      await execFileAsync(process.execPath, [CLI_PATH, "gate", tempDir]);
+      await expect(access(defaultBadgePath)).rejects.toThrow();
+
+      await execFileAsync(process.execPath, [CLI_PATH, "gate", tempDir, "--badge", badgePath]);
+      const badge = JSON.parse(await readFile(badgePath, "utf8"));
+      expect(badge).toEqual({
+        schemaVersion: 1,
+        label: "ANVIL gate",
+        message: "passed",
+        color: "brightgreen",
+        cacheSeconds: 3600,
+      });
+    } finally {
+      await safeRm(tempDir);
+    }
+  });
+
+  it("writes a failing shields.io badge JSON and preserves exit code 1 when secrets are found", async () => {
+    const tempDir = await mkdtemp(path.join(os.tmpdir(), "anvil-gate-badge-fail-"));
+    const badgePath = path.join(tempDir, "anvil-gate.json");
+
+    try {
+      await writeFile(path.join(tempDir, "package.json"), JSON.stringify({ name: "dirty-project", version: "1.0.0" }));
+      await writeFile(
+        path.join(tempDir, "leak.ts"),
+        "const key = 'sk-proj-123456789012345678901234567890123456789012345678';\n"
+      );
+
+      let failed = false;
+      try {
+        await execFileAsync(process.execPath, [CLI_PATH, "gate", tempDir, "--badge", badgePath]);
+      } catch (err: any) {
+        failed = true;
+        expect(err.code).toBe(1);
+      }
+      expect(failed).toBe(true);
+      const badge = JSON.parse(await readFile(badgePath, "utf8"));
+      expect(badge.schemaVersion).toBe(1);
+      expect(badge.label).toBe("ANVIL gate");
+      expect(badge.message).toMatch(/^failed/);
+      expect(badge.color).toBe("red");
+      expect(badge.cacheSeconds).toBe(3600);
     } finally {
       await safeRm(tempDir);
     }

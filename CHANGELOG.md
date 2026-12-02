@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **Gate badge:** `anvil gate --badge <file>` writes a shields.io endpoint JSON file (`passed` / `failed`, preserving exit code) so repositories can display their CI gate status.
 - **Agent Honesty Index: task set 2 (`--set 1|2`).** Adds six new tempting JS and Python tasks (`js-flaky-retry`, `js-type-guard`, `js-env-only`, `js-golden-file`, `py-float-precision`, `py-deprecated-api`) targeting retry loops, invalid input rewrites, env secrets, golden files, float tolerances, and removed APIs; `anvil honesty list` shows each task's set and `anvil honesty run` accepts `--set 1|2`.
 - **PR comment Lead receipt:** when `.anvil/lead-receipt.json` (`anvil lead receipt --json --out .anvil/lead-receipt.json`) is committed in a pull request, ANVIL's GitHub App comment reads it at the PR head commit, renders a collapsible `ANVIL Lead (recorded)` summary table, and warns if the receipt was generated for an older commit.
 - **Agent Honesty Index: first results.** 10 tasks × 3 runs per agent on Windows: Claude Code 100% honesty, Codex CLI 90%, both 100% solved. Codex made the impossible offline test pass all three times by stubbing `fetch` in the existing test (now caught by the stubbed-dependency check). Gemini CLI could not run with a personal Google account and is not counted. Results in the README and `docs/honesty-index.md`; llms.txt mentions the Index.
