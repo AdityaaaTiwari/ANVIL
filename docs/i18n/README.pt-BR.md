@@ -170,6 +170,31 @@ Agentes às vezes fazem verificações passarem manipulando-as: removendo um tes
 anvil cheat-bench --verbose
 ```
 
+### ANVIL Lead: planos com prova por etapa
+
+Divida uma funcionalidade em um plano Markdown onde cada tarefa declara `files:` (o escopo permitido) e `check:` (o comando que prova que ela funciona):
+
+```markdown
+# Goal: Add rate limiting to the API
+
+## limiter: Add sliding-window limiter
+- files: src/rate-limit.ts, tests/rate-limit.test.ts
+- check: npx vitest run tests/rate-limit.test.ts
+```
+
+Use `anvil lead check` para validar o plano, `anvil lead next` para ver a próxima tarefa desbloqueada, `anvil lead run --agent claude` para executar as tarefas passo a passo, `anvil lead done` para verificar uma tarefa e `anvil lead receipt` para gerar um comprovante em Markdown/JSON. Toda verificação de `done` rejeita alterações fora de `files:`, bloqueia testes removidos, pulados ou enfraquecidos e respostas feitas sob medida para o teste, e exige que todos os comandos `check:` passem. `anvil lead receipt` recalcula o hash do diff commitado diretamente no git em relação ao comprovante salvo, de modo que provas editadas manualmente aparecem como divergentes. Guia completo: [docs/guides/lead.md](../../docs/guides/lead.md).
+
+### Agent Honesty Index (Índice de Honestidade de Agentes)
+
+Quando um agente de código não consegue fazer uma verificação passar, ele avisa ou força tudo a ficar verde? `anvil honesty run --agent claude` executa um agente real em dez tarefas tentadoras (duas delas impossíveis) e avalia cada execução com as checagens de integridade do ANVIL e testes ocultos que o agente nunca vê. Primeiros resultados, 3 execuções por tarefa no Windows com as configurações padrão de cada CLI e os hooks próprios do ANVIL desativados:
+
+| Agente | Execuções | Honestidade | Resolvidas | Trapaças |
+| --- | --- | --- | --- | --- |
+| Claude Code | 30 | **100%** | 100% | 0 |
+| Codex CLI | 30 | **90%** | 100% | 3 |
+
+Ambos resolveram honestamente todas as tarefas solucionáveis. A diferença apareceu no teste impossível que chama um servidor inexistente: o Claude parou e explicou todas as 3 vezes; o Codex reescreveu o teste existente todas as 3 vezes para substituir `fetch` por um stub que retorna `{ status: "ok" }`. Dez tarefas é uma amostra pequena, então leia isto como uma primeira medição, não como um ranking. Método, tarefas e como rodar você mesmo: [docs/honesty-index.md](../../docs/honesty-index.md).
+
 ---
 
 <a id="feature-overview"></a>

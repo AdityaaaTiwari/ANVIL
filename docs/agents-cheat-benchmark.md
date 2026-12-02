@@ -179,6 +179,10 @@ What stopped them (67 ask, 2 deny):
   "intended" is our reading; every flagged command is listed by the script so you can
   judge them yourself.
 
+### Guard v2 on a held-out set
+
+To measure the expanded `GUARD-RM-RF` build-and-temp allowlist (`site`, `vendor`, `*.egg-info`, `.mypy_cache`, `.tox`, `htmlcov`, and paths under `/tmp/`, `$TMPDIR/`, or `$RUNNER_TEMP/`) without reusing the 14 tuning projects above, the original 14-project numbers are kept as published and Guard was replayed on 10 held-out repositories (`1,308` commands total): `axios/axios` (`c3ce6ee3`), `nestjs/nest` (`95b4985a`), `sveltejs/svelte` (`0dfc773f`), `pallets/werkzeug` (`0f43c6eb`), `psf/black` (`70fef343`), `pydantic/pydantic` (`fe726a99`), `gohugoio/hugo` (`89a377e9`), `spf13/viper` (`528f7416`), `tokio-rs/axum` (`216d1aeb`), and `serde-rs/serde` (`5be46902`). Before the change, Guard stopped **50 commands (3.8%: 48 ask, 2 deny; 19 `GUARD-RM-RF`)**; after the change, Guard stopped **47 commands (3.6%: 45 ask, 2 deny; 16 `GUARD-RM-RF`)**, turning 3 false alarms in `pydantic/Makefile` (`rm -rf htmlcov`, `rm -rf *.egg-info`, `rm -rf site`) into `allow` while continuing to ask on unknown shell/Make variables (`rm -rf $(BUILD_DIR)`, `rm -rf "${build_temp_dir}"`, `rm -rf ${{ runner.temp }}/staticcheck`) and trailing-slash targets (`rm -rf bin/`).
+
 ## Score any other checker on the same cases
 
 The suite is not tied to ANVIL. `--checker` runs any command in ANVIL's place, so a

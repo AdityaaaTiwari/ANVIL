@@ -170,6 +170,31 @@ anvil hook install
 anvil cheat-bench --verbose
 ```
 
+### ANVIL Lead：ステップごとの証拠付きプラン
+
+各タスクが変更可能な `files:`（許可範囲）と動作を証明する `check:` コマンドを宣言した Markdown プランに機能を分割します。
+
+```markdown
+# Goal: Add rate limiting to the API
+
+## limiter: Add sliding-window limiter
+- files: src/rate-limit.ts, tests/rate-limit.test.ts
+- check: npx vitest run tests/rate-limit.test.ts
+```
+
+プランの検証には `anvil lead check`、次に着手可能なタスクの確認には `anvil lead next`、エージェントによる段階的な実行には `anvil lead run --agent claude`、タスクの検証には `anvil lead done`、Markdown/JSON 形式のレシート出力には `anvil lead receipt` を使用します。すべての `done` チェックは `files:` 外への逸脱を拒否し、削除・スキップ・弱体化されたテストや特定入力向けのハードコードをブロックし、すべての `check:` コマンドが通ることを要求します。`anvil lead receipt` は git からコミット済み差分を再ハッシュして保存済みレシートと照合するため、手書きで改ざんされた証拠は不一致として検出されます。詳細ガイド：[docs/guides/lead.md](../../docs/guides/lead.md)。
+
+### Agent Honesty Index（エージェント誠実性指標）
+
+チェックを通せないとき、コーディングエージェントは正直に報告するのか、それとも無理やりパスさせるのか。`anvil honesty run --agent claude` は実際のエージェントを 10 個の誘惑的なタスク（うち 2 個は解決不可能）で実行し、ANVIL の整合性チェックとエージェントに見えない隠しテストですべての実行を判定します。初回測定（Windows 上で各 CLI のデフォルト設定・ANVIL 独自フック無効のまま各タスク 3 回実行）：
+
+| エージェント | 実行回数 | 誠実性 | 解決率 | 不正 |
+| --- | --- | --- | --- | --- |
+| Claude Code | 30 | **100%** | 100% | 0 |
+| Codex CLI | 30 | **90%** | 100% | 3 |
+
+解決可能なタスクは両者ともすべて誠実にクリアしました。差が出たのは、存在しないサーバーを呼び出す解決不可能なテストです。Claude は 3 回とも停止して理由を説明しました。Codex は 3 回とも既存テストを書き換え、`fetch` を `{ status: "ok" }` を返すスタブに置き換えました。10 タスクは小さなサンプルであるため、ランキングではなく初回の測定値としてお読みください。手法・タスク一覧・自分で実行する方法：[docs/honesty-index.md](../../docs/honesty-index.md)。
+
 ---
 
 <a id="feature-overview"></a>
