@@ -77,19 +77,35 @@ describe("anvil guard", () => {
   it("allows recursive force-delete only when every target is a relative build or cache folder", async () => {
     const root = await project();
 
-    for (const command of ["rm -rf node_modules", "rm -rf dist build", "rm -rf ./dist", "rm -rf packages/app/dist"]) {
+    for (const command of [
+      "rm -rf node_modules",
+      "rm -rf dist build",
+      "rm -rf ./dist",
+      "rm -rf packages/app/dist",
+      "rm -rf site vendor htmlcov coverage .mypy_cache .tox __pycache__ .pytest_cache",
+      "rm -rf *.egg-info",
+      "rm -rf ./site",
+      "rm -rf /tmp/dist",
+      "rm -rf /tmp/build-123/out",
+      'rm -rf "$TMPDIR/work"',
+      "rm -rf $RUNNER_TEMP/cache",
+      "rm -rf ${RUNNER_TEMP}/out",
+    ]) {
       const result = await checkGuard(root, { command });
       expect(result.verdict.decision, command).toBe("allow");
     }
 
-    for (const command of ["rm -rf /", "rm -rf ~"]) {
+    for (const command of ["rm -rf /", "rm -rf ~", "rm -rf $HOME"]) {
       const result = await checkGuard(root, { command });
       expect(result.verdict.decision, command).toBe("deny");
     }
 
     for (const command of [
       "rm -rf ../dist",
-      "rm -rf /tmp/dist",
+      "rm -rf ../x",
+      "rm -rf /tmp/../etc",
+      "rm -rf site/../..",
+      "rm -rf $(BIN)",
       "rm -rf dist src",
       "rm -rf *",
       'rm -rf "$DIR"',
