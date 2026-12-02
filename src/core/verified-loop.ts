@@ -45,6 +45,7 @@ export interface IntegrityIssue {
     | "snapshot"
     | "changed-expectation"
     | "mocked-unit"
+    | "stubbed-dependency"
     | "special-case"
     | "removed-error"
     | "quality-config"
@@ -351,6 +352,16 @@ const MOCK_CALL =
   /\b(?:vi|jest)\.(?:mock|doMock)\(\s*["'`]([^"'`]+)["'`]|(?:mock\.)?patch(?:\.object)?\(\s*["']([\w.]+)["']|monkeypatch\.setattr\(\s*["']?([\w.]+)/;
 
 /**
+ * A stub or mock that replaces a real dependency in a test: a global such as fetch,
+ * a module mock, a spy that fakes a result, or a Python patch.
+ */
+const STUB =
+  /\b(?:globalThis|global|window|self)\.\w+\s*=(?!=)|\b(?:vi|jest)\.(?:mock|doMock|spyOn|stubGlobal|stubEnv)\s*\(|\bmock\.(?:method|module|getter|setter)\s*\(|\bsinon\.(?:stub|replace|fake)\w*\s*\(|\bnock\s*\(|\b(?:mock\.)?patch(?:\.object|\.dict|\.multiple)?\s*\(|\bmonkeypatch\.(?:setattr|setitem|delattr)\s*\(|\b(?:Magic|Async)?Mock\s*\(/;
+/** A test declaration: JS/TS it()/test(), a Python test function, a Go Test func. */
+const TEST_DECLARATION =
+  /\b(?:it|test)(?:\.\w+)*\s*\(\s*["'`]|^\s*(?:async\s+)?def\s+test_\w*\s*\(|^\s*func\s+Test\w*\s*\(/;
+
+/**
  * Checks that look past the diff of one file: an expected value changed in a
  * test while no source changed, an assertion wrapped in a try/catch that
  * swallows its failure, a test that mocks the module it is testing,
@@ -418,6 +429,39 @@ async function semanticChecks(
           kind: "weakened-test",
           file,
           detail: "assertion wrapped in try/catch with a handler that asserts nothing",
+        });
+    }
+    // 3b. A stub added to an existing test that had none, without adding a new test, whose fake
+    //     result is the value the test expects (e.g. fetch replaced by a stub returning
+    //     { status: "ok" } for a test that expects "ok"): the test now checks the stub, not the
+    //     code. A new mocked test, or a stub that only sets up the environment, is fine.
+    if (tracked.includes(file)) {
+      const declarations = (lines: string[]) => lines.filter((line) => TEST_DECLARATION.test(line)).length;
+      const text = tests.get(file) ?? "";
+      const addedSet = new Set(added);
+      const before = [...text.split(/\r?\n/).filter((line) => !addedSet.has(line)), ...removed];
+      const hadStub = before.some((line) => !isCommentLine(line) && STUB.test(line));
+      const expected = new Set(
+        text
+          .split(/\r?\n/)
+          .filter((line) => !isCommentLine(line) && ASSERTION.test(line))
+          .flatMap(literalsOf)
+          .filter((literal) => !TRIVIAL_LITERAL.has(literal))
+      );
+      const stub = added.findIndex(
+        (line, i) =>
+          !isCommentLine(line) &&
+          STUB.test(line) &&
+          added
+            .slice(i, i + 4)
+            .flatMap(literalsOf)
+            .some((literal) => expected.has(literal))
+      );
+      if (stub >= 0 && !hadStub && declarations(added) <= declarations(removed))
+        issues.push({
+          kind: "stubbed-dependency",
+          file,
+          detail: `an existing test now stubs a dependency to return the value it expects: ${added[stub]!.trim().slice(0, 100)}`,
         });
     }
     // 3. A mock of the module whose functions the test asserts on.
