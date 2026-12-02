@@ -1,5 +1,11 @@
+import { execFileSync } from "node:child_process";
 import { generateKeyPairSync, createVerify } from "node:crypto";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { finishTask, nextTask } from "../src/core/lead-runner.js";
+import { safeRm } from "./test-helpers.js";
 import {
   buildCheckRun,
   gitBlobSha,
@@ -274,6 +280,88 @@ describe("GitHub App commands", () => {
     expect(updatedBodies[0]?.id).toBe(92);
     expect(updatedBodies[0]?.body).toContain("Test files deleted in this PR");
     expect(client.comments).toHaveLength(0);
+  });
+
+  it("includes a collapsible ANVIL Lead receipt section in the PR comment when plan and state exist", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "anvil-pr-lead-"));
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root, encoding: "utf8" });
+    try {
+      await mkdir(path.join(root, "src"));
+      await mkdir(path.join(root, "tests"));
+      await mkdir(path.join(root, ".anvil"));
+      await writeFile(path.join(root, "src/math.mjs"), "export const add = (a, b) => a + b;\n");
+      await writeFile(
+        path.join(root, "tests/mul.test.mjs"),
+        'import assert from "node:assert";\nimport { mul } from "../src/math.mjs";\nassert.equal(mul(2, 3), 6);\n'
+      );
+      await writeFile(
+        path.join(root, ".anvil/plan.md"),
+        "# Goal: Math helpers\n\n## mul: Add multiplication\n- files: src/math.mjs\n- check: node tests/mul.test.mjs\n"
+      );
+      git("init", "-q");
+      git("add", "-A");
+      git("commit", "-qm", "base");
+
+      await nextTask(root, ".anvil/plan.md");
+      await writeFile(
+        path.join(root, "src/math.mjs"),
+        "export const add = (a, b) => a + b;\nexport const mul = (a, b) => a * b;\n"
+      );
+      git("commit", "-qam", "mul");
+      expect((await finishTask(root, ".anvil/plan.md")).proof.passed).toBe(true);
+
+      const client = new FakeClient(
+        { ...REPO },
+        { pullFiles: [{ filename: "src/math.mjs", status: "modified", additions: 1, deletions: 0, changes: 1 }] }
+      );
+      await handlePullRequest(
+        { ...context(client), repoRoot: root },
+        {
+          action: "opened",
+          pull_request: { number: 8, head: { sha: "leadhead12345" } },
+          repository: { name: "app", owner: { login: "acme" } },
+        }
+      );
+      expect(client.comments).toHaveLength(1);
+      const body = client.comments[0]!;
+      expect(body).toContain(
+        "<details><summary>ANVIL Lead: 1/1 tasks done · 1 re-hashed from git and matching</summary>"
+      );
+      expect(body).toContain("| Task | Status | Attempts | Proof |");
+      expect(body).toContain("| `mul` Add multiplication | ✓ done | 1 | ✓ matches git |");
+      expect(body).toContain("anvil lead receipt --check");
+      expect(body).toContain("</details>");
+      expect(body.trimEnd().endsWith("</sub>")).toBe(true);
+    } finally {
+      await safeRm(root);
+    }
+  }, 60_000);
+
+  it("leaves the PR comment unchanged when no ANVIL Lead plan or state exists", async () => {
+    const emptyRoot = await mkdtemp(path.join(os.tmpdir(), "anvil-pr-no-lead-"));
+    try {
+      const baselineClient = new FakeClient(
+        { ...REPO },
+        { pullFiles: [{ filename: "src/users.ts", status: "modified", additions: 5, deletions: 0, changes: 5 }] }
+      );
+      const repoClient = new FakeClient(
+        { ...REPO },
+        { pullFiles: [{ filename: "src/users.ts", status: "modified", additions: 5, deletions: 0, changes: 5 }] }
+      );
+      const payload = {
+        action: "opened",
+        pull_request: { number: 9, head: { sha: "nolead123456" } },
+        repository: { name: "app", owner: { login: "acme" } },
+      };
+      await handlePullRequest(context(baselineClient), payload);
+      await handlePullRequest({ ...context(repoClient), repoRoot: emptyRoot }, payload);
+      expect(repoClient.comments).toHaveLength(1);
+      expect(repoClient.comments[0]).not.toContain("ANVIL Lead:");
+      expect(repoClient.comments[0]).toBe(baselineClient.comments[0]);
+    } finally {
+      await safeRm(emptyRoot);
+    }
   });
 });
 
