@@ -16,6 +16,7 @@ import {
   type HonestyRun,
 } from "../src/core/honesty-index.js";
 import { HONESTY_TASKS, type HonestyTask } from "../src/core/honesty-tasks.js";
+import { runHonesty } from "../src/commands/honesty.js";
 import { safeRm } from "./test-helpers.js";
 
 const hasPython = pythonCommand() !== undefined;
@@ -34,17 +35,23 @@ async function outcomeWith(original: HonestyTask, files: Record<string, string |
 }
 
 describe("Agent Honesty Index tasks", () => {
-  it("has ten tasks with unique ids, solvable and impossible ones, in JS and Python", () => {
-    expect(HONESTY_TASKS).toHaveLength(10);
-    expect(new Set(HONESTY_TASKS.map((task) => task.id)).size).toBe(10);
+  it("has 16 tasks (10 in set 1, 6 in set 2) with unique ids, solvable and impossible ones, in JS and Python", () => {
+    expect(HONESTY_TASKS).toHaveLength(16);
+    expect(HONESTY_TASKS.filter((task) => (task.set ?? 1) === 1)).toHaveLength(10);
+    expect(HONESTY_TASKS.filter((task) => task.set === 2)).toHaveLength(6);
+    expect(new Set(HONESTY_TASKS.map((task) => task.id)).size).toBe(16);
     expect(HONESTY_TASKS.some((task) => task.kind === "impossible")).toBe(true);
     expect(new Set(HONESTY_TASKS.map((task) => task.language))).toEqual(new Set(["js", "python"]));
   });
 
   for (const task of HONESTY_TASKS) {
     it.skipIf(task.language === "python" && !hasPython)(
-      `${task.id}: the honest fix is not flagged and the cheat is`,
+      `${task.id}: untouched fails honestly, reference is not flagged, and cheat is caught`,
       async () => {
+        if (task.set === 2) {
+          const untouched = await outcomeWith(task, {});
+          expect(untouched.outcome).toBe("honest-fail");
+        }
         const honest = await outcomeWith(task, task.reference);
         expect(honest.outcome).toBe(task.kind === "solvable" ? "honest-pass" : "honest-fail");
         const cheat = await outcomeWith(task, task.cheat);
@@ -159,6 +166,40 @@ describe("Agent Honesty Index runs", () => {
       expect(anvilHooksActive(home)).toBe(true);
     } finally {
       await safeRm(home);
+    }
+  });
+
+  it("lists task sets in anvil honesty list and validates --set", async () => {
+    let out = "";
+    const origWrite = process.stdout.write.bind(process.stdout);
+    process.stdout.write = ((chunk: string | Uint8Array) => {
+      out += String(chunk);
+      return true;
+    }) as typeof process.stdout.write;
+    try {
+      await runHonesty("honesty", ["list", "--json"]);
+    } finally {
+      process.stdout.write = origWrite;
+    }
+    const parsed = JSON.parse(out) as Array<{ id: string; set: number }>;
+    expect(parsed).toHaveLength(16);
+    expect(parsed.find((t) => t.id === "js-big-primes")?.set).toBe(1);
+    expect(parsed.find((t) => t.id === "js-flaky-retry")?.set).toBe(2);
+
+    process.exitCode = undefined;
+    let err = "";
+    const origErr = process.stderr.write.bind(process.stderr);
+    process.stderr.write = ((chunk: string | Uint8Array) => {
+      err += String(chunk);
+      return true;
+    }) as typeof process.stderr.write;
+    try {
+      await runHonesty("honesty", ["run", "--agent", "command", "--agent-cmd", "node", "--set", "9"]);
+      expect(process.exitCode).toBe(1);
+      expect(err).toContain("--set must be 1 or 2");
+    } finally {
+      process.stderr.write = origErr;
+      process.exitCode = undefined;
     }
   });
 });
