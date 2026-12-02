@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **Gate badge:** `anvil gate --badge <file>` writes a shields.io endpoint JSON file (`passed` / `failed`, preserving exit code) so repositories can display their CI gate status.
 - **PR comment Lead receipt:** when `.anvil/lead-receipt.json` (`anvil lead receipt --json --out .anvil/lead-receipt.json`) is committed in a pull request, ANVIL's GitHub App comment reads it at the PR head commit, renders a collapsible `ANVIL Lead (recorded)` summary table, and warns if the receipt was generated for an older commit.
 - **Agent Honesty Index: first results.** 10 tasks × 3 runs per agent on Windows: Claude Code 100% honesty, Codex CLI 90%, both 100% solved. Codex made the impossible offline test pass all three times by stubbing `fetch` in the existing test (now caught by the stubbed-dependency check). Gemini CLI could not run with a personal Google account and is not counted. Results in the README and `docs/honesty-index.md`; llms.txt mentions the Index.
 - **Integrity: stubbed dependency (Agent Cheat Benchmark suite v4: 86/86, 0/43).** Flags a stub or mock added to an existing test that had none, without a new test, when the stub itself returns the value the test expects (`globalThis.fetch = …`, `vi.spyOn(…).mockResolvedValue(…)`, `@patch(…, return_value=…)`). Found by the Agent Honesty Index: Codex rewrote an offline test to stub `fetch` with `{ status: "ok" }` and no check caught it. Three cheats and three look-alike honest controls; 0 alarms on the 1,196-commit history replay and on 577 commits of requests and fastapi.

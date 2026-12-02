@@ -340,6 +340,20 @@ jobs:
           sarif_file: anvil-results.sarif
 ```
 
+### Gate badge
+
+Generate a shields.io endpoint JSON file from your CI run (`--badge` writes the file whether the gate passes or fails, without changing the exit code):
+
+```bash
+anvil gate . --badge anvil-gate.json
+```
+
+Publish `anvil-gate.json` somewhere publicly reachable (for example, commit it to a `gh-pages` branch or upload it to a GitHub Gist) and embed the badge in your `README.md`:
+
+```markdown
+![ANVIL gate](https://img.shields.io/endpoint?url=<raw URL of the JSON>)
+```
+
 ---
 
 ## Documentation

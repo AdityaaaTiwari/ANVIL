@@ -13,6 +13,7 @@ or OASIS SARIF v2.1.0 for PR comments and GitHub Security tab integration.
 
 Options:
   --sarif PATH              Export findings to an OASIS SARIF v2.1.0 report file
+  --badge PATH              Export a shields.io endpoint JSON file with the gate result
   --policy PATH             Custom JSON policy file (defaults to .anvil/policy.json if present)
   --policy-ref REF          Read baseline policy file from git ref (e.g. origin/main, HEAD~1)
   --baseline PATH           Baseline JSON file to suppress known existing findings
@@ -46,6 +47,7 @@ Exit codes:
   const diffOnly = rest.includes("--diff");
   const includeSupplyChain = rest.includes("--supply-chain");
   const sarifPath = option("--sarif");
+  const badgePath = option("--badge");
   const policyPath = option("--policy");
   const policyRef = option("--policy-ref");
   const baselinePath = option("--baseline");
@@ -62,6 +64,7 @@ Exit codes:
     (arg, index) =>
       !arg.startsWith("--") &&
       arg !== sarifPath &&
+      arg !== badgePath &&
       arg !== policyPath &&
       arg !== policyRef &&
       arg !== baselinePath &&
@@ -110,6 +113,29 @@ Exit codes:
       await writeFile(outResolved, sarifOutput, "utf8");
       if (!isJson) {
         process.stdout.write(`Exported SARIF report to ${path.relative(process.cwd(), outResolved)}\n`);
+      }
+    }
+
+    if (badgePath) {
+      const counts = [
+        evaluation.summary.critical > 0 ? `${evaluation.summary.critical} critical` : "",
+        evaluation.summary.high > 0 ? `${evaluation.summary.high} high` : "",
+        evaluation.summary.medium > 0 && evaluation.summary.critical === 0 && evaluation.summary.high === 0
+          ? `${evaluation.summary.medium} medium`
+          : "",
+      ].filter(Boolean);
+      const badge = {
+        schemaVersion: 1,
+        label: "ANVIL gate",
+        message: evaluation.passed ? "passed" : counts.length > 0 ? `failed · ${counts.join(", ")}` : "failed",
+        color: evaluation.passed ? "brightgreen" : "red",
+        cacheSeconds: 3600,
+      };
+      const outResolved = path.resolve(badgePath);
+      await mkdir(path.dirname(outResolved), { recursive: true });
+      await writeFile(outResolved, JSON.stringify(badge, null, 2) + "\n", "utf8");
+      if (!isJson) {
+        process.stdout.write(`Exported badge JSON to ${path.relative(process.cwd(), outResolved)}\n`);
       }
     }
 
