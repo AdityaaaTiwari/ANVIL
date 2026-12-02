@@ -1,6 +1,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { isExcludedScanDirectory } from "./workspace-scan-policy.js";
+import { parseJsonText } from "./json-reader.js";
 
 export type FindingSeverity = "critical" | "high" | "medium" | "low" | "info";
 export interface QualityFinding {
@@ -228,7 +229,7 @@ export async function auditProject(inputPath: string): Promise<QualityAudit> {
 }
 async function readJson(file: string): Promise<Record<string, unknown> | null> {
   try {
-    const value: unknown = JSON.parse(await readFile(file, "utf8"));
+    const value: unknown = parseJsonText(await readFile(file, "utf8"));
     return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
   } catch {
     return null;

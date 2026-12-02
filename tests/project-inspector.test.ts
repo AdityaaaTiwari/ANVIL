@@ -2,7 +2,10 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { validateGatePolicy } from "../src/core/policy-engine.js";
 import { formatProjectReport, inspectProject } from "../src/core/project-inspector.js";
+import { auditProject } from "../src/core/quality-audit.js";
+import { scriptsOf } from "../src/core/verified-loop.js";
 
 describe("inspectProject", () => {
   let root = "";
@@ -57,5 +60,35 @@ describe("inspectProject", () => {
     const report = await inspectProject(root);
     expect(formatProjectReport(report)).toContain("# ANVIL Project Intelligence");
     expect(formatProjectReport(report)).toContain("Python");
+  });
+
+  it("strips a leading UTF-8 BOM from package.json, tsconfig.json, and .anvil/policy.json", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "anvil-bom-test-"));
+    const pkgText =
+      "\uFEFF" +
+      JSON.stringify({
+        name: "bom-demo",
+        scripts: { test: "vitest run", build: "tsc" },
+        dependencies: { zod: "^3.23.0" },
+      });
+    await writeFile(path.join(root, "package.json"), pkgText, "utf8");
+    await writeFile(
+      path.join(root, "tsconfig.json"),
+      "\uFEFF" + JSON.stringify({ compilerOptions: { strict: true } }),
+      "utf8"
+    );
+    await writeFile(path.join(root, "index.ts"), "export const x = 1;\n", "utf8");
+
+    const report = await inspectProject(root);
+    expect(report.scripts).toEqual({ build: "tsc", test: "vitest run" });
+    expect(formatProjectReport(report)).toContain("- `test`: `vitest run`");
+    expect(formatProjectReport(report)).not.toContain("No package scripts detected");
+
+    expect(scriptsOf(pkgText)).not.toBe("invalid");
+    const quality = await auditProject(root);
+    expect(quality.findings.some((f) => f.detail.includes("strict=true"))).toBe(false);
+    expect(() =>
+      validateGatePolicy("\uFEFF" + JSON.stringify({ quality: { requireCleanGit: true } }), "policy.json")
+    ).not.toThrow();
   });
 });

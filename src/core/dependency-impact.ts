@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { builtinModules } from "node:module";
 import { mapArchitecture } from "./architecture-map.js";
+import { parseJsonText } from "./json-reader.js";
 
 const execFileAsync = promisify(execFile);
 const BUILTINS = new Set(builtinModules.map((name) => name.replace(/^node:/, "")));
@@ -57,7 +58,7 @@ function parseManifest(value: unknown): Manifest | null {
 }
 async function readManifest(file: string): Promise<Manifest | null> {
   try {
-    return parseManifest(JSON.parse(await readFile(file, "utf8")));
+    return parseManifest(parseJsonText(await readFile(file, "utf8")));
   } catch {
     return null;
   }
@@ -135,7 +136,7 @@ export async function analyzeDependencyImpact(inputPath: string, base = "HEAD"):
 
   let lockfile: DependencyImpactReport["lockfile"] = { path: null, status: "missing", mismatches: [] };
   try {
-    const lock = parseManifest(JSON.parse(await readFile(path.join(root, "package-lock.json"), "utf8")));
+    const lock = parseManifest(parseJsonText(await readFile(path.join(root, "package-lock.json"), "utf8")));
     const lockPackages = lock ? parseManifest(lock.packages) : null;
     const rootLock = lockPackages ? parseManifest(lockPackages[""]) : null;
     if (!rootLock)
@@ -187,7 +188,7 @@ export async function analyzeDependencyImpact(inputPath: string, base = "HEAD"):
       changedFiles.push({ ...item, affected: impact.get(item.file) ?? [] });
     if (changes.some((item) => item.file === "package.json")) {
       try {
-        changedManifest = parseManifest(JSON.parse(await git(root, ["show", base + ":package.json"])));
+        changedManifest = parseManifest(parseJsonText(await git(root, ["show", base + ":package.json"])));
       } catch {
         warnings.push(
           "The base package.json could not be read; dependency additions/removals cannot be compared with the selected base."

@@ -5,6 +5,7 @@ import { mkdir, readdir, readFile, realpath, rename, rm, writeFile } from "node:
 import path from "node:path";
 import { QUALITY_CONFIG } from "./harness-hooks.js";
 import { activeInstincts, formatInstinctContext } from "./instincts.js";
+import { parseJsonText } from "./json-reader.js";
 
 /**
  * Verified agent loop.
@@ -891,7 +892,7 @@ async function changedFiles(
 /** The parts of package.json that decide what "the checks pass" means: scripts plus test/lint/coverage config. */
 export function scriptsOf(text: string | undefined): string {
   try {
-    const pkg = JSON.parse(text ?? "{}") as Record<string, unknown>;
+    const pkg = parseJsonText<Record<string, unknown>>(text ?? "{}");
     return JSON.stringify(PACKAGE_CHECK_KEYS.map((key) => pkg[key] ?? null));
   } catch {
     return "invalid";

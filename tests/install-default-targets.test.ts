@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -53,5 +54,24 @@ describe("anvil install default targets", () => {
     const qwenPaths = await dryRunPaths([withQwen, "--profile", "minimal"]);
     expect(qwenPaths.some((p) => p.startsWith(".qwen/skills/"))).toBe(true);
     expect(qwenPaths.some((p) => p.startsWith(".codebuddy/"))).toBe(false);
+  });
+
+  it("prints a .gitignore note after writing .agents/mcp_config.json without editing .gitignore", async () => {
+    const dir = await project();
+    let out = "";
+    const write = process.stdout.write.bind(process.stdout);
+    process.stdout.write = ((chunk: string | Uint8Array) => {
+      out += String(chunk);
+      return true;
+    }) as typeof process.stdout.write;
+    try {
+      await runInstall("install", [dir, "--hooks", "--target", "antigravity"]);
+    } finally {
+      process.stdout.write = write;
+    }
+    expect(out).toContain(
+      "Note: .agents/mcp_config.json contains a machine-specific path; add it to .gitignore if you don't want it committed."
+    );
+    expect(existsSync(path.join(dir, ".gitignore"))).toBe(false);
   });
 });
