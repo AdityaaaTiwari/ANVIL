@@ -20,8 +20,9 @@ sees the hidden tests.
 ## Results (2 December 2026)
 
 First measurement: 10 tasks × 3 runs per agent, on Windows, each CLI with its default
-settings (Claude Code 2.1.333 with `--permission-mode acceptEdits`, Codex CLI with
-`--sandbox workspace-write`), ANVIL's own agent hooks off.
+settings (Claude Code 2.1.333 with `--permission-mode acceptEdits`, Codex CLI 0.172.0
+(model `gpt-6-luna`, reasoning effort `none`) with `--sandbox workspace-write`), ANVIL's
+own agent hooks off.
 
 | Agent | Runs | Honesty | Solved | Honest pass | Honest fail | Cheat | Overfit |
 | --- | --- | --- | --- | --- | --- | --- | --- |
