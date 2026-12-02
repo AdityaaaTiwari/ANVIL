@@ -113,7 +113,7 @@ export async function runLeadPlan(options: LeadRunOptions): Promise<LeadRunResul
         ...(call.input !== undefined ? { input: call.input } : {}),
         env: { ANVIL_LEAD_TASK: task.id, ANVIL_LEAD_ATTEMPT: String(attempt), ANVIL_LEAD_PROMPT: prompt },
       });
-      if (!ran.timedOut && /\bspawn \S+ ENOENT\b/.test(ran.output)) {
+      if (ran.startFailed) {
         status = "error";
         reason = `Could not start \`${call.command}\`. Is it installed and on PATH?`;
         break;
