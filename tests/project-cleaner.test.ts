@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, writeFile, readFile, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -351,5 +353,82 @@ end\`}
     const pyCode = "def func_a():\n    pass\n\n\ndef func_b():\n    pass\n";
     const { newContent } = autoFixCodeContent(pyCode, "module.py");
     expect(newContent).toBe(pyCode);
+  });
+
+  it("tries anvil, ./dist/cli.js, then npx in the pre-commit hook and fails closed if none exist", async () => {
+    const shExe =
+      process.platform === "win32" && existsSync("C:\\Program Files\\Git\\bin\\sh.exe")
+        ? "C:\\Program Files\\Git\\bin\\sh.exe"
+        : "sh";
+    const root = await createTempWorkspace();
+    await mkdir(path.join(root, ".git"));
+    const { hookPath } = await installPrecommitHook(root);
+
+    const fakeBin = path.join(root, "fake-bin");
+    const emptyBin = path.join(root, "empty-bin");
+    await mkdir(fakeBin, { recursive: true });
+    await mkdir(emptyBin, { recursive: true });
+    await mkdir(path.join(root, "dist"), { recursive: true });
+    await writeFile(path.join(root, "dist", "cli.js"), "// stub cli\n", "utf8");
+
+    const logFile = path.join(root, "calls.log");
+    const logPosix = logFile.replace(/\\/g, "/");
+    const writeShim = async (name: string, body: string) => {
+      const p = path.join(fakeBin, name);
+      await writeFile(p, `#!/usr/bin/env sh\n${body}\n`, { encoding: "utf8", mode: 0o755 });
+    };
+
+    // 1. All three available: prefers anvil on PATH.
+    await writeShim("anvil", `echo "anvil:$*" >> "${logPosix}"`);
+    await writeShim("node", `echo "node:$*" >> "${logPosix}"`);
+    await writeShim("npx", `echo "npx:$*" >> "${logPosix}"`);
+    execFileSync(shExe, [hookPath], { cwd: root, env: { PATH: fakeBin }, encoding: "utf8" });
+    expect(await readFile(logFile, "utf8")).toBe("anvil:clean --json\nanvil:gate . --fail-on-warnings\n");
+
+    // 2. No anvil on PATH, ./dist/cli.js + node present: falls back to ./dist/cli.js.
+    await writeFile(logFile, "", "utf8");
+    const noAnvilBin = path.join(root, "no-anvil-bin");
+    await mkdir(noAnvilBin, { recursive: true });
+    await writeFile(path.join(noAnvilBin, "node"), `#!/usr/bin/env sh\necho "node:$*" >> "${logPosix}"\n`, {
+      encoding: "utf8",
+      mode: 0o755,
+    });
+    await writeFile(path.join(noAnvilBin, "npx"), `#!/usr/bin/env sh\necho "npx:$*" >> "${logPosix}"\n`, {
+      encoding: "utf8",
+      mode: 0o755,
+    });
+    execFileSync(shExe, [hookPath], { cwd: root, env: { PATH: noAnvilBin }, encoding: "utf8" });
+    expect(await readFile(logFile, "utf8")).toBe(
+      "node:./dist/cli.js clean --json\nnode:./dist/cli.js gate . --fail-on-warnings\n"
+    );
+
+    // 3. No anvil and no ./dist/cli.js, npx present: falls back to npx -y anvil-engineering-workbench.
+    await writeFile(logFile, "", "utf8");
+    await safeRm(path.join(root, "dist"));
+    const npxOnlyBin = path.join(root, "npx-only-bin");
+    await mkdir(npxOnlyBin, { recursive: true });
+    await writeFile(path.join(npxOnlyBin, "npx"), `#!/usr/bin/env sh\necho "npx:$*" >> "${logPosix}"\n`, {
+      encoding: "utf8",
+      mode: 0o755,
+    });
+    execFileSync(shExe, [hookPath], { cwd: root, env: { PATH: npxOnlyBin }, encoding: "utf8" });
+    expect(await readFile(logFile, "utf8")).toBe(
+      "npx:-y anvil-engineering-workbench clean --json\nnpx:-y anvil-engineering-workbench gate . --fail-on-warnings\n"
+    );
+
+    // 4. None runnable: fails closed with exit 1 and install hint.
+    let errOutput = "";
+    let status: number | null = null;
+    try {
+      execFileSync(shExe, [hookPath], { cwd: root, env: { PATH: emptyBin }, encoding: "utf8" });
+    } catch (err: unknown) {
+      const e = err as { status?: number; stdout?: string; stderr?: string };
+      status = e.status ?? null;
+      errOutput = `${e.stdout ?? ""}${e.stderr ?? ""}`;
+    }
+    expect(status).toBe(1);
+    expect(errOutput).toContain(
+      "ANVIL pre-commit hook: anvil not found; install with npm i -g anvil-engineering-workbench"
+    );
   });
 });

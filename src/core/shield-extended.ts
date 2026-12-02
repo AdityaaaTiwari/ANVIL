@@ -1,5 +1,6 @@
 import { lstat, readFile } from "node:fs/promises";
 import path from "node:path";
+import { parseJsonText, stripUtf8Bom } from "./json-reader.js";
 
 /**
  * ANVIL Shield v3 rule pack: deeper checks for permissions, hooks, MCP,
@@ -580,7 +581,7 @@ export function scanOtherSettings(file: string, content: string, make: MakeFindi
   }
   let json: Record<string, unknown> | undefined;
   try {
-    json = asRecord(JSON.parse(content.replace(/^\s*\/\/.*$/gm, "")));
+    json = asRecord(parseJsonText(stripUtf8Bom(content).replace(/^\s*\/\/.*$/gm, "")));
   } catch {
     return out;
   }

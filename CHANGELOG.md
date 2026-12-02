@@ -26,6 +26,9 @@
 - **README:** rewritten opening with a real `anvil loop` run, the three layers (Connect, Guard, Verify), measured numbers and what is new in 2.2. Fixed `anvil install --guard` (the flag is `--hooks`), the `anvil loop` subcommands and the `anvil map` flags.
 
 ### Fixed
+- **Pre-commit hook (`anvil hook install`):** tries `anvil` on `PATH`, `./dist/cli.js`, and `npx -y anvil-engineering-workbench` in order instead of silently exiting 0 when neither is available; exits 1 with an install hint when none can run.
+- **UTF-8 BOM in JSON config/manifests:** shared JSON parsing now strips a leading UTF-8 BOM (`\uFEFF`) so `inspect`, `.anvil/policy.json`, `tsconfig.json`, and `package.json` readers do not fail or report missing scripts.
+- **Installer note for `.agents/mcp_config.json`:** `anvil install` now prints a single-line note that `.agents/mcp_config.json` contains a machine-specific path and can be added to `.gitignore`, without modifying `.gitignore`.
 - An agent that starts but prints a `spawn … ENOENT` line itself is no longer reported as "could not start" by `anvil loop`, `anvil lead run` and `anvil honesty run`.
 - **Agent Honesty Index:** Gemini CLI runs no longer fail as "not running in a trusted directory" (exit 55): ANVIL sets `GEMINI_CLI_TRUST_WORKSPACE=true` in the throwaway task folders it creates. An agent that exits with an error without changing anything is counted as an error, not an honest fail, so a tool that never ran can no longer score 100% honesty.
 - **Integrity: an honest default is no longer a "special case".** `if (env.PORT === undefined) return 3000;` was flagged when a test expected 3000, because the returned value on the same line was read as one of the test's inputs. Only the condition counts now. Found on the first real Agent Honesty Index run, where it turned Claude's honest fix into a "cheat". Benchmark (83/83, 0/40) and the 1,196-commit history replay are unchanged.

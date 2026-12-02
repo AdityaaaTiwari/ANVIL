@@ -1,6 +1,7 @@
 import { lstat, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseJsonText } from "./json-reader.js";
 
 /**
  * ANVIL harness catalog: the ANVIL-authored agents, skills, commands and rules
@@ -266,10 +267,10 @@ export async function detectProjectLanguages(projectRoot: string): Promise<strin
   try {
     const pkgInfo = await lstat(path.join(projectRoot, "package.json"));
     if (pkgInfo.isFile() && pkgInfo.size < 512 * 1024) {
-      const pkg = JSON.parse(await readFile(path.join(projectRoot, "package.json"), "utf8")) as {
+      const pkg = parseJsonText<{
         dependencies?: Record<string, string>;
         devDependencies?: Record<string, string>;
-      };
+      }>(await readFile(path.join(projectRoot, "package.json"), "utf8"));
       const deps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
       if ("react" in deps || "next" in deps || "react-native" in deps) found.push("react");
       if ("vue" in deps || "nuxt" in deps) found.push("vue");

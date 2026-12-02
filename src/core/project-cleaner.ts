@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { isExcludedScanDirectory } from "./workspace-scan-policy.js";
 import { mapArchitecture } from "./architecture-map.js";
+import { parseJsonText } from "./json-reader.js";
 import ts from "typescript";
 
 const execFileAsync = promisify(execFile);
@@ -948,7 +949,7 @@ export async function undoLastClean(inputPath: string, explicitBackupId?: string
 async function detectTestCommand(root: string): Promise<string | null> {
   try {
     const pkgRaw = await readFile(path.join(root, "package.json"), "utf8");
-    const pkg = JSON.parse(pkgRaw);
+    const pkg = parseJsonText<{ scripts?: Record<string, string> }>(pkgRaw);
     if (pkg.scripts && pkg.scripts.test && pkg.scripts.test !== 'echo "Error: no test specified" && exit 1') {
       return process.platform === "win32" ? "npm.cmd" : "npm";
     }
@@ -1000,9 +1001,15 @@ echo "[ANVIL] Running pre-commit clean & quality check..."
 if command -v anvil >/dev/null 2>&1; then
   anvil clean --json > /dev/null 2>&1 || true
   anvil gate . --fail-on-warnings
-elif [ -f "./dist/cli.js" ]; then
+elif [ -f "./dist/cli.js" ] && command -v node >/dev/null 2>&1; then
   node ./dist/cli.js clean --json > /dev/null 2>&1 || true
   node ./dist/cli.js gate . --fail-on-warnings
+elif command -v npx >/dev/null 2>&1; then
+  npx -y anvil-engineering-workbench clean --json > /dev/null 2>&1 || true
+  npx -y anvil-engineering-workbench gate . --fail-on-warnings
+else
+  echo "ANVIL pre-commit hook: anvil not found; install with npm i -g anvil-engineering-workbench" >&2
+  exit 1
 fi
 `;
     await writeFile(hookPath, script, { encoding: "utf8", mode: 0o755 });
