@@ -751,7 +751,8 @@ const LEAD_PROOF_TEXT: Record<ProofVerification, string> = {
   "missing-commit": "✗ missing commit",
 };
 
-const escapeCell = (text: string) => text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+const escapeCell = (text: string) =>
+  text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\r?\n/g, " ");
 
 export const LEAD_RECEIPT_PATH = ".anvil/lead-receipt.json";
 
@@ -787,7 +788,24 @@ function isLeadReceipt(value: unknown): value is LeadReceipt {
     typeof r.done === "number" &&
     typeof r.total === "number" &&
     typeof r.head === "string" &&
-    Array.isArray(r.tasks)
+    Array.isArray(r.tasks) &&
+    r.tasks.every(isLeadReceiptTask)
+  );
+}
+
+/** The receipt comes from the PR author: check every field the comment renders, so a bad file is skipped, not thrown on. */
+function isLeadReceiptTask(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const t = value as Record<string, unknown>;
+  return (
+    typeof t.id === "string" &&
+    /^[\w.-]{1,80}$/.test(t.id) &&
+    typeof t.title === "string" &&
+    typeof t.status === "string" &&
+    t.status in LEAD_STATUS_TEXT &&
+    typeof t.attempts === "number" &&
+    Number.isInteger(t.attempts) &&
+    (t.verification === undefined || (typeof t.verification === "string" && t.verification in LEAD_PROOF_TEXT))
   );
 }
 

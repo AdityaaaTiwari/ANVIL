@@ -385,6 +385,39 @@ describe("GitHub App commands", () => {
     expect(brokenClient.comments[0]).toBe(baselineClient.comments[0]);
   });
 
+  it("leaves the PR comment unchanged when a receipt task has missing or unsafe fields", async () => {
+    const pullFiles = [{ filename: "src/users.ts", status: "modified", additions: 5, deletions: 0, changes: 5 }];
+    const base = { schema: "anvil-lead-receipt/v1", done: 1, total: 1, head: "badtask123456" };
+    const baselineClient = new FakeClient({ ...REPO }, { pullFiles });
+    const missingTitle = new FakeClient(
+      {
+        ...REPO,
+        ".anvil/lead-receipt.json": JSON.stringify({ ...base, tasks: [{ id: "a", status: "done", attempts: 1 }] }),
+      },
+      { pullFiles }
+    );
+    const unsafeId = new FakeClient(
+      {
+        ...REPO,
+        ".anvil/lead-receipt.json": JSON.stringify({
+          ...base,
+          tasks: [{ id: "x`</details><img src=x>", title: "t", status: "done", attempts: 1 }],
+        }),
+      },
+      { pullFiles }
+    );
+    const payload = {
+      action: "opened",
+      pull_request: { number: 12, head: { sha: "badtask123456" } },
+      repository: { name: "app", owner: { login: "acme" } },
+    };
+    await handlePullRequest(context(baselineClient), payload);
+    await handlePullRequest(context(missingTitle), payload);
+    await handlePullRequest(context(unsafeId), payload);
+    expect(missingTitle.comments[0]).toBe(baselineClient.comments[0]);
+    expect(unsafeId.comments[0]).toBe(baselineClient.comments[0]);
+  });
+
   it("leaves the PR comment unchanged when .anvil/lead-receipt.json is missing", async () => {
     const client = new FakeClient(
       { ...REPO },
