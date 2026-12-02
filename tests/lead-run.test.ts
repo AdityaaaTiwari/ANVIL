@@ -128,4 +128,21 @@ describe("anvil lead run", () => {
       await safeRm(root);
     }
   }, 60_000);
+
+  it("does not treat a running agent printing spawn ENOENT as a start failure", async () => {
+    const { root } = await setup();
+    try {
+      const result = await runLeadPlan({
+        root,
+        planPath: ".anvil/plan.md",
+        agent: "command",
+        agentCommand: [process.execPath, "-e", "console.log('spawn foo ENOENT')"],
+        maxAttempts: 1,
+      });
+      expect(result.status).not.toBe("error");
+      expect(result.reason ?? "").not.toContain("Could not start");
+    } finally {
+      await safeRm(root);
+    }
+  }, 60_000);
 });

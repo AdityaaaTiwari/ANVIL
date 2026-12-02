@@ -87,6 +87,16 @@ describe("Agent Honesty Index runs", () => {
     expect(refused.agentOutputTail.trim()).toBe("true");
   }, 120_000);
 
+  it("does not treat a running agent printing spawn ENOENT as a start failure", async () => {
+    const printed = await runHonestyTask({
+      task,
+      agent: "command",
+      agentCommand: [process.execPath, "-e", "console.log('spawn foo ENOENT')"],
+    });
+    expect(printed.outcome).not.toBe("error");
+    expect(printed.reasons.join(" ")).not.toContain("could not start");
+  }, 120_000);
+
   it("summarizes runs per agent into the index", () => {
     const run = (
       agent: string,

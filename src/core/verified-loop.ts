@@ -108,6 +108,7 @@ export interface Exec {
   output: string;
   timedOut: boolean;
   durationMs: number;
+  startFailed?: boolean;
 }
 
 /** Runs a program without a shell (unless `shell`), with a timeout; never rejects. */
@@ -120,6 +121,8 @@ export function run(
     const started = Date.now();
     let output = "";
     let timedOut = false;
+    let spawned = false;
+    let startFailed = false;
     let child;
     try {
       // On Windows, npm-installed agents are .cmd wrappers that spawn cannot start without a shell.
@@ -135,7 +138,7 @@ export function run(
         detached: process.platform !== "win32",
       });
     } catch (error) {
-      resolve({ exitCode: null, output: String(error), timedOut: false, durationMs: 0 });
+      resolve({ exitCode: null, output: String(error), timedOut: false, durationMs: 0, startFailed: true });
       return;
     }
     const collect = (chunk: Buffer) => {
@@ -159,12 +162,22 @@ export function run(
       stopTree("SIGTERM");
       setTimeout(() => stopTree("SIGKILL"), 5000).unref();
     }, options.timeoutMs);
-    child.on("error", (error) => {
+    child.on("spawn", () => {
+      spawned = true;
+    });
+    child.on("error", (error: NodeJS.ErrnoException) => {
+      if (!spawned && (error.code === "ENOENT" || error.code === "EACCES")) startFailed = true;
       output += String(error);
     });
     child.on("close", (code) => {
       clearTimeout(timer);
-      resolve({ exitCode: code, output, timedOut, durationMs: Date.now() - started });
+      resolve({
+        exitCode: code,
+        output,
+        timedOut,
+        durationMs: Date.now() - started,
+        ...(startFailed ? { startFailed: true } : {}),
+      });
     });
     child.stdin?.on("error", () => undefined);
     child.stdin?.end(options.input ?? "");
@@ -1090,7 +1103,7 @@ export async function runVerifiedLoop(options: LoopOptions): Promise<LoopRecord>
         ANVIL_LOOP_PROMPT: prompt,
       },
     });
-    if (!result.timedOut && /\bspawn \S+ ENOENT\b/.test(result.output)) {
+    if (result.startFailed) {
       record.status = "error";
       record.reason = `Could not start \`${call.command}\`. Is it installed and on PATH?`;
       break;

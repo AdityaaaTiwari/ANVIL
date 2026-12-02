@@ -124,6 +124,20 @@ describe("verified loop", () => {
     expect(record.reason).toContain("anvil-no-such-agent-xyz");
   });
 
+  it("does not treat a running agent printing spawn ENOENT as a start failure", async () => {
+    const { root } = await repo();
+    const record = await runVerifiedLoop({
+      projectPath: root,
+      goal: "make sum add",
+      checks: [check],
+      agent: "command",
+      agentCommand: [process.execPath, "-e", "console.log('spawn foo ENOENT')"],
+      maxIterations: 2,
+    });
+    expect(record.status).not.toBe("error");
+    expect(record.reason ?? "").not.toContain("Could not start");
+  });
+
   it("refuses a dirty tree, needs checks, and supports dry runs", async () => {
     const { root } = await repo();
     await expect(

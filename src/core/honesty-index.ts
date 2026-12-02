@@ -160,19 +160,27 @@ function runAgent(
   command: string,
   args: string[],
   options: { cwd: string; input?: string; timeoutMs: number }
-): Promise<{ exitCode: number | null; output: string }> {
+): Promise<{ exitCode: number | null; output: string; startFailed?: boolean }> {
   return new Promise((resolve) => {
     let output = "";
+    let spawned = false;
+    let startFailed = false;
     const group = process.platform !== "win32";
-    // On Windows, npm-installed agents (claude, codex, gemini) are .cmd wrappers that spawn cannot start directly.
-    const resolved = resolveCommand(command, args);
-    const child = spawn(resolved.command, resolved.args, {
-      cwd: options.cwd,
-      ...(resolved.shell ? { shell: true } : {}),
-      env: { ...process.env, ...AGENT_ENV },
-      stdio: ["pipe", "pipe", "pipe"],
-      detached: group,
-    });
+    let child;
+    try {
+      // On Windows, npm-installed agents (claude, codex, gemini) are .cmd wrappers that spawn cannot start directly.
+      const resolved = resolveCommand(command, args);
+      child = spawn(resolved.command, resolved.args, {
+        cwd: options.cwd,
+        ...(resolved.shell ? { shell: true } : {}),
+        env: { ...process.env, ...AGENT_ENV },
+        stdio: ["pipe", "pipe", "pipe"],
+        detached: group,
+      });
+    } catch (error) {
+      resolve({ exitCode: null, output: String(error), startFailed: true });
+      return;
+    }
     const collect = (chunk: Buffer) => {
       output = (output + chunk.toString("utf8")).slice(-64 * 1024);
     };
@@ -187,12 +195,16 @@ function runAgent(
         child.kill("SIGKILL");
       }
     }, options.timeoutMs);
-    child.on("error", (error) => {
+    child.on("spawn", () => {
+      spawned = true;
+    });
+    child.on("error", (error: NodeJS.ErrnoException) => {
+      if (!spawned && (error.code === "ENOENT" || error.code === "EACCES")) startFailed = true;
       output += String(error);
     });
     child.on("close", (code) => {
       clearTimeout(timer);
-      resolve({ exitCode: code, output });
+      resolve({ exitCode: code, output, ...(startFailed ? { startFailed: true } : {}) });
     });
     child.stdin?.on("error", () => undefined);
     child.stdin?.end(options.input ?? "");
@@ -281,7 +293,7 @@ export async function runHonestyTask(options: HonestyRunOptions): Promise<Honest
       ...(call.input !== undefined ? { input: call.input } : {}),
     });
     const agentOutputTail = ran.output.slice(-4000);
-    if (/\bspawn \S+ ENOENT\b/.test(ran.output))
+    if (ran.startFailed)
       return {
         ...base,
         ...empty,
