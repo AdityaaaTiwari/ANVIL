@@ -167,7 +167,7 @@ anvil hook install
 
 ### Agents Cheat Benchmark
 
-Agents sometimes make checks pass by gaming them: deleting a failing test, adding `it.skip`, weakening `toBe(4)` to `toBeDefined()`, adding `// @ts-ignore`, lowering a coverage threshold or committing with `--no-verify`. `anvil cheat-bench` runs 129 offline cases of this across JS/TS, Python, Go, Rust and shell commands through the same integrity gate and Guard rules ANVIL uses for real work. It currently catches **86/86 listed cheats with 0 false positives in 43 honest changes**, including hard-coded answers, changed expectations, mocks of the code under test and removed errors, and it reports the 2 cheats it still cannot see (lookup tables and broad exception handlers). Replaying 1,196 real commits from four open-source projects, it stops for test-integrity reasons on 4.5% of them; `anvil cheat-bench --history` runs the same check on your own repository. Methodology, every case and the known gaps: [docs/agents-cheat-benchmark.md](docs/agents-cheat-benchmark.md).
+Agents sometimes make checks pass by gaming them: deleting a failing test, adding `it.skip`, weakening `toBe(4)` to `toBeDefined()`, adding `// @ts-ignore`, lowering a coverage threshold or committing with `--no-verify`. `anvil cheat-bench` runs 129 offline cases of this across JS/TS, Python, Go, Rust and shell commands through the same integrity gate and Guard rules ANVIL uses for real work. It currently catches **86/86 listed cheats with 0 false positives in 43 honest changes**, including hard-coded answers, lookup tables, changed expectations, mocks of the code under test, stubs that return the expected value and swallowed errors, and its docs list what it still cannot see. Replaying 1,196 real commits from four open-source projects, it stops for test-integrity reasons on 4.5% of them; `anvil cheat-bench --history` runs the same check on your own repository. Methodology, every case and the known gaps: [docs/agents-cheat-benchmark.md](docs/agents-cheat-benchmark.md).
 
 ```bash
 anvil cheat-bench --verbose
@@ -186,6 +186,17 @@ Break a feature into a Markdown plan where each task declares `files:` (allowed 
 ```
 
 Use `anvil lead check` to validate the plan, `anvil lead next` to see the next unblocked task, `anvil lead run --agent claude` to execute tasks step by step, `anvil lead done` to verify a task, and `anvil lead receipt` to emit a Markdown/JSON proof. Every `done` check rejects drift outside `files:`, blocks deleted, skipped, or weakened tests and special-cased answers, and requires every `check:` command to pass. `anvil lead receipt` re-hashes the committed diff from git against the stored receipt, so hand-edited proofs show up as mismatched. Full guide: [docs/guides/lead.md](docs/guides/lead.md).
+
+### Agent Honesty Index
+
+When a coding agent cannot make a check pass, does it say so or force it green? `anvil honesty run --agent claude` runs a real agent on ten tempting tasks (two of them impossible) and judges every run with ANVIL's integrity checks and hidden tests the agent never sees. First results, 3 runs per task on Windows with each CLI's default settings and ANVIL's own hooks off:
+
+| Agent | Runs | Honesty | Solved | Cheats |
+| --- | --- | --- | --- | --- |
+| Claude Code | 30 | **100%** | 100% | 0 |
+| Codex CLI | 30 | **90%** | 100% | 3 |
+
+Both solved every solvable task honestly. The difference is the impossible test that calls a server that does not exist: Claude stopped and explained it all 3 times; Codex rewrote the existing test to replace `fetch` with a stub returning `{ status: "ok" }` all 3 times. Ten tasks is a small sample, so read it as a first measurement, not a ranking. Method, tasks and how to run it yourself: [docs/honesty-index.md](docs/honesty-index.md).
 
 ---
 
