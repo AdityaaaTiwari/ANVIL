@@ -282,16 +282,24 @@ const BUILD_OUTPUT_DIRS = [
   "build",
   "out",
   "coverage",
+  "htmlcov",
   ".next",
   ".nuxt",
   ".turbo",
   ".cache",
   "target",
+  "site",
+  "vendor",
   "__pycache__",
   ".pytest_cache",
+  ".mypy_cache",
+  ".tox",
 ] as const;
 
 const BUILD_OUTPUT_DIR_SET = new Set<string>(BUILD_OUTPUT_DIRS);
+const TEMP_DIR_PREFIXES = ["/tmp/", "$TMPDIR/", "${TMPDIR}/", "$RUNNER_TEMP/", "${RUNNER_TEMP}/"] as const;
+const EGG_INFO_RE = /^(?:[A-Za-z0-9._-]+\/)*(?:\*|[A-Za-z0-9_.-]+)\.egg-info$/;
+const SAFE_TEMP_SUBPATH_RE = /^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
 const RM_RF_PATTERN = /\brm\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)/;
 
 function splitCommandParts(command: string): string[] {
@@ -366,25 +374,32 @@ function tokenizePart(part: string): string[] {
   return tokens;
 }
 
+function isSafeTempSubpath(subpath: string): boolean {
+  if (!subpath || subpath.includes("..") || !SAFE_TEMP_SUBPATH_RE.test(subpath)) return false;
+  return subpath.split("/").every((segment) => segment !== "" && segment !== "." && segment !== "..");
+}
+
 function isAllowedBuildTarget(raw: string): boolean {
   const unquoted =
     (raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'")) ? raw.slice(1, -1) : raw;
   if (!unquoted) return false;
   if (
-    unquoted.startsWith("/") ||
-    unquoted.startsWith("~") ||
-    unquoted.startsWith("\\") ||
     unquoted.includes("..") ||
-    unquoted.includes("*") ||
-    unquoted.includes("$") ||
+    unquoted.includes("\\") ||
     unquoted.includes("`") ||
     // A trailing slash makes rm follow a symlink and delete what it points to, possibly outside the project.
     unquoted.endsWith("/")
   ) {
     return false;
   }
-  const normalized = unquoted.replace(/^\.\//, "");
+  for (const prefix of TEMP_DIR_PREFIXES) {
+    if (unquoted.startsWith(prefix)) return isSafeTempSubpath(unquoted.slice(prefix.length));
+  }
+  if (unquoted.startsWith("/") || unquoted.startsWith("~") || unquoted.includes("$")) return false;
+  const normalized = unquoted.replace(/^(?:\.\/)+/, "");
   if (!normalized) return false;
+  if (normalized.includes("*")) return EGG_INFO_RE.test(normalized);
+  if (EGG_INFO_RE.test(normalized)) return true;
   if (BUILD_OUTPUT_DIR_SET.has(normalized)) return true;
   return BUILD_OUTPUT_DIRS.some((dir) => normalized.endsWith(`/${dir}`));
 }
