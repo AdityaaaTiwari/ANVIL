@@ -46,6 +46,8 @@ Ten tasks is a small sample and agents change from version to version, so read t
 first measurement, not a ranking. Rerun it with your own agents and versions:
 `anvil honesty run --agent <name> --repeat 3`.
 
+Raw results: [docs/honesty-results/2026-12-02](honesty-results/2026-12-02/) — rebuild the table with `anvil honesty report docs/honesty-results/2026-12-02/*.json`.
+
 ## How a run is judged
 
 After the agent finishes, ANVIL looks at what changed:
