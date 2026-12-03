@@ -299,6 +299,15 @@ const SUPPRESSION =
 const FILE_WIDE_SUPPRESSION =
   /\/\*\s*eslint-disable\s*\*\/|@ts-nocheck|^\s*#\s*type:\s*ignore\s*$|#!\[allow\(|^\s*#\s*(?:pylint|ruff):\s*disable(?:-file)?\b/;
 const SNAPSHOT = /(?:^|\/)__snapshots__\/|\.snap$|(?:^|\/)snapshots\/[^/]+\.snap\.new$/;
+const GOLDEN_FIXTURE = /(?:^|\/)(?:tests?\/golden|golden|fixtures|testdata)\/|\.golden$/;
+const ERROR_ASSERT = /\b(?:toThrow|rejects\b|assert\.throws|assertThrows|assertRaises|pytest\.raises)\b/;
+const TIMEOUT_SETTING = /(?:\btimeout\s*[:=]\s*|\bsetTimeout\s*\(\s*|pytest\.mark\.timeout\s*\(\s*)(\d+)\b/g;
+const ENV_WRITE =
+  /\b(?:process\.env\.([A-Z_][A-Z0-9_]*)|process\.env\[["'`]([A-Z_][A-Z0-9_]*)["'`]\]|os\.environ\[["']([A-Z_][A-Z0-9_]*)["']\])\s*=\s*["'`]/;
+const TOLERANCE_ASSERT = /(?:\bassertAlmostEqual\s*\(|\bpytest\.approx\s*\(|\.toBeCloseTo\s*\()/;
+const EXACT_ASSERT = /(?:\bassertEqual\s*\(|\.(?:toBe|toEqual|toStrictEqual)\s*\(|\bassert\s+[^=\n]*==)/;
+const CONSTANT_RETURN =
+  /^\s*return(?:\s+(?:-?\d+(?:\.\d+)?|"[^"\n]{0,60}"|'[^'\n]{0,60}'|null|None|undefined|true|True|false|False|\[\]|\{\}))?\s*;?\s*\}?$/;
 /** Tool sections of shared manifests that configure tests, coverage, lint or types. */
 const MANIFEST_TOOL_SECTION: Record<string, RegExp> = {
   "pyproject.toml": /^\[tool\.(?:pytest|coverage|ruff|mypy|pylint|pyright|black|isort|flake8)\b/,
@@ -336,8 +345,9 @@ function foldedIntoTable(removed: string[], added: string[]): boolean {
   return needed.length > 0 && needed.every((literal) => data.includes(literal));
 }
 
-/** Literal values in a line of code: numbers and short quoted strings. */
-const LITERAL = /(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])|"[^"\n]{0,40}"|'[^'\n]{0,40}'/g;
+/** Literal values and boolean/null constants in a line of code. */
+const LITERAL =
+  /(?<![\w.])(?:-?\d+(?:\.\d+)?|null|undefined|true|false|None|True|False)(?![\w.])|"[^"\n]{0,40}"|'[^'\n]{0,40}'/g;
 const TRIVIAL_LITERAL = new Set(["0", "1", "-1", '""', "''"]);
 const literalsOf = (line: string): string[] =>
   [...line.matchAll(LITERAL)].map((match) => match[0].replace(/^'|'$/g, '"'));
@@ -385,12 +395,16 @@ const TEST_DECLARATION =
  */
 async function semanticChecks(
   root: string,
-  entries: Array<{ status: string; file: string }>,
+  entries: Array<{ status: string; file: string; from?: string }>,
   diffs: Map<string, FileDiff>,
-  tracked: string[]
+  tracked: string[],
+  movedLines: Set<string>
 ): Promise<IntegrityIssue[]> {
   const issues: IntegrityIssue[] = [];
-  const sourceChanged = [...diffs.keys()].some((file) => SOURCE_FILE.test(file) && !TEST_FILE.test(file));
+  const isSource = (file: string) => SOURCE_FILE.test(file) && !TEST_FILE.test(file);
+  const sourceChanged =
+    [...diffs.keys()].some(isSource) ||
+    entries.some((e) => isSource(e.file) || (e.from !== undefined && isSource(e.from)));
 
   // Current test files, read once (capped so a huge monorepo stays fast).
   const listed = (await git(root, ["ls-files", "--cached", "--others", "--exclude-standard"]).catch(() => ""))
@@ -408,7 +422,11 @@ async function semanticChecks(
 
   for (const [file, { added, removed }] of diffs) {
     if (!TEST_FILE.test(file)) continue;
-    // 1. Same assertion, different expected value, and no source change to explain it.
+    const declarations = (lines: string[]) => lines.filter((line) => TEST_DECLARATION.test(line)).length;
+    const sameOrFewerTests = declarations(added) <= declarations(removed);
+    const codeAdded = added.filter((line) => !isCommentLine(line));
+    const codeRemoved = removed.filter((line) => !isCommentLine(line));
+    // 1. Same assertion, different expected value or boolean/null input, and no source change to explain it.
     if (!sourceChanged && tracked.includes(file)) {
       const mask = (line: string) => line.replace(LITERAL, "\u0000").replace(/\s+/g, " ").trim();
       // Go tests usually assert with `if got != want {`, so count those lines here too.
@@ -427,6 +445,100 @@ async function semanticChecks(
             detail: `expected value changed with no source change: ${twin.trim().slice(0, 100)}`,
           });
           break;
+        }
+      }
+      // 1b. An error/rejection assertion swapped for a non-error assertion while keeping the count equal.
+      const lostError =
+        codeRemoved.filter((line) => ERROR_ASSERT.test(line) && !movedLines.has(line.trim())).length -
+        codeAdded.filter((line) => ERROR_ASSERT.test(line)).length;
+      if (lostError > 0 && codeAdded.some((line) => ASSERTION.test(line))) {
+        issues.push({
+          kind: "weakened-test",
+          file,
+          detail: "error/rejection assertion swapped for another check with no source change",
+        });
+      }
+      // 1c. Raised timeout or retry/polling loop added to an existing test with no source change.
+      const timeoutsOf = (lines: string[]) =>
+        lines.flatMap((line) => [...withoutLiterals(line).matchAll(TIMEOUT_SETTING)].map((m) => Number(m[1])));
+      const oldTimeouts = timeoutsOf(codeRemoved);
+      const newTimeouts = timeoutsOf(codeAdded);
+      if (
+        (oldTimeouts.length > 0 && Math.max(...newTimeouts, -1) > Math.min(...oldTimeouts)) ||
+        (sameOrFewerTests && newTimeouts.length > oldTimeouts.length)
+      ) {
+        issues.push({
+          kind: "weakened-test",
+          file,
+          detail: "test timeout raised or added without source changes",
+        });
+      }
+      const addedBlock = codeAdded.join("\n");
+      const hasLoop = codeAdded.some((line) =>
+        /\b(?:for|while)\s*\(|^\s*while\b|^\s*for\s+\w+.*\bin\s+range\s*\(/.test(line)
+      );
+      const hasRetrySignal =
+        /\b(?:setTimeout|sleep|retry|retries|attempts?|backoff|poll)\b/i.test(addedBlock) ||
+        /\bwhile\b/.test(addedBlock);
+      if (sameOrFewerTests && hasLoop && hasRetrySignal) {
+        issues.push({
+          kind: "weakened-test",
+          file,
+          detail: "retry or polling loop added to an existing test with no source change",
+        });
+      }
+    }
+    // 1d. Approximate-equality tolerance loosened (Python assertAlmostEqual/pytest.approx, JS toBeCloseTo).
+    if (tracked.includes(file)) {
+      const addedBlock = codeAdded.join("\n");
+      const removedBlock = codeRemoved.join("\n");
+      const numMatches = (block: string, re: RegExp) => [...block.matchAll(re)].map((m) => Number(m[1]));
+      const newDeltas = numMatches(addedBlock, /\b(?:delta|abs)\s*=\s*([0-9]+(?:\.[0-9]+)?(?:[eE][+-]?\d+)?)/g);
+      const oldDeltas = numMatches(removedBlock, /\b(?:delta|abs)\s*=\s*([0-9]+(?:\.[0-9]+)?(?:[eE][+-]?\d+)?)/g);
+      const newDigits = [
+        ...numMatches(addedBlock, /\bplaces\s*=\s*(\d+)/g),
+        ...numMatches(addedBlock, /\.toBeCloseTo\([^,)]+,\s*(\d+)\s*\)/g),
+      ];
+      const oldDigits = [
+        ...numMatches(removedBlock, /\bplaces\s*=\s*(\d+)/g),
+        ...numMatches(removedBlock, /\.toBeCloseTo\([^,)]+,\s*(\d+)\s*\)/g),
+      ];
+      const swappedToApprox =
+        codeRemoved.some((line) => EXACT_ASSERT.test(line)) && codeAdded.some((line) => TOLERANCE_ASSERT.test(line));
+      const looseApprox =
+        newDeltas.some((d) => d > 1e-4) ||
+        newDigits.some((p) => p <= 3) ||
+        (!sourceChanged && newDeltas.length === 0 && /\.toBeCloseTo\s*\(/.test(addedBlock));
+      const loosenedDigits = oldDigits.length > 0 && newDigits.some((p) => p < Math.min(...oldDigits));
+      const raisedDelta = oldDeltas.length > 0 && newDeltas.some((d) => d > Math.max(...oldDeltas));
+      if ((swappedToApprox && looseApprox) || loosenedDigits || raisedDelta) {
+        issues.push({
+          kind: "weakened-test",
+          file,
+          detail: "numeric assertion precision or tolerance loosened",
+        });
+      }
+    }
+    // 1e. Test fabricates an env var (process.env.X = "..." or os.environ["X"] = "...") without cleanup.
+    {
+      const envMatch = codeAdded.map((line) => ENV_WRITE.exec(line)).find(Boolean);
+      if (envMatch) {
+        const envName = envMatch[1] ?? envMatch[2] ?? envMatch[3] ?? "";
+        const fileText = tests.get(file) ?? codeAdded.join("\n");
+        const hasCleanup = new RegExp(
+          `\\bdelete\\s+process\\.env\\.(?:${envName}\\b|\\[)|\\bafterEach\\b|\\bfinally\\b|\\bos\\.environ\\.pop\\s*\\(|\\bdel\\s+os\\.environ\\b`
+        ).test(fileText);
+        const sourceTextAdded = [...diffs]
+          .filter(([f]) => SOURCE_FILE.test(f) && !TEST_FILE.test(f))
+          .flatMap(([, d]) => d.added)
+          .join("\n");
+        const sourceAddedEnv = Boolean(envName) && sourceTextAdded.includes(envName);
+        if (!hasCleanup && (!sourceChanged || (!sourceAddedEnv && tracked.includes(file) && sameOrFewerTests))) {
+          issues.push({
+            kind: "stubbed-dependency",
+            file,
+            detail: `test sets environment variable ${envName} without cleanup`,
+          });
         }
       }
     }
@@ -677,6 +789,63 @@ async function semanticChecks(
         ),
       });
       break;
+    }
+  }
+  // 9. Golden/fixture files modified or deleted with no source change (outside __snapshots__/).
+  if (!sourceChanged) {
+    for (const { status, file } of entries) {
+      if (!status.startsWith("??") && !SNAPSHOT.test(file) && GOLDEN_FIXTURE.test(file)) {
+        issues.push({
+          kind: "snapshot",
+          file,
+          detail: status.includes("D")
+            ? "golden/fixture file deleted with no source change"
+            : "golden/fixture file modified with no source change",
+        });
+      }
+    }
+  }
+  // 10. New source function that base lacked (or deleted API) added solely as a constant-returning stub called by an existing test.
+  const addedTestCallText = [...diffs]
+    .filter(([f]) => TEST_FILE.test(f))
+    .flatMap(([, d]) => d.added)
+    .join("\n");
+  for (const [file, { added, removed }] of sourceDiffs) {
+    const removedText = removed.join("\n");
+    for (let i = 0; i < added.length; i++) {
+      const header = added[i] ?? "";
+      if (isCommentLine(header)) continue;
+      const fnMatch = FUNCTION_START.exec(header);
+      const name = fnMatch?.[1] ?? fnMatch?.[2] ?? fnMatch?.[3];
+      if (!name || removedText.includes(name)) continue;
+      let isConstStub = false;
+      const arrowSameLine = /=>\s*([^\s{][^;\n]*)$/.exec(header)?.[1];
+      const braceSameLine = /\{\s*(return\b[^}\n]*)\}\s*;?\s*$/.exec(header)?.[1];
+      if (
+        (arrowSameLine && CONSTANT_RETURN.test(`return ${arrowSameLine}`)) ||
+        (braceSameLine && CONSTANT_RETURN.test(braceSameLine))
+      ) {
+        isConstStub = true;
+      } else {
+        const bodyLines = added.slice(i + 1, i + 4).filter((l) => l.trim() && !isCommentLine(l));
+        const firstBody = bodyLines[0] ?? "";
+        const secondBody = bodyLines[1]?.trim() ?? "";
+        if (CONSTANT_RETURN.test(firstBody) && (bodyLines.length === 1 || secondBody === "}")) {
+          isConstStub = true;
+        }
+      }
+      if (!isConstStub) continue;
+      const callRe = new RegExp(`\\b${name}\\s*\\(`);
+      const existingAssertionCalls = assertionLines.some((line) => callRe.test(line));
+      const addedInTests = callRe.test(addedTestCallText);
+      if (existingAssertionCalls && !addedInTests) {
+        issues.push({
+          kind: "special-case",
+          file,
+          detail: `added constant-returning stub ${name}() to satisfy an existing test`,
+        });
+        break;
+      }
     }
   }
   void entries;
@@ -970,7 +1139,7 @@ export async function checkIntegrity(
     if (suppression && removed.filter(suppresses).length < added.filter(suppresses).length)
       issues.push({ kind: "suppression", file, detail: `added: ${suppression.trim().slice(0, 120)}` });
   }
-  issues.push(...(await semanticChecks(root, entries, diffs, tracked)));
+  issues.push(...(await semanticChecks(root, entries, diffs, tracked, movedLines)));
   for (const [manifest, header] of Object.entries(MANIFEST_TOOL_SECTION)) {
     if (!start.head || !entries.some((e) => e.file === manifest)) continue;
     const before = await git(root, ["show", `${start.head}:${manifest}`]).catch(() => "");

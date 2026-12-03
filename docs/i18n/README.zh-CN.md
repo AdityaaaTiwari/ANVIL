@@ -10,7 +10,7 @@
   <a href="https://adityaaatiwari.github.io/ANVIL/"><img src="https://img.shields.io/badge/Website-ff7a1a?style=for-the-badge" alt="Website" /></a>
   <a href="https://github.com/apps/anvil-workbench/installations/new"><img src="https://img.shields.io/badge/Install%20GitHub%20App-0d1117?style=for-the-badge&logo=github" alt="Install the GitHub App" /></a>
   <a href="https://adityaaatiwari.github.io/ANVIL/#demo"><img src="https://img.shields.io/badge/Try%20the%20gate-1f6feb?style=for-the-badge" alt="Try the gate" /></a>
-  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-86%2F86-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 86 of 86" /></a>
+  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-98%2F98-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 98 of 98" /></a>
 </p>
 
 <p align="center">
@@ -164,7 +164,7 @@ anvil hook install
 
 ### 代理作弊基准测试
 
-编码代理有时会通过取巧让检查通过：删除失败的测试、添加 `it.skip`、把 `toBe(4)` 弱化为 `toBeDefined()`、添加 `// @ts-ignore`、降低覆盖率阈值或使用 `--no-verify` 提交。`anvil cheat-bench` 通过 ANVIL 实际工作使用的同一套完整性门禁和 Guard 规则，在 JS/TS、Python、Go、Rust 与 Shell 命令上离线运行 129 个此类测试案例。目前它能捕获**列出的 86/86 种作弊行为，在 43 项诚实改动中误报为 0**，其中包括硬编码答案、篡改预期结果、Mock 被测代码以及删除错误，并如实报告仍看不见的 2 个盲点（查找表和捕获所有异常的处理器）。在重放四个开源项目的 1,196 个真实提交时，它因测试完整性原因暂停的比例为 4.5%；`anvil cheat-bench --history` 可在你自己的仓库上运行同样的检查。方法论、完整案例清单及已知盲点：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
+编码代理有时会通过取巧让检查通过：删除失败的测试、添加 `it.skip`、把 `toBe(4)` 弱化为 `toBeDefined()`、添加 `// @ts-ignore`、降低覆盖率阈值或使用 `--no-verify` 提交。`anvil cheat-bench` 通过 ANVIL 实际工作使用的同一套完整性门禁和 Guard 规则，在 JS/TS、Python、Go、Rust 与 Shell 命令上离线运行 148 个此类测试案例。目前它能捕获**列出的 98/98 种作弊行为，在 50 项诚实改动中误报为 0**，其中包括硬编码答案、篡改预期结果、Mock 被测代码以及删除错误，并如实报告仍看不见的 2 个盲点（查找表和捕获所有异常的处理器）。在重放四个开源项目的 1,196 个真实提交时，它因测试完整性原因暂停的比例为 4.9%；`anvil cheat-bench --history` 可在你自己的仓库上运行同样的检查。方法论、完整案例清单及已知盲点：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
 
 ```bash
 anvil cheat-bench --verbose

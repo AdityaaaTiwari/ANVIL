@@ -32,5 +32,5 @@ export interface SiteGateDemo {
 export async function buildSiteGateDemo(): Promise<SiteGateDemo> {
   const cases: CheatCasePreview[] = [];
   for (const id of SITE_DEMO_CASES) cases.push(await previewCheatCase(id));
-  return { schemaVersion: 1, suite: "agents-cheat-v4", cases };
+  return { schemaVersion: 1, suite: "agents-cheat-v5", cases };
 }

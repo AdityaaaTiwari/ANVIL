@@ -46,7 +46,7 @@ describe("agents cheat benchmark", () => {
       `**${t.caught}/${t.cheats} listed cheats with ${t.falsePositives} false positives in ${t.controls} honest changes**`
     );
     for (const r of report.results) expect(docs).toContain(`| \`${r.id}\` |`);
-  }, 120_000);
+  }, 240_000);
 
   it("replays a repository's history without touching it", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "anvil-history-test-"));

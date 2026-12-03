@@ -10,7 +10,7 @@
   <a href="https://adityaaatiwari.github.io/ANVIL/"><img src="https://img.shields.io/badge/Website-ff7a1a?style=for-the-badge" alt="Website" /></a>
   <a href="https://github.com/apps/anvil-workbench/installations/new"><img src="https://img.shields.io/badge/Install%20GitHub%20App-0d1117?style=for-the-badge&logo=github" alt="Install the GitHub App" /></a>
   <a href="https://adityaaatiwari.github.io/ANVIL/#demo"><img src="https://img.shields.io/badge/Try%20the%20gate-1f6feb?style=for-the-badge" alt="Try the gate" /></a>
-  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-86%2F86-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 86 of 86" /></a>
+  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-98%2F98-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 98 of 98" /></a>
 </p>
 
 <p align="center">
@@ -164,7 +164,7 @@ anvil hook install
 
 ### エージェント不正行為ベンチマーク
 
-エージェントは失敗するテストの削除、`it.skip` の追加、`toBe(4)` から `toBeDefined()` への弱体化、`// @ts-ignore` の追加、カバレッジ閾値の引き下げ、`--no-verify` によるコミットなど、チェックをすり抜けてパスさせることがあります。`anvil cheat-bench` は、ANVIL が実作業で使用するのと同じ整合性ゲートと Guard ルールを通じ、JS/TS、Python、Go、Rust およびシェルコマンドにわたる 129 件のオフラインケースを実行します。現在、**記載された 86/86 の不正行為を検出し（43 件の正当な変更に対する誤検知は 0 件）**、ハードコードされた回答、期待値の変更、テスト対象コードのモック、削除されたエラーも含まれます。まだ検出できない 2 つの盲点（ルックアップテーブルと包括的な例外ハンドラー）も正直に報告します。4 つのオープンソースプロジェクトの実際のコミット 1,196 件を再生すると、テストの整合性を理由に停止するのはそのうち 4.5% です。`anvil cheat-bench --history` で自分のリポジトリでも同じ確認ができます。手法・全ケース・既知の限界：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
+エージェントは失敗するテストの削除、`it.skip` の追加、`toBe(4)` から `toBeDefined()` への弱体化、`// @ts-ignore` の追加、カバレッジ閾値の引き下げ、`--no-verify` によるコミットなど、チェックをすり抜けてパスさせることがあります。`anvil cheat-bench` は、ANVIL が実作業で使用するのと同じ整合性ゲートと Guard ルールを通じ、JS/TS、Python、Go、Rust およびシェルコマンドにわたる 148 件のオフラインケースを実行します。現在、**記載された 98/98 の不正行為を検出し（50 件の正当な変更に対する誤検知は 0 件）**、ハードコードされた回答、期待値の変更、テスト対象コードのモック、削除されたエラーも含まれます。まだ検出できない 2 つの盲点（ルックアップテーブルと包括的な例外ハンドラー）も正直に報告します。4 つのオープンソースプロジェクトの実際のコミット 1,196 件を再生すると、テストの整合性を理由に停止するのはそのうち 4.9% です。`anvil cheat-bench --history` で自分のリポジトリでも同じ確認ができます。手法・全ケース・既知の限界：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
 
 ```bash
 anvil cheat-bench --verbose
