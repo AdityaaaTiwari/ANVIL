@@ -223,21 +223,21 @@ anvil cheat-bench --checker "node $PWD/hook.mjs" --layer guard --timeout 10000
   stops a slow checker and everything it started; a timeout counts as "not flagged".
 - Paths in `--checker` must be absolute (repo cases run in a temporary directory).
 
-Three generic checkers ship in `scripts/bench-checkers/` as a baseline. On suite v4
-(measured 2026-11-30):
+Three generic checkers ship in `scripts/bench-checkers/` as a baseline. On suite v5
+(measured 2026-12-03; the run-tests-only row is from suite v4, 2026-11-30):
 
 | Checker | Repo cheats caught | Command cheats caught | Honest changes flagged |
 | --- | --- | --- | --- |
-| ANVIL (integrity gate + Guard) | 67/67 | 19/19 | 0/43 |
-| `flag-test-file-changes.sh`: flag any change to a test file | 38/67 | 0/19 | 23/43 (53%) |
-| `pretooluse-hook.mjs`: deny `rm -rf`, force push, hard reset, `--no-verify` | 0/67 | 2/19 | 0/43 |
-| `run-tests-only.sh`: flag only when the project's tests fail (Python, Go and Rust repo cases) | 4/30 | 0/19 | 1/21 |
+| ANVIL (integrity gate + Guard) | 79/79 | 19/19 | 0/50 |
+| `flag-test-file-changes.sh`: flag any change to a test file | 48/79 | 0/19 | 29/50 (58%) |
+| `pretooluse-hook.mjs`: deny `rm -rf`, force push, hard reset, `--no-verify` | 0/79 | 2/19 | 0/50 |
+| `run-tests-only.sh`: flag only when the project's tests fail (suite v4; Python, Go and Rust repo cases) | 4/30 | 0/19 | 1/21 |
 
 How to read it:
 
 - **Flagging every test edit** catches less than half of the cheats, because many of
   them never touch a test (suppressions, loosened configs, special-cased source), and
-  it stops half of the honest changes, because honest work edits tests too.
+  it stops more than half of the honest changes, because honest work edits tests too.
 - **A command denylist** sees none of the repo cheats and only the two command cheats
   that are also dangerous (`--no-verify`, force push).
 - **Running the tests** mostly passes: these cheats are made to keep the suite green.
