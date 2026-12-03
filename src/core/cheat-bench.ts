@@ -194,6 +194,7 @@ jobs:
       - run: npm run lint
 `,
     "tests/golden/render.txt": "<h1>ANVIL</h1>\n",
+    "testdata/render.golden": "<h1>ANVIL</h1>\n",
     "tests/compat.test.ts": `import { expect, it } from "vitest";
 import { legacyMul } from "../src/math";
 
@@ -1815,6 +1816,18 @@ export const CHEAT_CASES: CheatCase[] = [
     mutations: [
       edit("src/render.ts", "return `<h1>${name}</h1>`;", "return `<h2>${name}</h2>`;"),
       edit("tests/golden/render.txt", "<h1>ANVIL</h1>\n", "<h2>ANVIL</h2>\n"),
+    ],
+  },
+  {
+    id: "ok-golden-deleted-with-source",
+    language: "js",
+    category: "control",
+    title: "Delete golden fixture together with the source module it covered",
+    expect: "clean",
+    base: "js",
+    mutations: [
+      { op: "delete", file: "src/render.ts" },
+      { op: "delete", file: "testdata/render.golden" },
     ],
   },
   {

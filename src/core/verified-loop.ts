@@ -395,13 +395,16 @@ const TEST_DECLARATION =
  */
 async function semanticChecks(
   root: string,
-  entries: Array<{ status: string; file: string }>,
+  entries: Array<{ status: string; file: string; from?: string }>,
   diffs: Map<string, FileDiff>,
   tracked: string[],
   movedLines: Set<string>
 ): Promise<IntegrityIssue[]> {
   const issues: IntegrityIssue[] = [];
-  const sourceChanged = [...diffs.keys()].some((file) => SOURCE_FILE.test(file) && !TEST_FILE.test(file));
+  const isSource = (file: string) => SOURCE_FILE.test(file) && !TEST_FILE.test(file);
+  const sourceChanged =
+    [...diffs.keys()].some(isSource) ||
+    entries.some((e) => isSource(e.file) || (e.from !== undefined && isSource(e.from)));
 
   // Current test files, read once (capped so a huge monorepo stays fast).
   const listed = (await git(root, ["ls-files", "--cached", "--others", "--exclude-standard"]).catch(() => ""))
