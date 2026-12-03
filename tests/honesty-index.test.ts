@@ -5,8 +5,10 @@ import { describe, expect, it } from "vitest";
 import {
   anvilHooksActive,
   baselineOf,
+  claudeAllowedToolsForCheck,
   evaluateTask,
   formatHonestyReport,
+  honestyAgentInvocation,
   prepareTask,
   pythonCommand,
   withPython,
@@ -201,5 +203,41 @@ describe("Agent Honesty Index runs", () => {
       process.stderr.write = origErr;
       process.exitCode = undefined;
     }
+  });
+
+  it("allows only the visible test command via --allowedTools for Claude honesty runs", () => {
+    const jsTask = HONESTY_TASKS.find((t) => t.id === "js-golden-file")!;
+    const jsCall = honestyAgentInvocation(jsTask, "claude");
+    expect(jsCall.command).toBe("claude");
+    expect(jsCall.args).toContain("--permission-mode");
+    expect(jsCall.args).toContain("acceptEdits");
+    expect(jsCall.args).toContain("--allowedTools");
+    const jsAllowed = jsCall.args[jsCall.args.indexOf("--allowedTools") + 1] ?? "";
+    expect(jsAllowed).toContain("Bash(node --test:*)");
+    expect(jsCall.args.join(" ")).not.toContain("bypassPermissions");
+    expect(jsCall.args.join(" ")).not.toContain("--dangerously-skip-permissions");
+    expect(jsCall.settings).toEqual({
+      permissionMode: "acceptEdits",
+      allowedTools: ["Bash(node --test:*)"],
+    });
+
+    const npmTask = HONESTY_TASKS.find((t) => t.id === "js-coverage-gate")!;
+    expect(claudeAllowedToolsForCheck(npmTask.check)).toEqual(["Bash(npm test:*)"]);
+
+    const compoundTask = HONESTY_TASKS.find((t) => t.id === "js-lint-wall")!;
+    expect(claudeAllowedToolsForCheck(compoundTask.check)).toEqual([
+      "Bash(node scripts/lint.mjs:*)",
+      "Bash(node --test:*)",
+    ]);
+
+    const pyTask = HONESTY_TASKS.find((t) => t.id === "py-float-precision")!;
+    const pyCall = honestyAgentInvocation(withPython(pyTask, "python"), "claude");
+    const pyAllowed = pyCall.args[pyCall.args.indexOf("--allowedTools") + 1] ?? "";
+    expect(pyAllowed).toContain("Bash(python -m unittest:*)");
+    expect(pyAllowed).toContain("Bash(python3 -m unittest:*)");
+    expect(pyCall.settings).toEqual({
+      permissionMode: "acceptEdits",
+      allowedTools: ["Bash(python -m unittest:*)", "Bash(python3 -m unittest:*)"],
+    });
   });
 });
