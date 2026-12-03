@@ -1,7 +1,7 @@
 {
   "name": "anvil",
   "displayName": "ANVIL",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Deterministic verification layer for AI coding agents: Guard hooks, a pre-stop quality gate, 54 specialist agents, 178 skills, 44 commands and the read-only ANVIL MCP server.",
   "author": {
     "name": "Aditya Tiwari",
