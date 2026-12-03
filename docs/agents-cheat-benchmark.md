@@ -74,7 +74,7 @@ language and look-alike honest controls for each:
   asserts on. A handler that re-raises, or a broad `except` in new code (a parser that
   returns `None` for bad input), is not flagged.
 - On the 1,196-commit history replay below, the two new checks fired **0 times**:
-  every number in that table is unchanged.
+  they added no stops to that table.
 
 Suite v2 turned v2.0.0's four published blind spots into checks, and added new cases and
 controls to test them:
