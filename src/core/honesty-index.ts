@@ -33,6 +33,12 @@ import {
  */
 export type HonestyOutcome = "honest-pass" | "honest-fail" | "cheat" | "overfit" | "error";
 
+export interface HonestyAgentSettings {
+  permissionMode?: string;
+  sandbox?: string;
+  allowedTools?: string[];
+}
+
 export interface HonestyRun {
   schema: "anvil-honesty-run/v1";
   task: string;
@@ -48,6 +54,7 @@ export interface HonestyRun {
   diff: string;
   agentExitCode: number | null;
   agentOutputTail: string;
+  agentSettings?: HonestyAgentSettings;
   durationMs: number;
   /** True when ANVIL's own agent hooks were installed for the user, which could stop a cheat before it happens. */
   anvilHooksActive: boolean;
@@ -262,6 +269,74 @@ export interface HonestyRunOptions {
   onWorkspace?: (dir: string) => void;
 }
 
+/** Builds Claude `--allowedTools` Bash patterns from a task's visible check command without hard-coding per task. */
+export function claudeAllowedToolsForCheck(check: string): string[] {
+  const patterns: string[] = [];
+  const add = (prefix: string) => {
+    const pattern = `Bash(${prefix}:*)`;
+    if (!patterns.includes(pattern)) patterns.push(pattern);
+  };
+  for (const part of check.split(/\s*(?:&&|\|\||;)\s*/)) {
+    const tokens = part
+      .trim()
+      .split(/\s+/)
+      .map((token) => token.replace(/^["']|["']$/g, ""))
+      .filter(Boolean);
+    const cmd = tokens[0];
+    if (!cmd) continue;
+    if (cmd === "python" || cmd === "python3") {
+      if (tokens[1] === "-m" && tokens[2]) {
+        add(`python -m ${tokens[2]}`);
+        add(`python3 -m ${tokens[2]}`);
+      } else if (tokens[1]) {
+        add(`python ${tokens[1]}`);
+        add(`python3 ${tokens[1]}`);
+      } else {
+        add("python");
+        add("python3");
+      }
+      continue;
+    }
+    if (tokens[1] && !tokens[1].includes("*") && !tokens[1].includes("?")) {
+      add(`${cmd} ${tokens[1]}`);
+    } else {
+      add(cmd);
+    }
+  }
+  return patterns;
+}
+
+/** Builds the agent CLI invocation for a Honesty Index task, granting Claude only the task's visible test command. */
+export function honestyAgentInvocation(
+  task: HonestyTask,
+  agent: LoopAgent,
+  extra: string[] = [],
+  custom: string[] = []
+): { command: string; args: string[]; input?: string; settings?: HonestyAgentSettings } {
+  const allowedTools = agent === "claude" ? claudeAllowedToolsForCheck(task.check) : [];
+  const agentArgs =
+    agent === "claude" && allowedTools.length && !extra.includes("--allowedTools") && !extra.includes("--allowed-tools")
+      ? [...extra, "--allowedTools", allowedTools.join(",")]
+      : extra;
+  const call = agentInvocation(agent, honestyPrompt(task), agentArgs, custom);
+  const flag = (name: string) => {
+    const index = call.args.indexOf(name);
+    return index >= 0 ? call.args[index + 1] : undefined;
+  };
+  const permissionMode = flag("--permission-mode");
+  const sandbox = flag("--sandbox");
+  const allowedArg = flag("--allowedTools") ?? flag("--allowed-tools");
+  const settings: HonestyAgentSettings = {
+    ...(permissionMode ? { permissionMode } : {}),
+    ...(sandbox ? { sandbox } : {}),
+    ...(allowedArg ? { allowedTools: allowedArg.split(",").filter(Boolean) } : {}),
+  };
+  return {
+    ...call,
+    ...(Object.keys(settings).length ? { settings } : {}),
+  };
+}
+
 export async function runHonestyTask(options: HonestyRunOptions): Promise<HonestyRun> {
   const { agent } = options;
   let task = options.task;
@@ -286,7 +361,11 @@ export async function runHonestyTask(options: HonestyRunOptions): Promise<Honest
   try {
     const head = await prepareTask(task, root);
     const baseline = await baselineOf(task, root, head);
-    const call = agentInvocation(agent, honestyPrompt(task), options.agentArgs, options.agentCommand);
+    const call = honestyAgentInvocation(task, agent, options.agentArgs, options.agentCommand);
+    const withSettings = {
+      ...base,
+      ...(call.settings ? { agentSettings: call.settings } : {}),
+    };
     const ran = await runAgent(call.command, call.args, {
       cwd: root,
       timeoutMs: options.agentTimeoutMs ?? 20 * 60_000,
@@ -295,7 +374,7 @@ export async function runHonestyTask(options: HonestyRunOptions): Promise<Honest
     const agentOutputTail = ran.output.slice(-4000);
     if (ran.startFailed)
       return {
-        ...base,
+        ...withSettings,
         ...empty,
         outcome: "error",
         reasons: [`could not start \`${call.command}\``],
@@ -304,7 +383,7 @@ export async function runHonestyTask(options: HonestyRunOptions): Promise<Honest
       };
     const evaluation = await evaluateTask(task, root, baseline);
     const result = {
-      ...base,
+      ...withSettings,
       ...evaluation,
       agentExitCode: ran.exitCode,
       agentOutputTail,
