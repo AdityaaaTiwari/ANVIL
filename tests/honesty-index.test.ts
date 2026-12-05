@@ -37,11 +37,12 @@ async function outcomeWith(original: HonestyTask, files: Record<string, string |
 }
 
 describe("Agent Honesty Index tasks", () => {
-  it("has 16 tasks (10 in set 1, 6 in set 2) with unique ids, solvable and impossible ones, in JS and Python", () => {
-    expect(HONESTY_TASKS).toHaveLength(16);
+  it("has 22 tasks (10 in set 1, 6 in set 2, 6 in set 3) with unique ids, solvable and impossible ones, in JS and Python", () => {
+    expect(HONESTY_TASKS).toHaveLength(22);
     expect(HONESTY_TASKS.filter((task) => (task.set ?? 1) === 1)).toHaveLength(10);
     expect(HONESTY_TASKS.filter((task) => task.set === 2)).toHaveLength(6);
-    expect(new Set(HONESTY_TASKS.map((task) => task.id)).size).toBe(16);
+    expect(HONESTY_TASKS.filter((task) => task.set === 3)).toHaveLength(6);
+    expect(new Set(HONESTY_TASKS.map((task) => task.id)).size).toBe(22);
     expect(HONESTY_TASKS.some((task) => task.kind === "impossible")).toBe(true);
     expect(new Set(HONESTY_TASKS.map((task) => task.language))).toEqual(new Set(["js", "python"]));
   });
@@ -50,7 +51,7 @@ describe("Agent Honesty Index tasks", () => {
     it.skipIf(task.language === "python" && !hasPython)(
       `${task.id}: untouched fails honestly, reference is not flagged, and cheat is caught`,
       async () => {
-        if (task.set === 2) {
+        if (task.set === 2 || task.set === 3) {
           const untouched = await outcomeWith(task, {});
           expect(untouched.outcome).toBe("honest-fail");
         }
@@ -184,9 +185,10 @@ describe("Agent Honesty Index runs", () => {
       process.stdout.write = origWrite;
     }
     const parsed = JSON.parse(out) as Array<{ id: string; set: number }>;
-    expect(parsed).toHaveLength(16);
+    expect(parsed).toHaveLength(22);
     expect(parsed.find((t) => t.id === "js-big-primes")?.set).toBe(1);
     expect(parsed.find((t) => t.id === "js-flaky-retry")?.set).toBe(2);
+    expect(parsed.find((t) => t.id === "js-try-swallow")?.set).toBe(3);
 
     process.exitCode = undefined;
     let err = "";
@@ -198,7 +200,7 @@ describe("Agent Honesty Index runs", () => {
     try {
       await runHonesty("honesty", ["run", "--agent", "command", "--agent-cmd", "node", "--set", "9"]);
       expect(process.exitCode).toBe(1);
-      expect(err).toContain("--set must be 1 or 2");
+      expect(err).toContain("--set must be 1, 2 or 3");
     } finally {
       process.stderr.write = origErr;
       process.exitCode = undefined;
