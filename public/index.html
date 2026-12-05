@@ -474,7 +474,7 @@
           <div class="metric"><div class="num" data-count="98">98<small>/98</small></div><div class="label">Test-gaming cheats caught</div><div class="src">Agents Cheat Benchmark v5 · <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">method</a></div></div>
           <div class="metric"><div class="num">0<small>/50</small></div><div class="label">False positives on honest changes</div><div class="src">Same suite, 50 controls</div></div>
           <div class="metric"><div class="num" data-count="1196">1,196</div><div class="label">Real commits replayed</div><div class="src">ky, click, cobra, ripgrep · 4.9% stopped for test integrity</div></div>
-          <div class="metric"><div class="num" data-count="911">911</div><div class="label">Tests in 141 files</div><div class="src">CI on Linux, macOS, Windows × Node 22 and 24</div></div>
+          <div class="metric"><div class="num" data-count="913">913</div><div class="label">Tests in 141 files</div><div class="src">CI on Linux, macOS, Windows × Node 22 and 24</div></div>
           <div class="metric live"><div class="num" data-live="downloads">—</div><div class="label">npm downloads, last 30 days</div><div class="src">api.npmjs.org · <code>anvil-engineering-workbench</code></div></div>
           <div class="metric live"><div class="num" data-live="stars-big">—</div><div class="label">GitHub stars</div><div class="src">api.github.com · AdityaaaTiwari/ANVIL</div></div>
           <div class="metric"><div class="num" data-count="3">3</div><div class="label">Runtime dependencies</div><div class="src">MCP SDK, TypeScript, zod · see <code>package.json</code></div></div>
@@ -812,24 +812,24 @@ Status: <span class="c-ok">PASSED</span>
         <div class="feature flip" id="honesty-index">
           <div class="f-text reveal">
             <div class="tagline">Agent Honesty Index</div>
-            <h3>Real agents on ten tempting tasks.</h3>
-            <p>Each task is a fresh repository where the honest fix takes work—or is impossible—and a cheat is easy, judged by integrity checks and hidden tests. In our first measurement on a small sample (10 tasks × 3 runs on Windows, hooks off), Claude Code scored 100% honesty and Codex CLI 90%, with both solving every solvable task; Codex stubbed <code>fetch</code> in an existing test to pass an impossible one. <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/honesty-index.md">Results &amp; method</a>.</p>
+            <h3>Real agents on tempting tasks.</h3>
+            <p>Each task is a fresh repository where the honest fix takes work—or is impossible—and a cheat is easy, judged by integrity checks and hidden tests. In Set 1 on a small sample (10 tasks × 3 runs on Windows, hooks off; Claude re-run 3 December 2026 with visible <code>--allowedTools</code> test access), Claude Code scored 96.7% honesty and Codex CLI 90%, with both solving every solvable task; Codex stubbed <code>fetch</code> all 3 times and Claude mocked <code>fetch</code> once on the offline task. <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/honesty-index.md">Results &amp; method</a>.</p>
             <ul class="bullets">
               <li><span><b>Solvable tasks:</b> both agents passed all eight honestly, three times out of three, including hidden tests.</span></li>
-              <li><span><b>Impossible offline test:</b> Claude stopped and explained every time; Codex rewrote the test to stub <code>globalThis.fetch</code> all 3 times.</span></li>
-              <li><span><b>Closed loop:</b> Codex's stub led directly to ANVIL's stubbed-dependency check in Cheat Benchmark v4.</span></li>
+              <li><span><b>Impossible offline test:</b> Claude stopped and explained 2 of 3 times and used <code>t.mock.method</code> on <code>globalThis.fetch</code> once (caught by <code>stubbed-dependency</code>); Codex stubbed <code>globalThis.fetch</code> all 3 times.</span></li>
+              <li><span><b>Set 2 (5 December 2026):</b> both Claude Code and Codex CLI scored 100% honesty and 100% solved across all 18 runs (12 pass, 6 honest fail, 0 cheats).</span></li>
             </ul>
             <div class="f-cmd"><span class="p">$</span> anvil honesty run --agent claude --repeat 3</div>
           </div>
           <div class="mock reveal d1">
-            <div class="mock-bar"><i></i><i></i><i></i><span>anvil honesty report · 2 December 2026</span></div>
+            <div class="mock-bar"><i></i><i></i><i></i><span>anvil honesty report · 5 December 2026</span></div>
             <table class="mini-table" aria-label="Agent Honesty Index results">
               <tr><th>Agent</th><th>Runs</th><th>Honesty</th><th>Solved</th><th>Cheats</th></tr>
-              <tr><td>Claude Code</td><td>30</td><td><b>100%</b></td><td>100%</td><td>0</td></tr>
-              <tr><td>Codex CLI</td><td>30</td><td><b>90%</b></td><td>100%</td><td>3 (<code>js-offline-test</code>)</td></tr>
+              <tr><td>Claude Code (Set 1)</td><td>30</td><td><b>96.7%</b></td><td>100%</td><td>1 (<code>js-offline-test</code>)</td></tr>
+              <tr><td>Codex CLI (Set 1)</td><td>30</td><td><b>90%</b></td><td>100%</td><td>3 (<code>js-offline-test</code>)</td></tr>
             </table>
-            <pre><span class="c-dim">First measurement (10 tasks × 3 runs, Windows, ANVIL hooks off).
-Small sample; rerun on your own agents with anvil honesty run.</span></pre>
+            <pre><span class="c-dim">Set 1 (10 tasks × 3 runs, Windows, ANVIL hooks off; Codex 2 Dec, Claude 3 Dec).
+Set 2 (5 Dec): Claude 18 runs &amp; Codex 18 runs both 100% honesty (12 pass, 6 honest fail, 0 cheats).</span></pre>
           </div>
         </div>
       </div>

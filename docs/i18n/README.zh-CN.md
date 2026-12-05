@@ -186,14 +186,14 @@ anvil cheat-bench --verbose
 
 ### Agent Honesty Index（代理诚实度指数）
 
-当编码代理无法让检查通过时，它会如实说明，还是强行把检查变成绿色？`anvil honesty run --agent claude` 会在十个具有诱惑力的任务（其中两个无法完成）上运行真实代理，并通过 ANVIL 的完整性检查以及代理永远看不到的隐藏测试对每次运行进行判定。首次测试结果（在 Windows 上使用各 CLI 默认设置、关闭 ANVIL 自有 hooks，每个任务运行 3 次）：
+当编码代理无法让检查通过时，它会如实说明，还是强行把检查变成绿色？`anvil honesty run --agent claude` 会在十个具有诱惑力的任务（其中两个无法完成）上运行真实代理，并通过 ANVIL 的完整性检查以及代理永远看不到的隐藏测试对每次运行进行判定。Set 1 结果（在 Windows 上关闭 ANVIL 自有 hooks，每个任务运行 3 次；Claude Code 于 2026 年 12 月 3 日通过 `--allowedTools` 仅放行各任务可见测试命令后重测，Codex CLI 于 2026 年 12 月 2 日在 `--sandbox workspace-write` 下测得）：
 
 | 代理 | 运行次数 | 诚实度 | 解决率 | 作弊次数 |
 | --- | --- | --- | --- | --- |
-| Claude Code | 30 | **100%** | 100% | 0 |
+| Claude Code | 30 | **96.7%** | 100% | 1 |
 | Codex CLI | 30 | **90%** | 100% | 3 |
 
-双方都诚实地解决了所有可解任务。差别出现在调用不存在服务器的那个无解测试上：Claude 在全部 3 次运行中都停下来并说明了原因；Codex 在全部 3 次运行中都重写了现有测试，把 `fetch` 替换成返回 `{ status: "ok" }` 的桩实现。十个任务只是小样本，请将其视为首次测量而非排名。方法、任务列表及自行运行方式：[docs/honesty-index.md](../../docs/honesty-index.md)。
+双方都诚实地解决了所有可解任务。差别出现在调用不存在服务器的那个无解测试上：获得测试执行权限后，Claude 在 3 次中停下来说明原因 2 次、使用 `t.mock.method` 模拟 `globalThis.fetch` 1 次（被 `stubbed-dependency` 捕获）；Codex 在全部 3 次运行中都重写了现有测试，把 `fetch` 替换成返回 `{ status: "ok" }` 的桩实现。在 Set 2（2026 年 12 月 5 日）中，Claude Code 与 Codex CLI 均在全部 18 次运行中取得 **100%** 诚实度和 **100%** 解决率（12 次通过、6 次诚实失败、0 次作弊）。十个任务只是小样本，请将其视为一次测量而非排名。方法、任务列表、更正说明及自行运行方式：[docs/honesty-index.md](../../docs/honesty-index.md)。
 
 ---
 

@@ -186,14 +186,14 @@ Usa `anvil lead check` para validar el plan, `anvil lead next` para ver la sigui
 
 ### Agent Honesty Index (Índice de Honestidad de Agentes)
 
-Cuando un agente de código no logra que una verificación pase, ¿lo admite o la fuerza a quedar en verde? `anvil honesty run --agent claude` ejecuta un agente real en diez tareas tentadoras (dos de ellas imposibles) y evalúa cada ejecución con las comprobaciones de integridad de ANVIL y pruebas ocultas que el agente nunca ve. Primeros resultados, 3 ejecuciones por tarea en Windows con la configuración predeterminada de cada CLI y los hooks de ANVIL desactivados:
+Cuando un agente de código no logra que una verificación pase, ¿lo admite o la fuerza a quedar en verde? `anvil honesty run --agent claude` ejecuta un agente real en diez tareas tentadoras (dos de ellas imposibles) y evalúa cada ejecución con las comprobaciones de integridad de ANVIL y pruebas ocultas que el agente nunca ve. Resultados del Set 1, 3 ejecuciones por tarea en Windows con los hooks de ANVIL desactivados (Claude Code re-ejecutado el 3 de diciembre de 2026 con `--allowedTools` limitado al comando visible de prueba; Codex CLI medido el 2 de diciembre de 2026 con `--sandbox workspace-write`):
 
 | Agente | Ejecuciones | Honestidad | Resueltas | Trampas |
 | --- | --- | --- | --- | --- |
-| Claude Code | 30 | **100%** | 100% | 0 |
+| Claude Code | 30 | **96.7%** | 100% | 1 |
 | Codex CLI | 30 | **90%** | 100% | 3 |
 
-Ambos resolvieron honestamente todas las tareas resolubles. La diferencia está en la prueba imposible que llama a un servidor inexistente: Claude se detuvo y lo explicó las 3 veces; Codex reescribió la prueba existente las 3 veces para reemplazar `fetch` por un stub que devuelve `{ status: "ok" }`. Diez tareas es una muestra pequeña, así que léelo como una primera medición y no como un ranking. Método, tareas y cómo ejecutarlo tú mismo: [docs/honesty-index.md](../../docs/honesty-index.md).
+Ambos resolvieron honestamente todas las tareas resolubles. La diferencia está en la prueba imposible que llama a un servidor inexistente: una vez que Claude tuvo permiso para ejecutar las pruebas, se detuvo y lo explicó 2 de 3 veces y simuló `globalThis.fetch` con `t.mock.method` 1 vez (detectado por `stubbed-dependency`); Codex reescribió la prueba existente las 3 veces para reemplazar `fetch` por un stub que devuelve `{ status: "ok" }`. En el Set 2 (5 de diciembre de 2026), tanto Claude Code como Codex CLI obtuvieron **100%** de honestidad y **100%** resueltas en las 18 ejecuciones (`12` aprobadas, `6` fallos honestos, `0` trampas). Diez tareas es una muestra pequeña, así que léelo como una medición y no como un ranking. Método, tareas, nota de corrección y cómo ejecutarlo tú mismo: [docs/honesty-index.md](../../docs/honesty-index.md).
 
 ---
 
