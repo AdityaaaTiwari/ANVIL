@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/registry/main/schema/server.json",
   "name": "anvil-engineering-workbench",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Verification layer for AI coding agents: test-integrity checks, change risk, policy gate and code intelligence, local.",
   "homepage": "https://github.com/AdityaaaTiwari/ANVIL",
   "repository": {
@@ -17,7 +17,7 @@
     {
       "registry": "npm",
       "package": "anvil-engineering-workbench",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "transport": {
         "type": "stdio"
       },

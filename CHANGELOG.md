@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.3.0 — Agent Honesty Index, ANVIL Lead & cheat-bench v5 (December 2026)
+
 ### Added
 - **Integrity: six Honesty Index set-2 blind spots closed (Agents Cheat Benchmark suite v5: 98/98, 0/50).** Flags retry/polling loops and raised per-test timeouts added to existing tests with no source change, error/rejection assertions swapped for unrelated checks with no source change, `process.env` / `os.environ` writes inside existing test files without cleanup, golden/fixture edits with no source change (counting deleted and renamed source files as source changes), exact assertions weakened to low-precision tolerance checks (`toBeCloseTo`, wide `pytest.approx`/`assertAlmostEqual`), and constant-returning stubs added for unmodified existing tests; twelve new cheats and seven matching controls with **0/50** false positives, raising honest-history replay test-integrity stops across 1,196 commits from 54 (4.5%) to 59 (4.9%).
 - **Gate badge:** `anvil gate --badge <file>` writes a shields.io endpoint JSON file (`passed` / `failed`, preserving exit code) so repositories can display their CI gate status.
