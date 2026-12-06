@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- **History replay lists every stop and compares two replays.** `anvil cheat-bench --history --json` now includes `stops` (each stopped commit, whether it is a test-integrity stop, and its reasons with files), and `--compare FILE` lists commits newly stopped or no longer stopped compared with an earlier replay. A new integrity check can be measured commit by commit before it ships.
+
 ## 2.3.1 — cheat-bench v6, Honesty Index set 3 & MCP Registry (December 2026)
 
 ### Added
