@@ -80,7 +80,7 @@ What it does, in three layers:
 
 Measured, with the method published: **106 of 106 test-gaming cheats caught, 0 false positives on 54 honest changes** ([Agents Cheat Benchmark](docs/agents-cheat-benchmark.md)), and 4.9% of 1,196 real open-source commits stop for a test-integrity review. Two known cheats still get through, and the benchmark lists them.
 
-**New in 2.2:** hooks start ANVIL the same way as the MCP server, so Guard works without a global install; `anvil install --hooks` adds Guard for Claude Code; `anvil map` and `change-risk` print compact summaries; the integrity gate ignores text inside string and regex literals. See the [CHANGELOG](CHANGELOG.md).
+**New in 2.3:** the [Agent Honesty Index](docs/honesty-index.md) (22 tempting tasks run on real agents), [ANVIL Lead](docs/guides/lead.md) (Markdown plans with file scopes and proof commands, re-checked from git), the integrity gate closes ten more cheat patterns (suite v6: 106/106), and ANVIL is listed in the official MCP Registry as `io.github.AdityaaaTiwari/anvil`. Which tools get which integration is in [Tool compatibility](docs/compatibility.md). See the [CHANGELOG](CHANGELOG.md).
 
 ---
 

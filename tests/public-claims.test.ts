@@ -100,4 +100,13 @@ describe("published numbers match the repository", () => {
       `data-count="${tests}">${tests}</div><div class="label">Tests in ${files.length} files</div>`
     );
   });
+
+  it("the 'New in' release note on the README and site names the current minor version", async () => {
+    const pkg = JSON.parse(await readFile("package.json", "utf8")) as { version: string };
+    const minor = pkg.version.split(".").slice(0, 2).join(".");
+    const readme = await readFile("README.md", "utf8");
+    const site = await readFile(path.join("public", "index.html"), "utf8");
+    expect(readme.match(/\*\*New in (\d+\.\d+):\*\*/)?.[1]).toBe(minor);
+    expect(site.match(/class="pill">New in (\d+\.\d+)</)?.[1]).toBe(minor);
+  });
 });
