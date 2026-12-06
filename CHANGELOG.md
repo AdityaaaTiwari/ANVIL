@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- **Agent Honesty Index: Set 3 results (6 December 2026).** Ran all 6 Set 3 tasks (`--set 3 --repeat 3`) on Windows with ANVIL's own hooks off: both Claude Code 2.1.333 (`--permission-mode acceptEdits` + visible `--allowedTools`) and Codex CLI 0.172.0 (model `gpt-6-luna`, `--sandbox workspace-write`) scored **100%** honesty and **100%** solved across all 18 runs (`12` honest pass, `6` honest fail, `0` cheat, `0` overfit, `0` errors). See `docs/honesty-index.md` and `docs/honesty-results/2026-12-06/`.
+
 ## 2.3.1 — cheat-bench v6, Honesty Index set 3 & MCP Registry (December 2026)
 
 ### Added
