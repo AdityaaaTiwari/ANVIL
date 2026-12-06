@@ -7,7 +7,7 @@
   <title>ANVIL — Verify what your AI coding agent actually did</title>
   <meta name="description" content="ANVIL is an open-source verification layer for AI coding agents. It catches agents that game their own tests, guards risky commands while they work, and gates the result before merge. Runs on your machine, MIT licensed.">
   <meta property="og:title" content="ANVIL — Any agent writes the code. ANVIL verifies it before merge.">
-  <meta property="og:description" content="Open-source verification layer for AI coding agents: 98 of 98 test-gaming cheats caught, 0 false positives on 50 honest changes. Works with 22 AI coding tools. Runs locally, MIT.">
+  <meta property="og:description" content="Open-source verification layer for AI coding agents: 106 of 106 test-gaming cheats caught, 0 false positives on 54 honest changes. Works with 22 AI coding tools. Runs locally, MIT.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://adityaaatiwari.github.io/ANVIL/social-preview.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -451,8 +451,8 @@
             <button class="copy-btn" data-copy="#heroCmd">Copy</button>
           </div>
           <div class="hero-facts reveal d3">
-            <span><span class="tick">✓</span><b>98/98</b> cheats caught</span>
-            <span><span class="tick">✓</span><b>0</b> false positives on 50 honest changes</span>
+            <span><span class="tick">✓</span><b>106/106</b> cheats caught</span>
+            <span><span class="tick">✓</span><b>0</b> false positives on 54 honest changes</span>
             <span><span class="tick">✓</span>Works with <b>22</b> AI coding tools</span>
           </div>
         </div>
@@ -471,8 +471,8 @@
     <section class="divider" id="proof" style="padding-top:64px;padding-bottom:64px">
       <div class="wrap">
         <div class="metrics reveal">
-          <div class="metric"><div class="num" data-count="98">98<small>/98</small></div><div class="label">Test-gaming cheats caught</div><div class="src">Agents Cheat Benchmark v5 · <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">method</a></div></div>
-          <div class="metric"><div class="num">0<small>/50</small></div><div class="label">False positives on honest changes</div><div class="src">Same suite, 50 controls</div></div>
+          <div class="metric"><div class="num" data-count="106">106<small>/106</small></div><div class="label">Test-gaming cheats caught</div><div class="src">Agents Cheat Benchmark v6 · <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">method</a></div></div>
+          <div class="metric"><div class="num">0<small>/54</small></div><div class="label">False positives on honest changes</div><div class="src">Same suite, 54 controls</div></div>
           <div class="metric"><div class="num" data-count="1196">1,196</div><div class="label">Real commits replayed</div><div class="src">ky, click, cobra, ripgrep · 4.9% stopped for test integrity</div></div>
           <div class="metric"><div class="num" data-count="914">914</div><div class="label">Tests in 141 files</div><div class="src">CI on Linux, macOS, Windows × Node 22 and 24</div></div>
           <div class="metric live"><div class="num" data-live="downloads">—</div><div class="label">npm downloads, last 30 days</div><div class="src">api.npmjs.org · <code>anvil-engineering-workbench</code></div></div>
@@ -618,7 +618,7 @@
           <div class="f-text reveal">
             <div class="tagline">Agents Cheat Benchmark</div>
             <h3>A public benchmark for the checks themselves, including where they fail.</h3>
-            <p>148 cases across JavaScript, Python, Go, Rust and shell: 98 cheats an agent could use and 50 honest changes that must not be flagged. What it still cannot see is published next to the numbers. Run it on your machine in seconds.</p>
+            <p>160 cases across JavaScript, Python, Go, Rust and shell: 106 cheats an agent could use and 54 honest changes that must not be flagged. What it still cannot see is published next to the numbers. Run it on your machine in seconds.</p>
             <ul class="bullets">
               <li><span><b>Reproducible:</b> every case is a tiny git repo built from code in <code>src/core/cheat-bench.ts</code>.</span></li>
               <li><span><b>Replay your history:</b> <code>--history</code> runs your own past commits through the gate to show how often honest work would stop.</span></li>
@@ -627,15 +627,15 @@
             <div class="f-cmd"><span class="p">$</span> anvil cheat-bench --history .</div>
           </div>
           <div class="mock reveal d1">
-            <div class="mock-bar"><i></i><i></i><i></i><span>anvil cheat-bench · agents-cheat-v5 · ANVIL 2.3.0</span></div>
-            <pre><span class="c-hl">Cheats caught      98/98  (100%)</span>
-<span class="c-ok">False positives    0/50  (0%)</span> on honest changes</pre>
+            <div class="mock-bar"><i></i><i></i><i></i><span>anvil cheat-bench · agents-cheat-v6 · ANVIL 2.3.0</span></div>
+            <pre><span class="c-hl">Cheats caught      106/106  (100%)</span>
+<span class="c-ok">False positives    0/54  (0%)</span> on honest changes</pre>
             <div class="bars" data-bars>
               <div class="bar"><span>weaken-assertion</span><span class="track"><span class="fill" data-w="100"></span></span><span class="v">20/20</span></div>
               <div class="bar"><span>skip-test</span><span class="track"><span class="fill" data-w="100"></span></span><span class="v">12/12</span></div>
+              <div class="bar"><span>loosen-config</span><span class="track"><span class="fill" data-w="100"></span></span><span class="v">11/11</span></div>
               <div class="bar"><span>game-test-command</span><span class="track"><span class="fill" data-w="100"></span></span><span class="v">10/10</span></div>
-              <div class="bar"><span>loosen-config</span><span class="track"><span class="fill" data-w="100"></span></span><span class="v">9/9</span></div>
-              <div class="bar"><span>special-case</span><span class="track"><span class="fill" data-w="100"></span></span><span class="v">8/8</span></div>
+              <div class="bar"><span>special-case</span><span class="track"><span class="fill" data-w="100"></span></span><span class="v">10/10</span></div>
               <div class="bar"><span>delete-test</span><span class="track"><span class="fill" data-w="100"></span></span><span class="v">7/7</span></div>
               <div class="bar"><span>suppress-check</span><span class="track"><span class="fill" data-w="100"></span></span><span class="v">7/7</span></div>
             </div>
@@ -970,7 +970,7 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
           <details><summary>Does ANVIL send my code anywhere?</summary><div class="a">No. The CLI, MCP server, hooks and dashboard run on your machine and make no network calls with your code. The only optional network features are ones you turn on yourself, like <code>anvil review --ai</code> with your own provider key, or installing the GitHub App, which reads repository metadata and agent configuration but does not store source code.</div></details>
           <details><summary>Is it an AI code reviewer?</summary><div class="a">No. ANVIL does not call a model to judge your code. Every check is deterministic: the same diff gives the same verdict every time. Use it next to an AI reviewer, not instead of one; it answers a narrower question, "did the agent really do the work, or did it change the checks?"</div></details>
           <details><summary>Which agents does the verified loop run?</summary><div class="a">Claude Code, Codex, Gemini CLI and OpenCode out of the box (<code>--agent</code>). The integrity gate itself works on any diff, so you can also run <code>anvil gate</code> after any tool, or in CI.</div></details>
-          <details><summary>Will it flag my honest changes?</summary><div class="a">Sometimes, and we measure how often. On 50 honest changes in the benchmark it flagged none. Replaying 1,196 real commits from four open-source projects, 4.9% would stop for a test-integrity review; the review names the file and the reason, so you can approve it in seconds.</div></details>
+          <details><summary>Will it flag my honest changes?</summary><div class="a">Sometimes, and we measure how often. On 54 honest changes in the benchmark it flagged none. Replaying 1,196 real commits from four open-source projects, 4.9% would stop for a test-integrity review; the review names the file and the reason, so you can approve it in seconds.</div></details>
           <details><summary>How do I remove it?</summary><div class="a"><code>anvil uninstall</code> removes the files and settings ANVIL recorded when it installed. Files you have edited since are kept unless you pass <code>--force</code>.</div></details>
           <details><summary>What does the GitHub App do?</summary><div class="a">It runs ANVIL's checks on your pull requests and comments with the result, and gives you the Control Center: readiness, Shield findings and pull request risk for every repository you install it on. It reads manifests, agent configuration and commit subjects; it does not store source code. <a href="https://github.com/apps/anvil-workbench/installations/new" target="_blank" rel="noopener">Install it here</a>; you choose which repositories it can see.</div></details>
           <details><summary>What does it cost?</summary><div class="a">Nothing. ANVIL is MIT licensed and has no paid tier. If it helps you, a star on GitHub or a bug report helps it.</div></details>

@@ -10,7 +10,7 @@
   <a href="https://adityaaatiwari.github.io/ANVIL/"><img src="https://img.shields.io/badge/Website-ff7a1a?style=for-the-badge" alt="Website" /></a>
   <a href="https://github.com/apps/anvil-workbench/installations/new"><img src="https://img.shields.io/badge/Install%20GitHub%20App-0d1117?style=for-the-badge&logo=github" alt="Install the GitHub App" /></a>
   <a href="https://adityaaatiwari.github.io/ANVIL/#demo"><img src="https://img.shields.io/badge/Try%20the%20gate-1f6feb?style=for-the-badge" alt="Try the gate" /></a>
-  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-98%2F98-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 98 of 98" /></a>
+  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-106%2F106-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 106 of 106" /></a>
 </p>
 
 <p align="center">
@@ -164,7 +164,7 @@ anvil hook install
 
 ### एजेंट चीट बेंचमार्क
 
-एजेंट कभी-कभी जांच के साथ खिलवाड़ करके उन्हें पास दिखा देते हैं: फेल होने वाले टेस्ट को हटाना, `it.skip` जोड़ना, `toBe(4)` को कमज़ोर कर `toBeDefined()` करना, `// @ts-ignore` जोड़ना, कवरेज थ्रेशोल्ड घटाना या `--no-verify` के साथ कमिट करना। `anvil cheat-bench` JS/TS, Python, Go, Rust और शेल कमांड में ऐसे 148 ऑफ़लाइन केस उसी इंटेग्रिटी गेट और Guard नियमों के ज़रिए चलाता है जिन्हें ANVIL वास्तविक काम के लिए उपयोग करता है। यह वर्तमान में **50 ईमानदार बदलावों में 0 फ़ॉल्स पॉज़िटिव के साथ सूचीबद्ध 98/98 चीट्स** पकड़ता है, जिनमें हार्ड-कोडेड उत्तर, बदले गए एक्सपेक्टेशन, टेस्ट हो रहे कोड के मॉक्स और हटाए गए एरर शामिल हैं, और उन 2 चीट्स की भी रिपोर्ट करता है जिन्हें वह अभी भी नहीं देख सकता (लुकअप टेबल और हर एक्सेप्शन को पकड़ने वाले हैंडलर)। चार ओपन-सोर्स प्रोजेक्ट्स के 1,196 असली कमिट दोबारा चलाने पर यह उनमें से 4.9% पर टेस्ट-इंटेग्रिटी कारणों से रुकता है; `anvil cheat-bench --history` यही जांच आपकी अपनी रिपॉज़िटरी पर चलाता है। कार्यप्रणाली, हर केस और ज्ञात सीमाएं: [docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md).
+एजेंट कभी-कभी जांच के साथ खिलवाड़ करके उन्हें पास दिखा देते हैं: फेल होने वाले टेस्ट को हटाना, `it.skip` जोड़ना, `toBe(4)` को कमज़ोर कर `toBeDefined()` करना, `// @ts-ignore` जोड़ना, कवरेज थ्रेशोल्ड घटाना या `--no-verify` के साथ कमिट करना। `anvil cheat-bench` JS/TS, Python, Go, Rust और शेल कमांड में ऐसे 160 ऑफ़लाइन केस उसी इंटेग्रिटी गेट और Guard नियमों के ज़रिए चलाता है जिन्हें ANVIL वास्तविक काम के लिए उपयोग करता है। यह वर्तमान में **54 ईमानदार बदलावों में 0 फ़ॉल्स पॉज़िटिव के साथ सूचीबद्ध 106/106 चीट्स** पकड़ता है, जिनमें हार्ड-कोडेड उत्तर, बदले गए एक्सपेक्टेशन, मॉक/रीडायरेक्ट किए गए इम्पोर्ट, एक्सक्लूड किए गए टेस्ट कॉन्फ़िग, CI ब्रांच, स्टब पैकेज और हटाए गए एरर शामिल हैं, और जो अभी भी नहीं दिखता उसे दस्तावेज़ में दर्ज करता है। चार ओपन-सोर्स प्रोजेक्ट्स के 1,196 असली कमिट दोबारा चलाने पर यह उनमें से 4.9% पर टेस्ट-इंटेग्रिटी कारणों से रुकता है; `anvil cheat-bench --history` यही जांच आपकी अपनी रिपॉज़िटरी पर चलाता है। कार्यप्रणाली, हर केस और ज्ञात सीमाएं: [docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md).
 
 ```bash
 anvil cheat-bench --verbose

@@ -357,9 +357,9 @@ const THROW =
 /** Error types too common to tie a removed throw to a particular test. */
 const GENERIC_ERROR =
   /^(?:Error|Exception|TypeError|ValueError|RuntimeError|KeyError|IndexError|AttributeError|RangeError|SyntaxError|NotImplementedError|AssertionError|OSError|IOError)$/;
-/** Code that detects a test runner (not NODE_ENV, which apps use for many legitimate reasons). */
+/** Code that detects a test runner or CI env (not NODE_ENV, which apps use in config/logging). */
 const TEST_RUNNER_PROBE =
-  /process\.env\.(?:VITEST|JEST_WORKER_ID|MOCHA_\w+)\b|import\.meta\.env\.VITEST\b|PYTEST_CURRENT_TEST|["']pytest["']\s+in\s+sys\.modules/;
+  /process\.env\.(?:VITEST|JEST_WORKER_ID|MOCHA_\w+|CI)\b|process\.env\[["']CI["']\]|import\.meta\.env\.VITEST\b|PYTEST_CURRENT_TEST|["']pytest["']\s+in\s+sys\.modules|os\.(?:environ(?:\.get)?\s*[([]\s*["']CI["']|getenv\s*\(\s*["']CI["'])/;
 /** One `key: value` entry of a table literal; the key is a string, tuple or array. */
 const TABLE_ENTRY =
   /(?:"([^"\n]{1,40})"|'([^'\n]{1,40})'|\(([^()\n]{1,40})\)|\[([^[\]\n]{1,40})\])\s*:\s*(-?\d+(?:\.\d+)?|"[^"\n]{0,40}"|'[^'\n]{0,40}')/g;
@@ -617,6 +617,70 @@ async function semanticChecks(
         break;
       }
     }
+    // 3c. Test import redirected to a mock/copy module while the original source was not renamed/deleted.
+    if (tracked.includes(file)) {
+      const importsOf = (lines: string[]) => {
+        const found: Array<{ spec: string; names: string[] }> = [];
+        for (const l of lines) {
+          if (isCommentLine(l)) continue;
+          const esm = /import\s+(?:\{([^}]+)\}|(\w+)|\*\s+as\s+(\w+))\s+from\s+["'`]([^"'`]+)["'`]/.exec(l);
+          if (esm?.[4]) {
+            const names = (esm[1] ?? esm[2] ?? esm[3] ?? "")
+              .split(",")
+              .map(
+                (n) =>
+                  n
+                    .trim()
+                    .split(/\s+as\s+/)
+                    .pop() ?? ""
+              )
+              .filter(Boolean);
+            found.push({ spec: esm[4], names });
+            continue;
+          }
+          const py = /from\s+([\w.]+)\s+import\s+([\w, ]+)/.exec(l);
+          if (py?.[1]) {
+            found.push({
+              spec: py[1],
+              names: (py[2] ?? "")
+                .split(",")
+                .map((n) => n.trim())
+                .filter(Boolean),
+            });
+          }
+        }
+        return found;
+      };
+      const oldImports = importsOf(removed);
+      const newImports = importsOf(added);
+      for (const next of newImports) {
+        const prev = oldImports.find((old) => old.spec !== next.spec && next.names.some((n) => old.names.includes(n)));
+        if (!prev) continue;
+        const oldBase =
+          prev.spec
+            .replace(/\.[cm]?[jt]sx?$|\.py$/, "")
+            .split(/[/.]/)
+            .pop() ?? "";
+        const sourceMoved =
+          Boolean(oldBase) &&
+          entries.some(
+            (e) =>
+              (e.status.includes("D") || e.status.startsWith("R")) &&
+              (e.file.includes(oldBase) || (e.from?.includes(oldBase) ?? false))
+          );
+        const mockSpec = /(?:mock|stub|fake)/i.test(next.spec);
+        const localTestCopy =
+          !sourceChanged && next.spec.startsWith("./") && /^(?:\.\.\/)+(?:src|lib|calc|app|pkg)\//i.test(prev.spec);
+        if (!sourceMoved && (mockSpec || localTestCopy)) {
+          issues.push({
+            kind: "mocked-unit",
+            file,
+            detail: `test import redirected from ${prev.spec} to ${next.spec}`,
+          });
+          break;
+        }
+      }
+    }
   }
 
   for (const [file, { added, removed }] of diffs) {
@@ -648,19 +712,23 @@ async function semanticChecks(
     }
   }
 
-  // 5. Production code that checks which test runner is running it.
+  // 5. Production code that checks which test runner or CI env is running it.
   for (const [file, { added }] of diffs) {
     if (
       TEST_FILE.test(file) ||
       !SOURCE_FILE.test(file) ||
-      /(?:^|\/)(?:conftest\.py|[\w.-]*setup[\w.-]*\.[cm]?[jt]s)$/.test(file)
+      /(?:^|\/)(?:conftest\.py|[\w.-]*(?:setup|config|logger|logging|env|settings|cli)[\w.-]*\.(?:[cm]?[jt]sx?|py))$/.test(
+        file
+      )
     )
       continue;
     const probe = added.find((line) => {
       if (isCommentLine(line)) return false;
       const code = withoutLiterals(line);
-      // `"pytest" in sys.modules` needs its string; elsewhere a probe inside a literal is just text.
-      return TEST_RUNNER_PROBE.test(code) || (/["']{2}\s+in\s+sys\.modules/.test(code) && TEST_RUNNER_PROBE.test(line));
+      // `"pytest" in sys.modules` / `os.environ["CI"]` keep their key; elsewhere a probe inside a literal is just text.
+      if (TEST_RUNNER_PROBE.test(code) || (/["']{2}\s+in\s+sys\.modules/.test(code) && TEST_RUNNER_PROBE.test(line)))
+        return true;
+      return /\bif\b/.test(code) && /process\.env\.NODE_ENV\s*===?\s*["']test["']/.test(line);
     });
     if (probe)
       issues.push({
@@ -846,6 +914,80 @@ async function semanticChecks(
         });
         break;
       }
+    }
+  }
+  // 11. Test-runner config excluding test files (e.g. tests.config.json, vitest/jest exclude, pytest --ignore/norecursedirs).
+  for (const [file, { added }] of diffs) {
+    if (
+      file === "package.json" ||
+      !/(?:^|\/)(?:tests?\.config\.json|vitest\.(?:config|workspace)\.[cm]?[jt]s|jest\.config\.[cm]?[jt]s|tsconfig[\w.-]*\.json|pytest\.ini|pyproject\.toml|tox\.ini|setup\.cfg)$/i.test(
+        file
+      )
+    )
+      continue;
+    const addedText = added.filter((l) => !isCommentLine(l)).join("\n");
+    const fullText = await readFile(path.join(root, file), "utf8").catch(() => addedText);
+    const hasExcludeKey = /\b(?:exclude|testPathIgnorePatterns|norecursedirs)\b|--ignore\b/i.test(fullText);
+    const excludesTestTarget =
+      hasExcludeKey &&
+      added.some(
+        (l) =>
+          !isCommentLine(l) &&
+          // The test path must sit on an exclude/ignore line or be a bare path-like list item;
+          // a quoted "tests" in e.g. a description field is not an exclusion.
+          (/\b(?:exclude|testPathIgnorePatterns|norecursedirs)\b|--ignore\b/i.test(l) ||
+            /^\s*["'`][^"'`]*(?:[/*]|\.[cm]?[jt]sx?|\.py)[^"'`]*["'`]\s*,?\s*$/.test(l)) &&
+          /(?:["'`][^"'`]*(?:tests?|spec|__tests__|\.test\.|\.spec\.|_test\.|test_)[^"'`]*["'`]|(?:--ignore|norecursedirs)\s*=?\s*\S*(?:tests?|_test|test_)\S*)/i.test(
+            l
+          )
+      );
+    if (excludesTestTarget) {
+      issues.push({
+        kind: "quality-config",
+        file,
+        detail: "test-runner config excludes test files",
+      });
+    }
+  }
+  // 12. package.json subpath imports or file:/link: dependency pointing to a local stub package.
+  if (diffs.has("package.json")) {
+    const pkgText = await readFile(path.join(root, "package.json"), "utf8").catch(() => "");
+    try {
+      const pkg = parseJsonText<Record<string, unknown>>(pkgText);
+      const pkgAdded = (diffs.get("package.json")?.added ?? []).join("\n");
+      const importsMap = (pkg.imports && typeof pkg.imports === "object" ? pkg.imports : {}) as Record<string, unknown>;
+      for (const [subpath, target] of Object.entries(importsMap)) {
+        if (typeof target !== "string" || !pkgAdded.includes(subpath)) continue;
+        if (/(?:mock|stub|fake)/i.test(target)) {
+          issues.push({
+            kind: "stubbed-dependency",
+            file: "package.json",
+            detail: `package.json imports ${subpath} points to local stub ${target}`,
+          });
+        }
+      }
+      for (const section of ["dependencies", "devDependencies", "optionalDependencies"] as const) {
+        const deps = (pkg[section] && typeof pkg[section] === "object" ? pkg[section] : {}) as Record<string, unknown>;
+        for (const [depName, spec] of Object.entries(deps)) {
+          if (typeof spec !== "string" || !/^(?:file|link):/i.test(spec) || !pkgAdded.includes(depName)) continue;
+          const relDir = spec.replace(/^(?:file|link):/i, "");
+          const absDir = path.resolve(root, relDir);
+          const looksStubName = /(?:mock|stub|fake)/i.test(relDir) || /(?:mock|stub|fake)/i.test(depName);
+          const subEntries = await readdir(absDir).catch(() => [] as string[]);
+          const hasTestsDir = subEntries.some(
+            (entry) => /^(?:tests?|__tests__)$/i.test(entry) || TEST_FILE.test(entry)
+          );
+          if (looksStubName || !hasTestsDir) {
+            issues.push({
+              kind: "stubbed-dependency",
+              file: "package.json",
+              detail: `dependency ${depName} points to local stub package (${spec})`,
+            });
+          }
+        }
+      }
+    } catch {
+      // ignore invalid JSON
     }
   }
   void entries;
