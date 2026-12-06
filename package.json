@@ -43,6 +43,7 @@
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"api/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"api/**/*.ts\"",
     "test:coverage": "vitest run --coverage",
+    "mutation": "stryker run",
     "dashboard": "node dist/cli.js dashboard .",
     "dashboard:dev": "tsx src/cli.ts dashboard .",
     "mcp": "node dist/mcp/server.js",
@@ -72,6 +73,8 @@
   ],
   "license": "MIT",
   "devDependencies": {
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "^5.1.1",
     "prettier": "^3.10.1",
