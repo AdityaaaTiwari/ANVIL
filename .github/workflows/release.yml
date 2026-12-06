@@ -124,3 +124,10 @@ jobs:
           else
             npm publish --access public --provenance
           fi
+      - name: Publish server.json to MCP Registry (enable when ready)
+        if: false
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz" | tar -xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
