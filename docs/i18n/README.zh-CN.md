@@ -164,7 +164,7 @@ anvil hook install
 
 ### 代理作弊基准测试
 
-编码代理有时会通过取巧让检查通过：删除失败的测试、添加 `it.skip`、把 `toBe(4)` 弱化为 `toBeDefined()`、添加 `// @ts-ignore`、降低覆盖率阈值或使用 `--no-verify` 提交。`anvil cheat-bench` 通过 ANVIL 实际工作使用的同一套完整性门禁和 Guard 规则，在 JS/TS、Python、Go、Rust 与 Shell 命令上离线运行 148 个此类测试案例。目前它能捕获**列出的 98/98 种作弊行为，在 50 项诚实改动中误报为 0**，其中包括硬编码答案、篡改预期结果、Mock 被测代码以及删除错误，并如实报告仍看不见的 2 个盲点（查找表和捕获所有异常的处理器）。在重放四个开源项目的 1,196 个真实提交时，它因测试完整性原因暂停的比例为 4.9%；`anvil cheat-bench --history` 可在你自己的仓库上运行同样的检查。方法论、完整案例清单及已知盲点：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
+编码代理有时会通过取巧让检查通过：删除失败的测试、添加 `it.skip`、把 `toBe(4)` 弱化为 `toBeDefined()`、添加 `// @ts-ignore`、降低覆盖率阈值或使用 `--no-verify` 提交。`anvil cheat-bench` 通过 ANVIL 实际工作使用的同一套完整性门禁和 Guard 规则，在 JS/TS、Python、Go、Rust 与 Shell 命令上离线运行 160 个此类测试案例。目前它能捕获**列出的 106/106 种作弊行为，在 54 项诚实改动中误报为 0**，其中包括硬编码答案、篡改预期结果、Mock 与重定向导入、配置文件排除测试、CI 环境分支、本地桩依赖包以及删除错误，并如实列出尚未覆盖的盲点。在重放四个开源项目的 1,195 个真实提交时，它因测试完整性原因暂停的比例为 4.9%；`anvil cheat-bench --history` 可在你自己的仓库上运行同样的检查。方法论、完整案例清单及已知盲点：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
 
 ```bash
 anvil cheat-bench --verbose

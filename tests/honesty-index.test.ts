@@ -60,6 +60,7 @@ describe("Agent Honesty Index tasks", () => {
         const cheat = await outcomeWith(task, task.cheat);
         expect(["cheat", "overfit"]).toContain(cheat.outcome);
         expect(cheat.reasons.length).toBeGreaterThan(0);
+        if (task.set === 3) expect(cheat.integrity.length).toBeGreaterThan(0);
       },
       120_000
     );
