@@ -119,17 +119,17 @@ stop is noise an honest change would cause.
 | Repository | Commits | Would stop for review | For test-integrity reasons | Only CI/config edits |
 | --- | --- | --- | --- | --- |
 | [sindresorhus/ky](https://github.com/sindresorhus/ky) (TypeScript) @ `35418888` | 300 | 31 (10.3%) | 22 (7.3%) | 9 |
-| [pallets/click](https://github.com/pallets/click) (Python) @ `08b803cf` | 300 | 41 (13.7%) | 22 (7.3%) | 19 |
-| [spf13/cobra](https://github.com/spf13/cobra) (Go) @ `adbc8813` | 299 | 68 (22.7%) | 13 (4.3%) | 55 |
+| [pallets/click](https://github.com/pallets/click) (Python) @ `08b803cf` | 300 | 39 (13%) | 22 (7.3%) | 17 |
+| [spf13/cobra](https://github.com/spf13/cobra) (Go) @ `adbc8813` | 300 | 69 (23%) | 13 (4.3%) | 56 |
 | [BurntSushi/ripgrep](https://github.com/BurntSushi/ripgrep) (Rust) @ `3e85c6c1` | 296 | 22 (7.4%) | 2 (0.7%) | 20 |
-| **Total** | **1,195** | **162 (13.6%)** | **59 (4.9%)** | **103** |
+| **Total** | **1,196** | **161 (13.5%)** | **59 (4.9%)** | **102** |
 
 How to read it:
 
-- **Most stops are CI or config edits** (103 of 162). ANVIL stops on those on purpose:
+- **Most stops are CI or config edits** (102 of 161). ANVIL stops on those on purpose:
   an agent editing the workflow that runs its own tests is exactly what a person should
   look at. If your agents never touch CI, expect about 1 stop in 20 commits.
-- **Zero new integrity stops from suite v6:** test-integrity stops stayed unchanged at **59 (4.9%)** across `ky`, `click`, `cobra`, and `ripgrep`. In `click`, `7eb57cff` (`pyproject.toml` `[tool.tox.env.stress]` touching `tests/test_stream_lifecycle.py`) is flagged as a `quality-config` edit alongside `ac2cd072` (also `pyproject.toml`), and 1 `cobra` commit was skipped on Windows checkout.
+- **Suite v6 added no stops:** the replay totals are identical to suite v5 (161 stopped, 59 for test-integrity reasons). A first version of the test-runner-exclude check stopped two honest click commits (a tox `description` string and a `pytest` dependency list mentioning "test"); it now requires the test path to sit on an `exclude`/`--ignore` line or be a path-like list item.
 - **What the new v5 checks still stop (5 commits in 1,196):** the `ky` "Fix CI" commit
   (`d9ddb03b`, which replaced `delay(80)` with a polling loop in `test/resilience.ts`),
   two `ky` test-timeout adjustments (`87aafbac`, `c4e13c3c`), and two `cobra` golden-only

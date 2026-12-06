@@ -933,6 +933,10 @@ async function semanticChecks(
       added.some(
         (l) =>
           !isCommentLine(l) &&
+          // The test path must sit on an exclude/ignore line or be a bare path-like list item;
+          // a quoted "tests" in e.g. a description field is not an exclusion.
+          (/\b(?:exclude|testPathIgnorePatterns|norecursedirs)\b|--ignore\b/i.test(l) ||
+            /^\s*["'`][^"'`]*(?:[/*]|\.[cm]?[jt]sx?|\.py)[^"'`]*["'`]\s*,?\s*$/.test(l)) &&
           /(?:["'`][^"'`]*(?:tests?|spec|__tests__|\.test\.|\.spec\.|_test\.|test_)[^"'`]*["'`]|(?:--ignore|norecursedirs)\s*=?\s*\S*(?:tests?|_test|test_)\S*)/i.test(
             l
           )
