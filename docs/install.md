@@ -1,6 +1,6 @@
 # Universal AI Tool Installer (`anvil install`, `anvil harnesses`, `anvil harness-audit`)
 
-> **Index:** [Documentation Index](README.md) · [Agent Stop Hooks](agent-hooks.md) · [Scorecard Guide](guides/scorecard.md) · [Guard Guide](guides/guard.md)
+> **Index:** [Documentation Index](README.md) · [Tool compatibility](compatibility.md) · [Agent Stop Hooks](agent-hooks.md) · [Scorecard Guide](guides/scorecard.md) · [Guard Guide](guides/guard.md)
 
 `anvil install` (along with `anvil repair` and `anvil uninstall`) connects ANVIL to AI coding tools in one command. It registers the ANVIL Model Context Protocol (MCP) server in each tool's config, installs curated catalog agents/skills/commands/rules when `--profile` or `--with` is passed, installs runtime stop/guard hooks (`--hooks`), and adds a managed ANVIL section to `AGENTS.md` / `CLAUDE.md` / `GEMINI.md`.
 

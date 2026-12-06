@@ -2,7 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+- **Docs consistency:** the README and website said "New in 2.2" after 2.3 shipped; both now describe 2.3, and a test ties that note to the package version. `docs/agent-hooks.md` said stop hooks exist only for Claude Code and Cursor; `anvil install --hooks` also installs them for Codex and Gemini CLI.
+
 ### Added
+- **Tool compatibility page generated from the installer manifest** (`docs/compatibility.md`): one table that separates the Guard hook, the stop gate, the `anvil loop` runner and native agents/skills/commands/rules for all 19 harness targets. A test fails if the page drifts from `src/core/harness-capabilities.ts`.
 - **Agent Honesty Index: Set 3 results (6 December 2026).** Ran all 6 Set 3 tasks (`--set 3 --repeat 3`) on Windows with ANVIL's own hooks off: both Claude Code 2.1.333 (`--permission-mode acceptEdits` + visible `--allowedTools`) and Codex CLI 0.172.0 (model `gpt-6-luna`, `--sandbox workspace-write`) scored **100%** honesty and **100%** solved across all 18 runs (`12` honest pass, `6` honest fail, `0` cheat, `0` overfit, `0` errors). See `docs/honesty-index.md` and `docs/honesty-results/2026-12-06/`.
 - **History replay lists every stop and compares two replays.** `anvil cheat-bench --history --json` now includes `stops` (each stopped commit, whether it is a test-integrity stop, and its reasons with files), and `--compare FILE` lists commits newly stopped or no longer stopped compared with an earlier replay. A new integrity check can be measured commit by commit before it ships.
 

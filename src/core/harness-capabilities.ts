@@ -264,3 +264,49 @@ export function formatHarnessCapabilities(): string {
   lines.push("", "Manifest schema: " + HARNESS_CAPABILITY_SCHEMA_VERSION);
   return lines.join("\n");
 }
+
+/** Harnesses `anvil loop --agent` and `anvil honesty run --agent` can drive (kept in sync with LOOP_AGENTS by a test). */
+export const LOOP_RUNNER_TARGETS: readonly HarnessTarget[] = ["claude", "codex", "gemini", "opencode"];
+
+const SUPPORT_LABEL: Record<CapabilitySupport, string> = { native: "native", shared: "shared", unsupported: "—" };
+
+/**
+ * docs/compatibility.md, generated from HARNESS_CAPABILITIES so the published
+ * table cannot drift from what the installer does. Regenerate with
+ * `tsx scripts/build-compat-doc.ts`; tests/harness-capabilities.test.ts fails if it is stale.
+ */
+export function harnessCompatibilityMarkdown(): string {
+  const yes = (value: boolean) => (value ? "yes" : "—");
+  const rows = HARNESS_CAPABILITIES.map((item) => {
+    const hooks = item.capabilities.hooks === "native";
+    return `| ${item.displayName} | ${yes(hooks)} | ${yes(hooks)} | ${yes(LOOP_RUNNER_TARGETS.includes(item.target))} | ${(
+      ["agents", "skills", "commands", "rules"] as const
+    )
+      .map((column) => SUPPORT_LABEL[item.capabilities[column]])
+      .join(" | ")} |`;
+  });
+  const hooked = HARNESS_CAPABILITIES.filter((item) => item.capabilities.hooks === "native").map((i) => i.displayName);
+  return [
+    "# Tool compatibility",
+    "",
+    "<!-- Generated from src/core/harness-capabilities.ts by `tsx scripts/build-compat-doc.ts`. Do not edit by hand. -->",
+    "",
+    "ANVIL works with an AI coding tool at four levels. They are different things, so this page keeps them apart:",
+    "",
+    "- **Guard hook**: ANVIL checks each shell command (and, where the tool allows, file reads and edits) before the tool runs it, and blocks or questions risky ones.",
+    "- **Stop gate**: when the agent says it is done, ANVIL runs `anvil gate --diff` and sends findings back to the agent instead of letting it finish.",
+    "- **`anvil loop` runner**: ANVIL can start the agent itself (`anvil loop --agent`, `anvil lead run`, `anvil honesty run`) and judge the result.",
+    "- **Git pre-commit hook** (`anvil hook install`): runs the gate on every commit, whatever tool wrote the code. Works with all tools below and with none.",
+    "",
+    `Guard and stop hooks are installed by \`anvil install --hooks\` for ${hooked.slice(0, -1).join(", ")} and ${hooked.at(-1)}. Every other tool gets ANVIL's shared instructions and, where it has an MCP client, the ANVIL MCP server, but no runtime hooks: use the pre-commit hook or the GitHub Action there.`,
+    "",
+    "| Tool | Guard hook | Stop gate | `anvil loop` runner | Agents | Skills | Commands | Rules |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ...rows,
+    "",
+    "**native** means ANVIL writes the tool's own format; **shared** means the tool reads ANVIL's shared Markdown (for example `AGENTS.md` or `.agents/skills/`); **—** means not integrated.",
+    "",
+    "Run `anvil harnesses` to see the same matrix with per-tool notes, and `anvil guard status .` to see where Guard is live in a project.",
+    "",
+  ].join("\n");
+}

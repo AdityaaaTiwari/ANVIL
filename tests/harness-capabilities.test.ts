@@ -5,7 +5,11 @@ import {
   getHarnessCapability,
   listHarnessCapabilities,
   formatHarnessCapabilities,
+  harnessCompatibilityMarkdown,
+  LOOP_RUNNER_TARGETS,
 } from "../src/core/harness-capabilities.js";
+import { readFileSync } from "node:fs";
+import { LOOP_AGENTS } from "../src/core/verified-loop.js";
 
 describe("harness capability manifest", () => {
   it("has one versioned entry for every supported installer target", () => {
@@ -76,5 +80,12 @@ describe("harness capability manifest", () => {
     expect(output).toContain("Claude Code");
     expect(output).toContain("unsupported");
     expect(output).toContain("Manifest schema: 1");
+  });
+
+  it("keeps docs/compatibility.md generated from the manifest", () => {
+    const published = readFileSync(new URL("../docs/compatibility.md", import.meta.url), "utf8");
+    // Run `npx tsx scripts/build-compat-doc.ts` after changing HARNESS_CAPABILITIES.
+    expect(published.replace(/\r\n/g, "\n")).toBe(harnessCompatibilityMarkdown());
+    expect([...LOOP_RUNNER_TARGETS].sort()).toEqual(LOOP_AGENTS.filter((agent) => agent !== "command").sort());
   });
 });

@@ -2,7 +2,7 @@
 
 ANVIL can automatically gate an AI coding agent's changes right when the agent signals that it has finished working, preventing regressions and policy violations from ever being presented as "done".
 
-With `anvil install --hooks`, ANVIL registers a native stop hook with supported agents (Claude Code and Cursor). When the agent attempts to stop or declare victory, the hook runs `anvil gate --diff` against the active changes in the working tree. If policy violations or vulnerabilities exist, the hook intercepts completion, provides the agent with structured feedback, and prompts it to fix the issues autonomously.
+With `anvil install --hooks`, ANVIL registers a native stop hook with Claude Code, Cursor, Codex and Gemini CLI (together with the Guard hook that checks commands before they run; see [Tool compatibility](compatibility.md) for which tool gets what). When the agent attempts to stop or declare victory, the hook runs `anvil gate --diff` against the active changes in the working tree. If policy violations or vulnerabilities exist, the hook intercepts completion, provides the agent with structured feedback, and prompts it to fix the issues autonomously.
 
 ---
 
@@ -35,7 +35,7 @@ With `anvil install --hooks`, ANVIL registers a native stop hook with supported 
 Install stop hooks alongside MCP server registration in your repository:
 
 ```bash
-# Register MCP servers and configure stop hooks for Claude Code and Cursor
+# Register MCP servers and configure Guard + stop hooks for Claude Code, Cursor, Codex and Gemini CLI
 npx -y anvil-engineering-workbench install . --hooks
 ```
 
@@ -53,10 +53,12 @@ anvil install . --hooks --target claude,cursor
 |---|---|---|
 | **Claude Code** | `.claude/settings.json` (`hooks.Stop`) | Fires on agent `Stop` event. Responds with `{ "decision": "block", "reason": "<feedback>" }`. |
 | **Cursor** | `.cursor/hooks.json` (`hooks.stop`) | Fires on agent completion event. Responds with `{ "followup_message": "<feedback>" }`. |
-| **Other Tools** (Copilot, Antigravity, Codex, etc.) | `.git/hooks/pre-commit` | Other tools do not yet provide native client-side stop hooks. Gated via `anvil hook install` pre-commit hook. |
+| **Codex** | `.codex/hooks.json` (`Stop`) | Fires when the agent finishes. Codex asks you to trust project hooks once with `/hooks`. |
+| **Gemini CLI** | `.gemini/settings.json` (`hooks.AfterAgent`) | Fires after the agent's turn. |
+| **Every other tool** (Copilot, Windsurf, Antigravity, OpenCode, …) | `.git/hooks/pre-commit` | No native ANVIL stop hook. Gate every commit with `anvil hook install`, or in CI with the GitHub Action. |
 
 ### Preserves Existing Hooks
-ANVIL's installer safely merges into `.claude/settings.json` and `.cursor/hooks.json` without modifying or removing any existing user hooks.
+ANVIL's installer safely merges into `.claude/settings.json`, `.cursor/hooks.json`, `.codex/hooks.json` and `.gemini/settings.json` without modifying or removing any existing user hooks.
 
 ---
 
