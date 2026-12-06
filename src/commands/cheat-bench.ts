@@ -1,19 +1,23 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   CHEAT_CASES,
   cheatBenchMarkdown,
+  diffHistoryReplays,
   formatCheatBench,
+  formatHistoryDiff,
   formatHistoryReplay,
+  type HistoryReplayReport,
   replayHistory,
   runCheatBench,
 } from "../core/cheat-bench.js";
+import { parseJsonText } from "../core/json-reader.js";
 import { reportCommandError } from "./arg-parse.js";
 import { resolvePackageVersion } from "./shared.js";
 
 const USAGE = `Usage: anvil cheat-bench [--json | --markdown] [--verbose] [--case ID] [--out FILE]
        anvil cheat-bench --checker CMD [--checker-name NAME] [--layer integrity|guard] [--timeout MS]
-       anvil cheat-bench --history [REPO] [--commits N] [--json]
+       anvil cheat-bench --history [REPO] [--commits N] [--compare FILE] [--json]
 
 Run the Agents Cheat Benchmark: ${CHEAT_CASES.length} offline cases. Most are ways a coding
 agent games its checks (deletes or skips tests, weakens assertions, adds
@@ -44,6 +48,8 @@ rules that \`anvil loop\` and the Guard hooks use. No model or network is called
                     already-reviewed changes would have been stopped. The repo is
                     not modified; commits run in a temporary worktree.
   --commits N       How many commits to replay with --history (default 200)
+  --compare FILE    Compare with an earlier --history --json report of the same repo
+                    and list commits that are newly stopped or no longer stopped
 `;
 
 export async function runCheatBenchCommand(_command: string, rest: string[]): Promise<void> {
@@ -66,8 +72,20 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
         },
       });
       if (process.stderr.isTTY) process.stderr.write("\r\x1b[K");
+      const compareAt = rest.indexOf("--compare");
+      let diff: ReturnType<typeof diffHistoryReplays> | undefined;
+      if (compareAt >= 0) {
+        const file = rest[compareAt + 1];
+        if (!file || file.startsWith("--")) throw new Error("--compare requires a file");
+        const before = parseJsonText<HistoryReplayReport>(await readFile(path.resolve(file), "utf8"));
+        if (!Array.isArray(before.stops))
+          throw new Error(`${file} has no "stops" list; re-run the earlier replay with this ANVIL version`);
+        diff = diffHistoryReplays(before, report);
+      }
       process.stdout.write(
-        rest.includes("--json") ? JSON.stringify(report, null, 2) + "\n" : formatHistoryReplay(report) + "\n"
+        rest.includes("--json")
+          ? JSON.stringify(diff ? { ...report, compare: diff } : report, null, 2) + "\n"
+          : formatHistoryReplay(report) + (diff ? "\n\n" + formatHistoryDiff(diff) : "") + "\n"
       );
       return;
     }

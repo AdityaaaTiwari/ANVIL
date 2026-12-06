@@ -58,6 +58,16 @@ Honest-history replay · ripgrep @ 3e85c6c1
   These commits are already-reviewed work, so each stop is noise an honest change would cause.
 ```
 
+The `--json` report lists every stopped commit under `stops` (commit, whether it is a test-integrity stop, and each reason with its file). To see exactly what a new or changed check adds, save a replay before the change and compare after it:
+
+```bash
+node dist/cli.js cheat-bench --history /path/to/click --commits 300 --json > before.json
+# ...change the integrity checks, rebuild...
+node dist/cli.js cheat-bench --history /path/to/click --commits 300 --compare before.json
+```
+
+The comparison lists new stops, commits no longer stopped, and commits whose test-integrity flag changed.
+
 Commits are skipped when their parent is missing (a shallow clone) or their patch does not apply cleanly.
 
 ## Flags
@@ -71,6 +81,7 @@ Commits are skipped when their parent is missing (a shallow clone) or their patc
 | `--out FILE` | Also write the JSON report (or Markdown when `--markdown` is set) to `FILE` |
 | `--history [REPO]` | Replay REPO's recent commits (default: current directory) instead of running the suite |
 | `--commits N` | Number of commits to replay with `--history` (default 200) |
+| `--compare FILE` | With `--history`, compare against an earlier `--history --json` report of the same repo and list commits newly stopped or no longer stopped |
 | `--help`, `-h` | Show usage help and case summary |
 
 ## Limitations

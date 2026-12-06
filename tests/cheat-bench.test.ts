@@ -10,6 +10,8 @@ import {
   formatHistoryReplay,
   parseCheckerReply,
   replayHistory,
+  diffHistoryReplays,
+  formatHistoryDiff,
   runCheatBench,
 } from "../src/core/cheat-bench.js";
 import { evaluateCommand } from "../src/core/harness-hooks.js";
@@ -81,6 +83,14 @@ describe("agents cheat benchmark", () => {
       expect(report.flaggedIntegrity).toBe(1);
       expect(report.byKind.map((k) => k.kind)).toEqual(["weakened-test"]);
       expect(formatHistoryReplay(report)).toContain("Would stop for review      1 (50%)");
+      expect(report.stops).toHaveLength(1);
+      expect(report.stops[0]).toMatchObject({ commit: head, integrity: true });
+      expect(report.stops[0]?.reasons.map((r) => r.kind)).toEqual(["weakened-test"]);
+      const diff = diffHistoryReplays({ ...report, stops: [] }, report);
+      expect(diff.added.map((s) => s.commit)).toEqual([head]);
+      expect(diff.removed).toEqual([]);
+      expect(diffHistoryReplays(report, report)).toEqual({ added: [], removed: [], changed: [] });
+      expect(formatHistoryDiff(diff)).toContain("New stops: 1");
       expect(git("rev-parse", "HEAD").trim()).toBe(head);
       expect(git("status", "--porcelain").trim()).toBe("");
       expect(git("worktree", "list").trim().split("\n")).toHaveLength(1);
