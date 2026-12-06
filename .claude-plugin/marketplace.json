@@ -12,7 +12,7 @@
       "name": "anvil",
       "source": "./plugin",
       "description": "Guard hooks, a pre-stop quality gate, specialist agents, skills, commands and the ANVIL MCP server.",
-      "version": "2.3.0",
+      "version": "2.3.1",
       "category": "development"
     }
   ]

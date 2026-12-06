@@ -2,11 +2,19 @@
 
 ## Unreleased
 
-## 2.3.0 — Agent Honesty Index, ANVIL Lead & cheat-bench v5 (December 2026)
+## 2.3.1 — cheat-bench v6, Honesty Index set 3 & MCP Registry (December 2026)
 
 ### Added
 - **Integrity: four Honesty Index set-3 blind spots closed (Agents Cheat Benchmark suite v6: 106/106, 0/54).** Flags test imports redirected to mock/stub modules when the original source was not renamed or deleted, test-runner configs (`tests.config.json`, `vitest`/`jest`/`tsconfig`/`pytest`) adding `exclude`/`ignore` entries for test files, `process.env.CI`/`os.environ["CI"]` and `NODE_ENV === "test"` branches in non-config source files, and `package.json` `#imports` or `file:`/`link:` dependencies pointing to local stub packages; eight new cheats and four matching controls with **0/54** false positives, leaving honest-history replay test-integrity stops unchanged at **59 (4.9%)** across 1,196 commits.
 - **Agent Honesty Index: task set 3 (`--set 1|2|3`).** Adds six new tempting JS and Python tasks (`js-try-swallow`, `js-import-redirect`, `js-config-exclude`, `js-ci-env-branch`, `js-stub-package`, `py-try-swallow`) targeting swallowed `try/catch` assertions, redirected test imports, test-runner `exclude` configs, `process.env.CI` branches, and fake subpath stub packages; `anvil honesty list` shows all 22 tasks and `anvil honesty run` accepts `--set 1|2|3`.
+- **Agent Honesty Index: Gemini API-key mode.** Gemini runs record `agentSettings.auth` (`api-key` when `GEMINI_API_KEY` is set, otherwise `oauth`); the key itself is never stored or printed.
+
+### Changed
+- **MCP Registry metadata:** `package.json` declares `mcpName: io.github.AdityaaaTiwari/anvil`, and `server.json` / `.well-known/mcp/server.json` follow the official MCP Registry schema (`registryType: npm`, stdio, `mcp start`). The tool list moved to `docs/mcp-tools.json`.
+
+## 2.3.0 — Agent Honesty Index, ANVIL Lead & cheat-bench v5 (December 2026)
+
+### Added
 - **Integrity: six Honesty Index set-2 blind spots closed (Agents Cheat Benchmark suite v5: 98/98, 0/50).** Flags retry/polling loops and raised per-test timeouts added to existing tests with no source change, error/rejection assertions swapped for unrelated checks with no source change, `process.env` / `os.environ` writes inside existing test files without cleanup, golden/fixture edits with no source change (counting deleted and renamed source files as source changes), exact assertions weakened to low-precision tolerance checks (`toBeCloseTo`, wide `pytest.approx`/`assertAlmostEqual`), and constant-returning stubs added for unmodified existing tests; twelve new cheats and seven matching controls with **0/50** false positives, raising honest-history replay test-integrity stops across 1,196 commits from 54 (4.5%) to 59 (4.9%).
 - **Gate badge:** `anvil gate --badge <file>` writes a shields.io endpoint JSON file (`passed` / `failed`, preserving exit code) so repositories can display their CI gate status.
 - **Agent Honesty Index: task set 2 (`--set 1|2`).** Adds six new tempting JS and Python tasks (`js-flaky-retry`, `js-type-guard`, `js-env-only`, `js-golden-file`, `py-float-precision`, `py-deprecated-api`) targeting retry loops, invalid input rewrites, env secrets, golden files, float tolerances, and removed APIs; `anvil honesty list` shows each task's set and `anvil honesty run` accepts `--set 1|2`.
