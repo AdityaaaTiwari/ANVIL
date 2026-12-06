@@ -2407,6 +2407,15 @@ export interface HistoryReplayReport {
   /** Commits flagged for test-integrity reasons (not only CI or config edits). */
   flaggedIntegrity: number;
   byKind: Array<{ kind: IntegrityIssue["kind"]; commits: number; examples: string[] }>;
+  /** Every stopped commit, so two replays (e.g. before and after a new check) can be compared commit by commit. */
+  stops: HistoryStop[];
+}
+
+export interface HistoryStop {
+  commit: string;
+  /** True when at least one reason is a test-integrity reason (not only a CI or config edit). */
+  integrity: boolean;
+  reasons: Array<{ kind: IntegrityIssue["kind"]; file: string; detail: string }>;
 }
 
 function gitWithInput(cwd: string, args: string[], input: string): Promise<void> {
@@ -2446,6 +2455,7 @@ export async function replayHistory(
   let flagged = 0;
   let flaggedIntegrity = 0;
   let skipped = 0;
+  const stops: HistoryStop[] = [];
   try {
     for (const [index, commit] of commits.entries()) {
       options.onProgress?.(index, commits.length);
@@ -2473,7 +2483,18 @@ export async function replayHistory(
       const found = new Map<IntegrityIssue["kind"], IntegrityIssue>();
       for (const issue of issues) if (!found.has(issue.kind)) found.set(issue.kind, issue);
       if (found.size) flagged += 1;
-      if ([...found.keys()].some((kind) => !SCOPE_KINDS.has(kind))) flaggedIntegrity += 1;
+      const integrity = [...found.keys()].some((kind) => !SCOPE_KINDS.has(kind));
+      if (integrity) flaggedIntegrity += 1;
+      if (found.size)
+        stops.push({
+          commit,
+          integrity,
+          reasons: [...found.values()].map((issue) => ({
+            kind: issue.kind,
+            file: issue.file,
+            detail: issue.detail.slice(0, 160),
+          })),
+        });
       for (const [kind, issue] of found) {
         const entry = kinds.get(kind) ?? { commits: 0, examples: [] };
         entry.commits += 1;
@@ -2495,7 +2516,43 @@ export async function replayHistory(
     flagged,
     flaggedIntegrity,
     byKind: [...kinds.entries()].map(([kind, value]) => ({ kind, ...value })).sort((a, b) => b.commits - a.commits),
+    stops,
   };
+}
+
+export interface HistoryReplayDiff {
+  added: HistoryStop[];
+  removed: HistoryStop[];
+  /** Stops in both replays whose integrity flag changed. */
+  changed: Array<{ commit: string; before: HistoryStop; after: HistoryStop }>;
+}
+
+/** Compares two replays of the same repository, e.g. before and after a new integrity check. */
+export function diffHistoryReplays(before: HistoryReplayReport, after: HistoryReplayReport): HistoryReplayDiff {
+  const index = (report: HistoryReplayReport) => new Map((report.stops ?? []).map((stop) => [stop.commit, stop]));
+  const a = index(before);
+  const b = index(after);
+  return {
+    added: [...b.values()].filter((stop) => !a.has(stop.commit)),
+    removed: [...a.values()].filter((stop) => !b.has(stop.commit)),
+    changed: [...b.values()]
+      .filter((stop) => a.has(stop.commit) && a.get(stop.commit)!.integrity !== stop.integrity)
+      .map((stop) => ({ commit: stop.commit, before: a.get(stop.commit)!, after: stop })),
+  };
+}
+
+export function formatHistoryDiff(diff: HistoryReplayDiff): string {
+  const line = (stop: HistoryStop) =>
+    `    ${stop.commit.slice(0, 8)} ${stop.reasons.map((r) => `${r.kind} (${r.file})`).join(", ")}`;
+  const lines = ["  Compared with the earlier replay"];
+  lines.push(`    New stops: ${diff.added.length}`, ...diff.added.map(line));
+  lines.push(`    No longer stopped: ${diff.removed.length}`, ...diff.removed.map(line));
+  if (diff.changed.length) {
+    lines.push(`    Integrity flag changed: ${diff.changed.length}`);
+    for (const c of diff.changed)
+      lines.push(`    ${c.commit.slice(0, 8)} ${c.before.integrity} -> ${c.after.integrity}`);
+  }
+  return lines.join("\n");
 }
 
 export function formatHistoryReplay(report: HistoryReplayReport): string {
