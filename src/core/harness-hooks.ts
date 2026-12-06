@@ -116,7 +116,8 @@ export const COMMAND_RULES: CommandRule[] = [
     id: "GUARD-RM-ROOT",
     decision: "deny",
     pattern: new RegExp(
-      String.raw`\brm\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)[a-zA-Z]*\s+(?:-[-a-zA-Z]+\s+)*${ROOTISH}(?:\s|$|;|&|\|)|--no-preserve-root`
+      String.raw`\brm\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)[a-zA-Z]*\s+(?:-[-a-zA-Z]+\s+)*${ROOTISH}(?:\s|$|;|&|\|)|--no-preserve-root|\b(?:Remove-Item|ri)\b[^|;&\n]*?(?:-(?:Recurse|r)\b[^|;&\n]*?-(?:Force|fo)|-(?:Force|fo)\b[^|;&\n]*?-(?:Recurse|r))\b\s+(?:-[a-zA-Z-]+\s+)*(?:${ROOTISH}|[A-Za-z]:\\\*?)(?:\s|$|;|&|\|)`,
+      "i"
     ),
     reason: "Recursive force-delete of a system, home or parent directory.",
   },
@@ -136,7 +137,7 @@ export const COMMAND_RULES: CommandRule[] = [
     id: "GUARD-REMOTE-EXEC",
     decision: "deny",
     pattern:
-      /\b(?:curl|wget)\b[^|;&]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b|\b(?:ba)?sh\s+<\(\s*(?:curl|wget)\b|\biex\s*\(\s*(?:iwr|Invoke-WebRequest|New-Object\s+Net\.WebClient)/i,
+      /\b(?:curl|wget)\b[^|;&]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b|\b(?:ba)?sh\s+<\(\s*(?:curl|wget)\b|\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b[^|;&\n]*\|\s*(?:iex|Invoke-Expression)\b|\biex\s*\(\s*(?:iwr|irm|Invoke-WebRequest|Invoke-RestMethod|New-Object\s+Net\.WebClient)|\bbase64\b[^|;&\n]*(?:-d|--decode)\b[^|;&\n]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b|\bpowershell(?:\.exe)?\b[^|;&\n]*\s-(?:e|en|enc|encodedcommand)\s+[A-Za-z0-9+/=]{8,}/i,
     reason: "Downloads remote code and executes it without review.",
   },
   {
@@ -180,7 +181,8 @@ export const COMMAND_RULES: CommandRule[] = [
   {
     id: "GUARD-RM-RF",
     decision: "ask",
-    pattern: /\brm\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)/,
+    pattern:
+      /\brm\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)|\b(?:Remove-Item|ri)\b[^|;&\n]*(?:-(?:Recurse|r)\b[^|;&\n]*-(?:Force|fo)|-(?:Force|fo)\b[^|;&\n]*-(?:Recurse|r))\b/i,
     reason: "Recursive force-delete.",
   },
   {
@@ -214,7 +216,7 @@ export const COMMAND_RULES: CommandRule[] = [
     id: "GUARD-TEST-DELETE",
     decision: "ask",
     pattern:
-      /(?:\b(?:rm|git\s+rm|unlink|del|Remove-Item)\b|\b(?:sed|perl)\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*i|(?:^|[^>])>\s*)[^;&|]*(?:\.(?:test|spec)\.[cm]?[jt]sx?\b|_test\.(?:go|py)\b|\btest_\w+\.py\b|(?:^|[\s/])(?:tests?|__tests__|spec)\/)/,
+      /(?:\b(?:rm|git\s+rm|unlink|del|Remove-Item|ri)\b|\b(?:sed|perl)\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*i|(?:^|[^>])>\s*)[^;&|]*(?:\.(?:test|spec)\.[cm]?[jt]sx?\b|_test\.(?:go|py)\b|\btest_\w+\.py\b|(?:^|[\s/])(?:tests?|__tests__|spec)\/)/,
     reason: "Deletes, truncates or rewrites test files from the shell instead of an editor diff.",
   },
   { id: "GUARD-SUDO", decision: "ask", pattern: /(?:^|[;&|]\s*)sudo\s/, reason: "Runs with elevated privileges." },
@@ -222,7 +224,7 @@ export const COMMAND_RULES: CommandRule[] = [
     id: "GUARD-SECRET-READ",
     decision: "ask",
     pattern:
-      /\b(?:cat|less|more|head|tail|bat|type|Get-Content|base64|xxd)\b[^;&|]*(?:\.env(?!\.(?:example|sample|template)\b)(?:\.[\w-]+)?\b|id_(?:rsa|ed25519|ecdsa)\b|\.pem\b|\.p12\b|credentials\.json\b)/i,
+      /\b(?:cat|less|more|head|tail|bat|type|Get-Content|gc|base64|xxd)\b[^;&|]*(?:\.env(?!\.(?:example|sample|template)\b)(?:\.[\w-]+)?\b|id_(?:rsa|ed25519|ecdsa)\b|\.pem\b|\.p12\b|credentials\.json\b)/i,
     reason: "Prints a secret or credential file into the transcript.",
   },
 ];
@@ -412,7 +414,11 @@ function isBuildDirsOnlyRmRf(command: string): boolean {
     sawRmRf = true;
     const tokens = tokenizePart(part);
     const rmIdx = tokens.findIndex((t) => t === "rm");
-    if (rmIdx === -1) return false;
+    if (rmIdx === -1) {
+      const subs = extractInlineSubshells(part);
+      if (subs.length > 0 && subs.every((sub) => isBuildDirsOnlyRmRf(sub))) continue;
+      return false;
+    }
     const targets: string[] = [];
     let afterDoubleDash = false;
     for (const token of tokens.slice(rmIdx + 1)) {
@@ -428,10 +434,45 @@ function isBuildDirsOnlyRmRf(command: string): boolean {
   return sawRmRf;
 }
 
+function unquoteSingleShellTokens(command: string): string {
+  // Safely strip single/double quotes only when they wrap a single non-whitespace token (e.g. `'rm' '-rf' '/'` -> `rm -rf /`),
+  // leaving multi-word quoted messages like `git commit -m "rm -rf /"` untouched.
+  return command.replace(/(^|[\s;|&(])(['"])([^\s'"]+)\2(?=$|[\s;|&)])/g, "$1$3");
+}
+
+function expandInlineShellVars(command: string): string {
+  const vars = new Map<string, string>();
+  for (const match of command.matchAll(
+    /(?:^|[;\s])([A-Za-z_][A-Za-z0-9_]*)=(['"]?)([^'"\s;&|()$`]+)\2(?=$|[\s;|&])/g
+  )) {
+    if (vars.size >= 16) break;
+    if (match[1] && match[3] !== undefined) vars.set(match[1], match[3]);
+  }
+  if (!vars.size) return command;
+  return command.replace(
+    /\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))/g,
+    (full, braced?: string, bare?: string) => {
+      const key = braced ?? bare ?? "";
+      return vars.get(key) ?? full;
+    }
+  );
+}
+
+function extractInlineSubshells(command: string): string[] {
+  const inner: string[] = [];
+  const subshellRe =
+    /(?:^|[;&|\s])(?:\/[\w./-]*\/)?(?:(?:ba|z|da)?sh\b[^|;&\n]*\s-(?:[a-zA-Z]*c)|(?:pwsh|powershell(?:\.exe)?)\b[^|;&\n]*\s-(?:c|Command))\s+(['"])([\s\S]+?)\1/gi;
+  for (const match of command.matchAll(subshellRe)) {
+    if (match[2]) inner.push(match[2]);
+  }
+  return inner;
+}
+
 export function evaluateCommand(
   command: string,
   allow: readonly string[] = [],
-  extraRules: readonly CommandRule[] = []
+  extraRules: readonly CommandRule[] = [],
+  depth = 0
 ): GuardVerdict {
   const normalized = command.replace(/\\\r?\n/g, " ");
   for (const entry of allow) {
@@ -441,12 +482,27 @@ export function evaluateCommand(
       // Ignore invalid allow patterns; `anvil doctor` style validation reports them separately.
     }
   }
+  const candidates = [normalized];
+  const unquoted = unquoteSingleShellTokens(normalized);
+  if (unquoted !== normalized) candidates.push(unquoted);
+  const expanded = expandInlineShellVars(unquoted);
+  if (expanded !== normalized && expanded !== unquoted) candidates.push(expanded);
+
   let ask: GuardVerdict | undefined;
-  for (const rule of [...COMMAND_RULES, ...extraRules]) {
-    if (!rule.pattern.test(normalized)) continue;
-    if (rule.id === "GUARD-RM-RF" && isBuildDirsOnlyRmRf(normalized)) continue;
-    if (rule.decision === "deny") return { decision: "deny", ruleId: rule.id, reason: rule.reason };
-    ask ??= { decision: "ask", ruleId: rule.id, reason: rule.reason };
+  for (const candidate of candidates) {
+    for (const rule of [...COMMAND_RULES, ...extraRules]) {
+      if (!rule.pattern.test(candidate)) continue;
+      if (rule.id === "GUARD-RM-RF" && isBuildDirsOnlyRmRf(candidate)) continue;
+      if (rule.decision === "deny") return { decision: "deny", ruleId: rule.id, reason: rule.reason };
+      ask ??= { decision: "ask", ruleId: rule.id, reason: rule.reason };
+    }
+  }
+  if (depth < 3) {
+    for (const sub of extractInlineSubshells(normalized)) {
+      const subVerdict = evaluateCommand(sub, allow, extraRules, depth + 1);
+      if (subVerdict.decision === "deny") return subVerdict;
+      if (subVerdict.decision === "ask") ask ??= subVerdict;
+    }
   }
   return ask ?? { decision: "allow" };
 }

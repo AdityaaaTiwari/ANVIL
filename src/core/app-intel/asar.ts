@@ -44,7 +44,7 @@ export function readAsar(buffer: Buffer): AsarArchive {
   const walk = (node: AsarNode, prefix: string, depth: number) => {
     if (depth > 64 || files.length >= MAX_FILES) return;
     for (const [name, child] of Object.entries(node.files ?? {})) {
-      if (name.includes("/") || name === ".." || name === ".") continue;
+      if (!name || name.includes("/") || name.includes("\\") || name === ".." || name === ".") continue;
       const childPath = prefix ? `${prefix}/${name}` : name;
       if (child.files) walk(child, childPath, depth + 1);
       else if (!child.link) {
@@ -63,9 +63,12 @@ export function readAsar(buffer: Buffer): AsarArchive {
     files,
     read(file: AsarFile, maxBytes = 16 * 1024 * 1024): Buffer {
       if (file.unpacked) throw new Error(`${file.path} is stored outside the archive (app.asar.unpacked)`);
+      if (!Number.isSafeInteger(file.size) || file.size < 0 || !Number.isSafeInteger(file.offset) || file.offset < 0) {
+        throw new Error(`Corrupt asar: ${file.path} has invalid size or offset`);
+      }
       if (file.size > maxBytes) throw new Error(`${file.path} is larger than ${maxBytes} bytes`);
       const start = dataStart + file.offset;
-      if (!Number.isSafeInteger(start) || start + file.size > buffer.length) {
+      if (!Number.isSafeInteger(start) || start < dataStart || start + file.size > buffer.length) {
         throw new Error(`Corrupt asar: ${file.path} is out of bounds`);
       }
       return Buffer.from(buffer.subarray(start, start + file.size));
