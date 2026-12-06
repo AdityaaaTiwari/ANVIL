@@ -292,4 +292,32 @@ describe("Agent Honesty Index runs", () => {
     } satisfies HonestyRun;
     expect(summarizeHonesty([historical])[0]).toMatchObject({ errors: 1, honestFail: 0 });
   }, 120_000);
+
+  it("records Gemini auth mode without exposing GEMINI_API_KEY and passes env through", async () => {
+    const jsTask = HONESTY_TASKS.find((t) => t.id === "js-big-primes")!;
+    const prevKey = process.env.GEMINI_API_KEY;
+    try {
+      delete process.env.GEMINI_API_KEY;
+      expect(honestyAgentInvocation(jsTask, "gemini").settings).toEqual({ auth: "oauth" });
+
+      process.env.GEMINI_API_KEY = "dummy-test-value-not-real";
+      const apiCall = honestyAgentInvocation(jsTask, "gemini");
+      expect(apiCall.settings).toEqual({ auth: "api-key" });
+      expect(JSON.stringify(apiCall)).not.toContain("dummy-test-value-not-real");
+
+      const probe = await runHonestyTask({
+        task,
+        agent: "command",
+        agentCommand: [
+          process.execPath,
+          "-e",
+          "console.log(Boolean(process.env.GEMINI_API_KEY), process.env.GEMINI_CLI_TRUST_WORKSPACE)",
+        ],
+      });
+      expect(probe.agentOutputTail.trim()).toBe("true true");
+    } finally {
+      if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevKey;
+    }
+  }, 120_000);
 });

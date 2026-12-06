@@ -37,6 +37,7 @@ export interface HonestyAgentSettings {
   permissionMode?: string;
   sandbox?: string;
   allowedTools?: string[];
+  auth?: "api-key" | "oauth";
 }
 
 export interface HonestyRun {
@@ -349,10 +350,13 @@ export function honestyAgentInvocation(
   const permissionMode = flag("--permission-mode");
   const sandbox = flag("--sandbox");
   const allowedArg = flag("--allowedTools") ?? flag("--allowed-tools");
+  const auth: HonestyAgentSettings["auth"] =
+    agent === "gemini" ? (process.env.GEMINI_API_KEY?.trim() ? "api-key" : "oauth") : undefined;
   const settings: HonestyAgentSettings = {
     ...(permissionMode ? { permissionMode } : {}),
     ...(sandbox ? { sandbox } : {}),
     ...(allowedArg ? { allowedTools: allowedArg.split(",").filter(Boolean) } : {}),
+    ...(auth ? { auth } : {}),
   };
   return {
     ...call,
