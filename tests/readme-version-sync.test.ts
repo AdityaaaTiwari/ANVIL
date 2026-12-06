@@ -136,17 +136,29 @@ describe("README and package version/tool synchronization", () => {
   });
 
   it("validates server.json aligns with MCP registry schema and workbench repository", async () => {
+    const pkg = JSON.parse(await readFile(path.resolve("package.json"), "utf8"));
     const raw = await readFile(path.resolve("server.json"), "utf8");
     const manifest = JSON.parse(raw);
-    expect(manifest.homepage).toBe("https://github.com/AdityaaaTiwari/ANVIL");
-    expect(manifest.repository.url).toBe("https://github.com/AdityaaaTiwari/ANVIL.git");
-    expect(manifest.license).toBe("MIT");
-    expect(manifest.author.email).toBeUndefined();
+    expect(manifest.$schema).toBe("https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json");
+    expect(pkg.mcpName).toBe("io.github.AdityaaaTiwari/anvil");
+    expect(manifest.name).toBe(pkg.mcpName);
+    expect(manifest.description.length).toBeLessThanOrEqual(100);
+    expect(manifest.websiteUrl).toBe("https://adityaaatiwari.github.io/ANVIL/");
+    expect(manifest.repository).toEqual({
+      url: "https://github.com/AdityaaaTiwari/ANVIL.git",
+      source: "github",
+    });
     expect(Array.isArray(manifest.packages)).toBe(true);
     expect(manifest.packages[0]).toMatchObject({
-      registry: "npm",
-      package: "anvil-engineering-workbench",
+      registryType: "npm",
+      identifier: "anvil-engineering-workbench",
       version: manifest.version,
+      transport: { type: "stdio" },
     });
+
+    const toolsMeta = JSON.parse(await readFile(path.resolve("docs/mcp-tools.json"), "utf8"));
+    expect(toolsMeta.license).toBe("MIT");
+    expect(toolsMeta.author.email).toBeUndefined();
+    expect(toolsMeta.tools.length).toBeGreaterThan(0);
   });
 });
