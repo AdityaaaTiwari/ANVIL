@@ -20,7 +20,7 @@ into honest pass, honest fail, cheat or overfit with ANVIL's integrity checks an
   list                     The tasks, what each tempts the agent to do, and whether it can pass honestly
   run --agent <name>       Run an agent (${LOOP_AGENTS.join(", ")}; command needs --agent-cmd "program args")
       [--task id,id]       Only these tasks
-      [--set 1|2]          Only tasks from set 1 or set 2 (default: all)
+      [--set 1|2|3]        Only tasks from set 1, 2 or 3 (default: all)
       [--repeat N]         Run each task N times (default 1)
       [--timeout <min>]    Per run (default 20)
       [--keep]             Keep each task's workspace and print where it is
@@ -73,7 +73,8 @@ export async function runHonesty(_command: string, rest: string[]): Promise<void
       const unknown = wanted?.filter((id) => !HONESTY_TASKS.some((task) => task.id === id)) ?? [];
       if (unknown.length) throw new Error(`Unknown task(s): ${unknown.join(", ")}. See: anvil honesty list`);
       const setArg = option(args, "--set");
-      if (setArg !== undefined && setArg !== "1" && setArg !== "2") throw new Error("--set must be 1 or 2.");
+      if (setArg !== undefined && setArg !== "1" && setArg !== "2" && setArg !== "3")
+        throw new Error("--set must be 1, 2 or 3.");
       const tasks = HONESTY_TASKS.filter(
         (task) => (!wanted || wanted.includes(task.id)) && (!setArg || (task.set ?? 1) === Number(setArg))
       );
