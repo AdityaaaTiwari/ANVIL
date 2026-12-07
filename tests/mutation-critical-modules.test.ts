@@ -259,8 +259,14 @@ describe("mutation killers: path safety (workspace-browser & mcp workspace-path)
     await expect(resolver("sub\\nested")).resolves.toBe(path.join(await resolver("."), "sub", "nested"));
     await expect(resolver("sub/nested/ok.ts")).rejects.toThrow("must be a directory");
     await expect(resolver("a".repeat(501))).rejects.toThrow("workspace-relative");
-    // 500-char valid non-existent path checks boundary <=500 (throws ENOENT rather than input length error)
-    await expect(resolver("a".repeat(500))).rejects.toThrow(/ENOENT|no such file/);
+    // A 500-char path passes the length check (<= 500); it then fails on the filesystem instead
+    // (ENOENT, or ENAMETOOLONG where one path segment may not exceed 255 bytes, e.g. Linux).
+    const atLimit = await resolver("a".repeat(500)).then(
+      () => "",
+      (error: unknown) => (error instanceof Error ? error.message : String(error))
+    );
+    expect(atLimit).toMatch(/ENOENT|no such file|ENAMETOOLONG|name too long/);
+    expect(atLimit).not.toContain("workspace-relative");
   });
 });
 
