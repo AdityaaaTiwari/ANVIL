@@ -35,6 +35,7 @@ function collectAnchors(markdown) {
         .replace(/`([^`]*)`/g, "$1")
         .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
         .replace(/<[^>]+>/g, "")
+        .replace(/[<>]/g, "") // only builds an anchor slug; drop any leftover angle brackets
         .trim()
         .toLowerCase();
       text = text.replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s/g, "-");
@@ -46,6 +47,7 @@ function collectAnchors(markdown) {
     if (htmlHeading) {
       const text = htmlHeading[1]
         .replace(/<[^>]+>/g, "")
+        .replace(/[<>]/g, "") // only builds an anchor slug; drop any leftover angle brackets
         .trim()
         .toLowerCase()
         .replace(/[^\p{L}\p{N}\s-]/gu, "")
