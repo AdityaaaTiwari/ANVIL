@@ -1,6 +1,18 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
+/** Drops everything between "<" and ">" for anchor slugs. Text only, never rendered as HTML. */
+function stripTags(text) {
+  let out = "";
+  let inTag = false;
+  for (const ch of text) {
+    if (ch === "<") inTag = true;
+    else if (ch === ">") inTag = false;
+    else if (!inTag) out += ch;
+  }
+  return out;
+}
+
 const ROOT = process.cwd();
 const IGNORE_DIRS = new Set(["node_modules", "dist", ".git", ".anvil"]);
 
@@ -31,11 +43,10 @@ function collectAnchors(markdown) {
     }
     const heading = /^#{1,6}\s+(.+?)\s*#*$/.exec(line);
     if (heading) {
-      let text = heading[1]
+      let text = stripTags(heading[1])
         .replace(/`([^`]*)`/g, "$1")
         .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-        .replace(/<[^>]+>/g, "")
-        .replace(/[<>]/g, "") // only builds an anchor slug; drop any leftover angle brackets
+
         .trim()
         .toLowerCase();
       text = text.replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s/g, "-");
@@ -45,9 +56,7 @@ function collectAnchors(markdown) {
     }
     const htmlHeading = /<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/i.exec(line);
     if (htmlHeading) {
-      const text = htmlHeading[1]
-        .replace(/<[^>]+>/g, "")
-        .replace(/[<>]/g, "") // only builds an anchor slug; drop any leftover angle brackets
+      const text = stripTags(htmlHeading[1])
         .trim()
         .toLowerCase()
         .replace(/[^\p{L}\p{N}\s-]/gu, "")
