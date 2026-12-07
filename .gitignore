@@ -24,3 +24,5 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .vercel
+.stryker-tmp/
+reports/
