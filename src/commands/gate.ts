@@ -147,6 +147,7 @@ Exit codes:
             target,
             policySource: evaluation.policySource,
             baselineSource: evaluation.baselineSource,
+            testsStatus: evaluation.testsStatus,
             violations: evaluation.violations,
             warnings: evaluation.warnings,
             summary: evaluation.summary,
@@ -164,6 +165,7 @@ Exit codes:
         `Target: ${target}`,
         `Status: ${evaluation.passed ? "PASSED" : "FAILED"}`,
         `Policy: ${evaluation.policySource}`,
+        `Tests: ${evaluation.testsStatus === "not-configured" ? "missing test command (static gate only — unit tests not run)" : "not run by static gate"}`,
       ];
       if (evaluation.baselineSource) {
         lines.push(

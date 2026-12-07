@@ -1,5 +1,11 @@
 import { readFile } from "node:fs/promises";
-import { runHarnessHook, type HookEventName, type HookInput, type HookOutput } from "./harness-hooks.js";
+import {
+  resolveStopHookOnError,
+  runHarnessHook,
+  type HookEventName,
+  type HookInput,
+  type HookOutput,
+} from "./harness-hooks.js";
 
 /**
  * Native hook adapters: ANVIL Guard, the verification gate, memory, the prompt
@@ -275,7 +281,7 @@ export function translateOutput(harness: NativeHookHarness, event: string, verdi
   }
 }
 
-/** Run an ANVIL hook for a native harness event. Always returns exit code 0 with the native JSON (or none). */
+/** Run an ANVIL hook for a native harness event. Pre-tool errors fail closed; stop errors honor `stopHook.onError`. */
 export async function runNativeHook(
   harness: NativeHookHarness,
   event: string,
@@ -291,14 +297,50 @@ export async function runNativeHook(
   } catch {
     /* malformed input: fail open */
   }
-  const { inputs } = translateInput(harness, event, payload);
-  const verdicts: Verdict[] = [];
-  for (const input of inputs) {
-    const output = await runHarnessHook(anvilEvent, JSON.stringify(input), options);
-    verdicts.push(readVerdict(output));
+  try {
+    const { inputs } = translateInput(harness, event, payload);
+    const verdicts: Verdict[] = [];
+    for (const input of inputs) {
+      const output = await runHarnessHook(anvilEvent, JSON.stringify(input), options);
+      verdicts.push(readVerdict(output));
+    }
+    const json = translateOutput(harness, event, mergeVerdicts(verdicts));
+    return { exitCode: 0, ...(json ? { json } : {}) };
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    if (anvilEvent === "pre-tool") {
+      const reason = `ANVIL Guard failed closed due to an internal error (${errMsg}).`;
+      process.stderr.write(`WARNING: ${reason}\n`);
+      const json = translateOutput(harness, event, { decision: "deny", reason });
+      return { exitCode: 0, ...(json ? { json } : {}) };
+    }
+    if (anvilEvent === "stop") {
+      const root =
+        str(payload.cwd) ??
+        (Array.isArray(payload.workspace_roots) ? str(payload.workspace_roots[0]) : undefined) ??
+        options.cwd ??
+        process.cwd();
+      const onError = await resolveStopHookOnError(root);
+      const stopActive =
+        payload.stop_hook_active === true || (typeof payload.loop_count === "number" && payload.loop_count > 0);
+      const willBlock = onError === "block" && !stopActive;
+      const warning = `WARNING: ANVIL stop hook failed (${errMsg}); ${
+        willBlock
+          ? 'blocking stop because stopHook.onError is "block".'
+          : 'allowing agent to stop because stopHook.onError is "allow".'
+      }`;
+      process.stderr.write(warning + "\n");
+      const json = translateOutput(
+        harness,
+        event,
+        willBlock ? { decision: "allow", block: warning } : { decision: "allow" }
+      );
+      return { exitCode: 0, ...(json ? { json } : {}) };
+    }
+    process.stderr.write(`WARNING: ANVIL ${harness} ${event} hook failed: ${errMsg}\n`);
+    const json = translateOutput(harness, event, { decision: "allow" });
+    return { exitCode: 1, ...(json ? { json } : {}) };
   }
-  const json = translateOutput(harness, event, mergeVerdicts(verdicts));
-  return { exitCode: 0, ...(json ? { json } : {}) };
 }
 
 // ---------------------------------------------------------------------------
