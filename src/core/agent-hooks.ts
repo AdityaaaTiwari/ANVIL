@@ -89,3 +89,9 @@ export function hookOutput(harness: HookHarness, evaluation: GateEvaluation | un
   if (harness === "claude") return JSON.stringify({ decision: "block", reason: message });
   return JSON.stringify({ followup_message: message });
 }
+
+/** What to print on stdout when `stopHook.onError` is `"block"` and an internal/policy error prevented running the gate. */
+export function hookErrorBlockOutput(harness: HookHarness, message: string): string {
+  if (harness === "claude") return JSON.stringify({ decision: "block", reason: message });
+  return JSON.stringify({ followup_message: message });
+}

@@ -69,7 +69,17 @@ To guarantee that agents do not become stuck in infinite evaluation loops:
 - **Claude Code Loop Guard (`stop_hook_active`):** Claude Code passes `stop_hook_active: true` when it has already continued once after a gate failure. ANVIL detects this flag and permits the agent to stop, allowing at most **1 follow-up**.
 - **Cursor Loop Guard (`loop_count`):** Cursor tracks iterations via `loop_count`. ANVIL allows at most **2 follow-ups** (`loop_count < 2`). When `loop_count >= 2`, ANVIL stops checking and returns `{}`.
 - **Aborted / Non-Completed Runs:** If Cursor signals a status other than `"completed"` (e.g. `"aborted"` or `"error"`), the hook stays silent and does not block.
-- **Fail-Open Resilience:** If ANVIL itself encounters an unhandled exception or crash, the hook exits gracefully without blocking the agent.
+- **Stop Hook Error Handling (`stopHook.onError`):** By default (`"allow"`), if ANVIL encounters an internal error or cannot evaluate the gate during a stop hook, it prints a clear `WARNING:` to stderr and lets the agent exit so sessions are never wedged. To fail closed on stop-hook errors instead (still bounded by the loop guards above), set `"onError": "block"` in `.anvil/harness-hooks.json`:
+
+```json
+{
+  "stopHook": {
+    "onError": "block"
+  }
+}
+```
+
+  Supported values for `stopHook.onError` are `"allow"` (default) and `"block"`. Invalid values or malformed `.anvil/harness-hooks.json` Guard rules fail Guard pre-tool checks closed with a clear error message.
 
 ---
 

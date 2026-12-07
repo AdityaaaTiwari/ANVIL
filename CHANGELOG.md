@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Security
+- **Fail-closed Guard & hook policy validation:** internal crashes inside `runHarnessHook("pre-tool")` or native adapters (`runNativeHook` for Cursor, Codex, Gemini) can no longer silently allow catastrophic commands — Guard now re-evaluates built-in deny rules or returns `deny`/`ask` (`deny` when evaluation itself fails) across all four adapters. Invalid `.anvil/harness-hooks.json` files (malformed JSON, non-object root, invalid `guard.allow`/`guard.rules` regexes, or invalid `stopHook.onError`) now reject with a clear error message and fail pre-tool Guard checks closed (`deny`) instead of silently falling back to defaults.
+
+### Added
+- **Configurable stop-hook error behaviour (`stopHook.onError`):** `.anvil/harness-hooks.json` accepts `"stopHook": { "onError": "allow" | "block" }` (default `"allow"`), documented in `docs/agent-hooks.md`. On internal or gate errors, stop hooks now always print a visible `WARNING:` to stderr and block when `"onError": "block"` is set (respecting loop guards).
+- **Failure-behaviour matrix:** added `docs/security/failure-behaviour.md` documenting each failure path, its fail-closed/fail-open behaviour, and the proving test.
+
+### Changed
+- **`anvil gate` missing test command visibility:** `evaluateGate` and `anvil gate` report `testsStatus: "not-configured"` (and a clear `Tests: missing test command ...` line / advisory notice) when no project test command is found, explicitly noting that static checks ran and unit tests were not executed. `anvil loop` verification timeouts now explicitly record the timeout (`inconclusive — not passed`) in the loop receipt reason.
+
 ### Fixed
 - **Docs consistency:** the README and website said "New in 2.2" after 2.3 shipped; both now describe 2.3, and a test ties that note to the package version. `docs/agent-hooks.md` said stop hooks exist only for Claude Code and Cursor; `anvil install --hooks` also installs them for Codex and Gemini CLI.
 

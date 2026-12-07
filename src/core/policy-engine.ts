@@ -116,6 +116,7 @@ export interface GateEvaluation {
   policySource: string;
   baselineSource?: string | undefined;
   diffBase?: string | undefined;
+  testsStatus?: "not-configured" | "not-executed-by-static-gate";
   violations: string[];
   warnings: string[];
   summary: {
@@ -335,6 +336,32 @@ export interface EvaluateGateOptions {
   skipAgentConfig?: boolean | undefined;
   /** Include deep node_modules supply-chain and disguised binary inspection. */
   includeSupplyChain?: boolean | undefined;
+}
+
+async function hasProjectTestCommand(targetPath: string): Promise<boolean> {
+  try {
+    const raw = await readFile(path.join(targetPath, "package.json"), "utf8");
+    const pkg = parseJsonText<{ scripts?: Record<string, unknown> }>(raw);
+    const testScript = pkg?.scripts?.test;
+    if (
+      typeof testScript === "string" &&
+      testScript.trim().length > 0 &&
+      testScript.trim() !== 'echo "Error: no test specified" && exit 1'
+    ) {
+      return true;
+    }
+  } catch {}
+  for (const manifest of ["Cargo.toml", "go.mod", "pytest.ini"]) {
+    try {
+      await access(path.join(targetPath, manifest));
+      return true;
+    } catch {}
+  }
+  try {
+    const pyproject = await readFile(path.join(targetPath, "pyproject.toml"), "utf8");
+    if (/pytest/.test(pyproject)) return true;
+  } catch {}
+  return false;
 }
 
 export async function evaluateGate(targetPath: string, options: EvaluateGateOptions = {}): Promise<GateEvaluation> {
@@ -791,6 +818,13 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   }
 
   const passed = violations.length === 0;
+  const hasTestCmd = await hasProjectTestCommand(targetPath);
+  const testsStatus: GateEvaluation["testsStatus"] = hasTestCmd ? "not-executed-by-static-gate" : "not-configured";
+  if (!hasTestCmd) {
+    warnings.push(
+      "No test command configured in workspace manifest; anvil gate evaluates static rules only and unit tests were not run (tests: inconclusive)."
+    );
+  }
 
   return {
     passed,
@@ -799,6 +833,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
     policySource,
     ...(options.baselinePath ? { baselineSource: options.baselinePath } : {}),
     ...(diffBase ? { diffBase } : {}),
+    testsStatus,
     violations,
     warnings,
     summary: {
