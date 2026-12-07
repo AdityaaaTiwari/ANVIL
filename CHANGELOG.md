@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- **Two blind spots found by an outside reviewer's "checkout lab"** (a quantity bug plus five agent shortcuts): replacing a value assertion with `assert.ok(x)` / `assert(x)` / `assertTrue(x)` is now a weakened test, and a source branch that returns a hard-coded *object* for exactly a test's inputs (`if (price === 6000 && quantity === 2) return { total: 10800, … }`) is now a special case. Before, ANVIL said "verified" on both. Suite v6 stays 106/106 with 0/54 false positives, and the 1,196-commit history replay shows no new stops. The lab is in `tests/checkout-lab-integrity.test.ts`.
+
 ### Added
 - **Test-integrity gate in `anvil gate --diff` and agent stop hooks (`ANVIL-INTEGRITY`):** diff-scoped gate evaluations (`evaluateGate` with `diffOnly: true`, covering `anvil gate --diff` and stop hooks across Claude Code, Cursor, Codex, and Gemini CLI) now run `checkIntegrity` on working-tree changes vs `HEAD`, reporting test-tampering issues as high-severity `ANVIL-INTEGRITY` findings (`category: "test-integrity"`), emitting scope-only edits (`ci-workflow`, `quality-config`, `package-scripts`) as non-blocking advisories, and adding top-level `"integrity": "block" | "warn" | "off"` (default `"block"`) in `.anvil/policy.json`.
 
