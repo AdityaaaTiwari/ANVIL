@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- **Guard replay re-measured:** on the same 2,391 published commands from 14 projects, Guard now stops 64 (2.7%), with 5 false alarms (0.2%), down from 69 (2.9%) and 10 (0.4%). The build-folder fix behind this was validated on 10 held-out repositories. Numbers in `docs/agents-cheat-benchmark.md` updated.
+
 ### Fixed
 - **Docs consistency:** the README and website said "New in 2.2" after 2.3 shipped; both now describe 2.3, and a test ties that note to the package version. `docs/agent-hooks.md` said stop hooks exist only for Claude Code and Cursor; `anvil install --hooks` also installs them for Codex and Gemini CLI.
 
