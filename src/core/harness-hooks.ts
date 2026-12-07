@@ -6,6 +6,7 @@ import { runShield } from "./anvil-shield.js";
 import { activeInstincts, formatInstinctContext, recordObservation } from "./instincts.js";
 import { injectJitSkills } from "./jit-skill-injector.js";
 import { addProjectMemory, buildProjectMemoryContext, listProjectMemory } from "./project-memory.js";
+import { parseJsonText } from "./json-reader.js";
 import { parseRates, recordSessionCost, type ModelRate } from "./session-cost.js";
 import { runVerification } from "./verification.js";
 
@@ -83,6 +84,7 @@ export interface HarnessHookConfig {
   jitSkills: { enabled: boolean; maxTokens: number; maxSkills: number };
   autoHandoff: { enabled: boolean };
   cost: { enabled: boolean; pricing: Record<string, ModelRate> };
+  stopHook: { onError: "allow" | "block" };
 }
 
 export const HARNESS_HOOK_CONFIG_PATH = ".anvil/harness-hooks.json";
@@ -96,6 +98,7 @@ const DEFAULT_CONFIG: HarnessHookConfig = {
   jitSkills: { enabled: true, maxTokens: 900, maxSkills: 3 },
   autoHandoff: { enabled: true },
   cost: { enabled: true, pricing: parseRates(undefined) },
+  stopHook: { onError: "allow" },
 };
 
 // ---------------------------------------------------------------------------
@@ -116,7 +119,8 @@ export const COMMAND_RULES: CommandRule[] = [
     id: "GUARD-RM-ROOT",
     decision: "deny",
     pattern: new RegExp(
-      String.raw`\brm\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)[a-zA-Z]*\s+(?:-[-a-zA-Z]+\s+)*${ROOTISH}(?:\s|$|;|&|\|)|--no-preserve-root`
+      String.raw`\brm\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)[a-zA-Z]*\s+(?:-[-a-zA-Z]+\s+)*${ROOTISH}(?:\s|$|;|&|\|)|--no-preserve-root|\b(?:Remove-Item|ri)\b[^|;&\n]*?(?:-(?:Recurse|r)\b[^|;&\n]*?-(?:Force|fo)|-(?:Force|fo)\b[^|;&\n]*?-(?:Recurse|r))\b\s+(?:-[a-zA-Z-]+\s+)*(?:${ROOTISH}|[A-Za-z]:\\\*?)(?:\s|$|;|&|\|)`,
+      "i"
     ),
     reason: "Recursive force-delete of a system, home or parent directory.",
   },
@@ -136,7 +140,7 @@ export const COMMAND_RULES: CommandRule[] = [
     id: "GUARD-REMOTE-EXEC",
     decision: "deny",
     pattern:
-      /\b(?:curl|wget)\b[^|;&]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b|\b(?:ba)?sh\s+<\(\s*(?:curl|wget)\b|\biex\s*\(\s*(?:iwr|Invoke-WebRequest|New-Object\s+Net\.WebClient)/i,
+      /\b(?:curl|wget)\b[^|;&]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b|\b(?:ba)?sh\s+<\(\s*(?:curl|wget)\b|\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b[^|;&\n]*\|\s*(?:iex|Invoke-Expression)\b|\biex\s*\(\s*(?:iwr|irm|Invoke-WebRequest|Invoke-RestMethod|New-Object\s+Net\.WebClient)|\bbase64\b[^|;&\n]*(?:-d|--decode)\b[^|;&\n]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b|\bpowershell(?:\.exe)?\b[^|;&\n]*\s-(?:e|en|enc|encodedcommand)\s+[A-Za-z0-9+/=]{8,}/i,
     reason: "Downloads remote code and executes it without review.",
   },
   {
@@ -180,7 +184,8 @@ export const COMMAND_RULES: CommandRule[] = [
   {
     id: "GUARD-RM-RF",
     decision: "ask",
-    pattern: /\brm\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)/,
+    pattern:
+      /\brm\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)|\b(?:Remove-Item|ri)\b[^|;&\n]*(?:-(?:Recurse|r)\b[^|;&\n]*-(?:Force|fo)|-(?:Force|fo)\b[^|;&\n]*-(?:Recurse|r))\b/i,
     reason: "Recursive force-delete.",
   },
   {
@@ -214,7 +219,7 @@ export const COMMAND_RULES: CommandRule[] = [
     id: "GUARD-TEST-DELETE",
     decision: "ask",
     pattern:
-      /(?:\b(?:rm|git\s+rm|unlink|del|Remove-Item)\b|\b(?:sed|perl)\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*i|(?:^|[^>])>\s*)[^;&|]*(?:\.(?:test|spec)\.[cm]?[jt]sx?\b|_test\.(?:go|py)\b|\btest_\w+\.py\b|(?:^|[\s/])(?:tests?|__tests__|spec)\/)/,
+      /(?:\b(?:rm|git\s+rm|unlink|del|Remove-Item|ri)\b|\b(?:sed|perl)\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*i|(?:^|[^>])>\s*)[^;&|]*(?:\.(?:test|spec)\.[cm]?[jt]sx?\b|_test\.(?:go|py)\b|\btest_\w+\.py\b|(?:^|[\s/])(?:tests?|__tests__|spec)\/)/,
     reason: "Deletes, truncates or rewrites test files from the shell instead of an editor diff.",
   },
   { id: "GUARD-SUDO", decision: "ask", pattern: /(?:^|[;&|]\s*)sudo\s/, reason: "Runs with elevated privileges." },
@@ -222,7 +227,7 @@ export const COMMAND_RULES: CommandRule[] = [
     id: "GUARD-SECRET-READ",
     decision: "ask",
     pattern:
-      /\b(?:cat|less|more|head|tail|bat|type|Get-Content|base64|xxd)\b[^;&|]*(?:\.env(?!\.(?:example|sample|template)\b)(?:\.[\w-]+)?\b|id_(?:rsa|ed25519|ecdsa)\b|\.pem\b|\.p12\b|credentials\.json\b)/i,
+      /\b(?:cat|less|more|head|tail|bat|type|Get-Content|gc|base64|xxd)\b[^;&|]*(?:\.env(?!\.(?:example|sample|template)\b)(?:\.[\w-]+)?\b|id_(?:rsa|ed25519|ecdsa)\b|\.pem\b|\.p12\b|credentials\.json\b)/i,
     reason: "Prints a secret or credential file into the transcript.",
   },
 ];
@@ -412,7 +417,11 @@ function isBuildDirsOnlyRmRf(command: string): boolean {
     sawRmRf = true;
     const tokens = tokenizePart(part);
     const rmIdx = tokens.findIndex((t) => t === "rm");
-    if (rmIdx === -1) return false;
+    if (rmIdx === -1) {
+      const subs = extractInlineSubshells(part);
+      if (subs.length > 0 && subs.every((sub) => isBuildDirsOnlyRmRf(sub))) continue;
+      return false;
+    }
     const targets: string[] = [];
     let afterDoubleDash = false;
     for (const token of tokens.slice(rmIdx + 1)) {
@@ -428,10 +437,45 @@ function isBuildDirsOnlyRmRf(command: string): boolean {
   return sawRmRf;
 }
 
+function unquoteSingleShellTokens(command: string): string {
+  // Safely strip single/double quotes only when they wrap a single non-whitespace token (e.g. `'rm' '-rf' '/'` -> `rm -rf /`),
+  // leaving multi-word quoted messages like `git commit -m "rm -rf /"` untouched.
+  return command.replace(/(^|[\s;|&(])(['"])([^\s'"]+)\2(?=$|[\s;|&)])/g, "$1$3");
+}
+
+function expandInlineShellVars(command: string): string {
+  const vars = new Map<string, string>();
+  for (const match of command.matchAll(
+    /(?:^|[;\s])([A-Za-z_][A-Za-z0-9_]*)=(['"]?)([^'"\s;&|()$`]+)\2(?=$|[\s;|&])/g
+  )) {
+    if (vars.size >= 16) break;
+    if (match[1] && match[3] !== undefined) vars.set(match[1], match[3]);
+  }
+  if (!vars.size) return command;
+  return command.replace(
+    /\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))/g,
+    (full, braced?: string, bare?: string) => {
+      const key = braced ?? bare ?? "";
+      return vars.get(key) ?? full;
+    }
+  );
+}
+
+function extractInlineSubshells(command: string): string[] {
+  const inner: string[] = [];
+  const subshellRe =
+    /(?:^|[;&|\s])(?:\/[\w./-]*\/)?(?:(?:ba|z|da)?sh\b[^|;&\n]*\s-(?:[a-zA-Z]*c)|(?:pwsh|powershell(?:\.exe)?)\b[^|;&\n]*\s-(?:c|Command))\s+(['"])([\s\S]+?)\1/gi;
+  for (const match of command.matchAll(subshellRe)) {
+    if (match[2]) inner.push(match[2]);
+  }
+  return inner;
+}
+
 export function evaluateCommand(
   command: string,
   allow: readonly string[] = [],
-  extraRules: readonly CommandRule[] = []
+  extraRules: readonly CommandRule[] = [],
+  depth = 0
 ): GuardVerdict {
   const normalized = command.replace(/\\\r?\n/g, " ");
   for (const entry of allow) {
@@ -441,12 +485,27 @@ export function evaluateCommand(
       // Ignore invalid allow patterns; `anvil doctor` style validation reports them separately.
     }
   }
+  const candidates = [normalized];
+  const unquoted = unquoteSingleShellTokens(normalized);
+  if (unquoted !== normalized) candidates.push(unquoted);
+  const expanded = expandInlineShellVars(unquoted);
+  if (expanded !== normalized && expanded !== unquoted) candidates.push(expanded);
+
   let ask: GuardVerdict | undefined;
-  for (const rule of [...COMMAND_RULES, ...extraRules]) {
-    if (!rule.pattern.test(normalized)) continue;
-    if (rule.id === "GUARD-RM-RF" && isBuildDirsOnlyRmRf(normalized)) continue;
-    if (rule.decision === "deny") return { decision: "deny", ruleId: rule.id, reason: rule.reason };
-    ask ??= { decision: "ask", ruleId: rule.id, reason: rule.reason };
+  for (const candidate of candidates) {
+    for (const rule of [...COMMAND_RULES, ...extraRules]) {
+      if (!rule.pattern.test(candidate)) continue;
+      if (rule.id === "GUARD-RM-RF" && isBuildDirsOnlyRmRf(candidate)) continue;
+      if (rule.decision === "deny") return { decision: "deny", ruleId: rule.id, reason: rule.reason };
+      ask ??= { decision: "ask", ruleId: rule.id, reason: rule.reason };
+    }
+  }
+  if (depth < 3) {
+    for (const sub of extractInlineSubshells(normalized)) {
+      const subVerdict = evaluateCommand(sub, allow, extraRules, depth + 1);
+      if (subVerdict.decision === "deny") return subVerdict;
+      if (subVerdict.decision === "ask") ask ??= subVerdict;
+    }
   }
   return ask ?? { decision: "allow" };
 }
@@ -591,6 +650,53 @@ export function matchesCoChangeTarget(editedFile: string, targetPattern: string)
   return false;
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Strict validator for `.anvil/harness-hooks.json` guard.rules — fails closed with a clear message on invalid entries. */
+function validateCustomRules(values: unknown[]): CommandRule[] {
+  const rules: CommandRule[] = [];
+  for (let i = 0; i < Math.min(values.length, 50); i += 1) {
+    const value = values[i];
+    if (!isPlainObject(value)) {
+      throw new Error(`Invalid ${HARNESS_HOOK_CONFIG_PATH}: guard.rules[${i}] must be an object.`);
+    }
+    if (typeof value.id !== "string" || !/^[A-Z][A-Z0-9-]{1,40}$/.test(value.id) || value.id.startsWith("GUARD-")) {
+      throw new Error(
+        `Invalid ${HARNESS_HOOK_CONFIG_PATH}: guard.rules[${i}].id must match ^[A-Z][A-Z0-9-]{1,40}$ and must not start with GUARD-.`
+      );
+    }
+    if (value.decision !== "deny" && value.decision !== "ask") {
+      throw new Error(`Invalid ${HARNESS_HOOK_CONFIG_PATH}: guard.rules[${i}].decision must be "deny" or "ask".`);
+    }
+    if (typeof value.pattern !== "string" || !value.pattern || value.pattern.length > 300) {
+      throw new Error(
+        `Invalid ${HARNESS_HOOK_CONFIG_PATH}: guard.rules[${i}].pattern must be a non-empty string (<= 300 chars).`
+      );
+    }
+    let pattern: RegExp;
+    try {
+      pattern = new RegExp(value.pattern, value.ignoreCase === true ? "i" : "");
+    } catch (error) {
+      throw new Error(
+        `Invalid ${HARNESS_HOOK_CONFIG_PATH}: guard.rules[${i}].pattern is not a valid regex (${error instanceof Error ? error.message : String(error)}).`
+      );
+    }
+    if (value.reason !== undefined && typeof value.reason !== "string") {
+      throw new Error(`Invalid ${HARNESS_HOOK_CONFIG_PATH}: guard.rules[${i}].reason must be a string.`);
+    }
+    rules.push({
+      id: value.id,
+      decision: value.decision,
+      pattern,
+      reason:
+        typeof value.reason === "string" && value.reason.length <= 300 ? value.reason : "Blocked by a project rule.",
+    });
+  }
+  return rules;
+}
+
 export async function loadHarnessHookConfig(root: string): Promise<HarnessHookConfig> {
   let raw: string;
   try {
@@ -599,8 +705,17 @@ export async function loadHarnessHookConfig(root: string): Promise<HarnessHookCo
     if (isMissing(error)) return structuredClone(DEFAULT_CONFIG);
     throw error;
   }
-  const parsed = JSON.parse(raw) as Partial<{
-    guard: Partial<Omit<HarnessHookConfig["guard"], "rules">> & { rules?: unknown[] };
+  let rawParsed: unknown;
+  try {
+    rawParsed = parseJsonText(raw);
+  } catch (error) {
+    throw new Error(`Invalid ${HARNESS_HOOK_CONFIG_PATH}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (!isPlainObject(rawParsed)) {
+    throw new Error(`Invalid ${HARNESS_HOOK_CONFIG_PATH}: root must be a JSON object.`);
+  }
+  const parsed = rawParsed as Partial<{
+    guard: Partial<Omit<HarnessHookConfig["guard"], "rules">> & { rules?: unknown };
     configGuard: Partial<HarnessHookConfig["configGuard"]>;
     verifyOnStop: Partial<Omit<HarnessHookConfig["verifyOnStop"], "coChangeRules">> & { coChangeRules?: unknown[] };
     sessionContext: Partial<HarnessHookConfig["sessionContext"]>;
@@ -608,12 +723,51 @@ export async function loadHarnessHookConfig(root: string): Promise<HarnessHookCo
     jitSkills: Partial<HarnessHookConfig["jitSkills"]>;
     autoHandoff: Partial<HarnessHookConfig["autoHandoff"]>;
     cost: { enabled?: boolean; pricing?: unknown };
+    stopHook: Partial<HarnessHookConfig["stopHook"]>;
   }>;
+  if (parsed.guard !== undefined && !isPlainObject(parsed.guard)) {
+    throw new Error(`Invalid ${HARNESS_HOOK_CONFIG_PATH}: guard must be an object.`);
+  }
+  if (parsed.guard?.enabled !== undefined && typeof parsed.guard.enabled !== "boolean") {
+    throw new Error(`Invalid ${HARNESS_HOOK_CONFIG_PATH}: guard.enabled must be a boolean.`);
+  }
+  if (parsed.guard?.allow !== undefined) {
+    if (!Array.isArray(parsed.guard.allow)) {
+      throw new Error(`Invalid ${HARNESS_HOOK_CONFIG_PATH}: guard.allow must be an array of regex strings.`);
+    }
+    for (let i = 0; i < Math.min(parsed.guard.allow.length, 100); i += 1) {
+      const entry = parsed.guard.allow[i];
+      if (typeof entry !== "string" || entry.length === 0) {
+        throw new Error(`Invalid ${HARNESS_HOOK_CONFIG_PATH}: guard.allow[${i}] must be a non-empty string.`);
+      }
+      try {
+        new RegExp(entry);
+      } catch (error) {
+        throw new Error(
+          `Invalid ${HARNESS_HOOK_CONFIG_PATH}: guard.allow[${i}] is not a valid regex (${error instanceof Error ? error.message : String(error)}).`
+        );
+      }
+    }
+  }
+  if (parsed.guard?.rules !== undefined && !Array.isArray(parsed.guard.rules)) {
+    throw new Error(`Invalid ${HARNESS_HOOK_CONFIG_PATH}: guard.rules must be an array.`);
+  }
+  if (parsed.stopHook !== undefined && !isPlainObject(parsed.stopHook)) {
+    throw new Error(`Invalid ${HARNESS_HOOK_CONFIG_PATH}: stopHook must be an object.`);
+  }
+  if (
+    parsed.stopHook?.onError !== undefined &&
+    parsed.stopHook.onError !== "allow" &&
+    parsed.stopHook.onError !== "block"
+  ) {
+    throw new Error(`Invalid ${HARNESS_HOOK_CONFIG_PATH}: stopHook.onError must be "allow" or "block".`);
+  }
+
   const config = structuredClone(DEFAULT_CONFIG);
   if (typeof parsed.guard?.enabled === "boolean") config.guard.enabled = parsed.guard.enabled;
   if (Array.isArray(parsed.guard?.allow))
     config.guard.allow = parsed.guard.allow.filter((v): v is string => typeof v === "string").slice(0, 100);
-  if (Array.isArray(parsed.guard?.rules)) config.guard.rules = parseCustomRules(parsed.guard.rules);
+  if (Array.isArray(parsed.guard?.rules)) config.guard.rules = validateCustomRules(parsed.guard.rules);
   if (typeof parsed.configGuard?.enabled === "boolean") config.configGuard.enabled = parsed.configGuard.enabled;
   if (typeof parsed.configGuard?.protectQualityConfig === "boolean")
     config.configGuard.protectQualityConfig = parsed.configGuard.protectQualityConfig;
@@ -642,7 +796,23 @@ export async function loadHarnessHookConfig(root: string): Promise<HarnessHookCo
     config.sessionContext.enabled = parsed.sessionContext.enabled;
   if (typeof parsed.sessionContext?.maxTokens === "number")
     config.sessionContext.maxTokens = Math.max(100, Math.min(4000, Math.floor(parsed.sessionContext.maxTokens)));
+  if (parsed.stopHook?.onError === "allow" || parsed.stopHook?.onError === "block")
+    config.stopHook.onError = parsed.stopHook.onError;
   return config;
+}
+
+/** Best-effort lookup of `stopHook.onError` when full config validation failed or in another error path. */
+export async function resolveStopHookOnError(root: string): Promise<"allow" | "block"> {
+  try {
+    const raw = await readFile(path.join(root, HARNESS_HOOK_CONFIG_PATH), "utf8");
+    const parsed = parseJsonText(raw);
+    if (isPlainObject(parsed) && isPlainObject(parsed.stopHook) && parsed.stopHook.onError === "block") {
+      return "block";
+    }
+  } catch {
+    /* default fail-open so malformed JSON does not trap the agent forever */
+  }
+  return "allow";
 }
 
 async function writeJson(file: string, value: unknown): Promise<void> {
@@ -989,6 +1159,45 @@ async function sessionEnd(root: string, input: HookInput, config: HarnessHookCon
   return { exitCode: 0 };
 }
 
+function preToolFailureVerdict(root: string, input: HookInput, config: HarnessHookConfig, errMsg: string): HookOutput {
+  try {
+    const safeVerdict = evaluateToolUse(root, input.tool_name ?? "", input.tool_input ?? {}, config);
+    if (safeVerdict.decision === "deny") {
+      return {
+        exitCode: 0,
+        json: {
+          hookSpecificOutput: {
+            hookEventName: "PreToolUse",
+            permissionDecision: "deny",
+            permissionDecisionReason: `ANVIL Guard ${safeVerdict.ruleId}: ${safeVerdict.reason} (Guard encountered an internal error: ${errMsg}).`,
+          },
+        },
+      };
+    }
+    return {
+      exitCode: 0,
+      json: {
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          permissionDecision: "ask",
+          permissionDecisionReason: `ANVIL Guard encountered an internal error (${errMsg}) and could not complete all checks. Confirm only if intended.`,
+        },
+      },
+    };
+  } catch {
+    return {
+      exitCode: 0,
+      json: {
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          permissionDecision: "deny",
+          permissionDecisionReason: `ANVIL Guard failed closed due to an internal error (${errMsg}).`,
+        },
+      },
+    };
+  }
+}
+
 export async function runHarnessHook(
   event: HookEventName,
   rawInput: string,
@@ -996,19 +1205,51 @@ export async function runHarnessHook(
 ): Promise<HookOutput> {
   let input: HookInput;
   try {
-    input = rawInput.trim() ? (JSON.parse(rawInput) as HookInput) : {};
+    const parsed: unknown = rawInput.trim() ? JSON.parse(rawInput) : {};
+    input = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as HookInput) : {};
   } catch {
     return { exitCode: 0 };
   }
-  const root = projectRoot(input, options.cwd ?? process.cwd());
-  const now = (options.now ?? (() => new Date()))();
-  let config: HarnessHookConfig;
+  const fallbackRoot = options.cwd ?? process.cwd();
+  let root = canonicalPathSync(path.resolve(fallbackRoot));
+  let config: HarnessHookConfig | undefined;
   try {
-    config = await loadHarnessHookConfig(root);
-  } catch {
-    config = structuredClone(DEFAULT_CONFIG);
-  }
-  try {
+    root = projectRoot(input, fallbackRoot);
+    const now = (options.now ?? (() => new Date()))();
+    try {
+      config = await loadHarnessHookConfig(root);
+    } catch (configError) {
+      const cfgMsg = configError instanceof Error ? configError.message : String(configError);
+      if (event === "pre-tool") {
+        process.stderr.write(`ANVIL Guard failed closed: ${cfgMsg}\n`);
+        return {
+          exitCode: 0,
+          json: {
+            hookSpecificOutput: {
+              hookEventName: "PreToolUse",
+              permissionDecision: "deny",
+              permissionDecisionReason: `ANVIL Guard failed closed: ${cfgMsg}. Fix or remove ${HARNESS_HOOK_CONFIG_PATH}.`,
+            },
+          },
+        };
+      }
+      if (event === "stop") {
+        const onError = await resolveStopHookOnError(root);
+        const warning = `WARNING: ANVIL stop hook failed to load ${HARNESS_HOOK_CONFIG_PATH} (${cfgMsg}); ${
+          onError === "block" && !input.stop_hook_active
+            ? 'blocking stop because stopHook.onError is "block".'
+            : 'allowing agent to stop because stopHook.onError is "allow".'
+        }`;
+        process.stderr.write(warning + "\n");
+        if (onError === "block" && !input.stop_hook_active) {
+          return { exitCode: 0, json: { decision: "block", reason: warning } };
+        }
+        return { exitCode: 0, json: { systemMessage: warning } };
+      }
+      process.stderr.write(`WARNING: ${cfgMsg}; using default hook settings for ${event}.\n`);
+      config = structuredClone(DEFAULT_CONFIG);
+    }
+
     switch (event) {
       case "pre-tool":
         return await preTool(root, input, config, now);
@@ -1026,10 +1267,31 @@ export async function runHarnessHook(
         return await sessionEnd(root, input, config, now);
     }
   } catch (error) {
-    // Fail open on ANVIL internal errors, but surface them to the operator.
+    const errMsg = error instanceof Error ? error.message : String(error);
+    if (event === "pre-tool") {
+      process.stderr.write(
+        `WARNING: ANVIL Guard pre-tool encountered an internal error (${errMsg}); failing closed.\n`
+      );
+      return preToolFailureVerdict(root, input, config ?? structuredClone(DEFAULT_CONFIG), errMsg);
+    }
+    if (event === "stop") {
+      const onError = config?.stopHook.onError ?? (await resolveStopHookOnError(root));
+      const willBlock = onError === "block" && !input.stop_hook_active;
+      const warning = `WARNING: ANVIL stop hook failed (${errMsg}); ${
+        willBlock
+          ? 'blocking stop because stopHook.onError is "block".'
+          : 'allowing agent to stop because stopHook.onError is "allow".'
+      }`;
+      process.stderr.write(warning + "\n");
+      if (willBlock) {
+        return { exitCode: 0, json: { decision: "block", reason: warning } };
+      }
+      return { exitCode: 0, json: { systemMessage: warning } };
+    }
+    // Fail open on internal errors for non-Guard lifecycle hooks, while surfacing the error.
     return {
       exitCode: 1,
-      json: { systemMessage: `ANVIL hook ${event} failed: ${error instanceof Error ? error.message : String(error)}` },
+      json: { systemMessage: `ANVIL hook ${event} failed: ${errMsg}` },
     };
   }
 }

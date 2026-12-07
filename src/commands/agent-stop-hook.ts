@@ -1,8 +1,10 @@
 import path from "node:path";
 import { evaluateGate } from "../core/policy-engine.js";
+import { loadHarnessHookConfig, resolveStopHookOnError } from "../core/harness-hooks.js";
 import {
   decideHook,
   HOOK_HARNESSES,
+  hookErrorBlockOutput,
   hookOutput,
   hookWorkspace,
   parseHookInput,
@@ -67,15 +69,40 @@ export async function runAgentStopHook(rest: string[]): Promise<void> {
     return;
   }
   const workspace = path.resolve(positional[0] ?? hookWorkspace(input, process.cwd()));
+  let onError: "allow" | "block" = "allow";
+  try {
+    onError = (await loadHarnessHookConfig(workspace)).stopHook.onError;
+  } catch (cfgError) {
+    process.stderr.write(
+      `WARNING: ANVIL stop hook could not load .anvil/harness-hooks.json (${
+        cfgError instanceof Error ? cfgError.message : String(cfgError)
+      }); using stopHook.onError fallback.\n`
+    );
+    onError = await resolveStopHookOnError(workspace);
+  }
   try {
     const evaluation = await evaluateGate(workspace, { diffOnly: true });
     process.stderr.write(`ANVIL gate on changed files: ${evaluation.passed ? "PASSED" : "FAILED"}\n`);
     process.stdout.write(hookOutput(harness, evaluation));
   } catch (error) {
-    // Never block the agent because ANVIL itself broke.
+    const errMsg = error instanceof Error ? error.message : String(error);
+    const willBlock = onError === "block";
     process.stderr.write(
-      `ANVIL hook could not run the gate: ${error instanceof Error ? error.message : String(error)}\n`
+      `WARNING: ANVIL hook could not run the gate (${errMsg}); ${
+        willBlock
+          ? 'blocking stop because stopHook.onError is "block".'
+          : 'allowing agent to stop because stopHook.onError is "allow".'
+      }\n`
     );
-    process.stdout.write(hookOutput(harness, undefined));
+    if (willBlock) {
+      process.stdout.write(
+        hookErrorBlockOutput(
+          harness,
+          `ANVIL stop hook could not run the gate (${errMsg}). Blocked because stopHook.onError is "block". Fix the underlying error before finishing.`
+        )
+      );
+    } else {
+      process.stdout.write(hookOutput(harness, undefined));
+    }
   }
 }

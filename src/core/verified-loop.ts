@@ -1452,12 +1452,16 @@ export async function runVerifiedLoop(options: LoopOptions): Promise<LoopRecord>
     lastFingerprint = fingerprint;
     if (unchangedStreak >= 1) {
       record.status = "stalled";
-      record.reason = `Iteration ${n} made no new changes; stopping instead of spending more budget.`;
+      record.reason = checkResults.some((c) => c.timedOut)
+        ? `Iteration ${n} made no new changes and verification timed out after ${checkTimeoutMs}ms (inconclusive — not passed); stopping.`
+        : `Iteration ${n} made no new changes; stopping instead of spending more budget.`;
       break;
     }
     if (n === maxIterations) {
       record.status = "failed";
-      record.reason = `Checks still fail after ${maxIterations} iteration(s).`;
+      record.reason = checkResults.some((c) => c.timedOut)
+        ? `Verification check(s) timed out after ${checkTimeoutMs}ms in iteration ${n} (inconclusive — not passed).`
+        : `Checks still fail after ${maxIterations} iteration(s).`;
     }
   }
   if (record.status === "running") {

@@ -1,0 +1,81 @@
+name: 🧪 External Beta Report
+description: Report your 30-minute beta test run of ANVIL (install, gate, fail check, uninstall)
+title: "[Beta]: "
+labels: ["beta-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for running the 30-minute ANVIL beta test! Please fill out every field below honestly — failures and false positives are the most valuable feedback.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - macOS (Apple Silicon / Intel)
+        - Linux (Ubuntu / Debian / Fedora / Arch)
+        - Windows 10 / 11 (PowerShell)
+        - Windows (WSL2)
+    validations:
+      required: true
+  - type: dropdown
+    id: tool
+    attributes:
+      label: AI Coding Tool Tested
+      options:
+        - Claude Code
+        - OpenAI Codex CLI
+        - Cursor
+        - Gemini CLI
+        - CLI only (no agent harness)
+    validations:
+      required: true
+  - type: input
+    id: repo-language
+    attributes:
+      label: Repository Primary Language & Size
+      description: Main language(s) and approximate size of the repo you tested on (e.g. TypeScript/Next.js ~250 files, Python FastAPI ~80 files).
+      placeholder: TypeScript, ~200 files
+    validations:
+      required: true
+  - type: dropdown
+    id: install-ok
+    attributes:
+      label: Did `anvil install --hooks` succeed cleanly?
+      options:
+        - Yes — installed and registered hooks cleanly
+        - Partial — installed with manual steps or warnings
+        - No — failed or corrupted config
+    validations:
+      required: true
+  - type: textarea
+    id: false-positives
+    attributes:
+      label: False Positives
+      description: List any findings or Guard prompts that flagged clean/intended code or safe shell commands.
+      placeholder: None / Rule ID + file + snippet (no real secrets!)
+    validations:
+      required: true
+  - type: textarea
+    id: crashes
+    attributes:
+      label: Crashes, Errors, or Config Diffs on Uninstall
+      description: Any unhandled errors, timeouts, or differences left behind in your tool config after `anvil uninstall`.
+      placeholder: None / exact error message or config diff
+    validations:
+      required: true
+  - type: input
+    id: time-to-first-gate
+    attributes:
+      label: Time to First Gate
+      description: Rough minutes from starting step 1 to seeing your first `anvil gate` result.
+      placeholder: 6 minutes
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What Was Confusing or Missing?
+      description: Docs gaps, unclear output, missing rules, or anything else that slowed you down.
+    validations:
+      required: false
