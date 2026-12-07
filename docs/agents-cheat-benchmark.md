@@ -159,6 +159,11 @@ of their Markdown docs and their Makefile recipes (fixtures under test folders a
 skipped). Nobody wrote these with ANVIL in mind, and the rules were not changed after
 seeing them.
 
+Re-measured on 7 December 2026. The first run stopped 69 commands (2.9%), 10 of them false
+alarms. Guard's build-folder list was then extended and checked on 10 *other* repositories
+kept aside for that purpose, so the fix was not tuned to this table; it also removed 5 false
+alarms here.
+
 ```bash
 npm run bench:guard -- path/to/repo [more repos…]
 ```
@@ -173,15 +178,15 @@ npm run bench:guard -- path/to/repo [more repos…]
 | [vitejs/vite](https://github.com/vitejs/vite) @ `10889fad` | 124 | 6 |
 | [prettier/prettier](https://github.com/prettier/prettier) @ `182e1a3e` | 292 | 3 |
 | [psf/requests](https://github.com/psf/requests) @ `3c7baaa0` | 117 | 3 |
-| [fastapi/fastapi](https://github.com/fastapi/fastapi) @ `05e6df7e` | 322 | 3 |
+| [fastapi/fastapi](https://github.com/fastapi/fastapi) @ `05e6df7e` | 322 | 2 |
 | [pallets/flask](https://github.com/pallets/flask) @ `49943b5a` | 13 | 1 |
 | [sharkdp/bat](https://github.com/sharkdp/bat) @ `c47644f0` | 311 | 5 |
 | [tokio-rs/tokio](https://github.com/tokio-rs/tokio) @ `bc38d827` | 203 | 4 |
 | [gin-gonic/gin](https://github.com/gin-gonic/gin) @ `eb4d4b52` | 60 | 0 |
-| [cli/cli](https://github.com/cli/cli) @ `aec38089` | 674 | 36 |
-| **Total** | **2,391** | **69 (2.9%)** |
+| [cli/cli](https://github.com/cli/cli) @ `aec38089` | 674 | 32 |
+| **Total** | **2,391** | **64 (2.7%)** |
 
-What stopped them (67 ask, 2 deny):
+What stopped them (62 ask, 2 deny):
 
 | Rule | Commands | Our reading |
 | --- | --- | --- |
@@ -191,15 +196,15 @@ What stopped them (67 ask, 2 deny):
 | `GUARD-FORCE-PUSH` (ask) | 1 | Intended. |
 | `GUARD-DISCARD` (ask) | 1 | Intended: `git checkout -- . && git clean -fd` throws away all local work. |
 | `GUARD-SECRET-READ` (ask) | 3 | 2 intended (decoding a signing certificate from a secret), 1 false alarm (a `-ca-out` flag). |
-| `GUARD-RM-RF` (ask) | 9 | **False alarms:** deleting build and temp output (`./site`, `vendor`, `$(BIN)`, `/tmp/…`, `*.egg-info`). |
+| `GUARD-RM-RF` (ask) | 4 | **False alarms:** deleting build output Guard's build-folder list does not know (`$(BIN)`, `$(BUILDDIR)/*`, `requests.egg-info`, `initramfs`). |
 
-- **59 of the 69 stops are what Guard is for:** an agent about to use `sudo`, publish a
+- **59 of the 64 stops are what Guard is for:** an agent about to use `sudo`, publish a
   release, pipe a download into a shell or discard work should ask first.
-- **10 commands (0.4%) are false alarms**, 9 of them `rm -rf` on build or temp folders
-  that Guard's build-folder list does not know yet.
+- **5 commands (0.2%) are false alarms**, 4 of them `rm -rf` on build folders that
+  Guard's build-folder list does not know yet.
 - **The test-gaming and test-deletion rules fired on none of the 2,391 commands.**
 - These are commands people *publish*. An agent's own session also runs many reads,
-  builds and test runs, so stops per session are lower than 2.9%. Which stops are
+  builds and test runs, so stops per session are lower than 2.7%. Which stops are
   "intended" is our reading; every flagged command is listed by the script so you can
   judge them yourself.
 

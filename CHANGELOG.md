@@ -12,6 +12,7 @@
 - **Failure-behaviour matrix:** added `docs/security/failure-behaviour.md` documenting each failure path, its fail-closed/fail-open behaviour, and the proving test.
 
 ### Changed
+- **Guard replay re-measured:** on the same 2,391 published commands from 14 projects, Guard now stops 64 (2.7%), with 5 false alarms (0.2%), down from 69 (2.9%) and 10 (0.4%). The build-folder fix behind this was validated on 10 held-out repositories. Numbers in `docs/agents-cheat-benchmark.md` updated.
 - **`anvil gate` missing test command visibility:** `evaluateGate` and `anvil gate` report `testsStatus: "not-configured"` (and a clear `Tests: missing test command ...` line / advisory notice) when no project test command is found, explicitly noting that static checks ran and unit tests were not executed. `anvil loop` verification timeouts now explicitly record the timeout (`inconclusive — not passed`) in the loop receipt reason.
 
 ### Fixed
