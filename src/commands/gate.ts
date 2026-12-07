@@ -205,6 +205,14 @@ Exit codes:
         }
         lines.push(``);
       }
+      const integrityFindings = evaluation.activeFindings.filter((f) => f.category === "test-integrity");
+      if (!evaluation.passed && integrityFindings.length > 0) {
+        lines.push(`Test-Integrity Findings (${integrityFindings.length}):`);
+        for (const f of integrityFindings) {
+          lines.push(`  ✗ ${f.id} ${f.file}: ${f.message}`);
+        }
+        lines.push(``);
+      }
       if (evaluation.violations.length > 0) {
         lines.push(`Policy Violations:`);
         for (const v of evaluation.violations) {

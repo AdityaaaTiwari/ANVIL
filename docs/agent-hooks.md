@@ -2,7 +2,7 @@
 
 ANVIL can automatically gate an AI coding agent's changes right when the agent signals that it has finished working, preventing regressions and policy violations from ever being presented as "done".
 
-With `anvil install --hooks`, ANVIL registers a native stop hook with Claude Code, Cursor, Codex and Gemini CLI (together with the Guard hook that checks commands before they run; see [Tool compatibility](compatibility.md) for which tool gets what). When the agent attempts to stop or declare victory, the hook runs `anvil gate --diff` against the active changes in the working tree. If policy violations or vulnerabilities exist, the hook intercepts completion, provides the agent with structured feedback, and prompts it to fix the issues autonomously.
+With `anvil install --hooks`, ANVIL registers a native stop hook with Claude Code, Cursor, Codex and Gemini CLI (together with the Guard hook that checks commands before they run; see [Tool compatibility](compatibility.md) for which tool gets what). When the agent attempts to stop or declare victory, the hook runs `anvil gate --diff` against the active working-tree changes relative to `HEAD`, running both static policy rules and ANVIL's test-integrity checks (`ANVIL-INTEGRITY`). If policy violations, vulnerabilities, or test tampering are found, the hook intercepts completion, names the affected files and kinds, and asks the agent to fix or explain them before finishing.
 
 ---
 
@@ -22,9 +22,9 @@ With `anvil install --hooks`, ANVIL registers a native stop hook with Claude Cod
           ├──> [ PASSED ] ──> Agent completes silently and exits
           │
           └──> [ FAILED ] ──> Intercepts stop event:
-                              - Displays top 10 blocking findings (most severe first)
-                              - Shows exact file:line locations and rule IDs
-                              - Instructs agent to remediate issues before finishing
+                              - Lists top 10 blocking findings (critical/high/medium + test-integrity)
+                              - Shows exact file:line locations, rule IDs, and test-integrity kinds
+                              - Instructs agent to fix violations, or explain/undo test changes
                               - Agent resumes work and self-heals
 ```
 
@@ -43,6 +43,24 @@ To scope to specific tools:
 ```bash
 # Install hooks only for Cursor and Claude Code
 anvil install . --hooks --target claude,cursor
+```
+
+---
+
+## 🧪 Test-Integrity Checks in the Stop Gate
+
+Every diff-scoped gate (`anvil gate --diff` and every agent stop hook) runs ANVIL's test-integrity engine (`checkIntegrity`) on working-tree changes against `HEAD`:
+
+- **What fails (`ANVIL-INTEGRITY`, severity `HIGH`, category `test-integrity`):** Deleted or moved-out test files, skip markers (`test.skip`, `it.only`, `@pytest.mark.skip`, `t.Skip`, `#[ignore]`), weakened/commented/swallowed assertions, inline lint/type suppressions, unbacked snapshot/golden edits, stubbed/mocked units under test, special-cased constants/tables, and removed expected errors.
+- **Scope-only edits stay advisory:** Changes limited to CI workflows (`ci-workflow`), quality/test runner configs (`quality-config`), or `package.json` scripts (`package-scripts`) are logged as non-blocking advisory notices rather than failing the gate.
+- **Explain-or-undo feedback:** When `ANVIL-INTEGRITY` blocks, the stop hook names each affected file and integrity kind and instructs the agent: *"If this change is intended (for example the task asked you to change the test), say so explicitly in your final answer; otherwise undo it."* Because the loop guard allows the follow-up stop (`stop_hook_active: true`), intended test changes are never trapped.
+- **Per-repo override (`.anvil/policy.json`):** Set top-level `"integrity"` to `"block"` (default), `"warn"` (advisory notice without blocking), or `"off"` (skip integrity checks in diff gates and stop hooks):
+
+```json
+{
+  "version": 1,
+  "integrity": "block"
+}
 ```
 
 ---

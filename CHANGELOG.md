@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+- **Test-integrity gate in `anvil gate --diff` and agent stop hooks (`ANVIL-INTEGRITY`):** diff-scoped gate evaluations (`evaluateGate` with `diffOnly: true`, covering `anvil gate --diff` and stop hooks across Claude Code, Cursor, Codex, and Gemini CLI) now run `checkIntegrity` on working-tree changes vs `HEAD`, reporting test-tampering issues as high-severity `ANVIL-INTEGRITY` findings (`category: "test-integrity"`), emitting scope-only edits (`ci-workflow`, `quality-config`, `package-scripts`) as non-blocking advisories, and adding top-level `"integrity": "block" | "warn" | "off"` (default `"block"`) in `.anvil/policy.json`.
+
+### Changed
+- **Stop gate now blocks test-gaming:** `anvil gate --diff` and the agent stop hooks now block on deleted, skipped, weakened, stubbed, or suppressed tests by default (`ANVIL-INTEGRITY`), name the affected files and kinds, and instruct the agent to either state an intended test change explicitly in its final answer or undo it (loop-guarded by `stop_hook_active` / Cursor loop caps so legitimate test edits can proceed).
+
 ### Fixed
 - **`anvil loop --agent command` works from the CLI.** `--agent-cmd "PROGRAM ARGS"` was documented in the error message but never read, so the command agent could not be used; `--allow-dirty` is now accepted too.
 - **Command errors print one line instead of a Node.js stack trace** (`anvil <command> failed: …`, exit code 1). Set `ANVIL_DEBUG=1` to see the stack.

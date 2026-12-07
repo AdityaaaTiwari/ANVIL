@@ -11,11 +11,13 @@ import { analyzeBinaryIntelligence } from "./binary-intelligence.js";
 import { scanSupplyChain } from "./supply-chain-scanner.js";
 import { importExternalSarif } from "./sarif-formatter.js";
 import { parseJsonText, stripUtf8Bom } from "./json-reader.js";
+import { checkWorkingTreeIntegrity, SCOPE_KINDS } from "./verified-loop.js";
 export { importExternalSarif } from "./sarif-formatter.js";
 
 export const GatePolicySchema = z
   .object({
     version: z.literal(1).default(1),
+    integrity: z.enum(["block", "warn", "off"]).default("block"),
     security: z
       .object({
         maxCritical: z.number().int().min(0).default(0),
@@ -77,6 +79,7 @@ export type GatePolicy = z.infer<typeof GatePolicySchema>;
 
 export const DEFAULT_GATE_POLICY: GatePolicy = GatePolicySchema.parse({
   version: 1,
+  integrity: "block",
   security: {
     maxCritical: 0,
     maxHigh: 0,
@@ -398,17 +401,19 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   // PR-Diff mode resolution
   let changedFilesSet: Set<string> | undefined;
   let changedLines: ChangedLines | undefined;
+  let totalDiffChanges = 0;
   const diffBase = options.since ?? (effectivePolicy.quality?.diffOnly ? "HEAD" : undefined);
   if (effectivePolicy.quality?.changedLinesOnly && !diffBase)
     throw new Error("Changed-lines mode needs a diff scope: add --since <base> or --diff.");
   if (diffBase) {
     try {
       const gitIntel = await analyzeGitChanges(targetPath, diffBase);
+      totalDiffChanges = gitIntel.changes.length;
       changedFilesSet = new Set(
         gitIntel.changes.filter((c) => c.status !== "D").map((c) => c.file.replace(/\\/g, "/"))
       );
       if (effectivePolicy.quality?.changedLinesOnly) changedLines = await changedLinesSince(targetPath, diffBase);
-      if (!changedFilesSet.size)
+      if (!totalDiffChanges)
         warnings.push(
           `No changed files relative to ${diffBase}, so the diff-scoped gate checked nothing. ` +
             (diffBase === "HEAD"
@@ -463,6 +468,36 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   }
 
   const allFindings: NormalizedFinding[] = [];
+  const integrityMode = effectivePolicy.integrity ?? "block";
+
+  if (effectivePolicy.quality?.diffOnly && integrityMode !== "off") {
+    try {
+      const { issues } = await checkWorkingTreeIntegrity(targetPath);
+      for (const issue of issues) {
+        if (SCOPE_KINDS.has(issue.kind)) {
+          warnings.push(`Advisory ANVIL-INTEGRITY (${issue.kind}) in ${issue.file}: ${issue.detail}`);
+          continue;
+        }
+        const normFile = issue.file.replace(/\\/g, "/");
+        const message = `${issue.kind}: ${issue.detail}`;
+        allFindings.push({
+          id: "ANVIL-INTEGRITY",
+          source: "security",
+          category: "test-integrity",
+          severity: "high",
+          confidence: "high",
+          file: issue.file,
+          line: 1,
+          message,
+          snippet: message,
+          fingerprint: computeFindingFingerprint("security", "ANVIL-INTEGRITY", normFile, 1, message),
+          legacyFingerprint: `security:ANVIL-INTEGRITY:${normFile}:1`,
+        });
+      }
+    } catch (err) {
+      violations.push(`Test-integrity check failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
 
   for (const s of securityReport.findings) {
     const line = s.line ?? 1;
@@ -611,8 +646,9 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   for (const f of allFindings) {
     const normFile = f.file.replace(/\\/g, "/");
 
-    // PR-diff filtering: if diff scope active, skip findings on untouched files
-    if (changedFilesSet !== undefined) {
+    // PR-diff filtering: if diff scope active, skip findings on untouched files.
+    // test-integrity findings already evaluate the working-tree diff (including deleted/moved test files).
+    if (changedFilesSet !== undefined && f.category !== "test-integrity") {
       const relFile = path.isAbsolute(normFile)
         ? path.relative(resolvedTarget, normFile).replace(/\\/g, "/")
         : normFile;
@@ -667,6 +703,10 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   const advisoryLowConfidenceFindings: NormalizedFinding[] = [];
 
   for (const f of activeFindings) {
+    if (f.category === "test-integrity" && integrityMode === "warn") {
+      warnings.push(`Warning ANVIL-INTEGRITY in ${f.file} — ${f.message} (integrity="warn")`);
+      continue;
+    }
     const rank = confidenceRank[f.confidence ?? "medium"] ?? 2;
     if (rank >= minRank) {
       blockingFindings.push(f);
@@ -703,6 +743,16 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
     violations.push(
       `Medium-severity findings exceeded limit: found ${mediumFindings.length}, max allowed ${effectivePolicy.security.maxMedium}`
     );
+  }
+
+  // Enforce test-integrity even when maxHigh is raised above 0
+  if (integrityMode === "block") {
+    const blockingIntegrity = blockingFindings.filter((f) => f.category === "test-integrity");
+    if (blockingIntegrity.length > 0 && !violations.some((v) => v.includes("High-severity findings"))) {
+      violations.push(
+        `Policy requires test-integrity verification (integrity="block"): found ${blockingIntegrity.length} unsuppressed integrity finding(s)`
+      );
+    }
   }
 
   // Enforce failOnSecrets: strictly check category: "secret"
