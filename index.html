@@ -256,7 +256,8 @@
     .mock-bar i { width: 10px; height: 10px; border-radius: 50%; background: #2a313c; display: inline-block; }
     .mock-bar span { margin-left: 8px; }
     .mock pre { margin: 0; padding: 16px 18px; font: 12.8px/1.7 var(--mono); color: #c9d1d9; white-space: pre-wrap; word-break: break-word; }
-    .mock img { width: 100%; }
+    .mock img { display: block; width: 100%; height: auto; }
+    .mock a.zoom { display: block; cursor: zoom-in; }
     .run { list-style: none; margin: 0; padding: 14px; display: grid; gap: 8px; }
     .run li { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: center; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 14px; }
     .run li .s { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-2); position: relative; }
@@ -780,7 +781,7 @@ Status: <span class="c-ok">PASSED</span>
           </div>
           <div class="mock reveal d1">
             <div class="mock-bar"><i></i><i></i><i></i><span>127.0.0.1:4173 · ANVIL's own repository</span></div>
-            <img src="assets/dashboard-local.jpg" alt="ANVIL local dashboard showing the policy and quality gate passing" loading="lazy" width="1440" height="900">
+            <a class="zoom" href="assets/dashboard-local.jpg" target="_blank" rel="noopener" title="Open full size"><img src="assets/dashboard-local.jpg" alt="ANVIL local dashboard showing the policy and quality gate passing" loading="lazy" decoding="async" width="1440" height="900"></a>
           </div>
         </div>
 
