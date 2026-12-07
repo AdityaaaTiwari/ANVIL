@@ -76,7 +76,7 @@ What it does, in three layers:
 |---|---|---|
 | **Connect** | Writes ANVIL's MCP server (29 read-only tools), Guard hooks, skills and rules into the AI tools your repo uses, each in its own format. | `anvil install --hooks` |
 | **Guard** | Before the agent runs a command, 18 command rules plus 6 file-edit and prompt checks deny catastrophic actions and ask before risky ones (force-push, reading `.env`, `--passWithNoTests`). | runs as a hook |
-| **Verify** | Runs your real checks, inspects the diff for test tampering, gates the branch against your policy and reports SARIF to the pull request. | `anvil loop` · `anvil gate` |
+| **Verify** | Runs your real checks, inspects diffs for test tampering (both in `anvil loop` and at stop time via `anvil gate --diff` / agent stop hooks), gates the branch against your policy and reports SARIF to the pull request. | `anvil loop` · `anvil gate` |
 
 Measured, with the method published: **106 of 106 test-gaming cheats caught, 0 false positives on 54 honest changes** ([Agents Cheat Benchmark](docs/agents-cheat-benchmark.md)), and 4.9% of 1,196 real open-source commits stop for a test-integrity review. Two known cheats still get through, and the benchmark lists them.
 
@@ -251,13 +251,13 @@ ANVIL acts as the local inspection and verification harness for your agent:
 ### Supported Harnesses & Ecosystems
 
 - **Claude Code:**
-  Run `anvil install . --hooks --target claude`. Claude accesses read-only MCP tools (`anvil_map_architecture`, `anvil_change_risk`, `anvil_inspect_project`) to query repository structure without bloating context windows, while stop hooks automatically check changes on completion.
+  Run `anvil install . --hooks --target claude`. Claude accesses read-only MCP tools (`anvil_map_architecture`, `anvil_change_risk`, `anvil_inspect_project`) to query repository structure without bloating context windows, while stop hooks automatically run `anvil gate --diff` (including `ANVIL-INTEGRITY` test-tampering checks) on completion.
 - **Cursor IDE:**
-  Run `anvil install . --hooks --target cursor`. Automatically configures `.cursor/mcp.json` and `.cursor/hooks.json` so Cursor's agent receives immediate gate feedback before stopping.
+  Run `anvil install . --hooks --target cursor`. Automatically configures `.cursor/mcp.json` and `.cursor/hooks.json` so Cursor's agent receives immediate gate and test-integrity feedback before stopping.
 - **ANVIL Harness Catalog & Binary Intelligence:**
   Ships a self-contained catalog of 54 specialist agents, 164 domain skills, 44 workflow commands, and 39 rule sets installable via `anvil install --profile standard`, alongside native TypeScript magic-byte binary, provenance, and zero-dependency `node_modules` supply-chain inspection (`anvil binary` / `anvil supply-chain` / `anvil_binary_intelligence` / `anvil_supply_chain_audit`).
-- **Codex & OpenCode:**
-  Use standard `AGENTS.md` instructions and run `anvil gate .` to verify changes before committing.
+- **Codex & Gemini CLI:**
+  Use `anvil install . --hooks` (`--profile minimal|standard|full` or explicit target) for native Guard pre-tool and stop-gate hooks (`Stop` / `AfterAgent`) running the same diff + `ANVIL-INTEGRITY` checks, or pair `AGENTS.md` with `anvil gate .` before committing. OpenCode uses shared `AGENTS.md` instructions and `anvil loop`.
 - **Google Antigravity (AGY):**
   Integrates seamlessly with AGY workspace configurations and rules. See the [Antigravity Integration Guide](docs/integrations/antigravity.md).
 - **Amp, Qoder & Pi:**

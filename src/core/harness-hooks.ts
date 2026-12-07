@@ -971,66 +971,76 @@ async function postEdit(root: string, input: HookInput, config: HarnessHookConfi
 async function stop(root: string, input: HookInput, config: HarnessHookConfig, now: Date): Promise<HookOutput> {
   if (config.cost.enabled && input.session_id && typeof input.transcript_path === "string")
     await recordSessionCost(root, input.session_id, input.transcript_path, { now, rates: config.cost.pricing });
-  if (!input.stop_hook_active) {
-    const lead = await leadRunning(root);
-    const reason = lead ? lead.lead.leadStopReason(lead.running) : undefined;
-    if (reason) return { exitCode: 0, json: { decision: "block", reason } };
-  }
-  if (input.stop_hook_active || (!config.verifyOnStop.scripts.length && !config.verifyOnStop.coChangeRules.length))
-    return { exitCode: 0 };
-  const edits = await readEdits(root);
-  if (!edits.files.length) return { exitCode: 0 };
+  if (input.stop_hook_active) return { exitCode: 0 };
+  const lead = await leadRunning(root);
+  const reason = lead ? lead.lead.leadStopReason(lead.running) : undefined;
+  if (reason) return { exitCode: 0, json: { decision: "block", reason } };
+
   const failures: string[] = [];
-  const results: Array<{ script: string; status: string; durationMs: number }> = [];
-  for (const script of config.verifyOnStop.scripts) {
-    try {
-      const result = await runVerification(root, script, { timeoutMs: config.verifyOnStop.timeoutMs });
-      results.push({ script, status: result.status, durationMs: result.durationMs });
-      if (result.status !== "passed")
+  const edits = await readEdits(root);
+  const hasVerifyChecks = config.verifyOnStop.scripts.length > 0 || config.verifyOnStop.coChangeRules.length > 0;
+  let ranVerify = false;
+  if (hasVerifyChecks && edits.files.length > 0) {
+    ranVerify = true;
+    const results: Array<{ script: string; status: string; durationMs: number }> = [];
+    for (const script of config.verifyOnStop.scripts) {
+      try {
+        const result = await runVerification(root, script, { timeoutMs: config.verifyOnStop.timeoutMs });
+        results.push({ script, status: result.status, durationMs: result.durationMs });
+        if (result.status !== "passed")
+          failures.push(
+            `\`npm run ${script}\` ${result.status}:\n${result.output.split(/\r?\n/).filter(Boolean).slice(-30).join("\n")}`
+          );
+      } catch (error) {
+        results.push({ script, status: "error", durationMs: 0 });
+        failures.push(`\`npm run ${script}\` could not run: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    for (const rule of config.verifyOnStop.coChangeRules) {
+      const triggerFile = edits.files.find((file) => matchesCoChangeTarget(file, rule.whenEdited));
+      if (!triggerFile) continue;
+      const coupledUpdated = edits.files.some((file) => matchesCoChangeTarget(file, rule.requireEdited));
+      if (!coupledUpdated) {
         failures.push(
-          `\`npm run ${script}\` ${result.status}:\n${result.output.split(/\r?\n/).filter(Boolean).slice(-30).join("\n")}`
+          `Co-change guard ${rule.id}: edited \`${triggerFile}\` without checking/updating \`${rule.requireEdited}\` (${rule.reason})`
         );
-    } catch (error) {
-      results.push({ script, status: "error", durationMs: 0 });
-      failures.push(`\`npm run ${script}\` could not run: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
-  }
-  for (const rule of config.verifyOnStop.coChangeRules) {
-    const triggerFile = edits.files.find((file) => matchesCoChangeTarget(file, rule.whenEdited));
-    if (!triggerFile) continue;
-    const coupledUpdated = edits.files.some((file) => matchesCoChangeTarget(file, rule.requireEdited));
-    if (!coupledUpdated) {
-      failures.push(
-        `Co-change guard ${rule.id}: edited \`${triggerFile}\` without checking/updating \`${rule.requireEdited}\` (${rule.reason})`
-      );
-    }
-  }
-  await writeJson(path.join(root, SESSION_DIR, "last-verification.json"), {
-    at: now.toISOString(),
-    files: edits.files,
-    results,
-  });
-  for (const result of results)
-    await recordObservation(root, {
+    await writeJson(path.join(root, SESSION_DIR, "last-verification.json"), {
       at: now.toISOString(),
-      kind: "verify",
-      ...(input.session_id ? { session: input.session_id } : {}),
-      script: result.script,
-      status: result.status,
-      files: edits.files.slice(0, 200),
+      files: edits.files,
+      results,
     });
+    for (const result of results)
+      await recordObservation(root, {
+        at: now.toISOString(),
+        kind: "verify",
+        ...(input.session_id ? { session: input.session_id } : {}),
+        script: result.script,
+        status: result.status,
+        files: edits.files.slice(0, 200),
+      });
+  }
+
+  const { evaluateGate } = await import("./policy-engine.js");
+  const { formatFeedback } = await import("./agent-hooks.js");
+  const evaluation = await evaluateGate(root, { diffOnly: true });
+  if (!evaluation.passed) {
+    failures.push(formatFeedback(evaluation));
+  }
+
   if (failures.length) {
     return {
       exitCode: 0,
       json: {
         decision: "block",
-        reason:
-          "ANVIL verification failed for files edited in this session. Fix these before finishing:\n\n" +
-          failures.join("\n\n"),
+        reason: failures.join("\n\n"),
       },
     };
   }
-  await writeJson(path.join(root, SESSION_DIR, "edits.json"), { files: [], updatedAt: now.toISOString() });
+  if (ranVerify) {
+    await writeJson(path.join(root, SESSION_DIR, "edits.json"), { files: [], updatedAt: now.toISOString() });
+  }
   return { exitCode: 0 };
 }
 

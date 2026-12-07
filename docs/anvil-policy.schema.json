@@ -9,6 +9,12 @@
       "enum": [1],
       "default": 1
     },
+    "integrity": {
+      "type": "string",
+      "enum": ["block", "warn", "off"],
+      "default": "block",
+      "description": "How diff-scoped gates (`anvil gate --diff` and stop hooks) handle test-integrity issues: block (fail gate), warn (advisory notice only), or off."
+    },
     "security": {
       "type": "object",
       "properties": {

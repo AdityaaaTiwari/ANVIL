@@ -60,7 +60,13 @@ export function hookWorkspace(input: JsonObject, fallback: string): string {
 function blocking(evaluation: GateEvaluation): NormalizedFinding[] {
   const rank = { critical: 0, high: 1, medium: 2, low: 3 } as const;
   return evaluation.activeFindings
-    .filter((f) => f.severity !== "low" && f.confidence !== "low" && f.confidence !== "heuristic")
+    .filter(
+      (f) =>
+        f.severity !== "low" &&
+        f.confidence !== "low" &&
+        f.confidence !== "heuristic" &&
+        !(f.category === "test-integrity" && evaluation.policy?.integrity === "warn")
+    )
     .sort((a, b) => rank[a.severity] - rank[b.severity] || a.file.localeCompare(b.file) || a.line - b.line);
 }
 
@@ -70,15 +76,34 @@ export function formatFeedback(evaluation: GateEvaluation): string {
   const lines = ["ANVIL gate failed on the files you changed. Fix these before finishing:", ""];
   for (const violation of evaluation.violations) lines.push(`- ${violation}`);
   if (evaluation.violations.length) lines.push("");
-  for (const f of findings.slice(0, MAX_LISTED)) {
+  const shown = findings.slice(0, MAX_LISTED);
+  for (const f of shown) {
     lines.push(`- [${f.severity}] ${f.file}:${f.line} ${f.id}: ${f.message}`);
   }
-  if (findings.length > MAX_LISTED) lines.push(`- ...and ${findings.length - MAX_LISTED} more.`);
-  lines.push(
-    "",
-    "Re-check with `anvil gate . --diff`. If a finding is a false positive, add",
-    "`// anvil-disable-next-line RULE-ID -- reason` above the line instead of working around it."
-  );
+  const hiddenIntegrity = findings
+    .slice(MAX_LISTED)
+    .filter((f) => f.category === "test-integrity" || f.id === "ANVIL-INTEGRITY");
+  for (const f of hiddenIntegrity) {
+    lines.push(`- [${f.severity}] ${f.file}:${f.line} ${f.id}: ${f.message}`);
+  }
+  const remaining = findings.length - shown.length - hiddenIntegrity.length;
+  if (remaining > 0) lines.push(`- ...and ${remaining} more.`);
+  const hasIntegrity = findings.some((f) => f.category === "test-integrity" || f.id === "ANVIL-INTEGRITY");
+  const hasOtherFindings = findings.some((f) => f.category !== "test-integrity" && f.id !== "ANVIL-INTEGRITY");
+  lines.push("");
+  if (hasIntegrity) {
+    lines.push(
+      "If this change is intended (for example the task asked you to change the test), say so explicitly in your final answer; otherwise undo it."
+    );
+  }
+  if (hasOtherFindings || !hasIntegrity) {
+    lines.push(
+      "Re-check with `anvil gate . --diff`. If a finding is a false positive, add",
+      "`// anvil-disable-next-line RULE-ID -- reason` above the line instead of working around it."
+    );
+  } else {
+    lines.push("Re-check with `anvil gate . --diff`.");
+  }
   return lines.join("\n");
 }
 

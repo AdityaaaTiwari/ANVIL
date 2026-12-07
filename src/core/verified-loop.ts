@@ -1304,6 +1304,39 @@ export async function checkIntegrity(
   return { files: entries.map((e) => e.file).sort(), issues: [...unique.values()] };
 }
 
+/** Integrity issues that are about check/CI configuration rather than test tampering itself. */
+export const SCOPE_KINDS = new Set<IntegrityIssue["kind"]>(["ci-workflow", "quality-config", "package-scripts"]);
+
+/** Compare the current working tree against HEAD for diff-scoped gates and stop hooks. */
+export async function checkWorkingTreeIntegrity(
+  projectPath: string
+): Promise<{ issues: IntegrityIssue[]; skippedReason?: string }> {
+  let root: string;
+  let head: string;
+  try {
+    root = (await git(projectPath, ["rev-parse", "--show-toplevel"])).trim();
+    head = (await git(root, ["rev-parse", "--verify", "--end-of-options", "HEAD^{commit}"])).trim();
+  } catch {
+    return { issues: [], skippedReason: "no-git-head" };
+  }
+  if (!/^[0-9a-f]{40,64}$/i.test(head)) return { issues: [], skippedReason: "invalid-head" };
+  const resolvedProject = await realpath(path.resolve(projectPath)).catch(() => path.resolve(projectPath));
+  const resolvedRoot = await realpath(path.resolve(root)).catch(() => path.resolve(root));
+  const relPrefix = path.relative(resolvedRoot, resolvedProject).replace(/\\/g, "/");
+  if (relPrefix.startsWith("..")) return { issues: [], skippedReason: "outside-git-root" };
+  const pkg = await git(root, ["show", `${head}:package.json`]).catch(() => undefined);
+  const { issues } = await checkIntegrity(root, {
+    head,
+    packageScripts: scriptsOf(pkg),
+    checkFiles: new Map(),
+  });
+  if (!relPrefix) return { issues };
+  const prefix = `${relPrefix}/`;
+  return {
+    issues: issues.filter((issue) => issue.file === relPrefix || issue.file.startsWith(prefix)),
+  };
+}
+
 function newLoopId(now: Date): string {
   return `loop-${now.toISOString().slice(0, 19).replace(/[-:T]/g, "")}-${randomBytes(3).toString("hex")}`;
 }

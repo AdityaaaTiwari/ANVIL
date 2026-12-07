@@ -24,6 +24,7 @@ The schema is defined in [docs/anvil-policy.schema.json](anvil-policy.schema.jso
 ```json
 {
   "version": 1,
+  "integrity": "block",
   "security": {
     "maxCritical": 0,
     "maxHigh": 0,
@@ -54,6 +55,7 @@ The schema is defined in [docs/anvil-policy.schema.json](anvil-policy.schema.jso
 
 | Section | Key | Type | Default | Description |
 |---|---|---|---|---|
+| **top-level** | `integrity` | `"block" \| "warn" \| "off"` | `"block"` | Controls test-integrity checks in diff-scoped gates (`anvil gate --diff` and agent stop hooks): `"block"` fails with `ANVIL-INTEGRITY`, `"warn"` emits non-blocking advisories, `"off"` skips the check. *(Scope-only CI/config edits remain advisory.)* |
 | **security** | `maxCritical` | `number` | `0` | Maximum critical findings allowed before gate exits 1. |
 | **security** | `maxHigh` | `number` | `0` | Maximum high-severity findings allowed. |
 | **security** | `maxMedium` | `number` | `10` | Maximum medium-severity findings allowed. |

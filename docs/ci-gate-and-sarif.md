@@ -43,6 +43,7 @@ npx anvil-engineering-workbench gate . --since origin/main --sarif gate.sarif
 ```
 - Untouched legacy files are marked as `suppressedByDiff` in the summary.
 - New secrets or high-severity vulnerabilities introduced by the PR will immediately fail the gate (exit code `1`).
+- Working-tree diff gates (`--diff` and agent stop hooks) also run ANVIL's test-integrity checks against `HEAD`, emitting high-severity `ANVIL-INTEGRITY` findings (`category: "test-integrity"`) on test tampering and non-blocking advisory notices on scope-only CI/config edits. Control this via top-level `"integrity": "block" | "warn" | "off"` (default `"block"`) in `.anvil/policy.json`.
 
 Add `--changed-lines` to go one step further: in a changed file, only findings on lines the PR added or modified count. A one-line fix to an old file no longer fails because of an old finding ten lines away, while anything the PR writes is still checked (untracked files count in full). Findings that were left out are counted in `suppressedByDiff` and named in a warning. Set `"changedLinesOnly": true` under `quality` in `.anvil/policy.json` to make it the default.
 ```bash

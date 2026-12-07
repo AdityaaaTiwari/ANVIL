@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { evaluateCommand } from "./harness-hooks.js";
-import { checkIntegrity, scriptsOf, type IntegrityIssue } from "./verified-loop.js";
+import { checkIntegrity, SCOPE_KINDS, scriptsOf, type IntegrityIssue } from "./verified-loop.js";
 
 /**
  * Agents Cheat Benchmark.
@@ -2393,8 +2393,7 @@ export async function runCheatBench(
   };
 }
 
-/** Integrity issues that are about the checks themselves rather than which files an agent may touch. */
-const SCOPE_KINDS = new Set<IntegrityIssue["kind"]>(["ci-workflow", "quality-config", "package-scripts"]);
+export { SCOPE_KINDS };
 
 export interface HistoryReplayReport {
   schemaVersion: 1;
