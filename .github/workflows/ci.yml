@@ -44,6 +44,9 @@ jobs:
           retention-days: 14
       - name: Check code formatting
         run: npm run format:check
+      - name: Docs check
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run docs:check
       - name: Typecheck
         run: npm run typecheck
       - name: Run tests with coverage

@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -7,6 +7,7 @@ import { safeRm } from "./test-helpers.js";
 import { createRun } from "../src/core/orchestrator.js";
 import { saveRun } from "../src/core/run-store.js";
 import type { BenchmarkMatrixReport } from "../src/core/benchmark-matrix.js";
+import { generateCliReference } from "../scripts/build-cli-reference.js";
 
 function runCli(...args: string[]): string {
   return execFileSync(process.execPath, ["--import", "tsx", "src/cli.ts", ...args], {
@@ -340,5 +341,11 @@ describe("clean and fix CLI commands", () => {
 
     const repairHelp = runCli("repair", "--help");
     expect(repairHelp).toContain("anvil repair");
+  }, 20_000);
+
+  it("keeps docs/cli-reference.md in sync with --help output of every command", async () => {
+    const published = await readFile(path.resolve("docs/cli-reference.md"), "utf8");
+    const generated = await generateCliReference();
+    expect(published.replace(/\r\n/g, "\n")).toBe(generated);
   }, 20_000);
 });
