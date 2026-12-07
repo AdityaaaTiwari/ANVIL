@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { reportCommandError } from "./commands/arg-parse.js";
 import { readFileSync } from "node:fs";
 import { COMMANDS } from "./commands/index.js";
 
@@ -250,7 +251,13 @@ export async function runCli(args: string[]): Promise<void> {
     process.stdout.write(commandHelpLines(command));
     return;
   }
-  await handler(command, rest);
+  try {
+    await handler(command, rest);
+  } catch (error) {
+    // Expected failures (bad flags, missing files) get one clear line, not a Node stack trace.
+    if (process.env.ANVIL_DEBUG) throw error;
+    reportCommandError(command, error);
+  }
 }
 
 if (!process.env.ANVIL_CLI_LIBRARY) void runCli(process.argv.slice(2));

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+- **`anvil loop --agent command` works from the CLI.** `--agent-cmd "PROGRAM ARGS"` was documented in the error message but never read, so the command agent could not be used; `--allow-dirty` is now accepted too.
+- **Command errors print one line instead of a Node.js stack trace** (`anvil <command> failed: …`, exit code 1). Set `ANVIL_DEBUG=1` to see the stack.
+
 ## 2.3.2 — fail-closed hooks, Guard hardening, threat model & docs checks (December 2026)
 
 ### Security
