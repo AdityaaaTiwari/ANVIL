@@ -38,6 +38,8 @@
     "bench:guard": "tsx scripts/guard-replay.ts",
     "eval:harness": "tsx scripts/agent-eval-harness.ts",
     "site:demo": "tsx scripts/build-site-demo.ts",
+    "docs:cli": "tsx scripts/build-cli-reference.ts",
+    "docs:check": "node scripts/docs-check.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.api.json",
     "lint": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.api.json && prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"api/**/*.ts\"",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"api/**/*.ts\"",
