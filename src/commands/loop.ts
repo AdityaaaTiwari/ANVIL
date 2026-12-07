@@ -83,7 +83,7 @@ export async function runLoopCommand(_command: string, args: string[]): Promise<
     goal: goal ?? "Verify and repair code",
     checks,
     maxIterations,
-    agentCommand,
+    ...(agentCommand ? { agentCommand } : {}),
     allowDirty: rest.includes("--allow-dirty"),
     dryRun: rest.includes("--dry-run"),
   });
