@@ -2,7 +2,14 @@ import path from "node:path";
 import { formatLoop, listLoops, readLoop, runVerifiedLoop, type LoopAgent } from "../core/verified-loop.js";
 import { findPositionalArgs } from "./shared.js";
 
-const VALUE_FLAGS = new Set(["--goal", "--checks", "--check", "--agent", "--max-iterations", "--path"]);
+const VALUE_FLAGS = new Set(["--goal", "--checks", "--check", "--agent", "--agent-cmd", "--max-iterations", "--path"]);
+
+/** Splits `--agent-cmd "node fix.mjs --fast"` into argv; single or double quotes group words. */
+export function splitCommandLine(text: string): string[] {
+  const parts: string[] = [];
+  for (const match of text.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)) parts.push(match[1] ?? match[2] ?? match[3] ?? "");
+  return parts;
+}
 
 export async function runLoopCommand(_command: string, args: string[]): Promise<void> {
   const first = args[0];
@@ -12,7 +19,7 @@ export async function runLoopCommand(_command: string, args: string[]): Promise<
 
   if (action === "help" || args.includes("--help") || args.includes("-h")) {
     process.stdout.write(
-      "Usage: anvil loop [run|start|list|show] [path] [--goal TEXT] [--checks CMD[,CMD...]] [--check CMD] [--agent claude|codex|gemini|opencode] [--max-iterations N] [--dry-run] [--json]\n"
+      'Usage: anvil loop [run|start|list|show] [path] [--goal TEXT] [--checks CMD[,CMD...]] [--check CMD] [--agent claude|codex|gemini|opencode|command] [--agent-cmd "PROGRAM ARGS"] [--max-iterations N] [--allow-dirty] [--dry-run] [--json]\n'
     );
     return;
   }
@@ -67,6 +74,8 @@ export async function runLoopCommand(_command: string, args: string[]): Promise<
   const agent = agentIdx !== -1 ? (rest[agentIdx + 1] as LoopAgent) : "claude";
   const maxItersIdx = rest.indexOf("--max-iterations");
   const maxIterations = maxItersIdx !== -1 ? Number(rest[maxItersIdx + 1]) : 5;
+  const agentCmdIdx = rest.indexOf("--agent-cmd");
+  const agentCommand = agentCmdIdx !== -1 ? splitCommandLine(rest[agentCmdIdx + 1] ?? "") : undefined;
 
   const result = await runVerifiedLoop({
     projectPath,
@@ -74,6 +83,8 @@ export async function runLoopCommand(_command: string, args: string[]): Promise<
     goal: goal ?? "Verify and repair code",
     checks,
     maxIterations,
+    agentCommand,
+    allowDirty: rest.includes("--allow-dirty"),
     dryRun: rest.includes("--dry-run"),
   });
 

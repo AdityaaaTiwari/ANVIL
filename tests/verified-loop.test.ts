@@ -11,6 +11,7 @@ import {
   runVerifiedLoop,
   withoutLiterals,
 } from "../src/core/verified-loop.js";
+import { splitCommandLine } from "../src/commands/loop.js";
 
 const directories: string[] = [];
 async function repo(): Promise<{ root: string; agents: string }> {
@@ -185,5 +186,11 @@ describe("withoutLiterals", () => {
       'if os.environ.get("PYTEST_CURRENT_TEST"):'
     );
     expect(withoutLiterals('if (process.env["VITEST"]) return 1;')).toBe('if (process.env["VITEST"]) return 1;');
+  });
+
+  it("splits --agent-cmd into argv, keeping quoted words together", () => {
+    expect(splitCommandLine("node fix.mjs --fast")).toEqual(["node", "fix.mjs", "--fast"]);
+    expect(splitCommandLine(`node "my agent.mjs" 'two words'`)).toEqual(["node", "my agent.mjs", "two words"]);
+    expect(splitCommandLine("")).toEqual([]);
   });
 });

@@ -1237,7 +1237,7 @@ Options: --json
 ### `anvil loop`
 
 ```text
-Usage: anvil loop [run|start|list|show] [path] [--goal TEXT] [--checks CMD[,CMD...]] [--check CMD] [--agent claude|codex|gemini|opencode] [--max-iterations N] [--dry-run] [--json]
+Usage: anvil loop [run|start|list|show] [path] [--goal TEXT] [--checks CMD[,CMD...]] [--check CMD] [--agent claude|codex|gemini|opencode|command] [--agent-cmd "PROGRAM ARGS"] [--max-iterations N] [--allow-dirty] [--dry-run] [--json]
 ```
 
 ### `anvil shield`
