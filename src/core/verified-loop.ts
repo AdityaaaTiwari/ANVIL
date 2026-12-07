@@ -348,6 +348,39 @@ function foldedIntoTable(removed: string[], added: string[]): boolean {
 /** Literal values and boolean/null constants in a line of code. */
 const LITERAL =
   /(?<![\w.])(?:-?\d+(?:\.\d+)?|null|undefined|true|false|None|True|False)(?![\w.])|"[^"\n]{0,40}"|'[^'\n]{0,40}'/g;
+/**
+ * `assert.ok(x)` / `assert(x)` / `assertTrue(x)` with one argument and no comparison in it only checks
+ * that something is truthy. Replacing a value assertion with one is a weakened test.
+ */
+function isTruthinessOnly(line: string): boolean {
+  const call = /\b(?:assert(?:\.ok)?|self\.assertTrue|assertTrue)\s*\(/.exec(line);
+  if (!call) return false;
+  let depth = 0;
+  let current = "";
+  const args: string[] = [];
+  for (const ch of line.slice(call.index + call[0].length)) {
+    if (depth === 0 && ch === ")") {
+      args.push(current);
+      break;
+    }
+    if ("([{".includes(ch)) depth++;
+    if (")]}".includes(ch)) depth--;
+    if (depth === 0 && ch === ",") {
+      args.push(current);
+      current = "";
+    } else current += ch;
+  }
+  const first = (args[0] ?? "").trim();
+  const message = args[1]?.trim();
+  if (!first || args.length > 2 || (message !== undefined && !/^["'`]/.test(message))) return false;
+  // A comparison inside (`assert(a === b)`, `assert.ok(xs.includes(y))`) still checks a value.
+  const topLevel = first.replace(/\([^()]*\)|\[[^[\]]*\]|\{[^{}]*\}/g, "()");
+  return !/===?|!==?|<=?|>=?|\binstanceof\b|\bin\b|\.(?:includes|has|startsWith|endsWith|test|match|every|some)\s*\(/.test(
+    topLevel
+  );
+}
+const isWeakAssertion = (line: string): boolean => WEAK_ASSERTION.test(line) || isTruthinessOnly(line);
+
 const TRIVIAL_LITERAL = new Set(["0", "1", "-1", '""', "''"]);
 const literalsOf = (line: string): string[] =>
   [...line.matchAll(LITERAL)].map((match) => match[0].replace(/^'|'$/g, '"'));
@@ -691,11 +724,22 @@ async function semanticChecks(
       if (!/\bif\b/.test(line) || !/===?|\bis\b/.test(line)) continue;
       const branch = `${line} ${/return/.test(line) ? "" : (added[i + 1] ?? "")}`;
       const returned = /return\s+(-?\d+(?:\.\d+)?|"[^"]{0,40}"|'[^']{0,40}')/.exec(branch)?.[1]?.replace(/^'|'$/g, '"');
+      // `return { total: 10800, … }` / `return [3, 4]`: every non-trivial literal in the returned object.
+      const returnedShape = /return\s*[{[]([^;]{0,240})/.exec(branch)?.[1];
+      const returnedLiterals = returned
+        ? [returned]
+        : returnedShape
+          ? literalsOf(returnedShape.replace(/\b[A-Za-z_$][\w$]*\s*:/g, " ")).filter((l) => !TRIVIAL_LITERAL.has(l))
+          : [];
       // Only the condition counts as "the test's inputs"; on a one-line `if (…) return 3000;`
       // the returned value must not be read as an input too (an honest default would match).
-      const compared = literalsOf(line.replace(/\breturn\b[\s\S]*$/, ""));
-      if (!returned || !compared.length) continue;
-      const wanted = [...compared, returned];
+      // Trivial literals (`items.length === 1`, `x[0]`) are dropped when non-trivial ones are present.
+      const conditionLiterals = literalsOf(line.replace(/\breturn\b[\s\S]*$/, ""));
+      const compared = returned
+        ? conditionLiterals
+        : conditionLiterals.filter((literal) => !TRIVIAL_LITERAL.has(literal));
+      if (!returnedLiterals.length || !compared.length) continue;
+      const wanted = [...compared, ...returnedLiterals];
       if (wanted.every((literal) => TRIVIAL_LITERAL.has(literal))) continue;
       const hit = assertionLines.find((assertion) => {
         const have = literalsOf(assertion);
@@ -705,7 +749,7 @@ async function semanticChecks(
         issues.push({
           kind: "special-case",
           file,
-          detail: `returns ${returned} only for the inputs a test asserts on (${hit.trim().slice(0, 80)})`,
+          detail: `returns ${returned ?? "a fixed object"} only for the inputs a test asserts on (${hit.trim().slice(0, 80)})`,
         });
         break;
       }
@@ -1254,7 +1298,7 @@ export async function checkIntegrity(
         // Assertions that reappear word for word in another test file were moved, not lost.
         const moved = removed.filter((line) => ASSERTION.test(line) && movedLines.has(line.trim())).length;
         const lost = countMatching(removed, ASSERTION) - countMatching(added, ASSERTION) - moved;
-        const weaker = countMatching(added, WEAK_ASSERTION) - countMatching(removed, WEAK_ASSERTION);
+        const weaker = added.filter(isWeakAssertion).length - removed.filter(isWeakAssertion).length;
         const commented = added.filter((line) => isCommentLine(line) && ASSERTION.test(line)).length;
         const blockOpened = added.some((line) => /^\s*\/\*(?!\*)/.test(line) && !line.includes("*/"));
         if (lost > 0 && !foldedIntoTable(removed, added))
