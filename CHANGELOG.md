@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Security
+- **Guard bypass hardening:** `evaluateCommand` now normalizes quoted single-token command bypasses (`'rm' '-rf' '/'`, `cat ".env"`), expands inline literal variable assignments (`CMD=rm; $CMD -rf /`), recursively checks `bash -c`/`sh -c`/`pwsh -c`/`powershell -Command` inline payloads, blocks base64-piped shell execution (`base64 -d | sh`) and `powershell -EncodedCommand` under `GUARD-REMOTE-EXEC`, and covers PowerShell aliases (`irm ... | iex`, `Remove-Item`/`ri -Recurse -Force`, `gc .env`).
+- **ASAR archive bounds validation:** `readAsar` now rejects negative or non-integer file sizes/offsets and backslash path separators (`\`) in entry names.
 - **Fail-closed Guard & hook policy validation:** internal crashes inside `runHarnessHook("pre-tool")` or native adapters (`runNativeHook` for Cursor, Codex, Gemini) can no longer silently allow catastrophic commands — Guard now re-evaluates built-in deny rules or returns `deny`/`ask` (`deny` when evaluation itself fails) across all four adapters. Invalid `.anvil/harness-hooks.json` files (malformed JSON, non-object root, invalid `guard.allow`/`guard.rules` regexes, or invalid `stopHook.onError`) now reject with a clear error message and fail pre-tool Guard checks closed (`deny`) instead of silently falling back to defaults.
 
 ### Added
