@@ -100,7 +100,11 @@ describe("threat model security regression tests", () => {
     expect(evaluateCommand("bash -c 'rm -rf ./dist'").decision).toBe("allow");
 
     // 4. Base64-piped execution & PowerShell -EncodedCommand
-    expect(evaluateCommand("echo cm0gLXJmIC8= | base64 -d | sh").decision).toBe("deny");
+    const b64Verdict = evaluateCommand("echo cm0gLXJmIC8= | base64 -d | sh");
+    expect(b64Verdict.decision).toBe("deny");
+    expect(b64Verdict.ruleId).toBe("GUARD-ENCODED-EXEC");
+    expect(b64Verdict.reason).toContain("base64");
+    expect(b64Verdict.reason).not.toContain("Downloads remote code");
     expect(evaluateCommand("printf 'aWQ=' | base64 --decode | bash").decision).toBe("deny");
     expect(evaluateCommand("powershell -EncodedCommand ZQBjAGgAbwAgADEA").decision).toBe("deny");
     expect(evaluateCommand("powershell.exe -NoProfile -enc AAAABBBBCCCC").decision).toBe("deny");

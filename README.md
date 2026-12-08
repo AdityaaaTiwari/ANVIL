@@ -75,7 +75,7 @@ What it does, in three layers:
 | Layer | What happens | Command |
 |---|---|---|
 | **Connect** | Writes ANVIL's MCP server (29 read-only tools), Guard hooks, skills and rules into the AI tools your repo uses, each in its own format. | `anvil install --hooks` |
-| **Guard** | Before the agent runs a command, 18 command rules plus 6 file-edit and prompt checks deny catastrophic actions and ask before risky ones (force-push, reading `.env`, `--passWithNoTests`). | runs as a hook |
+| **Guard** | Before the agent runs a command, 19 command rules plus 6 file-edit and prompt checks deny catastrophic actions and ask before risky ones (force-push, reading `.env`, `--passWithNoTests`). | runs as a hook |
 | **Verify** | Runs your real checks, inspects diffs for test tampering (both in `anvil loop` and at stop time via `anvil gate --diff` / agent stop hooks), gates the branch against your policy and reports SARIF to the pull request. | `anvil loop` · `anvil gate` |
 
 Measured, with the method published: **106 of 106 test-gaming cheats caught, 0 false positives on 54 honest changes** ([Agents Cheat Benchmark](docs/agents-cheat-benchmark.md)), and 4.9% of 1,196 real open-source commits stop for a test-integrity review. Two known cheats still get through, and the benchmark lists them.

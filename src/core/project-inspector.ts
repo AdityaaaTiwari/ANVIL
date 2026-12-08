@@ -185,6 +185,13 @@ export async function inspectProject(inputPath: string): Promise<ProjectReport> 
   if (fileSet.has("pnpm-lock.yaml")) packageManagers.push("pnpm");
   if (fileSet.has("yarn.lock")) packageManagers.push("Yarn");
   if (fileSet.has("bun.lock") || fileSet.has("bun.lockb")) packageManagers.push("Bun");
+  const hasJsLockfile =
+    fileSet.has("package-lock.json") ||
+    fileSet.has("pnpm-lock.yaml") ||
+    fileSet.has("yarn.lock") ||
+    fileSet.has("bun.lock") ||
+    fileSet.has("bun.lockb");
+  if (!hasJsLockfile && fileSet.has("package.json")) packageManagers.push("npm");
   if (fileSet.has("pyproject.toml") || fileSet.has("requirements.txt")) packageManagers.push("Python / pip");
   if (fileSet.has("Cargo.toml")) packageManagers.push("Cargo");
   if (fileSet.has("go.mod")) packageManagers.push("Go modules");

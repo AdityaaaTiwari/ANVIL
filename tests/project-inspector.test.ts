@@ -41,6 +41,17 @@ describe("inspectProject", () => {
     expect(report.importantFiles).toContain("README.md");
   });
 
+  it("detects npm from package.json even when no lockfile exists", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "anvil-npm-nolock-"));
+    await writeFile(
+      path.join(root, "package.json"),
+      JSON.stringify({ name: "todo", scripts: { test: "node --test" } })
+    );
+    await writeFile(path.join(root, "index.mjs"), "export const ok = true;\n");
+    const report = await inspectProject(root);
+    expect(report.packageManagers).toContain("npm");
+  });
+
   it("does not traverse private configuration directories", async () => {
     root = await mkdtemp(path.join(os.tmpdir(), "anvil-private-scan-"));
     await mkdir(path.join(root, "src"), { recursive: true });

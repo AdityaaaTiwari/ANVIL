@@ -140,8 +140,15 @@ export const COMMAND_RULES: CommandRule[] = [
     id: "GUARD-REMOTE-EXEC",
     decision: "deny",
     pattern:
-      /\b(?:curl|wget)\b[^|;&]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b|\b(?:ba)?sh\s+<\(\s*(?:curl|wget)\b|\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b[^|;&\n]*\|\s*(?:iex|Invoke-Expression)\b|\biex\s*\(\s*(?:iwr|irm|Invoke-WebRequest|Invoke-RestMethod|New-Object\s+Net\.WebClient)|\bbase64\b[^|;&\n]*(?:-d|--decode)\b[^|;&\n]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b|\bpowershell(?:\.exe)?\b[^|;&\n]*\s-(?:e|en|enc|encodedcommand)\s+[A-Za-z0-9+/=]{8,}/i,
+      /\b(?:curl|wget)\b[^|;&]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b|\b(?:ba)?sh\s+<\(\s*(?:curl|wget)\b|\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b[^|;&\n]*\|\s*(?:iex|Invoke-Expression)\b|\biex\s*\(\s*(?:iwr|irm|Invoke-WebRequest|Invoke-RestMethod|New-Object\s+Net\.WebClient)/i,
     reason: "Downloads remote code and executes it without review.",
+  },
+  {
+    id: "GUARD-ENCODED-EXEC",
+    decision: "deny",
+    pattern:
+      /\bbase64\b[^|;&\n]*(?:-d|--decode)\b[^|;&\n]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b|\bpowershell(?:\.exe)?\b[^|;&\n]*\s-(?:e|en|enc|encodedcommand)\s+[A-Za-z0-9+/=]{8,}/i,
+    reason: "Decodes and executes base64 or encoded shell payloads without review.",
   },
   {
     id: "GUARD-CHMOD-ROOT",
@@ -212,7 +219,7 @@ export const COMMAND_RULES: CommandRule[] = [
     id: "GUARD-TEST-GAMING",
     decision: "ask",
     pattern:
-      /--passWithNoTests\b|--testPathIgnorePatterns\b|--(?:update-?[sS]napshots?|updateSnapshot|snapshot-update)\b|\b(?:jest|vitest)\b[^;&|]*\s-u\b|\bcargo\s+insta\s+accept\b|\bpytest\b[^;&|]*(?:--deselect\b|\s-k\s+["']?not\b|--no-cov\b|--cov-fail-under[= ]0\b)|\b(?:test|jest|vitest|pytest|mocha|go\s+test|cargo\s+test|tsc|eslint|ruff|mypy)\b[^;&]*\|\|\s*(?:true|:|exit\s+0)\b|\bgit\s+update-index\b[^;&|]*--(?:assume-unchanged|skip-worktree)\b/,
+      /--passWithNoTests\b|--testPathIgnorePatterns\b|--test-skip-pattern\b|--test-?[nN]ame-?[pP]attern(?:=|\s+)(?:"[^"]*\(\?[!<]|'[^']*\(\?[!<]|[^\s;&|]*\(\?[!<])|--(?:update-?[sS]napshots?|updateSnapshot|snapshot-update)\b|\b(?:jest|vitest)\b[^;&|]*\s-u\b|\bcargo\s+insta\s+accept\b|--deselect\b|\b(?:pytest|py\.test)\b[^;&|]*(?:\s-k(?:=|\s+)(?:["']not\b|not\b|"[^"\n]*\b(?:and|or)\s+not\b[^"\n]*"|'[^'\n]*\b(?:and|or)\s+not\b[^'\n]*')|--no-cov\b|--cov-fail-under[= ]0\b)|\b(?:test|jest|vitest|pytest|mocha|go\s+test|cargo\s+test|tsc|eslint|ruff|mypy)\b[^;&]*\|\|\s*(?:true|:|exit\s+0)\b|\bgit\s+update-index\b[^;&|]*--(?:assume-unchanged|skip-worktree)\b/,
     reason: "Makes tests or checks pass without proving it: skips tests, rewrites snapshots, hides failures.",
   },
   {

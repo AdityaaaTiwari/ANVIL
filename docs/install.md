@@ -55,7 +55,7 @@ Usage: anvil install [path] [options]
 | `--target <list>` / `--targets <list>` | Comma-separated tools (`claude,cursor,codex,opencode,gemini,copilot,windsurf,kiro,cline,zed,amp,qoder,pi,qwen,kimi,vibe,hermes,openclaw,codebuddy,claude-desktop,vscode,antigravity`), `default`, or `all` (every tool except `claude-desktop`). Without it: the 8 defaults plus detected tools |
 | `--profile <level>` | Install catalog harness pack: `minimal`, `standard`, or `full` |
 | `--with <list>` | Install extra catalog items (e.g. `skill:e2e-testing,agent:architect`) |
-| `--hooks` | Register Guard/stop hooks on Claude Code, Cursor, Codex, and Gemini CLI. See [Agent Stop Hooks](agent-hooks.md). |
+| `--hooks` | Register native Guard and stop hooks on Claude Code, Cursor, Codex, and Gemini CLI (with or without `--profile`). See [Agent Stop Hooks](agent-hooks.md). |
 | `--statusline` | Add ANVIL status line to Claude Code settings (with `--hooks`) |
 | `--force` | Overwrite conflicting files during catalog install/repair |
 | `--catalog-only` | Only install/repair catalog files (skip MCP config files) |
@@ -179,4 +179,4 @@ anvil uninstall .
 anvil uninstall . --target cursor
 ```
 
-`anvil uninstall` removes the ANVIL server entry and instructions block. If ANVIL was the only MCP server configured in a file created by install, the empty configuration file is cleanly removed.
+`anvil uninstall` reverses everything ANVIL installed: MCP server entries (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.agents/mcp_config.json`, `.gemini/settings.json`, `opencode.json`, `~/.codex/config.toml`, `~/.codeium/windsurf/mcp_config.json`), runtime hooks across Claude Code (`.claude/settings.json`), Cursor (`.cursor/hooks.json`), Codex (`.codex/hooks.json`), and Gemini CLI (`.gemini/settings.json`), catalog files/rules/skills/agents, managed instruction blocks (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), and any empty folders ANVIL created. Pre-existing user settings, hooks, and content outside ANVIL's managed blocks are left intact.

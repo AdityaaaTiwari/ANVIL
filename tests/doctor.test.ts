@@ -16,9 +16,12 @@ describe("ANVIL doctor diagnostics", () => {
     expect(report).toBeDefined();
     expect(["healthy", "degraded", "critical"]).toContain(report.overallStatus);
     expect(typeof report.summary.ok).toBe("number");
+    expect(typeof report.summary.info).toBe("number");
     expect(typeof report.summary.warn).toBe("number");
     expect(typeof report.summary.fail).toBe("number");
-    expect(report.summary.ok + report.summary.warn + report.summary.fail).toBe(report.checks.length);
+    expect(report.summary.ok + (report.summary.info ?? 0) + report.summary.warn + report.summary.fail).toBe(
+      report.checks.length
+    );
     expect(Date.parse(report.checkedAt)).not.toBeNaN();
 
     const checkNames = report.checks.map((c) => c.name);
@@ -44,20 +47,55 @@ describe("ANVIL doctor diagnostics", () => {
     expect(geminiCheck?.status).toBe("ok");
   });
 
-  it("warns about missing API keys when environment variables are unset", async () => {
+  it("treats missing API keys as info when no hosted AI provider is selected, and warns when active", async () => {
     vi.stubEnv("OPENAI_API_KEY", "");
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     vi.stubEnv("GEMINI_API_KEY", "");
     vi.stubEnv("GOOGLE_API_KEY", "");
+    vi.stubEnv("ANVIL_AI_PROVIDER", "");
 
     const report = await runDoctorChecks();
     const openaiCheck = report.checks.find((c) => c.name === "OpenAI provider");
     const anthropicCheck = report.checks.find((c) => c.name === "Anthropic provider");
     const geminiCheck = report.checks.find((c) => c.name === "Google Gemini provider");
+    const dockerCheck = report.checks.find((c) => c.name === "Docker daemon");
 
-    expect(openaiCheck?.status).toBe("warn");
-    expect(anthropicCheck?.status).toBe("warn");
-    expect(geminiCheck?.status).toBe("warn");
+    expect(openaiCheck?.status).toBe("info");
+    expect(anthropicCheck?.status).toBe("info");
+    expect(geminiCheck?.status).toBe("info");
+    expect(["ok", "info"]).toContain(dockerCheck?.status);
+    expect(report.overallStatus).toBe("healthy");
+
+    vi.stubEnv("ANVIL_AI_PROVIDER", "openai");
+    const activeReport = await runDoctorChecks();
+    expect(activeReport.checks.find((c) => c.name === "OpenAI provider")?.status).toBe("warn");
+    expect(activeReport.checks.find((c) => c.name === "Anthropic provider")?.status).toBe("info");
+    expect(activeReport.overallStatus).toBe("degraded");
+  });
+
+  it("reports missing dist/ as info for plain JS projects without build scripts", async () => {
+    const tmp = await mkdtemp(path.join(os.tmpdir(), "anvil-doc-js-"));
+    const { writeFile } = await import("node:fs/promises");
+    try {
+      await mkdir(path.join(tmp, ".anvil"));
+      await writeFile(
+        path.join(tmp, "package.json"),
+        JSON.stringify({ name: "todo", scripts: { test: "node --test" } })
+      );
+      vi.stubEnv("OPENAI_API_KEY", "");
+      vi.stubEnv("ANTHROPIC_API_KEY", "");
+      vi.stubEnv("GEMINI_API_KEY", "");
+      vi.stubEnv("ANVIL_AI_PROVIDER", "");
+      const report = await runDoctorChecks(tmp);
+      expect(report.checks.find((c) => c.name === "Build artifacts")?.status).toBe("info");
+      expect(report.overallStatus).toBe("healthy");
+
+      await writeFile(path.join(tmp, "package.json"), JSON.stringify({ name: "ts-app", scripts: { build: "tsc" } }));
+      const tsReport = await runDoctorChecks(tmp);
+      expect(tsReport.checks.find((c) => c.name === "Build artifacts")?.status).toBe("warn");
+    } finally {
+      await safeRm(tmp);
+    }
   });
 
   it("checks workspace path existence and .anvil directory presence", async () => {

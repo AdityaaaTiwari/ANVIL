@@ -121,10 +121,13 @@ export const LEGACY_STATE_SCHEMA_VERSION = 1;
 export const STATE_SCHEMA_VERSION = STATE_SCHEMA;
 
 export const BLOCK_BEGIN = "<!-- anvil:begin (managed by `anvil install`; edit outside this block) -->";
+export const LEGACY_BLOCK_BEGIN = "<!-- anvil:start (managed by `anvil install`; edits inside are overwritten) -->";
 export const BLOCK_END = "<!-- anvil:end -->";
 
 export const CLAUDE_SETTINGS_PATH = ".claude/settings.json";
-export const HOOK_TARGETS: readonly HarnessTarget[] = ["claude", "cursor"];
+export const HOOK_TARGETS: readonly HarnessTarget[] = HARNESS_CAPABILITIES.filter(
+  (item) => item.capabilities.hooks === "native"
+).map((item) => item.target);
 export const NPM_PACKAGE = "anvil-engineering-workbench";
 
 export const HARNESS_LABELS: Record<HarnessTarget, string> = {
@@ -162,6 +165,8 @@ export interface PlannedMcpFile {
   content?: string;
   deleteFile?: boolean;
   note?: string;
+  /** Internal root up to which empty parent dirs may be pruned after deleting a file. */
+  pruneRoot?: string;
 }
 
 export interface PlannedFile {
@@ -186,6 +191,8 @@ export interface InstallPlan {
   itemCount: number;
   /** Extra items requested with --with. */
   extras: string[];
+  /** True when `install --hooks` ran without selecting a catalog profile or extras. */
+  hooksOnly?: boolean;
 }
 
 export interface InstallStateFile {
@@ -232,6 +239,8 @@ export interface InstallState {
   nativeHooks?: InstallStateNativeHooks[];
   /** Extra catalog items added with --with ("kind:id"). */
   extras?: string[];
+  /** True when installed via `anvil install --hooks` without catalog items. */
+  hooksOnly?: boolean;
 }
 
 export type FileAction =
@@ -270,6 +279,10 @@ export interface InstallOptions {
   hookCommand?: string;
   /** Extra catalog items installed regardless of profile or stack, as "kind:id" (e.g. "skill:django-patterns"). */
   extras?: string[];
+  /** Install runtime hooks only (without catalog agents/skills/commands/rules). */
+  hooksOnly?: boolean;
+  /** Instruction block file paths already managed by catalog install (skip rewriting in MCP planner). */
+  skipBlockFiles?: readonly string[];
   // ANVIL MCP install options:
   server?: ServerMode;
   localServerScript?: string;

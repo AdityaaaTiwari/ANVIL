@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { lstat, mkdir, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -7,13 +7,13 @@ const execFileAsync = promisify(execFile);
 
 export interface DoctorCheck {
   name: string;
-  status: "ok" | "warn" | "fail";
+  status: "ok" | "info" | "warn" | "fail";
   detail: string;
 }
 
 export interface DoctorReport {
   overallStatus: "healthy" | "degraded" | "critical";
-  summary: { ok: number; warn: number; fail: number };
+  summary: { ok: number; info?: number; warn: number; fail: number };
   checks: DoctorCheck[];
   checkedAt: string;
 }
@@ -65,7 +65,18 @@ async function checkGit(): Promise<DoctorCheck> {
   }
 }
 
-async function checkDocker(): Promise<DoctorCheck> {
+async function isSandboxConfigured(projectPath?: string): Promise<boolean> {
+  if (process.env.ANVIL_SANDBOX_IMAGE?.trim()) return true;
+  if (!projectPath) return false;
+  try {
+    const info = await lstat(path.join(path.resolve(projectPath), ".anvil", "sandbox-policy.json"));
+    return info.isFile();
+  } catch {
+    return false;
+  }
+}
+
+async function checkDocker(requireDocker: boolean): Promise<DoctorCheck> {
   try {
     await execFileAsync("docker", ["info"], { timeout: 3000 });
     return {
@@ -76,16 +87,21 @@ async function checkDocker(): Promise<DoctorCheck> {
   } catch {
     return {
       name: "Docker daemon",
-      status: "warn",
-      detail: "Docker daemon is not running or not installed. Container sandbox will fallback to local execution.",
+      status: requireDocker ? "warn" : "info",
+      detail: requireDocker
+        ? "Docker daemon is not running or not installed. Container sandbox is configured and requires Docker."
+        : "Docker daemon is not running or not installed (optional; only needed for container sandboxes).",
     };
   }
 }
 
 async function checkNpm(): Promise<DoctorCheck> {
-  const binary = process.platform === "win32" ? "npm.cmd" : "npm";
   try {
-    const { stdout } = await execFileAsync(binary, ["-v"], { timeout: 3000 });
+    // anvil-disable-next-line ANVIL-R002 -- fixed executable and argument array; cmd.exe avoids Windows Node DEP0190 warning on .cmd shims
+    const { stdout } =
+      process.platform === "win32"
+        ? await execFileAsync("cmd.exe", ["/d", "/s", "/c", "npm -v"], { timeout: 5000 })
+        : await execFileAsync("npm", ["-v"], { timeout: 5000 });
     return {
       name: "npm CLI",
       status: "ok",
@@ -100,7 +116,7 @@ async function checkNpm(): Promise<DoctorCheck> {
   }
 }
 
-function checkApiKey(name: string, envVar: string): DoctorCheck {
+function checkApiKey(name: string, envVar: string, required: boolean): DoctorCheck {
   const value = process.env[envVar]?.trim();
   if (value && value.length > 0) {
     return {
@@ -111,23 +127,27 @@ function checkApiKey(name: string, envVar: string): DoctorCheck {
   }
   return {
     name,
-    status: "warn",
-    detail: `${envVar} is not set. Provider runs using this model will require credentials.`,
+    status: required ? "warn" : "info",
+    detail: required
+      ? `${envVar} is not set. Selected ANVIL_AI_PROVIDER requires credentials.`
+      : `${envVar} is not set (optional; only needed when using hosted AI providers).`,
   };
 }
 
 export async function runDoctorChecks(projectPath?: string): Promise<DoctorReport> {
   const checks: DoctorCheck[] = [];
+  const activeProvider = (process.env.ANVIL_AI_PROVIDER ?? "").trim().toLowerCase();
+  const requireDocker = await isSandboxConfigured(projectPath);
 
   // Core Runtime
   checks.push(await checkNodeVersion());
   checks.push(await checkGit());
   checks.push(await checkNpm());
-  checks.push(await checkDocker());
+  checks.push(await checkDocker(requireDocker));
 
   // Provider Credentials
-  checks.push(checkApiKey("OpenAI provider", "OPENAI_API_KEY"));
-  checks.push(checkApiKey("Anthropic provider", "ANTHROPIC_API_KEY"));
+  checks.push(checkApiKey("OpenAI provider", "OPENAI_API_KEY", activeProvider === "openai"));
+  checks.push(checkApiKey("Anthropic provider", "ANTHROPIC_API_KEY", activeProvider === "anthropic"));
   const geminiKey = process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim();
   if (geminiKey) {
     checks.push({
@@ -136,10 +156,13 @@ export async function runDoctorChecks(projectPath?: string): Promise<DoctorRepor
       detail: "Configured via GEMINI_API_KEY / GOOGLE_API_KEY environment variable.",
     });
   } else {
+    const requireGemini = activeProvider === "google";
     checks.push({
       name: "Google Gemini provider",
-      status: "warn",
-      detail: "GEMINI_API_KEY is not set. Gemini provider runs will require credentials.",
+      status: requireGemini ? "warn" : "info",
+      detail: requireGemini
+        ? "GEMINI_API_KEY is not set. ANVIL_AI_PROVIDER=google requires credentials."
+        : "GEMINI_API_KEY is not set (optional; only needed when using hosted AI providers).",
     });
   }
 
@@ -155,18 +178,22 @@ export async function runDoctorChecks(projectPath?: string): Promise<DoctorRepor
           detail: `Accessible directory: ${resolved}`,
         });
 
-        // Check .anvil
+        // Check .anvil / .forge
         let configFound = false;
         try {
           const anvilStat = await lstat(path.join(resolved, ".anvil"));
           if (anvilStat.isDirectory()) configFound = true;
+        } catch {}
+        try {
+          const forgeStat = await lstat(path.join(resolved, ".forge"));
+          if (forgeStat.isDirectory()) configFound = true;
         } catch {}
 
         if (configFound) {
           checks.push({
             name: "ANVIL configuration",
             status: "ok",
-            detail: ".anvil directory detected.",
+            detail: ".anvil (or legacy .forge) directory detected.",
           });
         } else {
           checks.push({
@@ -176,10 +203,24 @@ export async function runDoctorChecks(projectPath?: string): Promise<DoctorRepor
           });
         }
 
-        // Check dist in node projects
+        // Check dist in node projects that configure a build script or TypeScript
         try {
           const pkgStat = await lstat(path.join(resolved, "package.json"));
           if (pkgStat.isFile()) {
+            let hasBuildScript = false;
+            try {
+              const pkg = JSON.parse(
+                (await readFile(path.join(resolved, "package.json"), "utf8")).replace(/^\uFEFF/, "")
+              ) as {
+                scripts?: Record<string, unknown>;
+              };
+              hasBuildScript = typeof pkg.scripts?.build === "string" && pkg.scripts.build.trim().length > 0;
+            } catch {}
+            let hasTsconfig = false;
+            try {
+              hasTsconfig = (await lstat(path.join(resolved, "tsconfig.json"))).isFile();
+            } catch {}
+
             try {
               const distStat = await lstat(path.join(resolved, "dist"));
               if (distStat.isDirectory()) {
@@ -196,10 +237,13 @@ export async function runDoctorChecks(projectPath?: string): Promise<DoctorRepor
                 });
               }
             } catch {
+              const expectsBuild = hasBuildScript || hasTsconfig;
               checks.push({
                 name: "Build artifacts",
-                status: "warn",
-                detail: "dist/ directory missing. Run 'npm run build' before packaging.",
+                status: expectsBuild ? "warn" : "info",
+                detail: expectsBuild
+                  ? "dist/ directory missing. Run 'npm run build' before packaging."
+                  : "No build script or tsconfig.json found; dist/ is not required.",
               });
             }
           }
@@ -224,6 +268,7 @@ export async function runDoctorChecks(projectPath?: string): Promise<DoctorRepor
 
   const summary = {
     ok: checks.filter((c) => c.status === "ok").length,
+    info: checks.filter((c) => c.status === "info").length,
     warn: checks.filter((c) => c.status === "warn").length,
     fail: checks.filter((c) => c.status === "fail").length,
   };
@@ -250,13 +295,18 @@ export async function fixDoctorIssues(projectPath?: string): Promise<DoctorFixRe
 
   // 1. Scaffold .anvil workspace directories if missing
   const anvilDir = path.join(root, ".anvil");
+  const forgeDir = path.join(root, ".forge");
   try {
     let hasAnvil = false;
     try {
       hasAnvil = (await lstat(anvilDir)).isDirectory();
     } catch {}
+    let hasForge = false;
+    try {
+      hasForge = (await lstat(forgeDir)).isDirectory();
+    } catch {}
 
-    if (!hasAnvil) {
+    if (!hasAnvil && !hasForge) {
       await mkdir(path.join(anvilDir, "agents"), { recursive: true });
       await mkdir(path.join(anvilDir, "skills"), { recursive: true });
       await mkdir(path.join(anvilDir, "workflows"), { recursive: true });
@@ -313,6 +363,7 @@ target/
 
 # ANVIL local state
 .anvil/
+.forge/
 `;
       await writeFile(gitignorePath, standardGitignore, "utf8");
       repaired.push("Created comprehensive multi-language .gitignore file.");
@@ -393,14 +444,22 @@ export function formatDoctorReport(report: DoctorReport): string {
   lines.push("====================================");
 
   for (const check of report.checks) {
-    const badge = check.status === "ok" ? "[OK]  " : check.status === "warn" ? "[WARN]" : "[FAIL]";
+    const badge =
+      check.status === "ok"
+        ? "[OK]  "
+        : check.status === "info"
+          ? "[INFO]"
+          : check.status === "warn"
+            ? "[WARN]"
+            : "[FAIL]";
     lines.push(`  ${badge} ${check.name.padEnd(24)} ${check.detail}`);
   }
 
   lines.push("------------------------------------");
   const overall = report.overallStatus.toUpperCase();
+  const infoPart = (report.summary.info ?? 0) > 0 ? `, ${report.summary.info} INFO` : "";
   lines.push(
-    `Overall Status: ${overall} (${report.summary.ok} OK, ${report.summary.warn} WARN, ${report.summary.fail} FAIL)`
+    `Overall Status: ${overall} (${report.summary.ok} OK${infoPart}, ${report.summary.warn} WARN, ${report.summary.fail} FAIL)`
   );
 
   return lines.join("\n");

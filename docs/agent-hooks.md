@@ -109,6 +109,6 @@ To remove ANVIL's stop hooks and restore your configurations:
 anvil uninstall .
 ```
 
-- Removes ANVIL's hook commands from `.claude/settings.json` and `.cursor/hooks.json`.
-- If no user hooks remain, `.cursor/hooks.json` is cleanly deleted.
-- If existing user hooks were present, they are preserved byte-for-byte.
+- Removes ANVIL's hook commands from `.claude/settings.json`, `.cursor/hooks.json`, `.codex/hooks.json`, and `.gemini/settings.json`, along with ANVIL's MCP entries, catalog files, and managed instruction blocks (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`).
+- If no user settings or hooks remain in a file ANVIL created, the file (and any empty parent directories ANVIL created) is cleanly deleted.
+- Pre-existing user hooks, permissions, and content outside ANVIL's managed blocks are preserved byte-for-byte.
