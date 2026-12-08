@@ -1517,9 +1517,9 @@ export function formatJson(value: unknown, format: JsonFormat = DEFAULT_JSON_FOR
   return format.finalNewline ? text + format.eol : text;
 }
 
-export async function readSettingsFile(
-  file: string
-): Promise<{ settings: Settings; existed: boolean; format: JsonFormat }> {
+type SettingsFile = { settings: Settings; existed: boolean; format: JsonFormat };
+
+export async function readSettingsFile(file: string): Promise<SettingsFile> {
   try {
     const info = await lstat(file);
     if (info.isSymbolicLink() || !info.isFile()) throw new Error(`${file} must be a regular file.`);
