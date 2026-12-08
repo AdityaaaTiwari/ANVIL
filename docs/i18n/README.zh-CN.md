@@ -131,14 +131,14 @@ npm install --global anvil-engineering-workbench
 *或直接从已验证的 GitHub 发布版本安装：*
 
 ```bash
-npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.3.2
+npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.3.3
 ```
 
 验证安装：
 
 ```bash
 anvil --version
-# anvil 2.3.2
+# anvil 2.3.3
 ```
 
 ### 4. 一行命令安装 Pre-Commit 钩子
@@ -201,7 +201,7 @@ anvil cheat-bench --verbose
 
 ## 功能概览
 
-下方列出的每条命令与参数均已在 ANVIL v2.3.2 中验证并支持：
+下方列出的每条命令与参数均已在 ANVIL v2.3.3 中验证并支持：
 
 | Command | Description | Verified Flags | Status |
 |---|---|---|---|
@@ -307,9 +307,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.3.2
+        uses: AdityaaaTiwari/ANVIL@v2.3.3
         with:
-          version: v2.3.2
+          version: v2.3.3
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json
