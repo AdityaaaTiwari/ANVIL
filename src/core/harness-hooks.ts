@@ -27,7 +27,13 @@ import { runVerification } from "./verification.js";
  */
 
 export type HookEventName =
-  "pre-tool" | "post-edit" | "stop" | "session-start" | "prompt-submit" | "pre-compact" | "session-end";
+  | "pre-tool"
+  | "post-edit"
+  | "stop"
+  | "session-start"
+  | "prompt-submit"
+  | "pre-compact"
+  | "session-end";
 export const HOOK_EVENTS: readonly HookEventName[] = [
   "pre-tool",
   "post-edit",
@@ -1485,16 +1491,45 @@ export function addClaudeHooks(
   return { settings: next, addedDeny, statusLine };
 }
 
-export async function readSettingsFile(file: string): Promise<{ settings: Settings; existed: boolean }> {
+/** How a JSON settings file is laid out, so ANVIL can write it back the way the user keeps it. */
+export interface JsonFormat {
+  /** Indent unit ("  ", "    ", "\t"); empty string means the file is a single compact line. */
+  indent: string;
+  eol: "\n" | "\r\n";
+  finalNewline: boolean;
+}
+
+export const DEFAULT_JSON_FORMAT: JsonFormat = { indent: "  ", eol: "\n", finalNewline: true };
+
+/** Detect indent, line ending and final newline of a JSON text. */
+export function detectJsonFormat(raw: string): JsonFormat {
+  const eol = raw.includes("\r\n") ? "\r\n" : "\n";
+  const body = raw.replace(/\s+$/, "");
+  if (!body.includes("\n")) return { indent: "", eol, finalNewline: /\n$/.test(raw) };
+  const match = /\n([ \t]+)\S/.exec(body);
+  return { indent: match?.[1] ?? "  ", eol, finalNewline: /\n$/.test(raw) };
+}
+
+/** Serialize JSON in a given layout. Same value + format as the original gives the original bytes back. */
+export function formatJson(value: unknown, format: JsonFormat = DEFAULT_JSON_FORMAT): string {
+  let text = format.indent ? JSON.stringify(value, null, format.indent) : JSON.stringify(value);
+  if (format.eol === "\r\n") text = text.replace(/\n/g, "\r\n");
+  return format.finalNewline ? text + format.eol : text;
+}
+
+export async function readSettingsFile(
+  file: string
+): Promise<{ settings: Settings; existed: boolean; format: JsonFormat }> {
   try {
     const info = await lstat(file);
     if (info.isSymbolicLink() || !info.isFile()) throw new Error(`${file} must be a regular file.`);
   } catch (error) {
-    if (isMissing(error)) return { settings: {}, existed: false };
+    if (isMissing(error)) return { settings: {}, existed: false, format: DEFAULT_JSON_FORMAT };
     throw error;
   }
-  const parsed: unknown = JSON.parse(await readFile(file, "utf8"));
+  const raw = await readFile(file, "utf8");
+  const parsed: unknown = JSON.parse(raw);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error(`${file} must contain a JSON object.`);
-  return { settings: parsed as Settings, existed: true };
+  return { settings: parsed as Settings, existed: true, format: detectJsonFormat(raw) };
 }

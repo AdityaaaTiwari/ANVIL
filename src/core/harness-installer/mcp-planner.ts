@@ -12,7 +12,7 @@ import {
   type PlannedMcpFile,
 } from "./types.js";
 import { extractManagedBlock, pruneEmptyParents, withBlock, withoutBlock } from "./transactions.js";
-import { claudeHookEntries, removeAnvilClaudeHooks } from "../harness-hooks.js";
+import { claudeHookEntries, detectJsonFormat, formatJson, removeAnvilClaudeHooks } from "../harness-hooks.js";
 import {
   NATIVE_HOOK_FILES,
   addNativeHooks,
@@ -166,7 +166,7 @@ async function planJsonTransform(
   if (existing !== undefined && JSON.stringify(next) === JSON.stringify(data)) {
     return { target, path: file, scope, action: "unchanged" };
   }
-  const content = JSON.stringify(next, null, 2) + "\n";
+  const content = formatJson(next, existing ? detectJsonFormat(existing) : undefined);
   const action: FileAction = existing === undefined ? "create" : remove ? "remove" : "update";
   if (remove && JSON.stringify(next) === JSON.stringify(emptyShape)) {
     return { target, path: file, scope, action, content, deleteFile: true };
@@ -233,7 +233,7 @@ async function planJsonEntries(
   if (allRemoving && remainingKeys.length === 0) {
     return { target, path: file, scope, action: "remove", content: "", deleteFile: true };
   }
-  const content = JSON.stringify(next, null, 2) + "\n";
+  const content = formatJson(next, existing ? detectJsonFormat(existing) : undefined);
   const action: FileAction = existing === undefined ? "create" : allRemoving ? "remove" : "update";
   return { target, path: file, scope, action, content };
 }

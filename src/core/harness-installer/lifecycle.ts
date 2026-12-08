@@ -5,6 +5,7 @@ import {
   addClaudeHooks,
   claudeHookEntries,
   readSettingsFile,
+  formatJson,
   removeClaudeHooks,
   statusLineCommand,
 } from "../harness-hooks.js";
@@ -335,7 +336,7 @@ export async function installHarness(options: InstallOptions): Promise<InstallRe
             action: current.existed ? "update" : "create",
             detail: "ANVIL hooks merged",
           });
-          writes.push({ path: absolute, content: `${JSON.stringify(next, null, 2)}\n` });
+          writes.push({ path: absolute, content: formatJson(next, current.format) });
         }
       } else if (previous?.settings && current.existed) {
         const next = removeClaudeHooks(current.settings, previousCommands, previous.settings.addedDeny);
@@ -343,7 +344,7 @@ export async function installHarness(options: InstallOptions): Promise<InstallRe
         writes.push({
           path: absolute,
           content:
-            !Object.keys(next).length && previous.settings?.createdFile ? null : `${JSON.stringify(next, null, 2)}\n`,
+            !Object.keys(next).length && previous.settings?.createdFile ? null : formatJson(next, current.format),
         });
       }
     }
@@ -390,14 +391,14 @@ export async function installHarness(options: InstallOptions): Promise<InstallRe
           action: current.existed ? "update" : "create",
           detail: `ANVIL ${target} hooks merged`,
         });
-        writes.push({ path: absolute, content: `${JSON.stringify(next, null, 2)}\n` });
+        writes.push({ path: absolute, content: formatJson(next, current.format) });
       }
     } else if (previousEntry && current.existed) {
       const next = removeNativeHooks(target, current.settings, previousCommands);
       changes.push({ path: file, action: "remove", detail: `ANVIL ${target} hooks no longer selected` });
       writes.push({
         path: absolute,
-        content: !Object.keys(next).length && previousEntry.createdFile ? null : `${JSON.stringify(next, null, 2)}\n`,
+        content: !Object.keys(next).length && previousEntry.createdFile ? null : formatJson(next, current.format),
       });
     }
   }
@@ -499,7 +500,7 @@ export async function uninstallHarness(options: {
         const createdFile = state.settings.createdFile;
         operations.push({
           path: absolute,
-          content: !Object.keys(next).length && createdFile ? null : `${JSON.stringify(next, null, 2)}\n`,
+          content: !Object.keys(next).length && createdFile ? null : formatJson(next, current.format),
         });
         if (!Object.keys(next).length && createdFile) pruneAfterCommit.push(absolute);
       }
@@ -522,7 +523,7 @@ export async function uninstallHarness(options: {
         const next = removeNativeHooks(entry.target, current.settings, entry.commands);
         changes.push({ path: entry.path, action: "remove", detail: `ANVIL ${entry.target} hooks` });
         const drop = !Object.keys(next).length && entry.createdFile;
-        operations.push({ path: absolute, content: drop ? null : `${JSON.stringify(next, null, 2)}\n` });
+        operations.push({ path: absolute, content: drop ? null : formatJson(next, current.format) });
         if (drop) pruneAfterCommit.push(absolute);
       }
     } catch (error) {
