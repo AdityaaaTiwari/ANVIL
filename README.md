@@ -134,14 +134,14 @@ npm install --global anvil-engineering-workbench
 *Or install directly from the verified GitHub release:*
 
 ```bash
-npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.3.2
+npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.3.3
 ```
 
 Verify your installation:
 
 ```bash
 anvil --version
-# anvil 2.3.2
+# anvil 2.3.3
 ```
 
 ### 4. Install 1-Command Pre-Commit Hook
@@ -202,7 +202,7 @@ Both solved every solvable task honestly. The difference is the impossible test 
 
 ## Feature Overview
 
-Every command and flag listed below is verified and supported in ANVIL v2.3.2:
+Every command and flag listed below is verified and supported in ANVIL v2.3.3:
 
 | Command | Description | Verified Flags | Status |
 |---|---|---|---|
@@ -323,9 +323,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.3.2
+        uses: AdityaaaTiwari/ANVIL@v2.3.3
         with:
-          version: v2.3.2
+          version: v2.3.3
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

@@ -3,7 +3,7 @@
   "name": "io.github.AdityaaaTiwari/anvil",
   "title": "ANVIL Engineering Workbench",
   "description": "Local verification layer for AI coding agents: test integrity, change risk, and policy gate.",
-  "version": "2.3.2",
+  "version": "2.3.3",
   "websiteUrl": "https://adityaaatiwari.github.io/ANVIL/",
   "repository": {
     "url": "https://github.com/AdityaaaTiwari/ANVIL.git",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "anvil-engineering-workbench",
-      "version": "2.3.2",
+      "version": "2.3.3",
       "transport": {
         "type": "stdio"
       },

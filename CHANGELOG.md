@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.3.3 — stop gate catches test-gaming, full install/uninstall parity (December 2026)
+
 ### Fixed
 - **`anvil install --hooks` and `anvil uninstall` parity:** `anvil install --hooks` now installs native hooks across all hook-capable targets in `HARNESS_CAPABILITIES` (`claude`, `cursor`, `codex`, `gemini`) with or without `--profile`; unified managed Markdown blocks on `<!-- anvil:begin ... -->` (while accepting legacy `<!-- anvil:start ... -->` markers on read) so `install --hooks`, `install --profile`, `repair`, and `uninstall` compose in any order without malformed-marker errors; and `anvil uninstall` now reverses both `installHarness` state/files/hooks/managed blocks and MCP planner entries plus empty directories while preserving pre-existing user settings and content byte-for-byte.
 - **`anvil doctor` optional dependencies:** Missing Docker daemon, unset provider API keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`), and missing `dist/` in plain JavaScript projects without a build script or `tsconfig.json` now report `INFO` instead of `WARN` (warning only when configured via `ANVIL_AI_PROVIDER`, `ANVIL_SANDBOX_IMAGE`/`.anvil/sandbox-policy.json`, or build config), and `checkNpm` no longer fails with Windows `EINVAL`/deprecation noise.
