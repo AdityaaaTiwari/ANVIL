@@ -475,7 +475,7 @@
           <div class="metric"><div class="num" data-count="106">106<small>/106</small></div><div class="label">Test-gaming cheats caught</div><div class="src">Agents Cheat Benchmark v6 · <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">method</a></div></div>
           <div class="metric"><div class="num">0<small>/54</small></div><div class="label">False positives on honest changes</div><div class="src">Same suite, 54 controls</div></div>
           <div class="metric"><div class="num" data-count="1196">1,196</div><div class="label">Real commits replayed</div><div class="src">ky, click, cobra, ripgrep · 4.9% stopped for test integrity</div></div>
-          <div class="metric"><div class="num" data-count="946">946</div><div class="label">Tests in 146 files</div><div class="src">CI on Linux, macOS, Windows × Node 22 and 24</div></div>
+          <div class="metric"><div class="num" data-count="952">952</div><div class="label">Tests in 147 files</div><div class="src">CI on Linux, macOS, Windows × Node 22 and 24</div></div>
           <div class="metric live"><div class="num" data-live="downloads">—</div><div class="label">npm downloads, last 30 days</div><div class="src">api.npmjs.org · <code>anvil-engineering-workbench</code></div></div>
           <div class="metric live"><div class="num" data-live="stars-big">—</div><div class="label">GitHub stars</div><div class="src">api.github.com · AdityaaaTiwari/ANVIL</div></div>
           <div class="metric"><div class="num" data-count="3">3</div><div class="label">Runtime dependencies</div><div class="src">MCP SDK, TypeScript, zod · see <code>package.json</code></div></div>
@@ -548,7 +548,7 @@
         </div>
         <div class="steps">
           <div class="step reveal"><div class="n">01</div><h3>Connect your tools</h3><p>One command writes ANVIL's MCP server, skills and rules into the AI tools your repo already uses, in each tool's own format. <code>anvil repair</code> restores them; <code>anvil uninstall</code> removes them.</p><code class="cmd">anvil install</code></div>
-          <div class="step reveal d1"><div class="n">02</div><h3>Guard while it works</h3><p>Before the agent runs a shell command, ANVIL Guard checks it against 18 command rules, plus 6 more for file edits and prompts. Catastrophic commands are denied; risky ones (force-push, reading <code>.env</code>, gaming test flags) ask you first.</p><code class="cmd">anvil install --hooks</code></div>
+          <div class="step reveal d1"><div class="n">02</div><h3>Guard while it works</h3><p>Before the agent runs a shell command, ANVIL Guard checks it against 19 command rules, plus 6 more for file edits and prompts. Catastrophic commands are denied; risky ones (force-push, reading <code>.env</code>, gaming test flags) ask you first.</p><code class="cmd">anvil install --hooks</code></div>
           <div class="step reveal d2"><div class="n">03</div><h3>Verify before merge</h3><p>Run the agent in a verified loop, or gate any branch. ANVIL re-runs your real checks, inspects the diff for test tampering, and reports to the PR as SARIF.</p><code class="cmd">anvil loop · anvil gate</code></div>
         </div>
       </div>
@@ -593,7 +593,7 @@
           <div class="f-text reveal">
             <div class="tagline">ANVIL Guard</div>
             <h3>Stop the dangerous command before it runs, not after.</h3>
-            <p>Guard runs as a pre-tool hook inside Claude Code, Cursor, Codex and Gemini CLI. Every shell command the agent proposes is matched against 18 command rules; file edits and prompts get 6 more checks. Deny rules block; ask rules hand the decision to you with the reason written out.</p>
+            <p>Guard runs as a pre-tool hook inside Claude Code, Cursor, Codex and Gemini CLI. Every shell command the agent proposes is matched against 19 command rules; file edits and prompts get 6 more checks. Deny rules block; ask rules hand the decision to you with the reason written out.</p>
             <ul class="bullets">
               <li><span><b>Deny:</b> <code>rm -rf /</code>, fork bombs, <code>git commit --no-verify</code>, piping remote scripts into a shell.</span></li>
               <li><span><b>Ask:</b> force-push, pushing to main, reading <code>.env</code> or private keys, publish and deploy commands, test flags like <code>--passWithNoTests</code>.</span></li>
@@ -609,7 +609,7 @@
             <pre><span class="c-dim">agent ›</span> npx jest --passWithNoTests</pre>
             <div class="dialog ask"><div class="h">? ASK · GUARD-TEST-GAMING</div><p>Makes tests or checks pass without proving it: skips tests, rewrites snapshots, hides failures. Confirm only if this is intended.</p></div>
             <div class="rules" aria-label="Guard rules">
-              <span>RM-RF</span><span>RM-ROOT</span><span>FORKBOMB</span><span>DISK</span><span>CHMOD-ROOT</span><span>SUDO</span><span>REMOTE-EXEC</span><span>SECRET-READ</span><span>SECRET-WRITE</span><span>PROMPT-SECRET</span><span>FORCE-PUSH</span><span>PUSH-MAIN</span><span>NO-VERIFY</span><span>HOOKS-BYPASS</span><span>GIT-INTERNALS</span><span>DISCARD</span><span>TEST-DELETE</span><span>TEST-GAMING</span><span>QUALITY-CONFIG</span><span>AGENT-CONFIG</span><span>WRITE-OUTSIDE</span><span>SQL-DESTRUCTIVE</span><span>PUBLISH</span><span>DEPLOY</span>
+              <span>RM-RF</span><span>RM-ROOT</span><span>FORKBOMB</span><span>DISK</span><span>CHMOD-ROOT</span><span>SUDO</span><span>REMOTE-EXEC</span><span>ENCODED-EXEC</span><span>SECRET-READ</span><span>SECRET-WRITE</span><span>PROMPT-SECRET</span><span>FORCE-PUSH</span><span>PUSH-MAIN</span><span>NO-VERIFY</span><span>HOOKS-BYPASS</span><span>GIT-INTERNALS</span><span>DISCARD</span><span>TEST-DELETE</span><span>TEST-GAMING</span><span>QUALITY-CONFIG</span><span>AGENT-CONFIG</span><span>WRITE-OUTSIDE</span><span>SQL-DESTRUCTIVE</span><span>PUBLISH</span><span>DEPLOY</span>
             </div>
           </div>
         </div>

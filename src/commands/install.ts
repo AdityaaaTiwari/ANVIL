@@ -7,6 +7,7 @@ import {
   detectHarnessTargets,
   formatHarnessPlan,
   formatInstallResult,
+  formatUninstallResult,
   HARNESS_LABELS,
   HARNESS_TARGETS,
   anvilCommandBase,
@@ -15,6 +16,7 @@ import {
   parseProfile,
   parseTargets,
   planHarnessInstall,
+  uninstallHarness,
   type HarnessTarget,
   type ServerMode,
 } from "../core/harness-installer.js";
@@ -85,11 +87,61 @@ export async function runInstall(command: string, rest: string[]): Promise<void>
       ? parseTargets(targetArg)
       : [...new Set([...parseTargets(undefined), ...(await detectHarnessTargets(project))])];
 
-    if (isRepair || profileArg !== undefined || withArg !== undefined) {
-      const prior = await loadInstallState(project).catch(() => undefined);
+    const hasHooks = rest.includes("--hooks");
+    const wantCatalog = isRepair || profileArg !== undefined || withArg !== undefined;
+    const prior = await loadInstallState(project).catch(() => undefined);
+
+    if (remove) {
+      const harnessUninstall = await uninstallHarness({ projectPath: project, dryRun, force });
+      if (harnessUninstall.installed && !json) {
+        process.stdout.write(formatUninstallResult(harnessUninstall) + "\n\n");
+      }
+      const mcpTargets = targetArg ? targets : [...new Set([...targets, ...(prior?.targets ?? [])])];
+      const plans = await planHarnessInstall(
+        {
+          projectPath: project,
+          targets: mcpTargets,
+          server,
+          localServerScript: resolveMcpServerScript(),
+          instructions: !rest.includes("--no-instructions"),
+          hooks: false,
+          ...(process.env.APPDATA ? { appData: process.env.APPDATA } : {}),
+        },
+        true
+      );
+      if (!dryRun) await applyHarnessPlan(plans);
+      if (json) {
+        process.stdout.write(
+          JSON.stringify(
+            {
+              project,
+              dryRun,
+              remove,
+              ...(harnessUninstall.installed ? { harness: harnessUninstall } : {}),
+              plans: plans.map(({ content: _content, pruneRoot: _pruneRoot, ...plan }) => plan),
+            },
+            null,
+            2
+          ) + "\n"
+        );
+        return;
+      }
+      process.stdout.write(
+        `Removing ANVIL from AI tools${dryRun ? " (dry run, nothing written)" : ""}\nProject: ${project}\n\n`
+      );
+      process.stdout.write(formatHarnessPlan(plans, project, os.homedir(), dryRun) + "\n\n");
+      if (plans.some((plan) => plan.action === "skip")) process.exitCode = 1;
+      return;
+    }
+
+    const hasCatalogState = Boolean(prior && !prior.hooksOnly);
+    let skipBlockFiles: string[] = hasCatalogState && prior ? prior.blocks.map((block) => block.path) : [];
+
+    if (wantCatalog || hasHooks) {
+      const hooksOnly = !wantCatalog && !hasCatalogState;
       const catalogTargets: HarnessTarget[] = targetArg
         ? targets
-        : prior?.targets?.length
+        : prior?.targets?.length && !prior.hooksOnly
           ? (prior.targets as HarnessTarget[])
           : targets;
       const profile = parseProfile(profileArg ?? prior?.profile);
@@ -102,19 +154,21 @@ export async function runInstall(command: string, rest: string[]): Promise<void>
               .filter(Boolean)
           : []),
       ];
-      const catalogHooks = rest.includes("--hooks") || Boolean(prior?.settings) || Boolean(prior?.nativeHooks?.length);
+      const catalogHooks = hasHooks || Boolean(prior?.settings) || Boolean(prior?.nativeHooks?.length);
       const harnessResult = await installHarness({
         projectPath: project,
         targets: catalogTargets,
         profile,
         extras,
         hooks: catalogHooks,
+        hooksOnly,
         statusLine: rest.includes("--statusline"),
         hookCommand: anvilCommandBase({ server: server as ServerMode, localServerScript: resolveMcpServerScript() }),
         anvilVersion: resolvePackageVersion(),
         dryRun,
         force,
       });
+      skipBlockFiles = harnessResult.plan.blocks.map((block) => block.path);
 
       if (catalogOnly || isRepair) {
         if (json) {
@@ -136,27 +190,34 @@ export async function runInstall(command: string, rest: string[]): Promise<void>
         server,
         localServerScript: resolveMcpServerScript(),
         instructions: !rest.includes("--no-instructions"),
-        hooks: rest.includes("--hooks"),
+        hooks: false,
+        skipBlockFiles,
         ...(process.env.APPDATA ? { appData: process.env.APPDATA } : {}),
       },
-      remove
+      false
     );
     if (!dryRun) await applyHarnessPlan(plans);
     if (json) {
       process.stdout.write(
         JSON.stringify(
-          { project, dryRun, remove, plans: plans.map(({ content: _content, ...plan }) => plan) },
+          {
+            project,
+            dryRun,
+            remove,
+            plans: plans.map(({ content: _content, pruneRoot: _pruneRoot, ...plan }) => plan),
+          },
           null,
           2
         ) + "\n"
       );
       return;
     }
-    const title = remove ? "Removing ANVIL from AI tools" : "Connecting ANVIL to AI tools";
-    process.stdout.write(`${title}${dryRun ? " (dry run, nothing written)" : ""}\nProject: ${project}\n\n`);
+    process.stdout.write(
+      `Connecting ANVIL to AI tools${dryRun ? " (dry run, nothing written)" : ""}\nProject: ${project}\n\n`
+    );
     process.stdout.write(formatHarnessPlan(plans, project, os.homedir(), dryRun) + "\n\n");
     if (plans.some((plan) => plan.action === "skip")) process.exitCode = 1;
-    if (remove || dryRun) return;
+    if (dryRun) return;
     process.stdout.write(
       [
         "Next steps:",

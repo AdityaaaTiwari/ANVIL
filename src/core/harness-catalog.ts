@@ -229,10 +229,42 @@ export function selectCatalogItems(catalog: HarnessCatalog, selection: CatalogSe
   });
 }
 
+const IGNORED_LANG_DIRS = new Set([".git", "node_modules", "dist", "build", "coverage", ".anvil", ".next", ".turbo"]);
+
+async function scanJsTsExtensions(projectRoot: string): Promise<{ hasTs: boolean; hasJs: boolean }> {
+  let hasTs = false;
+  let hasJs = false;
+  const queue: Array<{ dir: string; depth: number }> = [{ dir: projectRoot, depth: 0 }];
+  let scanned = 0;
+  while (queue.length > 0 && scanned < 250) {
+    const current = queue.shift()!;
+    let entries;
+    try {
+      entries = await readdir(current.dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      if (scanned++ >= 250) break;
+      if (entry.isDirectory()) {
+        if (current.depth < 2 && !entry.name.startsWith(".") && !IGNORED_LANG_DIRS.has(entry.name)) {
+          queue.push({ dir: path.join(current.dir, entry.name), depth: current.depth + 1 });
+        }
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      if (/\.(?:ts|tsx|mts|cts)$/i.test(entry.name)) hasTs = true;
+      else if (/\.(?:js|mjs|cjs|jsx)$/i.test(entry.name)) hasJs = true;
+      if (hasTs && hasJs) return { hasTs, hasJs };
+    }
+  }
+  return { hasTs, hasJs };
+}
+
 /** Detect rule languages from well-known project marker files. */
 export async function detectProjectLanguages(projectRoot: string): Promise<string[]> {
   const markers: Array<[string, string[]]> = [
-    ["typescript", ["tsconfig.json", "package.json"]],
+    ["typescript", ["tsconfig.json"]],
     ["python", ["pyproject.toml", "requirements.txt", "setup.py", "Pipfile"]],
     ["golang", ["go.mod"]],
     ["rust", ["Cargo.toml"]],
@@ -257,6 +289,9 @@ export async function detectProjectLanguages(projectRoot: string): Promise<strin
       }
     }
   }
+  const { hasTs, hasJs } = await scanJsTsExtensions(projectRoot);
+  if (hasTs && !found.includes("typescript")) found.push("typescript");
+  if (hasJs) found.push("javascript");
   try {
     const entries = await readdir(projectRoot);
     if (entries.some((name) => /\.(?:csproj|sln|fsproj)$/i.test(name))) found.push("csharp");
@@ -272,6 +307,7 @@ export async function detectProjectLanguages(projectRoot: string): Promise<strin
         devDependencies?: Record<string, string>;
       }>(await readFile(path.join(projectRoot, "package.json"), "utf8"));
       const deps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
+      if ("typescript" in deps && !found.includes("typescript")) found.push("typescript");
       if ("react" in deps || "next" in deps || "react-native" in deps) found.push("react");
       if ("vue" in deps || "nuxt" in deps) found.push("vue");
     }

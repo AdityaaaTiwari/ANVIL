@@ -89,7 +89,7 @@ describe("anvil install (harness installer)", () => {
     expect(await readFile(path.join(home, ".codex/config.toml"), "utf8")).toMatch(
       /^model = "x"[\s\S]*mcp_servers\.docs/
     );
-    expect(await readFile(path.join(project, "AGENTS.md"), "utf8")).toMatch(/^# Mine\n\nKeep me\.\n\n<!-- anvil:start/);
+    expect(await readFile(path.join(project, "AGENTS.md"), "utf8")).toMatch(/^# Mine\n\nKeep me\.\n\n<!-- anvil:begin/);
 
     const second = await planHarnessInstall(options);
     expect(second.every((plan) => plan.action === "unchanged")).toBe(true);

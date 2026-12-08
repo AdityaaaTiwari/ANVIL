@@ -32,6 +32,7 @@ import {
 import {
   CLAUDE_SETTINGS_PATH,
   HARNESS_TARGETS,
+  HOOK_TARGETS,
   INSTALL_STATE_PATH,
   LEGACY_STATE_SCHEMA_VERSION,
   STATE_SCHEMA_VERSION,
@@ -162,6 +163,9 @@ export async function loadInstallState(projectPath: string): Promise<InstallStat
       throw new Error(statePathLabel + " has an invalid nativeHooks entry. The file was left untouched.");
     }
   }
+  if (state.hooksOnly !== undefined && typeof state.hooksOnly !== "boolean") {
+    throw new Error(statePathLabel + " has an invalid hooksOnly flag. The file was left untouched.");
+  }
   const normalized: InstallState = {
     ...state,
     anvilVersion: recordedVersion,
@@ -245,12 +249,17 @@ export async function installHarness(options: InstallOptions): Promise<InstallRe
     const absolute = await resolveInside(root, block.path);
     const current = await readIfExists(absolute);
     const owned = previousBlocks.get(block.path);
-    const existingBlock = current === undefined ? undefined : extractManagedBlock(current)?.block;
+    const existingParts = current === undefined ? undefined : extractManagedBlock(current);
+    const existingBlock = existingParts?.block;
+    // Treat files that previously contained only ANVIL's own managed block (e.g. from prior `install --hooks`)
+    // as ANVIL-created so `uninstall` removes the now-empty file.
+    const existedWithUserContent =
+      current !== undefined && (existingParts ? withoutBlock(current).trim().length > 0 : current.trim().length > 0);
     const record: InstallStateBlock = {
       path: block.path,
       sha256: sha256(block.content),
       targets: block.targets,
-      createdFile: owned?.createdFile ?? current === undefined,
+      createdFile: owned?.createdFile ?? !existedWithUserContent,
     };
     if (existingBlock === block.content) {
       changes.push({ path: block.path, action: "unchanged", detail: "managed block" });
@@ -280,7 +289,7 @@ export async function installHarness(options: InstallOptions): Promise<InstallRe
   }
 
   let stateSettings: InstallStateSettings | undefined;
-  const wantHooks = Boolean(options.hooks) && plan.targets.includes("claude");
+  const wantHooks = Boolean(options.hooks) && HOOK_TARGETS.includes("claude") && plan.targets.includes("claude");
   if (wantHooks || previous?.settings) {
     const absolute = await resolveInside(root, CLAUDE_SETTINGS_PATH);
     let current: Awaited<ReturnType<typeof readSettingsFile>> | undefined;
@@ -341,7 +350,11 @@ export async function installHarness(options: InstallOptions): Promise<InstallRe
   }
 
   const stateNativeHooks: InstallStateNativeHooks[] = [];
-  for (const target of NATIVE_HOOK_HARNESSES) {
+  const nativeHookTargets = HOOK_TARGETS.filter(
+    (target): target is (typeof NATIVE_HOOK_HARNESSES)[number] =>
+      target !== "claude" && (NATIVE_HOOK_HARNESSES as readonly string[]).includes(target)
+  );
+  for (const target of nativeHookTargets) {
     const previousEntry = previous?.nativeHooks?.find((entry) => entry.target === target);
     const want = Boolean(options.hooks) && plan.targets.includes(target);
     if (!want && !previousEntry) continue;
@@ -399,6 +412,7 @@ export async function installHarness(options: InstallOptions): Promise<InstallRe
       profile: plan.profile,
       targets: plan.targets,
       languages: plan.languages,
+      ...(plan.hooksOnly ? { hooksOnly: true } : {}),
       ...(plan.extras.length ? { extras: plan.extras } : {}),
       files: stateFiles.sort((a, b) => a.path.localeCompare(b.path)),
       blocks: stateBlocks.sort((a, b) => a.path.localeCompare(b.path)),
@@ -593,6 +607,7 @@ export async function doctorHarness(options: {
     profile: state.profile,
     targets: state.targets,
     languages: state.languages,
+    ...(state.hooksOnly ? { hooksOnly: true } : {}),
     ...(state.extras?.length ? { extras: state.extras } : {}),
     ...(options.catalog ? { catalog: options.catalog } : {}),
   });
@@ -716,10 +731,14 @@ export function formatInstallResult(result: InstallResult): string {
   for (const change of result.changes) counts.set(change.action, (counts.get(change.action) ?? 0) + 1);
   const lines = [
     `${result.dryRun ? "ANVIL install plan (dry run — nothing written)" : "ANVIL install complete"}`,
-    `  profile   ${result.plan.profile}`,
+    ...(result.plan.hooksOnly
+      ? ["  mode      hooks only (pass --profile minimal|standard|full for agents/skills/rules)"]
+      : [
+          `  profile   ${result.plan.profile}`,
+          `  languages ${result.plan.languages.length ? result.plan.languages.join(", ") : "common only"}`,
+          `  items     ${result.plan.itemCount} catalog items → ${result.plan.files.length} files, ${result.plan.blocks.length} managed blocks`,
+        ]),
     `  targets   ${result.plan.targets.join(", ")}`,
-    `  languages ${result.plan.languages.length ? result.plan.languages.join(", ") : "common only"}`,
-    `  items     ${result.plan.itemCount} catalog items → ${result.plan.files.length} files, ${result.plan.blocks.length} managed blocks`,
     `  changes   ${[...counts].map(([action, count]) => `${action} ${count}`).join(" · ") || "none"}`,
   ];
   const notable = result.changes.filter((change) => change.action !== "unchanged");

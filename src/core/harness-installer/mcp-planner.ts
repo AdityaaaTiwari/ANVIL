@@ -4,18 +4,25 @@ import path from "node:path";
 import {
   DEFAULT_TARGETS,
   HARNESS_LABELS,
+  HOOK_TARGETS,
   NPM_PACKAGE,
   type FileAction,
   type HarnessTarget,
   type InstallOptions,
   type PlannedMcpFile,
 } from "./types.js";
+import { extractManagedBlock, pruneEmptyParents, withBlock, withoutBlock } from "./transactions.js";
 import { claudeHookEntries, removeAnvilClaudeHooks } from "../harness-hooks.js";
+import {
+  NATIVE_HOOK_FILES,
+  addNativeHooks,
+  nativeHookEntries,
+  removeAllAnvilNativeHooks,
+  type NativeHookHarness,
+} from "../hook-adapters.js";
 
 const HOOK_TIMEOUT_SECONDS = 180;
 const SERVER_NAME = "anvil";
-const MD_START = "<!-- anvil:start (managed by `anvil install`; edits inside are overwritten) -->";
-const MD_END = "<!-- anvil:end -->";
 const TOML_START = "# >>> anvil (managed by `anvil install`) >>>";
 const TOML_END = "# <<< anvil <<<";
 
@@ -246,7 +253,26 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-async function planBlock(
+async function planMarkdownBlock(file: string, blockBody: string | undefined): Promise<PlannedMcpFile> {
+  const target = "instructions" as const;
+  const scope = "project" as const;
+  const existing = await readText(file);
+  if (existing === undefined) {
+    if (blockBody === undefined) return { target, path: file, scope, action: "unchanged" };
+    return { target, path: file, scope, action: "create", content: withBlock(undefined, blockBody.trim()) };
+  }
+  const existingBlock = extractManagedBlock(existing);
+  if (blockBody === undefined) {
+    if (!existingBlock) return { target, path: file, scope, action: "unchanged" };
+    const content = withoutBlock(existing);
+    return { target, path: file, scope, action: "remove", content, deleteFile: content === "" };
+  }
+  const next = withBlock(existing, blockBody.trim());
+  if (next === existing) return { target, path: file, scope, action: "unchanged" };
+  return { target, path: file, scope, action: "update", content: next };
+}
+
+async function planTomlBlock(
   target: HarnessTarget | "instructions",
   file: string,
   scope: "project" | "global",
@@ -325,7 +351,7 @@ function claudeDesktopConfig(home: string, platform: NodeJS.Platform, appData?: 
 
 export async function planHarnessInstall(options: InstallOptions, remove = false): Promise<PlannedMcpFile[]> {
   const project = path.resolve(options.projectPath);
-  const home = options.homeDir ?? os.homedir();
+  const home = path.resolve(options.homeDir ?? os.homedir());
   const platform = options.platform ?? process.platform;
   const plans: PlannedMcpFile[] = [];
   const env = { ANVIL_WORKSPACE: project };
@@ -417,7 +443,7 @@ export async function planHarnessInstall(options: InstallOptions, remove = false
         break;
       case "vibe":
         plans.push(
-          await planBlock(
+          await planTomlBlock(
             target,
             path.join(project, ".vibe", "config.toml"),
             "project",
@@ -431,17 +457,43 @@ export async function planHarnessInstall(options: InstallOptions, remove = false
           )
         );
         break;
-      case "gemini":
+      case "gemini": {
+        const geminiFile = path.join(project, ".gemini", "settings.json");
+        const plan = await planJsonTransform(
+          target,
+          geminiFile,
+          (data) => {
+            let next: Record<string, unknown> = { ...data };
+            const servers =
+              next.mcpServers && typeof next.mcpServers === "object" && !Array.isArray(next.mcpServers)
+                ? { ...(next.mcpServers as Record<string, unknown>) }
+                : {};
+            if (remove) {
+              delete servers[SERVER_NAME];
+              if (Object.keys(servers).length) next.mcpServers = servers;
+              else delete next.mcpServers;
+              next = removeAllAnvilNativeHooks("gemini", next);
+            } else {
+              if (JSON.stringify(servers[SERVER_NAME]) !== JSON.stringify(stdio)) {
+                servers[SERVER_NAME] = stdio;
+                next.mcpServers = servers;
+              }
+              if (options.hooks && HOOK_TARGETS.includes("gemini")) {
+                next = addNativeHooks("gemini", next, nativeHookEntries("gemini", anvilCommandBase(options)));
+              }
+            }
+            return next;
+          },
+          remove,
+          {}
+        );
         plans.push(
-          await planJsonEntry(
-            target,
-            path.join(project, ".gemini", "settings.json"),
-            "project",
-            "mcpServers",
-            pick(stdio)
-          )
+          plan.note?.includes("stop hook")
+            ? { ...plan, note: "Not plain JSON (comments?), left untouched; merge the MCP server snippet by hand." }
+            : plan
         );
         break;
+      }
       case "opencode":
         plans.push(
           await planJsonEntry(
@@ -478,7 +530,7 @@ export async function planHarnessInstall(options: InstallOptions, remove = false
         break;
       case "codex":
         plans.push(
-          await planBlock(
+          await planTomlBlock(
             target,
             path.join(home, ".codex", "config.toml"),
             "global",
@@ -496,7 +548,8 @@ export async function planHarnessInstall(options: InstallOptions, remove = false
   }
 
   if (options.hooks || remove) {
-    for (const target of targets) {
+    for (const target of HOOK_TARGETS) {
+      if (!targets.includes(target)) continue;
       if (target === "claude") {
         const base = remove ? undefined : anvilCommandBase(options);
         const plan = await planJsonTransform(
@@ -513,30 +566,65 @@ export async function planHarnessInstall(options: InstallOptions, remove = false
           )
         );
       } else if (target === "cursor") {
-        const command = remove ? undefined : hookCommand(options, "cursor");
+        if (remove) {
+          const plan = await planJsonTransform(
+            target,
+            path.join(project, NATIVE_HOOK_FILES.cursor),
+            (data) => removeAllAnvilNativeHooks("cursor", data),
+            true,
+            {}
+          );
+          plans.push(plan);
+        } else {
+          const command = hookCommand(options, "cursor");
+          const plan = await planJsonTransform(
+            target,
+            path.join(project, NATIVE_HOOK_FILES.cursor),
+            (data) => transformCursorHooks(data, command),
+            false,
+            { version: 1 }
+          );
+          plans.push(withHookNote(plan));
+        }
+      } else if (target === "codex") {
         const plan = await planJsonTransform(
           target,
-          path.join(project, ".cursor", "hooks.json"),
-          (data) => transformCursorHooks(data, command),
+          path.join(project, NATIVE_HOOK_FILES[target as NativeHookHarness]),
+          (data) =>
+            remove
+              ? removeAllAnvilNativeHooks("codex", data)
+              : addNativeHooks("codex", data, nativeHookEntries("codex", anvilCommandBase(options))),
           remove,
-          { version: 1 }
+          {}
         );
-        plans.push(withHookNote(plan));
+        plans.push(
+          withHookNote(
+            plan,
+            "ANVIL Guard checks Bash/apply_patch calls; Stop hook runs `anvil gate --diff` when Codex finishes"
+          )
+        );
       }
+      // "gemini" hooks share .gemini/settings.json with MCP config and are merged above in case "gemini".
     }
   }
 
   if (options.instructions !== false) {
     const body = remove ? undefined : AGENT_INSTRUCTIONS;
-    plans.push(await planBlock("instructions", path.join(project, "AGENTS.md"), "project", MD_START, MD_END, body));
-    if (targets.includes("claude")) {
-      plans.push(await planBlock("instructions", path.join(project, "CLAUDE.md"), "project", MD_START, MD_END, body));
-    }
-    if (targets.includes("gemini")) {
-      plans.push(await planBlock("instructions", path.join(project, "GEMINI.md"), "project", MD_START, MD_END, body));
+    const skip = new Set(remove ? [] : (options.skipBlockFiles ?? []));
+    const instructionFiles: Array<[string, boolean]> = [
+      ["AGENTS.md", true],
+      ["CLAUDE.md", targets.includes("claude")],
+      ["GEMINI.md", targets.includes("gemini")],
+    ];
+    for (const [relPath, enabled] of instructionFiles) {
+      if (enabled && !skip.has(relPath)) {
+        plans.push(await planMarkdownBlock(path.join(project, relPath), body));
+      }
     }
   }
-  return plans;
+  return plans.map((plan) =>
+    plan.deleteFile ? { ...plan, pruneRoot: plan.scope === "global" ? home : project } : plan
+  );
 }
 
 export async function applyHarnessPlan(plans: readonly PlannedMcpFile[]): Promise<PlannedMcpFile[]> {
@@ -545,6 +633,7 @@ export async function applyHarnessPlan(plans: readonly PlannedMcpFile[]): Promis
     if (plan.content === undefined) continue;
     if (plan.deleteFile) {
       await rm(plan.path, { force: true });
+      if (plan.pruneRoot) await pruneEmptyParents(plan.pruneRoot, plan.path);
       written.push(plan);
       continue;
     }

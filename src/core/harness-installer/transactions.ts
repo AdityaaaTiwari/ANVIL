@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { lstat, mkdir, readFile, readdir, realpath, rename, rm, rmdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { BLOCK_BEGIN, BLOCK_END, TRANSACTION_JOURNAL_PATH } from "./types.js";
+import { BLOCK_BEGIN, BLOCK_END, LEGACY_BLOCK_BEGIN, TRANSACTION_JOURNAL_PATH } from "./types.js";
 
 function isMissing(error: unknown): boolean {
   return Boolean(
@@ -232,33 +232,28 @@ export async function pruneEmptyParents(root: string, file: string): Promise<voi
   }
 }
 
-function findBlockBounds(content: string, beginMarker: string, endMarker: string): [number, number] | undefined {
-  const start = content.indexOf(beginMarker);
-  const end = content.indexOf(endMarker);
-  if (start === -1 && end === -1) return undefined;
-  if (start === -1 || end === -1 || end < start || content.indexOf(beginMarker, start + 1) !== -1) {
+export function extractManagedBlock(content: string): { before: string; block: string; after: string } | undefined {
+  // Accept both canonical BLOCK_BEGIN and LEGACY_BLOCK_BEGIN so installs/uninstalls compose in any order.
+  const presentBegins = [BLOCK_BEGIN, LEGACY_BLOCK_BEGIN].filter((marker) => content.includes(marker));
+  const hasEnd = content.includes(BLOCK_END);
+  if (presentBegins.length === 0 && !hasEnd) return undefined;
+  if (presentBegins.length !== 1 || !hasEnd) {
     throw new Error("ANVIL managed block markers are malformed; fix them manually.");
   }
-  return [start, end];
-}
-
-export function extractManagedBlock(content: string): { before: string; block: string; after: string } | undefined {
-  const pairs: Array<[string, string]> = [[BLOCK_BEGIN, BLOCK_END]];
-  for (const [beginMarker, endMarker] of pairs) {
-    const bounds = findBlockBounds(content, beginMarker, endMarker);
-    if (bounds) {
-      const [start, end] = bounds;
-      return {
-        before: content.slice(0, start),
-        block: content
-          .slice(start + beginMarker.length, end)
-          .replace(/^\r?\n/, "")
-          .replace(/\r?\n$/, ""),
-        after: content.slice(end + endMarker.length),
-      };
-    }
+  const beginMarker = presentBegins[0]!;
+  const start = content.indexOf(beginMarker);
+  const end = content.indexOf(BLOCK_END);
+  if (end < start || content.indexOf(beginMarker, start + 1) !== -1 || content.indexOf(BLOCK_END, end + 1) !== -1) {
+    throw new Error("ANVIL managed block markers are malformed; fix them manually.");
   }
-  return undefined;
+  return {
+    before: content.slice(0, start),
+    block: content
+      .slice(start + beginMarker.length, end)
+      .replace(/^\r?\n/, "")
+      .replace(/\r?\n$/, ""),
+    after: content.slice(end + BLOCK_END.length),
+  };
 }
 
 export function withBlock(existing: string | undefined, block: string): string {

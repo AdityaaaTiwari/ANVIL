@@ -408,12 +408,18 @@ function hooksOf(doc: Doc): Record<string, unknown[]> {
     : {};
 }
 
-/** Remove ANVIL's commands from a native hook document, keeping everything else. */
-export function removeNativeHooks(harness: NativeHookHarness, doc: Doc, commands: readonly string[]): Doc {
+const ANVIL_NATIVE_HOOK =
+  /(?:^|[\s"'/\\])(?:anvil|anvil-engineering-workbench|cli\.js)["']?\s+hook\s+(?:--harness\s+(?:cursor|codex|gemini)\s+\w+|stop\s+--harness\s+(?:cursor|codex|gemini)\b)/;
+
+export function isAnvilNativeHookCommand(command: unknown): boolean {
+  return typeof command === "string" && ANVIL_NATIVE_HOOK.test(command);
+}
+
+/** Remove ANVIL-managed hook commands from a native hook document, matching either explicit commands or any ANVIL hook launcher. */
+function filterNativeHooks(harness: NativeHookHarness, doc: Doc, match: (command: unknown) => boolean): Doc {
   const next = structuredClone(doc);
   const hooks = hooksOf(next);
-  const ours = (value: unknown) =>
-    Boolean(value && typeof value === "object" && commands.includes(String((value as Doc).command)));
+  const ours = (value: unknown) => Boolean(value && typeof value === "object" && match((value as Doc).command));
   for (const event of Object.keys(hooks)) {
     const list = Array.isArray(hooks[event]) ? hooks[event] : [];
     const kept =
@@ -446,6 +452,16 @@ export function removeNativeHooks(harness: NativeHookHarness, doc: Doc, commands
   return next;
 }
 
+/** Remove ANVIL's commands from a native hook document, keeping everything else. */
+export function removeNativeHooks(harness: NativeHookHarness, doc: Doc, commands: readonly string[]): Doc {
+  return filterNativeHooks(harness, doc, (cmd) => commands.includes(String(cmd)));
+}
+
+/** Remove every ANVIL-managed hook from a native hook document regardless of launcher mode. */
+export function removeAllAnvilNativeHooks(harness: NativeHookHarness, doc: Doc): Doc {
+  return filterNativeHooks(harness, doc, (cmd) => isAnvilNativeHookCommand(cmd));
+}
+
 /** Add ANVIL's entries idempotently, after removing any older ANVIL entries. */
 export function addNativeHooks(
   harness: NativeHookHarness,
@@ -453,7 +469,14 @@ export function addNativeHooks(
   entries: readonly NativeEntry[],
   previousCommands: readonly string[] = []
 ): Doc {
-  const next = removeNativeHooks(harness, doc, [...previousCommands, ...entries.map((e) => e.command)]);
+  const next = filterNativeHooks(
+    harness,
+    doc,
+    (cmd) =>
+      previousCommands.includes(String(cmd)) ||
+      entries.some((e) => e.command === String(cmd)) ||
+      isAnvilNativeHookCommand(cmd)
+  );
   const hooks = hooksOf(next);
   for (const entry of entries) {
     const list = Array.isArray(hooks[entry.event]) ? (hooks[entry.event] as unknown[]) : [];

@@ -439,9 +439,21 @@ function instructionsBlock(items: CatalogItem[], skillsPath: string): string {
 
 export async function buildInstallPlan(options: InstallOptions): Promise<InstallPlan> {
   const projectRoot = path.resolve(options.projectPath);
-  const catalog = options.catalog ?? (await loadHarnessCatalog());
   const profile = options.profile ?? "standard";
   const targets = options.targets?.length ? normalizeHarnessTargets(options.targets) : [...DEFAULT_TARGETS];
+  if (options.hooksOnly) {
+    return {
+      profile,
+      targets,
+      languages: [],
+      files: [],
+      blocks: [],
+      itemCount: 0,
+      extras: [],
+      hooksOnly: true,
+    };
+  }
+  const catalog = options.catalog ?? (await loadHarnessCatalog());
   const languages = options.languages ?? (profile === "full" ? undefined : await detectProjectLanguages(projectRoot));
   const selected = selectCatalogItems(catalog, languages ? { profile, languages } : { profile });
   const extras = [...new Set(options.extras ?? [])].sort();
