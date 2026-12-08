@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- **Uninstall is now byte-identical for your settings files:** `anvil install --hooks` used to rewrite `.claude/settings.json`, `.gemini/settings.json`, `.cursor/hooks.json` and `.codex/hooks.json` with 2-space indent and LF, so `anvil uninstall` left the same content in different bytes. ANVIL now keeps each file's own indent (spaces, tabs or one compact line), line endings (LF or CRLF) and final newline on both install and uninstall, so install + uninstall gives back the exact original file. Covered by `tests/install-byte-identical.test.ts`.
+
 ## 2.3.3 — stop gate catches test-gaming, full install/uninstall parity (December 2026)
 
 ### Fixed
