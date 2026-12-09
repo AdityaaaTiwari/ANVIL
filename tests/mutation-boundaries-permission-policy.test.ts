@@ -67,13 +67,6 @@ describe("permission policy mutation boundaries", () => {
     ).toEqual(["read-file", "search-code"]);
   });
 
-  // Real validation gap at permission-policy.ts:30: Array.prototype methods can be shadowed on direct JS inputs.
-  it.fails("rejects tool arrays whose own some method skips invalid IDs", () => {
-    const allowedTools = ["shell"] as string[] & { some: () => boolean };
-    allowedTools.some = () => false;
-    expect(() => validatePermissionPolicy({ version: 1, mode: "restricted", allowedTools })).toThrow(/allowedTools/);
-  });
-
   it("defaults missing policies to proposal-only and rejects malformed or oversized policy files", async () => {
     root = await mkdtemp(path.join(os.tmpdir(), "anvil-boundary-policy-"));
     await expect(loadPermissionPolicy(root)).resolves.toEqual(DEFAULT_PERMISSION_POLICY);

@@ -168,6 +168,11 @@ export async function readWorkspaceFile(
   try {
     const info = await handle.stat();
     if (!info.isFile()) throw new Error("Workspace item is not a regular file.");
+    // Windows has no O_NOFOLLOW: re-check that the path still names the file we opened, so a symlink
+    // swapped in between validation and open cannot point the read outside the workspace.
+    const current = await lstat(resolved.target);
+    if (current.isSymbolicLink() || current.ino !== info.ino || current.dev !== info.dev)
+      throw new Error("Workspace file changed while it was being opened.");
     if (info.size > MAX_PREVIEW_BYTES) throw new Error("File is too large to preview (128 KiB maximum).");
     const content = await handle.readFile({ encoding: "utf8" });
     if (content.includes("\u0000")) throw new Error("Binary files cannot be previewed.");

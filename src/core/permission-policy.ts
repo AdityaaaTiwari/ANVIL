@@ -78,6 +78,11 @@ export async function loadPermissionPolicy(projectPath: string): Promise<AnvilPe
             `The ${stateDirName}/permissions.json policy file must be a regular file, not a symbolic link.`
           );
         }
+        // Windows has no O_NOFOLLOW: confirm the path still names the file we opened.
+        const current = await lstat(file);
+        if (current.isSymbolicLink() || current.ino !== info.ino || current.dev !== info.dev) {
+          throw new Error(`The ${stateDirName}/permissions.json policy file changed while it was being opened.`);
+        }
         if (info.size > 16 * 1024) {
           throw new Error(`The ${stateDirName}/permissions.json policy file exceeds the 16 KiB limit.`);
         }
