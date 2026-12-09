@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- **Expanded mutation boundary tests** for MCP workspace paths, permission policies, workspace browsing, and broker audit events; updated the published test count and mutation report.
+
 ### Security
 - **Guard fails closed on malformed hook input.** When an agent sent hook JSON that did not parse (truncated, corrupted, or a changed format), the pre-tool Guard allowed the tool call silently, across Claude Code, Cursor, Codex and Gemini CLI. It now denies with a clear reason and a stderr warning; stop hooks follow `stopHook.onError`; a leading UTF-8 BOM is accepted. Found by new contract tests; covered by `tests/hook-malformed-input.test.ts`, and `docs/security/failure-behaviour.md` is updated.
 
