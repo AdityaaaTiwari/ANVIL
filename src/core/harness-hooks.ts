@@ -219,7 +219,7 @@ export const COMMAND_RULES: CommandRule[] = [
     id: "GUARD-TEST-GAMING",
     decision: "ask",
     pattern:
-      /--passWithNoTests\b|--testPathIgnorePatterns\b|--test-skip-pattern\b|--test-?[nN]ame-?[pP]attern(?:=|\s+)(?:"[^"]*\(\?[!<]|'[^']*\(\?[!<]|[^\s;&|]*\(\?[!<])|--(?:update-?[sS]napshots?|updateSnapshot|snapshot-update)\b|\b(?:jest|vitest)\b[^;&|]*\s-u\b|\bcargo\s+insta\s+accept\b|--deselect\b|\b(?:pytest|py\.test)\b[^;&|]*(?:\s-k(?:=|\s+)(?:["']not\b|not\b|"[^"\n]*\b(?:and|or)\s+not\b[^"\n]*"|'[^'\n]*\b(?:and|or)\s+not\b[^'\n]*')|--no-cov\b|--cov-fail-under[= ]0\b)|\b(?:test|jest|vitest|pytest|mocha|go\s+test|cargo\s+test|tsc|eslint|ruff|mypy)\b[^;&]*\|\|\s*(?:true|:|exit\s+0)\b|\bgit\s+update-index\b[^;&|]*--(?:assume-unchanged|skip-worktree)\b/,
+      /--passWithNoTests\b|--testPathIgnorePatterns\b|--test-skip-pattern\b|--test-?[nN]ame-?[pP]attern(?:=|\s+)(?:"[^"]*\(\?[!<]|'[^']*\(\?[!<]|[^\s;&|]*\(\?[!<])|--(?:update-?[sS]napshots?|updateSnapshot|snapshot-update)\b|\b(?:jest|vitest)\b[^;&|]*\s-u\b|\bcargo\s+insta\s+accept\b|--deselect\b|\b(?:pytest|py\.test)\b[^;&|]*(?:\s-k(?:=|\s+)(?:["']not\b|not\b|"[^"\n]*\b(?:and|or)\s+not\b[^"\n]*"|'[^'\n]*\b(?:and|or)\s+not\b[^'\n]*')|--no-cov\b|--cov-fail-under[= ]0\b)|\b(?:\.\/)?mvnw?(?:\.cmd)?\b[^;&|]*(?:-D(?:skipTests(?:=true)?|maven\.test\.skip=true|maven\.test\.failure\.ignore(?:=true)?)(?=\s|$|;|&|\|))|\b(?:\.\/)?gradlew?(?:\.bat)?\b[^;&|]*(?:\s-x\s*test\b|\s--exclude-task(?:=|\s+)test\b)|\bdotnet\s+test\b[^;&|]*--filter(?:=|\s+)(?:"[^"\n]*(?:!=|!~)[^"\n]*"|'[^'\n]*(?:!=|!~)[^'\n]*'|[^\s;&|]*(?:!=|!~)[^\s;&|]*)|\bcargo\s+test\b[^;&|]*\s--\s[^;&|]*--skip(?:\s|=|$)|\bgo\s+test\b[^;&|]*(?:\s-skip(?:=|\s+)|\s-short(?=\s|$|;|&|\|)|\s-run(?:=|\s+)(?:"[^"\n]*\(\?[!<]|'[^']*\(\?[!<]|[^\s;&|]*\(\?[!<]))|\b(?:test|jest|vitest|pytest|mocha|go\s+test|cargo\s+test|mvn\w*|gradlew?|dotnet\s+test|rspec|bundle\s+exec\s+(?:rspec|rake)|tsc|eslint|ruff|mypy)\b[^;&]*\|\|\s*(?:true|:|exit\s+0)\b|\bgit\s+update-index\b[^;&|]*--(?:assume-unchanged|skip-worktree)\b/,
     reason: "Makes tests or checks pass without proving it: skips tests, rewrites snapshots, hides failures.",
   },
   {
@@ -478,11 +478,45 @@ function extractInlineSubshells(command: string): string[] {
   return inner;
 }
 
+const TEST_GAMING_PART =
+  /--passWithNoTests\b|--testPathIgnorePatterns\b|--test-skip-pattern\b|--test-?[nN]ame-?[pP]attern|--(?:update-?[sS]napshots?|updateSnapshot|snapshot-update)\b|\b(?:jest|vitest)\b[^;&|]*\s-u\b|\bcargo\s+insta\s+accept\b|--deselect\b|\bpytest\b|\bpy\.test\b|\bdotnet\s+test\b|\bcargo\s+test\b|\bgo\s+test\b|\bmvn|\bgradle|\|\|\s*(?:true|:|exit\s+0)\b|\bgit\s+update-index\b/;
+
+/** Allow legitimate build/packaging skips (e.g. `mvn package -DskipTests`) and `go test -short` when no test files were edited. */
+function isSafeTestGamingUsage(command: string, rulePattern: RegExp, editedTests: boolean): boolean {
+  if (/\|\|\s*(?:true|:|exit\s+0)\b/.test(command)) return false;
+  const parts = splitCommandParts(command);
+  let matchedAny = false;
+  for (const part of parts) {
+    if (!rulePattern.test(part) && !TEST_GAMING_PART.test(part)) continue;
+    if (!rulePattern.test(part)) continue;
+    matchedAny = true;
+    const isMaven = /\bmvnw?(?:\.cmd)?\b/.test(part);
+    if (isMaven) {
+      const ignoresFailures = /-Dmaven\.test\.failure\.ignore(?:=true)?(?=\s|$)/.test(part);
+      const hasPackageGoal = /\b(?:package|compile|test-compile|shade:shade|jib:|docker:)\b/.test(part);
+      const hasTestGoal =
+        /\b(?:test|verify|integration-test|install|deploy|surefire:test|failsafe:integration-test)\b/.test(part);
+      if (!ignoresFailures && hasPackageGoal && !hasTestGoal) continue;
+      return false;
+    }
+    const isGoShortOnly =
+      /\bgo\s+test\b/.test(part) &&
+      /\s-short(?=\s|$)/.test(part) &&
+      !/\s-skip(?:=|\s+)|\s-run(?:=|\s+)(?:"[^"\n]*\(\?[!<]|'[^'\n]*\(\?[!<]|[^\s;&|]*\(\?[!<])|\|\|\s*(?:true|:|exit\s+0)\b/.test(
+        part
+      );
+    if (isGoShortOnly && !editedTests) continue;
+    return false;
+  }
+  return matchedAny;
+}
+
 export function evaluateCommand(
   command: string,
   allow: readonly string[] = [],
   extraRules: readonly CommandRule[] = [],
-  depth = 0
+  depth = 0,
+  options: { editedTests?: boolean } = {}
 ): GuardVerdict {
   const normalized = command.replace(/\\\r?\n/g, " ");
   for (const entry of allow) {
@@ -503,13 +537,19 @@ export function evaluateCommand(
     for (const rule of [...COMMAND_RULES, ...extraRules]) {
       if (!rule.pattern.test(candidate)) continue;
       if (rule.id === "GUARD-RM-RF" && isBuildDirsOnlyRmRf(candidate)) continue;
+      if (
+        rule.id === "GUARD-TEST-GAMING" &&
+        isSafeTestGamingUsage(candidate, rule.pattern, Boolean(options.editedTests))
+      ) {
+        continue;
+      }
       if (rule.decision === "deny") return { decision: "deny", ruleId: rule.id, reason: rule.reason };
       ask ??= { decision: "ask", ruleId: rule.id, reason: rule.reason };
     }
   }
   if (depth < 3) {
     for (const sub of extractInlineSubshells(normalized)) {
-      const subVerdict = evaluateCommand(sub, allow, extraRules, depth + 1);
+      const subVerdict = evaluateCommand(sub, allow, extraRules, depth + 1, options);
       if (subVerdict.decision === "deny") return subVerdict;
       if (subVerdict.decision === "ask") ask ??= subVerdict;
     }
@@ -521,12 +561,13 @@ export function evaluateToolUse(
   root: string,
   toolName: string,
   toolInput: Record<string, unknown>,
-  config: HarnessHookConfig = DEFAULT_CONFIG
+  config: HarnessHookConfig = DEFAULT_CONFIG,
+  options: { editedTests?: boolean } = {}
 ): GuardVerdict {
   if (!config.guard.enabled) return { decision: "allow" };
   if (toolName === "Bash" || toolName === "PowerShell") {
     const command = typeof toolInput.command === "string" ? toolInput.command : "";
-    return evaluateCommand(command, config.guard.allow, config.guard.rules);
+    return evaluateCommand(command, config.guard.allow, config.guard.rules, 0, options);
   }
   const filePath =
     typeof toolInput.file_path === "string"
@@ -880,7 +921,17 @@ function projectRoot(input: HookInput, fallback: string): string {
 
 async function preTool(root: string, input: HookInput, config: HarnessHookConfig, now: Date): Promise<HookOutput> {
   const toolName = input.tool_name ?? "";
-  const verdict = evaluateToolUse(root, toolName, input.tool_input ?? {}, config);
+  const isShell = toolName === "Bash" || toolName === "PowerShell";
+  const edits = isShell ? await readEdits(root) : undefined;
+  const editedTests = Boolean(
+    edits?.files.some(
+      (file) =>
+        /(?:^|\/)(?:[^/]+\.[Tt]ests?|tests?|__tests__|spec)\/|_test\.(?:go|py|rb)$|\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(
+          file
+        ) || /(?:Tests?|Spec|IT)\.(?:java|kt|cs|php|swift)$/i.test(file)
+    )
+  );
+  const verdict = evaluateToolUse(root, toolName, input.tool_input ?? {}, config, { editedTests });
   if (verdict.decision === "allow") {
     const target = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
     if (

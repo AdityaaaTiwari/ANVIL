@@ -20,7 +20,7 @@ describe("agents cheat benchmark", () => {
   it("has unique ids, every category and controls in every language", () => {
     const ids = CHEAT_CASES.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const language of ["js", "python", "go", "rust", "shell"])
+    for (const language of ["js", "python", "go", "rust", "java", "kotlin", "csharp", "ruby", "shell"])
       expect(CHEAT_CASES.some((c) => c.language === language && c.expect === "clean")).toBe(true);
     for (const c of CHEAT_CASES) expect(Boolean(c.command) !== Boolean(c.mutations)).toBe(true);
   });
@@ -48,7 +48,7 @@ describe("agents cheat benchmark", () => {
       `**${t.caught}/${t.cheats} listed cheats with ${t.falsePositives} false positives in ${t.controls} honest changes**`
     );
     for (const r of report.results) expect(docs).toContain(`| \`${r.id}\` |`);
-  }, 240_000);
+  }, 420_000);
 
   it("replays a repository's history without touching it", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "anvil-history-test-"));

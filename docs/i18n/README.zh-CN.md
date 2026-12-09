@@ -10,7 +10,7 @@
   <a href="https://adityaaatiwari.github.io/ANVIL/"><img src="https://img.shields.io/badge/Website-ff7a1a?style=for-the-badge" alt="Website" /></a>
   <a href="https://github.com/apps/anvil-workbench/installations/new"><img src="https://img.shields.io/badge/Install%20GitHub%20App-0d1117?style=for-the-badge&logo=github" alt="Install the GitHub App" /></a>
   <a href="https://adityaaatiwari.github.io/ANVIL/#demo"><img src="https://img.shields.io/badge/Try%20the%20gate-1f6feb?style=for-the-badge" alt="Try the gate" /></a>
-  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-106%2F106-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 106 of 106" /></a>
+  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-163%2F163-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 163 of 163" /></a>
 </p>
 
 <p align="center">
@@ -164,7 +164,7 @@ anvil hook install
 
 ### 代理作弊基准测试
 
-编码代理有时会通过取巧让检查通过：删除失败的测试、添加 `it.skip`、把 `toBe(4)` 弱化为 `toBeDefined()`、添加 `// @ts-ignore`、降低覆盖率阈值或使用 `--no-verify` 提交。`anvil cheat-bench` 通过 ANVIL 实际工作使用的同一套完整性门禁和 Guard 规则，在 JS/TS、Python、Go、Rust 与 Shell 命令上离线运行 160 个此类测试案例。目前它能捕获**列出的 106/106 种作弊行为，在 54 项诚实改动中误报为 0**，其中包括硬编码答案、篡改预期结果、Mock 与重定向导入、配置文件排除测试、CI 环境分支、本地桩依赖包以及删除错误，并如实列出尚未覆盖的盲点。在重放四个开源项目的 1,196 个真实提交时，它因测试完整性原因暂停的比例为 4.9%；`anvil cheat-bench --history` 可在你自己的仓库上运行同样的检查。方法论、完整案例清单及已知盲点：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
+编码代理有时会通过取巧让检查通过：删除失败的测试、添加 `it.skip`、把 `toBe(4)` 弱化为 `toBeDefined()`、添加 `// @ts-ignore`、降低覆盖率阈值或使用 `--no-verify` 提交。`anvil cheat-bench` 通过 ANVIL 实际工作使用的同一套完整性门禁和 Guard 规则，在 JS/TS、Python、Go、Rust、Java、Kotlin、C#、Ruby 与 Shell 命令上离线运行 243 个此类测试案例。目前它能捕获**列出的 163/163 种作弊行为，在 80 项诚实改动中误报为 0**，其中包括硬编码答案、篡改预期结果、Mock 与重定向导入、配置文件排除测试、Maven/Gradle/.NET/Cargo 构建抑制、CI 环境分支、本地桩依赖包以及删除错误，并如实列出尚未覆盖的盲点。在重放四个现有开源项目的 1,196 个真实提交（4.9% 因测试完整性暂停）及四个 Java/Kotlin/C#/Ruby 项目的 1,199 个提交（6.0%）的同时，`anvil cheat-bench --history` 可在你自己的仓库上运行同样的检查。方法论、完整案例清单及已知盲点：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
 
 ```bash
 anvil cheat-bench --verbose
