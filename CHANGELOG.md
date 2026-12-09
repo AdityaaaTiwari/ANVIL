@@ -2,7 +2,11 @@
 
 ## Unreleased
 
+### Changed
+- **Mutation boundary and race tests** for MCP workspace paths, permission policies, workspace browsing and broker audit events. Per-file Stryker scores on Linux: workspace-path 86.8%, permission-policy 90.0%, workspace-tool-broker 89.8%, workspace-browser 93.1% (`docs/TEST-COVERAGE-REPORT.md`).
+
 ### Security
+- **Workspace preview and permission policy reject a file swapped at open time on Windows.** Windows has no `O_NOFOLLOW`, so a preview file or `.anvil/permissions.json` replaced by a symlink (or another file) between validation and `open` was read. Both now compare the opened handle with a fresh `lstat` (symlink, inode, device) and refuse a mismatch. Covered by `tests/mutation-boundaries-*-race.test.ts`.
 - **Guard fails closed on malformed hook input.** When an agent sent hook JSON that did not parse (truncated, corrupted, or a changed format), the pre-tool Guard allowed the tool call silently, across Claude Code, Cursor, Codex and Gemini CLI. It now denies with a clear reason and a stderr warning; stop hooks follow `stopHook.onError`; a leading UTF-8 BOM is accepted. Found by new contract tests; covered by `tests/hook-malformed-input.test.ts`, and `docs/security/failure-behaviour.md` is updated.
 
 ### Added

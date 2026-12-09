@@ -40,6 +40,21 @@ Measured locally on **2026-12-06** across ANVIL's critical security, path-safety
 
 ---
 
+## 2b. Boundary modules re-measured on 2026-12-10
+
+New boundary and race tests (`tests/mutation-boundaries-*.test.ts`) were added for the four workspace security boundaries and each module was re-measured on Linux with `npx stryker run --mutate <file>` (same `vitest.mutation.config.ts`). `harness-hooks.ts` and `verified-loop.ts` were not re-measured in this pass (both changed since 2026-12-06), so no new combined score for all six targets is published here.
+
+| Module | 2026-12-06 | 2026-12-10 | Killed / Timeout / Survived / No coverage |
+| --- | ---: | ---: | --- |
+| `src/mcp/workspace-path.ts` | 65.06% | **86.75%** | 72 / 0 / 9 / 2 |
+| `src/core/permission-policy.ts` | 73.74% | **89.95%** | 188 / 0 / 21 / 0 |
+| `src/core/workspace-tool-broker.ts` | 87.50% | **89.84%** | 115 / 0 / 13 / 0 |
+| `src/core/workspace-browser.ts` | 57.54% | **93.12%** | 176 / 0 / 11 / 2 |
+
+The race tests mock `node:fs/promises` to swap a path between validation and use (symlink swapped in, file replaced, directory resolving outside the workspace). They found one real gap: on Windows, where `O_NOFOLLOW` does not exist, a policy or preview file swapped for a symlink or another file between the check and `open` was read. `readWorkspaceFile` and `loadPermissionPolicy` now compare the opened handle with a fresh `lstat` (symlink, inode and device) and reject a mismatch.
+
+Remaining survivors are mostly Windows-only branches that cannot fail on Linux (`process.platform === "win32"` case folding), defensive checks that only a race can reach after earlier checks pass, and equivalent mutants (for example `""` vs `"."` as the default path, and `utf8` vs empty encoding on Node reads).
+
 ## 3. Top 10 Baseline Surviving Mutants That Mattered Most
 
 Added focused regression tests in [`tests/mutation-critical-modules.test.ts`](../tests/mutation-critical-modules.test.ts) without altering production source behavior:
