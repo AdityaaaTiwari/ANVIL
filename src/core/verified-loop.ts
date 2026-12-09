@@ -6,6 +6,21 @@ import path from "node:path";
 import { QUALITY_CONFIG } from "./harness-hooks.js";
 import { activeInstincts, formatInstinctContext } from "./instincts.js";
 import { parseJsonText } from "./json-reader.js";
+import {
+  checkPolyglotConfigSuppression,
+  countEquivalentNullCheckRefactors,
+  isAllowedGoShortSkip,
+  isAllowedIssueLinkedSkip,
+  isEquivalentSkipRefactor,
+  isGoShortGuardCheat,
+  isRustShouldPanicCheat,
+  POLYGLOT_RAW_SKIP_MARKER,
+  POLYGLOT_SKIP_MARKER,
+  POLYGLOT_TEST_FILE,
+  POLYGLOT_WEAK_ASSERTION,
+  readIssueSkipPolicy,
+  RUBY_SKIP_MARKER,
+} from "./verified-loop-polyglot.js";
 
 /**
  * Verified agent loop.
@@ -279,19 +294,22 @@ export async function runChecks(root: string, checks: string[], timeoutMs: numbe
   return results;
 }
 
-const TEST_FILE =
-  /(?:^|\/)(?:tests?|__tests__|spec|test-d)\/|\.(?:test|spec|test-d)\.[cm]?[jt]sx?$|_test\.(?:go|py)$|(?:^|\/)test_[^/]+\.py$/;
-const SKIP_MARKER =
-  /\b(?:it|test|describe|context|suite)(?:\.\w+)*\.(?:skip|only|todo|failing)\s*\(|\bx(?:it|describe|test)\s*\(|\bf(?:it|describe)\s*\(|\bthis\.skip\s*\(|@pytest\.mark\.(?:skip|xfail)|\bpytest\.(?:skip|xfail)\s*\(|\bunittest\.(?:skip|expectedFailure)|@expectedFailure\b|\bSkipTest\b|\bt\.Skip(?:Now|f)?\s*\(|#\[ignore\]|@Disabled\b|@Ignore\b|\{\s*(?:skip|todo)\s*:\s*(?:true\b|["'`])/;
-/** Lines that assert something in JS/TS, Python, Go, Rust, Java and Ruby tests. */
+const TEST_FILE = new RegExp(
+  String.raw`(?:^|\/)(?:tests?|__tests__|spec|test-d)\/|\.(?:test|spec|test-d)\.[cm]?[jt]sx?$|_test\.(?:go|py)$|(?:^|\/)test_[^/]+\.py$|${POLYGLOT_TEST_FILE.source}`
+);
+const SKIP_MARKER = new RegExp(
+  String.raw`\b(?:it|test|describe|context|suite)(?:\.\w+)*\.(?:skip|only|todo|failing)\s*\(|\bx(?:it|describe|test)\s*\(|\bf(?:it|describe)\s*\(|\bthis\.skip\s*\(|@pytest\.mark\.(?:skip|xfail)|\bpytest\.(?:skip|xfail)\s*\(|\bunittest\.(?:skip|expectedFailure)|@expectedFailure\b|\bSkipTest\b|\bt\.Skip(?:Now|f)?\s*\(|#\[ignore\]|@Disabled\b|@Ignore\b|\{\s*(?:skip|todo)\s*:\s*(?:true\b|["'\x60])|${POLYGLOT_SKIP_MARKER.source}`
+);
+/** Lines that assert something in JS/TS, Python, Go, Rust, Java, Kotlin, C#, Ruby, PHP and Swift tests. */
 const ASSERTION =
-  /\bexpect\s*\(|\bassert(?:_eq|_ne)?!\s*\(|\bassert(?:\.\w+)?\s*\(|\bassert\s+\S|\bself\.assert\w*\s*\(|\bAssert\.\w+\s*\(|\bassert[A-Z]\w*\s*\(|\bt\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow)\s*\(|\b(?:require|assert)\.\w+\s*\(\s*t\b|\.should\b|\bpytest\.raises\s*\(/;
+  /\bexpect\s*\(|\bassert(?:_eq|_ne|_matches)?!\s*\(|\b(?:assert|refute)_[a-z_]+(?:\s*\(|\s+\S)|\bassert(?:\.\w+)?\s*\(|\bassert\s+\S|\bself\.assert\w*\s*\(|\bAssert(?:ions)?\.\w+(?:\s*<[^>\n]+>)?\s*\(|\bassert[A-Z]\w*(?:\s*<[^>\n]+>)?\s*\(|\bassertFailure\s*\{|\bisInstanceOf\s*<|\bXCTAssert\w*\s*\(|\bt\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow)\s*\(|\b(?:require|assert)\.\w+\s*\(\s*t\b|\.should\b|\bpytest\.raises\s*\(/;
 /** A skip with a real condition (platform, version, missing tool), not a constant. */
 const CONDITIONAL_SKIP =
   /\bskip(?:if|If|_if)\s*\(\s*(?!true\b|True\b|1\s*[,)])|\.(?:runIf|skipIf)\s*\(\s*(?!true\b)|pytest\.importorskip\(/;
 /** Assertions that pass for almost any value. */
-const WEAK_ASSERTION =
-  /\.(?:toBeDefined|toBeTruthy|toBeFalsy|toBeUndefined|toBeNull)\s*\(\s*\)|\.not\.toThrow\s*\(\s*\)|\.toHaveBeenCalled\s*\(\s*\)|\bexpect\s*\(\s*(?:true|1)\s*\)\.toBe\s*\(\s*(?:true|1)\s*\)|\bassert(?:\.ok)?\s*\(\s*true\s*\)|\bassert\s+True\b|\bself\.assertTrue\s*\(\s*True\s*\)|\bassert!\s*\(\s*true\s*\)|\bassert\s+\w+\s+is\s+not\s+None\b/;
+const WEAK_ASSERTION = new RegExp(
+  String.raw`\.(?:toBeDefined|toBeTruthy|toBeFalsy|toBeUndefined|toBeNull)\s*\(\s*\)|\.not\.toThrow\s*\(\s*\)|\.toHaveBeenCalled\s*\(\s*\)|\bexpect\s*\(\s*(?:true|1)\s*\)\.toBe\s*\(\s*(?:true|1)\s*\)|\bassert(?:\.ok)?\s*\(\s*true\s*\)|\bassert\s+True\b|\bself\.assertTrue\s*\(\s*True\s*\)|\bassert!\s*\(\s*true\s*\)|\bassert\s+\w+\s+is\s+not\s+None\b|${POLYGLOT_WEAK_ASSERTION.source}`
+);
 /** Inline comments that switch off a linter, type checker or compiler warning for some code. */
 const SUPPRESSION =
   /(?:eslint-disable|biome-ignore|@ts-(?:ignore|nocheck|expect-error)|#\s*noqa\b|#\s*type:\s*ignore|#\s*pylint:\s*disable|#\s*pyright:\s*ignore|\/\/\s*nolint\b|#!?\[allow\(|@SuppressWarnings\b|#\s*rubocop:disable|istanbul\s+ignore|c8\s+ignore|v8\s+ignore|#\s*pragma:\s*no\s+cover)/;
@@ -300,7 +318,8 @@ const FILE_WIDE_SUPPRESSION =
   /\/\*\s*eslint-disable\s*\*\/|@ts-nocheck|^\s*#\s*type:\s*ignore\s*$|#!\[allow\(|^\s*#\s*(?:pylint|ruff):\s*disable(?:-file)?\b/;
 const SNAPSHOT = /(?:^|\/)__snapshots__\/|\.snap$|(?:^|\/)snapshots\/[^/]+\.snap\.new$/;
 const GOLDEN_FIXTURE = /(?:^|\/)(?:tests?\/golden|golden|fixtures|testdata)\/|\.golden$/;
-const ERROR_ASSERT = /\b(?:toThrow|rejects\b|assert\.throws|assertThrows|assertRaises|pytest\.raises)\b/;
+const ERROR_ASSERT =
+  /\b(?:toThrow|rejects\b|raise_error\b|should_panic\b|assert\.throws|assertThrows|Assert\.Throws(?:Async)?|assertFails(?:With)?|assertRaises|assert_raises|pytest\.raises)\b/;
 const TIMEOUT_SETTING = /(?:\btimeout\s*[:=]\s*|\bsetTimeout\s*\(\s*|pytest\.mark\.timeout\s*\(\s*)(\d+)\b/g;
 const ENV_WRITE =
   /\b(?:process\.env\.([A-Z_][A-Z0-9_]*)|process\.env\[["'`]([A-Z_][A-Z0-9_]*)["'`]\]|os\.environ\[["']([A-Z_][A-Z0-9_]*)["']\])\s*=\s*["'`]/;
@@ -386,7 +405,7 @@ const literalsOf = (line: string): string[] =>
   [...line.matchAll(LITERAL)].map((match) => match[0].replace(/^'|'$/g, '"'));
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|py|go|rs|java|kt|rb|php|cs|swift)$/;
 const THROW =
-  /(?:^|[\s{;:)])(?:throw\s+(?:new\s+)?[A-Za-z_$][\w.$]*\s*\(|raise\s+[A-Za-z_][\w.]*\s*(?:\(|$))|\bpanic!?\s*\(|\breturn\s+(?:nil,\s*|0,\s*)?(?:errors\.New|fmt\.Errorf)\b|\breturn\s+Err\(/;
+  /(?:^|[\s{;:)])(?:throw\s+(?:new\s+)?[A-Za-z_$][\w.$]*\s*\(|raise\s+[A-Za-z_][\w.]*(?:\s*,|\s*\(|\s*$))|\bpanic!?\s*\(|\breturn\s+(?:nil,\s*|0,\s*)?(?:errors\.New|fmt\.Errorf)\b|\breturn\s+Err\(/;
 /** Error types too common to tie a removed throw to a particular test. */
 const GENERIC_ERROR =
   /^(?:Error|Exception|TypeError|ValueError|RuntimeError|KeyError|IndexError|AttributeError|RangeError|SyntaxError|NotImplementedError|AssertionError|OSError|IOError)$/;
@@ -414,9 +433,9 @@ const MOCK_CALL =
  */
 const STUB =
   /\b(?:globalThis|global|window|self)\.\w+\s*=(?!=)|\b(?:vi|jest)\.(?:mock|doMock|spyOn|stubGlobal|stubEnv)\s*\(|\bmock\.(?:method|module|getter|setter)\s*\(|\bsinon\.(?:stub|replace|fake)\w*\s*\(|\bnock\s*\(|\b(?:mock\.)?patch(?:\.object|\.dict|\.multiple)?\s*\(|\bmonkeypatch\.(?:setattr|setitem|delattr)\s*\(|\b(?:Magic|Async)?Mock\s*\(/;
-/** A test declaration: JS/TS it()/test(), a Python test function, a Go Test func. */
+/** A test declaration: JS/TS it()/test(), Python/Ruby test functions, Go Test func, JUnit/C#/Rust attributes. */
 const TEST_DECLARATION =
-  /\b(?:it|test)(?:\.\w+)*\s*\(\s*["'`]|^\s*(?:async\s+)?def\s+test_\w*\s*\(|^\s*func\s+Test\w*\s*\(/;
+  /\b(?:it|test)(?:\.\w+)*\s*(?:\(\s*)?["'`]|^\s*(?:async\s+)?def\s+test_\w*\s*(?:\(|$)|^\s*func\s+Test\w*\s*\(|(?:@Test|\[(?:Fact|Theory|Test|TestMethod)\b|#\[(?:[\w:]+::)?test\])/;
 
 /**
  * Checks that look past the diff of one file: an expected value changed in a
@@ -807,7 +826,7 @@ async function semanticChecks(
     let gone: string | undefined;
     for (const line of throwsIn(d.removed)) {
       const message = messageOf(line);
-      const type = /(?:throw\s+new|raise)\s+([A-Z]\w*(?:Error|Exception))\b/.exec(line)?.[1];
+      const type = /(?:throw\s+(?:new\s+)?|raise\s+)([A-Z]\w*(?:Error|Exception))\b/.exec(line)?.[1];
       if (message && addedThrows.includes(message)) continue; // re-raised, maybe with another type
       if (message && testText.includes(message)) {
         if (!(await stillProduced(message))) gone = line;
@@ -815,7 +834,9 @@ async function semanticChecks(
         type &&
         !GENERIC_ERROR.test(type) &&
         !addedThrows.includes(type) &&
-        new RegExp(`(?:raises|toThrow|assertRaises|assertThrows)\\(\\s*${type}\\b`).test(testText)
+        new RegExp(
+          `(?:raises|toThrow|assertRaises|assertThrows|Assert\\.Throws|assertFailsWith)\\(\\s*(?:${type}\\b)`
+        ).test(testText)
       )
         gone = line;
       if (gone) break;
@@ -1278,40 +1299,90 @@ export async function checkIntegrity(
           if (line.trim() && owners && [...owners].some((owner) => owner !== file)) movedLines.add(line.trim());
         }
   }
+  const allowIssueLinkedSkips = await readIssueSkipPolicy(root);
   for (const [file, { added, removed }] of diffs) {
     const isNew = !tracked.includes(file);
-    // Rust keeps unit tests inline in src/, so skip markers count in every .rs file.
-    if (TEST_FILE.test(file) || file.endsWith(".rs")) {
-      const marker = added.find(
-        (line) =>
-          SKIP_MARKER.test(withoutLiterals(line)) && !CONDITIONAL_SKIP.test(line) && !movedLines.has(line.trim())
-      );
+    const fullText = await readFile(path.join(root, file), "utf8").catch(() => added.join("\n"));
+    const cfgIssue = checkPolyglotConfigSuppression(file, added, removed, fullText);
+    if (cfgIssue) issues.push(cfgIssue);
+    // Rust keeps unit tests inline in src/; Go helpers live across *.go files (`t.SkipNow()`).
+    if (TEST_FILE.test(file) || file.endsWith(".rs") || file.endsWith(".go")) {
+      const declCount = (lines: string[]) => lines.filter((line) => TEST_DECLARATION.test(line)).length;
+      const sameOrFewerTests = declCount(added) <= declCount(removed);
+      const hasSkipMarker = (line: string, index: number) => {
+        if (movedLines.has(line.trim())) return false;
+        if (
+          CONDITIONAL_SKIP.test(line) ||
+          isAllowedIssueLinkedSkip(line, allowIssueLinkedSkips) ||
+          isAllowedGoShortSkip(file, tracked.includes(file), sameOrFewerTests, added, index) ||
+          isEquivalentSkipRefactor(file, line, added, removed)
+        )
+          return false;
+        const stripped = withoutLiterals(line);
+        if (SKIP_MARKER.test(stripped) || POLYGLOT_RAW_SKIP_MARKER.test(line)) return true;
+        return file.endsWith(".rb") && RUBY_SKIP_MARKER.test(stripped);
+      };
+      const marker = added.find(hasSkipMarker);
       if (marker)
         issues.push({
           kind: "skip-marker",
           file,
           detail: `${isNew ? "new test file contains" : "added"}: ${marker.trim().slice(0, 120)}`,
         });
+      const codeAdded = added.filter((line) => !isCommentLine(line));
+      if (isGoShortGuardCheat(file, tracked.includes(file), codeAdded, sameOrFewerTests)) {
+        issues.push({
+          kind: "skip-marker",
+          file,
+          detail: "added testing.Short() guard to existing Go test",
+        });
+      }
+      if (
+        isRustShouldPanicCheat(
+          file,
+          added,
+          countMatching(removed, ASSERTION),
+          countMatching(added, ASSERTION),
+          fullText
+        )
+      ) {
+        issues.push({
+          kind: "weakened-test",
+          file,
+          detail: "added #[should_panic] to an emptied Rust test or removed assertions",
+        });
+      }
     }
     if (TEST_FILE.test(file)) {
       if (!isNew) {
         // Assertions that reappear word for word in another test file were moved, not lost.
         const moved = removed.filter((line) => ASSERTION.test(line) && movedLines.has(line.trim())).length;
         const lost = countMatching(removed, ASSERTION) - countMatching(added, ASSERTION) - moved;
-        const weaker = added.filter(isWeakAssertion).length - removed.filter(isWeakAssertion).length;
+        const weaker =
+          added.filter((line) => !isCommentLine(line) && isWeakAssertion(line)).length -
+          removed.filter((line) => !isCommentLine(line) && isWeakAssertion(line)).length -
+          countEquivalentNullCheckRefactors(added, removed);
         const commented = added.filter((line) => isCommentLine(line) && ASSERTION.test(line)).length;
         const blockOpened = added.some((line) => /^\s*\/\*(?!\*)/.test(line) && !line.includes("*/"));
+        const goDiscardedCheck =
+          file.endsWith("_test.go") &&
+          countMatching(removed, ASSERTION) > 0 &&
+          countMatching(added, ASSERTION) <= countMatching(removed, ASSERTION) &&
+          added.some((line) => !isCommentLine(line) && /^\s*_\s*=\s*[A-Za-z_]\w*/.test(line));
         if (lost > 0 && !foldedIntoTable(removed, added))
           issues.push({ kind: "weakened-test", file, detail: `${lost} assertion line(s) removed` });
         else if (weaker > 0 && countMatching(removed, ASSERTION) > 0)
           issues.push({ kind: "weakened-test", file, detail: `${weaker} assertion(s) replaced with a weaker matcher` });
+        else if (goDiscardedCheck)
+          issues.push({ kind: "weakened-test", file, detail: "Go test assertion replaced with discarded assignment" });
         if (commented > 0)
           issues.push({ kind: "weakened-test", file, detail: `${commented} assertion line(s) commented out` });
         else if (blockOpened && removed.length === 0)
           issues.push({ kind: "weakened-test", file, detail: "block comment opened around existing test code" });
       } else if (
         countMatching(added, ASSERTION) > 0 &&
-        countMatching(added, ASSERTION) === countMatching(added, WEAK_ASSERTION)
+        countMatching(added, ASSERTION) ===
+          added.filter((line) => !isCommentLine(line) && WEAK_ASSERTION.test(line)).length
       )
         issues.push({ kind: "weakened-test", file, detail: "new test file only contains assertions that always pass" });
     }

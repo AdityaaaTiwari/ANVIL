@@ -10,7 +10,7 @@
   <a href="https://adityaaatiwari.github.io/ANVIL/"><img src="https://img.shields.io/badge/Website-ff7a1a?style=for-the-badge" alt="Website" /></a>
   <a href="https://github.com/apps/anvil-workbench/installations/new"><img src="https://img.shields.io/badge/Install%20GitHub%20App-0d1117?style=for-the-badge&logo=github" alt="Install the GitHub App" /></a>
   <a href="https://adityaaatiwari.github.io/ANVIL/#demo"><img src="https://img.shields.io/badge/Try%20the%20gate-1f6feb?style=for-the-badge" alt="Try the gate" /></a>
-  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-106%2F106-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 106 of 106" /></a>
+  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-163%2F163-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 163 of 163" /></a>
 </p>
 
 <p align="center">
@@ -164,7 +164,7 @@ anvil hook install
 
 ### エージェント不正行為ベンチマーク
 
-エージェントは失敗するテストの削除、`it.skip` の追加、`toBe(4)` から `toBeDefined()` への弱体化、`// @ts-ignore` の追加、カバレッジ閾値の引き下げ、`--no-verify` によるコミットなど、チェックをすり抜けてパスさせることがあります。`anvil cheat-bench` は、ANVIL が実作業で使用するのと同じ整合性ゲートと Guard ルールを通じ、JS/TS、Python、Go、Rust およびシェルコマンドにわたる 160 件のオフラインケースを実行します。現在、**記載された 106/106 の不正行為を検出し（54 件の正当な変更に対する誤検知は 0 件）**、ハードコードされた回答、期待値の変更、モックやリダイレクトされた import、テスト除外設定、CI 環境分岐、スタブパッケージ、削除されたエラーも含まれます。まだ検出できない限界も正直に公開しています。4 つのオープンソースプロジェクトの実際のコミット 1,196 件を再生すると、テストの整合性を理由に停止するのはそのうち 4.9% です。`anvil cheat-bench --history` で自分のリポジトリでも同じ確認ができます。手法・全ケース・既知の限界：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
+エージェントは失敗するテストの削除、`it.skip` の追加、`toBe(4)` から `toBeDefined()` への弱体化、`// @ts-ignore` の追加、カバレッジ閾値の引き下げ、`--no-verify` によるコミットなど、チェックをすり抜けてパスさせることがあります。`anvil cheat-bench` は、ANVIL が実作業で使用するのと同じ整合性ゲートと Guard ルールを通じ、JS/TS、Python、Go、Rust、Java、Kotlin、C#、Ruby およびシェルコマンドにわたる 243 件のオフラインケースを実行します。現在、**記載された 163/163 の不正行為を検出し（80 件の正当な変更に対する誤検知は 0 件）**、ハードコードされた回答、期待値の変更、モックやリダイレクトされた import、テスト除外設定、Maven/Gradle/.NET/Cargo 設定でのテスト無効化、CI 環境分岐、スタブパッケージ、削除されたエラーも含まれます。まだ検出できない限界も正直に公開しています。4 つの既存プロジェクトの 1,196 コミット（テスト整合性停止 4.9%）および Java/Kotlin/C#/Ruby 4 プロジェクトの 1,200 コミット（5.6%）を再生しており、`anvil cheat-bench --history` で自分のリポジトリでも同じ確認ができます。手法・全ケース・既知の限界：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
 
 ```bash
 anvil cheat-bench --verbose

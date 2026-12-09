@@ -18,6 +18,7 @@ export const GatePolicySchema = z
   .object({
     version: z.literal(1).default(1),
     integrity: z.enum(["block", "warn", "off"]).default("block"),
+    allowIssueLinkedSkips: z.boolean().optional(),
     security: z
       .object({
         maxCritical: z.number().int().min(0).default(0),

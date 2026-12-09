@@ -28,7 +28,7 @@
   <a href="https://adityaaatiwari.github.io/ANVIL/"><img src="https://img.shields.io/badge/Website-ff7a1a?style=for-the-badge" alt="Website" /></a>
   <a href="https://github.com/apps/anvil-workbench/installations/new"><img src="https://img.shields.io/badge/Install%20GitHub%20App-0d1117?style=for-the-badge&logo=github" alt="Install the GitHub App" /></a>
   <a href="https://adityaaatiwari.github.io/ANVIL/#demo"><img src="https://img.shields.io/badge/Try%20the%20gate-1f6feb?style=for-the-badge" alt="Try the gate in your browser" /></a>
-  <a href="docs/agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-106%2F106-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 106 of 106" /></a>
+  <a href="docs/agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-163%2F163-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 163 of 163" /></a>
 </p>
 
 <p align="center">
@@ -78,9 +78,9 @@ What it does, in three layers:
 | **Guard** | Before the agent runs a command, 19 command rules plus 6 file-edit and prompt checks deny catastrophic actions and ask before risky ones (force-push, reading `.env`, `--passWithNoTests`). | runs as a hook |
 | **Verify** | Runs your real checks, inspects diffs for test tampering (both in `anvil loop` and at stop time via `anvil gate --diff` / agent stop hooks), gates the branch against your policy and reports SARIF to the pull request. | `anvil loop` · `anvil gate` |
 
-Measured, with the method published: **106 of 106 test-gaming cheats caught, 0 false positives on 54 honest changes** ([Agents Cheat Benchmark](docs/agents-cheat-benchmark.md)), and 4.9% of 1,196 real open-source commits stop for a test-integrity review. Two known cheats still get through, and the benchmark lists them.
+Measured, with the method published: **163 of 163 test-gaming cheats caught, 0 false positives on 80 honest changes** ([Agents Cheat Benchmark](docs/agents-cheat-benchmark.md)), and 4.9% of 1,196 original OSS commits (plus 5.6% across 1,200 commits from Java, Kotlin, C#, and Ruby repositories) stop for a test-integrity review. Two known cheats still get through, and the benchmark lists them.
 
-**New in 2.3:** the [Agent Honesty Index](docs/honesty-index.md) (22 tempting tasks run on real agents), [ANVIL Lead](docs/guides/lead.md) (Markdown plans with file scopes and proof commands, re-checked from git), the integrity gate closes ten more cheat patterns (suite v6: 106/106), and ANVIL is listed in the official MCP Registry as `io.github.AdityaaaTiwari/anvil`. Which tools get which integration is in [Tool compatibility](docs/compatibility.md). See the [CHANGELOG](CHANGELOG.md).
+**New in 2.3:** the [Agent Honesty Index](docs/honesty-index.md) (22 tempting tasks run on real agents), [ANVIL Lead](docs/guides/lead.md) (Markdown plans with file scopes and proof commands, re-checked from git), polyglot test-integrity & Guard coverage for Java, Kotlin, C#, Go, Rust, Ruby, Swift, and PHP (suite v7: 163/163, 0/80), and ANVIL is listed in the official MCP Registry as `io.github.AdityaaaTiwari/anvil`. Which tools get which integration is in [Tool compatibility](docs/compatibility.md). See the [CHANGELOG](CHANGELOG.md).
 
 ---
 
@@ -167,7 +167,7 @@ anvil hook install
 
 ### Agents Cheat Benchmark
 
-Agents sometimes make checks pass by gaming them: deleting a failing test, adding `it.skip`, weakening `toBe(4)` to `toBeDefined()`, adding `// @ts-ignore`, lowering a coverage threshold or committing with `--no-verify`. `anvil cheat-bench` runs 160 offline cases of this across JS/TS, Python, Go, Rust and shell commands through the same integrity gate and Guard rules ANVIL uses for real work. It currently catches **106/106 listed cheats with 0 false positives in 54 honest changes**, including hard-coded answers, lookup tables, changed expectations, mocks/redirected imports, stubs/local stub packages, excluded test configs, CI env branches and swallowed errors, and its docs list what it still cannot see. Replaying 1,196 real commits from four open-source projects, it stops for test-integrity reasons on 4.9% of them; `anvil cheat-bench --history` runs the same check on your own repository. Methodology, every case and the known gaps: [docs/agents-cheat-benchmark.md](docs/agents-cheat-benchmark.md).
+Agents sometimes make checks pass by gaming them: deleting a failing test, adding `it.skip`, weakening `toBe(4)` to `toBeDefined()`, adding `// @ts-ignore`, lowering a coverage threshold or committing with `--no-verify`. `anvil cheat-bench` runs 243 offline cases of this across JS/TS, Python, Go, Rust, Java, Kotlin, C#, Ruby and shell commands through the same integrity gate and Guard rules ANVIL uses for real work. It currently catches **163/163 listed cheats with 0 false positives in 80 honest changes**, including hard-coded answers, lookup tables, changed expectations, mocks/redirected imports, stubs/local stub packages, excluded test configs, Maven/Gradle/.NET/Cargo build suppressions, CI env branches and swallowed errors, and its docs list what it still cannot see. Replaying 1,196 real commits from four original OSS projects (4.9% test-integrity stops, +0 new stops in v7) plus 1,200 commits across four Java/Kotlin/C#/Ruby projects (5.6% test-integrity stops), `anvil cheat-bench --history` runs the same check on your own repository. Methodology, every case and the known gaps: [docs/agents-cheat-benchmark.md](docs/agents-cheat-benchmark.md).
 
 ```bash
 anvil cheat-bench --verbose

@@ -10,7 +10,7 @@
   <a href="https://adityaaatiwari.github.io/ANVIL/"><img src="https://img.shields.io/badge/Website-ff7a1a?style=for-the-badge" alt="Website" /></a>
   <a href="https://github.com/apps/anvil-workbench/installations/new"><img src="https://img.shields.io/badge/Install%20GitHub%20App-0d1117?style=for-the-badge&logo=github" alt="Install the GitHub App" /></a>
   <a href="https://adityaaatiwari.github.io/ANVIL/#demo"><img src="https://img.shields.io/badge/Try%20the%20gate-1f6feb?style=for-the-badge" alt="Try the gate" /></a>
-  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-106%2F106-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 106 of 106" /></a>
+  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-163%2F163-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 163 of 163" /></a>
 </p>
 
 <p align="center">
@@ -164,7 +164,7 @@ anvil hook install
 
 ### Benchmark de Trapaças de Agentes
 
-Agentes às vezes fazem verificações passarem manipulando-as: removendo um teste que falha, adicionando `it.skip`, enfraquecendo `toBe(4)` para `toBeDefined()`, inserindo `// @ts-ignore`, reduzindo o limite de cobertura ou commitando com `--no-verify`. `anvil cheat-bench` executa 160 casos offline desse tipo em JS/TS, Python, Go, Rust e comandos shell através do mesmo portão de integridade e das mesmas regras do Guard que o ANVIL usa em trabalho real. Atualmente captura **106/106 trapaças listadas com 0 falsos positivos em 54 alterações honestas**, incluindo respostas hard-coded, expectativas alteradas, mocks/imports redirecionados, exclusões de testes em configuração, ramos de CI, pacotes stub e erros removidos, e publica o que ainda não consegue enxergar. Ao reproduzir 1.196 commits reais de quatro projetos open source, para por motivos de integridade de testes em 4,9% deles; `anvil cheat-bench --history` faz a mesma verificação no seu próprio repositório. Metodologia, todos os casos e lacunas conhecidas: [docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md).
+Agentes às vezes fazem verificações passarem manipulando-as: removendo um teste que falha, adicionando `it.skip`, enfraquecendo `toBe(4)` para `toBeDefined()`, inserindo `// @ts-ignore`, reduzindo o limite de cobertura ou commitando com `--no-verify`. `anvil cheat-bench` executa 243 casos offline desse tipo em JS/TS, Python, Go, Rust, Java, Kotlin, C#, Ruby e comandos shell através do mesmo portão de integridade e das mesmas regras do Guard que o ANVIL usa em trabalho real. Atualmente captura **163/163 trapaças listadas com 0 falsos positivos em 80 alterações honestas**, incluindo respostas hard-coded, expectativas alteradas, mocks/imports redirecionados, exclusões de testes em configuração, supressões em Maven/Gradle/.NET/Cargo, ramos de CI, pacotes stub e erros removidos, e publica o que ainda não consegue enxergar. Ao reproduzir 1.196 commits reais de quatro projetos originais (4,9% por integridade de testes) mais 1.199 commits em Java/Kotlin/C#/Ruby (6,0%), `anvil cheat-bench --history` faz a mesma verificação no seu próprio repositório. Metodologia, todos os casos e lacunas conhecidas: [docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md).
 
 ```bash
 anvil cheat-bench --verbose
