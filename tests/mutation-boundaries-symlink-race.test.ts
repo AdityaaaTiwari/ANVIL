@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { constants } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { readWorkspaceFile } from "../src/core/workspace-browser.js";
@@ -43,8 +43,8 @@ afterEach(async () => {
 describe("final-component symlink race boundaries", () => {
   // Linux/macOS: O_NOFOLLOW rejects the swapped symlink. Windows: the post-open lstat/ino check rejects it.
   it("does not read a file replaced by an outside symlink between validation and open", async ({ skip }) => {
-    root = await mkdtemp(path.join(os.tmpdir(), "anvil-boundary-race-"));
-    outside = await mkdtemp(path.join(os.tmpdir(), "anvil-boundary-race-outside-"));
+    root = await realpath(await mkdtemp(path.join(os.tmpdir(), "anvil-boundary-race-")));
+    outside = await realpath(await mkdtemp(path.join(os.tmpdir(), "anvil-boundary-race-outside-")));
     const file = path.join(root, "preview.ts");
     const outsideFile = path.join(outside, "outside.ts");
     const probe = path.join(root, "symlink-permission-probe.ts");
@@ -61,8 +61,8 @@ describe("final-component symlink race boundaries", () => {
   });
 
   it("rejects the swap even where O_NOFOLLOW is unavailable (Windows)", async ({ skip }) => {
-    root = await mkdtemp(path.join(os.tmpdir(), "anvil-boundary-race-"));
-    outside = await mkdtemp(path.join(os.tmpdir(), "anvil-boundary-race-outside-"));
+    root = await realpath(await mkdtemp(path.join(os.tmpdir(), "anvil-boundary-race-")));
+    outside = await realpath(await mkdtemp(path.join(os.tmpdir(), "anvil-boundary-race-outside-")));
     const file = path.join(root, "preview.ts");
     const outsideFile = path.join(outside, "outside.ts");
     const probe = path.join(root, "symlink-permission-probe.ts");
