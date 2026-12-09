@@ -152,25 +152,25 @@ How to read it:
 - **Most stops are CI or config edits** (102 of 161). ANVIL stops on those on purpose:
   an agent editing the workflow that runs its own tests is exactly what a person should
   look at. If your agents never touch CI, expect about 1 stop in 20 commits.
-- **Suite v7 added 0 stops on the original four projects:** replaying `ky`, `click`, `cobra` (`299` non-merge commits re-evaluated cleanly on Windows), and `ripgrep` against `origin/main` with `--compare` yields **0 added, 0 removed, and 0 changed stops** across all 1,195 commits (`ky` 31/22, `click` 39/22, `cobra` 68/13, `ripgrep` 22/2).
+- **Suite v7 added 0 stops on the original four projects:** re-measured on Linux, the replay totals are unchanged at 1,196 commits, 161 stopped and 59 for test-integrity reasons (`ky` 31/22, `click` 39/22, `cobra` 69/13, `ripgrep` 22/2).
 
-### Polyglot history replay (`1,199` commits across Java, Kotlin, C#, Ruby)
+### Polyglot history replay (`1,200` commits across Java, Kotlin, C#, Ruby)
 
-To measure the new polyglot rules outside our own test suite, we also replayed the 300 most recent non-merge commits across four popular polyglot repositories before (`origin/main`) and after suite v7:
+To measure the new polyglot rules outside our own test suite, we also replayed the 300 most recent non-merge commits across four popular polyglot repositories before (`origin/main`) and after suite v7 (Linux, 9 December 2026):
 
 | Repository | Commits | Before (`origin/main`) | After (suite v7) | For test-integrity reasons | Only CI/config edits | Delta vs `origin/main` |
 | --- | --- | --- | --- | --- | --- | --- |
 | [google/gson](https://github.com/google/gson) (Java) @ `b222bd63` | 300 | 79 (30) | 79 (26.3%) | 30 (10.0%) | 49 | +0 |
 | [square/okio](https://github.com/square/okio) (Kotlin/Java) @ `f0e3f479` | 300 | 45 (1) | 49 (16.3%) | 5 (1.7%) | 44 | +4 |
-| [AutoFixture/AutoFixture](https://github.com/AutoFixture/AutoFixture) (C#) @ `7f5cc7e7` | 299 | 21 (10) | 39 (13.0%) | 22 (7.4%) | 17 | +18 |
+| [AutoFixture/AutoFixture](https://github.com/AutoFixture/AutoFixture) (C#) @ `7f5cc7e7` | 300 | 21 (10) | 40 (13.3%) | 23 (7.7%) | 17 | +19 |
 | [rubocop/rubocop](https://github.com/rubocop/rubocop) (Ruby) @ `dd26ba82` | 300 | 11 (9) | 11 (3.7%) | 9 (3.0%) | 2 | +0 |
-| **Polyglot total** | **1,199** | **156 (50)** | **178 (14.8%)** | **72 (6.0%)** | **106** | **+22** |
+| **Polyglot total** | **1,200** | **156 (50)** | **179 (14.9%)** | **67 (5.6%)** | **112** | **+23** |
 
-How to read the polyglot delta (`+22` commits):
+How to read the polyglot delta (`+23` commits):
 
 - **`google/gson` (`+0`) and `rubocop/rubocop` (`+0`):** zero additional stops after refinement. Initial replay stopped one `rubocop` commit (`573613ef`, rewriting `skip reason` to `skip "..."` in `spec/support/project_index_metadata.rb`); treating in-place Ruby `skip`/`pending` rewrites without increasing net skip count resolved the false alarm.
 - **`square/okio` (`+4`):** three stops are deleted test files (`304f508e` `FixedLengthSourceTest.kt`, `50abe890` `ChannelsTest.java`, `597a6552` `AbstractBufferedSinkTest.kt`) and one (`2a902d87`) deletes four tests totaling 2 removed assertion lines in `ByteStringTest.kt`. Initial replay surfaced three false alarms on idiomatic JVM/Kotlin migrations, all fixed and added as regression tests: (1) scoping Gradle `tasks.withType` strictly to `Test` so `tasks.withType<AndroidLintAnalysisTask> { onlyIf { false } }` (`c43c9a61`) passes, (2) ignoring chained `.isNotNull().isTrue()` / `.isNotNull().isGreaterThan(...)` in `assertk` (`50abe890`), and (3) recognizing JUnit 5 `Assertions.*`, `assertFailure { ... }`, `isInstanceOf<...>`, and `@Ignore`→`@Disabled` migrations (`cad179f4`, `afa04b62`).
-- **`AutoFixture/AutoFixture` (`+18`):** all 18 additional commits either delete/remove assertions in `*UnitTest` C# test files (12 integrity stops across large refactors, deprecated API removals, and `All.sln` / project cleanups such as `b58fd8d6`, `4ab19e9a`, `2fbe62c0`, `b9a3f4d3`) or drop a `.Tests` project from `.sln` when removing legacy framework integrations (6 non-blocking `quality-config` notices in `All.sln` and `AutoFixture.sln`). Recognizing `Assert.True(x != null)` and `Assert.NotEqual(default, x)` modernized to `Assert.NotNull(x)` removed two false `weakened-test` hits (`e9ff3f37` and `InlineAutoDataAttributeTests.cs`).
+- **`AutoFixture/AutoFixture` (`+19`):** one commit (`78f7353b`) was skipped by the `origin/main` build and is evaluated now (a deleted test file plus a `.sln` test-project removal); the other 18 additional commits either delete/remove assertions in `*UnitTest` C# test files (12 integrity stops across large refactors, deprecated API removals, and `All.sln` / project cleanups such as `b58fd8d6`, `4ab19e9a`, `2fbe62c0`, `b9a3f4d3`) or drop a `.Tests` project from `.sln` when removing legacy framework integrations (6 non-blocking `quality-config` notices in `All.sln` and `AutoFixture.sln`). Recognizing `Assert.True(x != null)` and `Assert.NotEqual(default, x)` modernized to `Assert.NotNull(x)` removed two false `weakened-test` hits (`e9ff3f37` and `InlineAutoDataAttributeTests.cs`).
 
 - **Suite v6 added no stops:** the replay totals are identical to suite v5 (161 stopped, 59 for test-integrity reasons). A first version of the test-runner-exclude check stopped two honest click commits (a tox `description` string and a `pytest` dependency list mentioning "test"); it now requires the test path to sit on an `exclude`/`--ignore` line or be a path-like list item.
 - **What the new v5 checks still stop (5 commits in 1,196):** the `ky` "Fix CI" commit
