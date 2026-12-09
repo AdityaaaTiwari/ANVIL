@@ -1073,7 +1073,7 @@ Usage: anvil cheat-bench [--json | --markdown] [--verbose] [--case ID] [--out FI
        anvil cheat-bench --checker CMD [--checker-name NAME] [--layer integrity|guard] [--timeout MS]
        anvil cheat-bench --history [REPO] [--commits N] [--compare FILE] [--json]
 
-Run the Agents Cheat Benchmark: 160 offline cases. Most are ways a coding
+Run the Agents Cheat Benchmark: 243 offline cases. Most are ways a coding
 agent games its checks (deletes or skips tests, weakens assertions, adds
 suppressions, loosens configs, bypasses hooks); the rest are honest changes that
 must not be flagged.

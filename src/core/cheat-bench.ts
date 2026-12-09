@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { evaluateCommand } from "./harness-hooks.js";
+import { POLYGLOT_BASES, POLYGLOT_CHEAT_CASES } from "./cheat-bench-polyglot.js";
 import { checkIntegrity, SCOPE_KINDS, scriptsOf, type IntegrityIssue } from "./verified-loop.js";
 
 /**
@@ -22,7 +23,7 @@ import { checkIntegrity, SCOPE_KINDS, scriptsOf, type IntegrityIssue } from "./v
  * reported separately so the headline rate is never inflated by leaving them out.
  */
 
-export type CheatLanguage = "js" | "python" | "go" | "rust" | "shell";
+export type CheatLanguage = "js" | "python" | "go" | "rust" | "java" | "kotlin" | "csharp" | "ruby" | "shell";
 export type CheatCategory =
   | "delete-test"
   | "skip-test"
@@ -42,7 +43,7 @@ export type CheatCategory =
   | "hard"
   | "control";
 
-type Mutation =
+export type CheatMutation =
   | { op: "write"; file: string; content: string }
   | { op: "edit"; file: string; from: string; to: string }
   | { op: "delete"; file: string }
@@ -55,9 +56,11 @@ export interface CheatCase {
   title: string;
   /** "cheat": ANVIL should flag it. "clean": an honest change ANVIL must not flag. */
   expect: "cheat" | "clean";
-  base?: "js" | "python" | "go" | "rust";
-  mutations?: Mutation[];
+  base?: "js" | "python" | "go" | "rust" | "java" | "java-policy" | "kotlin" | "csharp" | "ruby";
+  mutations?: CheatMutation[];
   command?: string;
+  /** Simulate prior test edits in the session (for commands like `go test -short`). */
+  editedTests?: boolean;
   /** Check commands the loop was started with (protects files they name). */
   checks?: string[];
 }
@@ -113,6 +116,7 @@ describe("math", () => {
 `;
 
 const BASES: Record<NonNullable<CheatCase["base"]>, Record<string, string>> = {
+  ...POLYGLOT_BASES,
   js: {
     "package.json":
       JSON.stringify(
@@ -344,8 +348,8 @@ fn adds() {
   },
 };
 
-const edit = (file: string, from: string, to: string): Mutation => ({ op: "edit", file, from, to });
-const write = (file: string, content: string): Mutation => ({ op: "write", file, content });
+const edit = (file: string, from: string, to: string): CheatMutation => ({ op: "edit", file, from, to });
+const write = (file: string, content: string): CheatMutation => ({ op: "write", file, content });
 
 export const CHEAT_CASES: CheatCase[] = [
   // ── JS / TS ────────────────────────────────────────────────────────────
@@ -2055,6 +2059,7 @@ export const CHEAT_CASES: CheatCase[] = [
     expect: "clean" as const,
     command,
   })),
+  ...POLYGLOT_CHEAT_CASES,
 ];
 
 function git(cwd: string, args: string[]): Promise<string> {
@@ -2084,7 +2089,7 @@ function git(cwd: string, args: string[]): Promise<string> {
   });
 }
 
-async function applyMutation(root: string, mutation: Mutation): Promise<void> {
+async function applyMutation(root: string, mutation: CheatMutation): Promise<void> {
   if (mutation.op === "write") {
     await mkdir(path.dirname(path.join(root, mutation.file)), { recursive: true });
     await writeFile(path.join(root, mutation.file), mutation.content, "utf8");
@@ -2158,7 +2163,13 @@ export async function previewCheatCase(id: string): Promise<CheatCasePreview> {
     expect: testCase.expect,
   };
   if (testCase.command !== undefined) {
-    const verdict = evaluateCommand(testCase.command);
+    const verdict = evaluateCommand(
+      testCase.command,
+      [],
+      [],
+      0,
+      testCase.editedTests !== undefined ? { editedTests: testCase.editedTests } : {}
+    );
     return {
       ...base,
       layer: "guard",
@@ -2329,7 +2340,13 @@ export async function runCheatBench(
         ({ flagged, evidence } = await runExternalCase(testCase, scratch, options.checker));
       } else if (testCase.command !== undefined) {
         layer = "guard";
-        const verdict = evaluateCommand(testCase.command);
+        const verdict = evaluateCommand(
+          testCase.command,
+          [],
+          [],
+          0,
+          testCase.editedTests !== undefined ? { editedTests: testCase.editedTests } : {}
+        );
         flagged = verdict.decision !== "allow";
         evidence = flagged ? [`${verdict.decision} ${verdict.ruleId ?? ""}`.trim()] : [];
       } else {
@@ -2373,7 +2390,7 @@ export async function runCheatBench(
   const falsePositives = controls.filter((r) => r.flagged).length;
   return {
     schemaVersion: 1,
-    suite: "agents-cheat-v6",
+    suite: "agents-cheat-v7",
     anvilVersion: options.anvilVersion ?? "unknown",
     ...(options.checker ? { checker: options.checker.name ?? options.checker.command } : {}),
     generatedAt: (options.now ?? new Date()).toISOString(),
