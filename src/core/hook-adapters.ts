@@ -292,17 +292,24 @@ export async function runNativeHook(
   if (!anvilEvent)
     return { exitCode: 0, ...(harness === "cursor" && /^before/.test(event) ? { json: { permission: "allow" } } : {}) };
   let payload: Json = {};
+  let malformed = false;
   try {
-    payload = rawInput.trim() ? obj(JSON.parse(rawInput)) : {};
+    const text = rawInput.replace(/^\uFEFF/, "");
+    payload = text.trim() ? obj(JSON.parse(text)) : {};
   } catch {
-    /* malformed input: fail open */
+    // Malformed input: hand it to runHarnessHook, which denies pre-tool and follows stopHook.onError for stop.
+    malformed = true;
   }
   try {
-    const { inputs } = translateInput(harness, event, payload);
     const verdicts: Verdict[] = [];
-    for (const input of inputs) {
-      const output = await runHarnessHook(anvilEvent, JSON.stringify(input), options);
-      verdicts.push(readVerdict(output));
+    if (malformed) {
+      verdicts.push(readVerdict(await runHarnessHook(anvilEvent, rawInput, options)));
+    } else {
+      const { inputs } = translateInput(harness, event, payload);
+      for (const input of inputs) {
+        const output = await runHarnessHook(anvilEvent, JSON.stringify(input), options);
+        verdicts.push(readVerdict(output));
+      }
     }
     const json = translateOutput(harness, event, mergeVerdicts(verdicts));
     return { exitCode: 0, ...(json ? { json } : {}) };

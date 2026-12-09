@@ -87,10 +87,9 @@ describe("Cursor adapter", () => {
     await addProjectMemory(root, { kind: "handoff", content: "Next: wire the billing webhook", source: "cli" });
     const start = await runNativeHook("cursor", "sessionStart", JSON.stringify({ workspace_roots: [root] }));
     expect(String(start.json?.additional_context)).toContain("billing webhook");
-    expect(await runNativeHook("cursor", "beforeShellExecution", "{broken")).toEqual({
-      exitCode: 0,
-      json: { permission: "allow" },
-    });
+    const broken = await runNativeHook("cursor", "beforeShellExecution", "{broken");
+    expect(broken.exitCode).toBe(0);
+    expect(broken.json?.permission).toBe("deny");
     expect(await runNativeHook("cursor", "beforeMCPExecution", "{}")).toEqual({
       exitCode: 0,
       json: { permission: "allow" },

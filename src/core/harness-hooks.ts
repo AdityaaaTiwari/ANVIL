@@ -1215,6 +1215,40 @@ function preToolFailureVerdict(root: string, input: HookInput, config: HarnessHo
   }
 }
 
+/** Malformed hook stdin: pre-tool fails closed (deny); stop follows `stopHook.onError`; other events stay open. */
+async function malformedInputOutput(event: HookEventName, error: unknown, cwd: string): Promise<HookOutput> {
+  const detail = error instanceof Error ? error.message : String(error);
+  const root = canonicalPathSync(path.resolve(cwd));
+  if (event === "pre-tool") {
+    const reason = `ANVIL Guard failed closed: the hook input was not valid JSON (${detail}).`;
+    process.stderr.write(`WARNING: ${reason}\n`);
+    return {
+      exitCode: 0,
+      json: {
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          permissionDecision: "deny",
+          permissionDecisionReason: reason,
+        },
+      },
+    };
+  }
+  if (event === "stop") {
+    const onError = await resolveStopHookOnError(root);
+    const warning = `WARNING: ANVIL stop hook got hook input that was not valid JSON (${detail}); ${
+      onError === "block"
+        ? 'blocking stop because stopHook.onError is "block".'
+        : 'allowing agent to stop because stopHook.onError is "allow".'
+    }`;
+    process.stderr.write(warning + "\n");
+    return onError === "block"
+      ? { exitCode: 0, json: { decision: "block", reason: warning } }
+      : { exitCode: 0, json: { systemMessage: warning } };
+  }
+  process.stderr.write(`WARNING: ANVIL hook ${event} ignored hook input that was not valid JSON (${detail}).\n`);
+  return { exitCode: 0 };
+}
+
 export async function runHarnessHook(
   event: HookEventName,
   rawInput: string,
@@ -1222,10 +1256,11 @@ export async function runHarnessHook(
 ): Promise<HookOutput> {
   let input: HookInput;
   try {
-    const parsed: unknown = rawInput.trim() ? JSON.parse(rawInput) : {};
+    const text = rawInput.replace(/^\uFEFF/, "");
+    const parsed: unknown = text.trim() ? JSON.parse(text) : {};
     input = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as HookInput) : {};
-  } catch {
-    return { exitCode: 0 };
+  } catch (parseError) {
+    return malformedInputOutput(event, parseError, options.cwd ?? process.cwd());
   }
   const fallbackRoot = options.cwd ?? process.cwd();
   let root = canonicalPathSync(path.resolve(fallbackRoot));
