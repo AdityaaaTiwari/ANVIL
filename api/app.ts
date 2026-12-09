@@ -37,16 +37,34 @@ function isOriginAllowed(origin: string | string[] | undefined, host: string | s
   return false;
 }
 
-async function readJson(req: VercelRequest): Promise<unknown> {
+/** A client error with its HTTP status (400, 413, ...), so the handler does not report it as an upstream 502. */
+class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+async function readJson(req: VercelRequest): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
     const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     size += part.length;
-    if (size > 16 * 1024) throw new Error("Request body too large");
+    if (size > 16 * 1024) throw new HttpError(413, "Request body too large (limit 16 KiB)");
     chunks.push(part);
   }
-  return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+  } catch {
+    throw new HttpError(400, "Request body is not valid JSON");
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    throw new HttpError(400, "Request body must be a JSON object");
+  return parsed as Record<string, unknown>;
 }
 
 async function history(fullName: string): Promise<DashboardEvent[]> {
@@ -234,6 +252,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return jsonError(res, 405, "Unsupported operation");
   } catch (error) {
     const message = error instanceof Error ? error.message : "Request failed";
+    if (error instanceof HttpError) return jsonError(res, error.status, message.slice(0, 200));
     return jsonError(res, /write access/.test(message) ? 403 : 502, message.slice(0, 200));
   }
 }

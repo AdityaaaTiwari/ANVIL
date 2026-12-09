@@ -6,6 +6,8 @@
 - **Guard fails closed on malformed hook input.** When an agent sent hook JSON that did not parse (truncated, corrupted, or a changed format), the pre-tool Guard allowed the tool call silently, across Claude Code, Cursor, Codex and Gemini CLI. It now denies with a clear reason and a stderr warning; stop hooks follow `stopHook.onError`; a leading UTF-8 BOM is accepted. Found by new contract tests; covered by `tests/hook-malformed-input.test.ts`, and `docs/security/failure-behaviour.md` is updated.
 
 ### Fixed
+- **Hosted dashboard API returns the right status for bad requests:** `POST /api/app?op=action` answered 502 (as if GitHub failed) for a body that was not valid JSON, not a JSON object, or over 16 KiB; it now returns 400, 400 and 413 with a clear message. Covered by `tests/api-app-request-errors.test.ts`.
+- **`anvil mcp` errors print on one line,** like every other command (a multi-line usage message is joined with `; `), and `ANVIL_DEBUG=1` now shows the original error and stack instead of being swallowed. Covered by `tests/mcp-command-errors.test.ts`.
 - **Uninstall is now byte-identical for your settings files:** `anvil install --hooks` used to rewrite `.claude/settings.json`, `.gemini/settings.json`, `.cursor/hooks.json` and `.codex/hooks.json` with 2-space indent and LF, so `anvil uninstall` left the same content in different bytes. ANVIL now keeps each file's own indent (spaces, tabs or one compact line), line endings (LF or CRLF) and final newline on both install and uninstall, so install + uninstall gives back the exact original file. Covered by `tests/install-byte-identical.test.ts`.
 
 ## 2.3.3 — stop gate catches test-gaming, full install/uninstall parity (December 2026)

@@ -186,9 +186,15 @@ export async function runMcp(_command: string, rest: string[]): Promise<void> {
       );
     }
   } catch (error) {
-    process.stderr.write(
-      "ANVIL MCP command failed: " + (error instanceof Error ? error.message : String(error)) + "\n"
-    );
+    // ANVIL_DEBUG=1: let the CLI print the original error with its stack.
+    if (process.env.ANVIL_DEBUG) throw error;
+    // One line, like every other command error: join a multi-line message instead of dropping its lines.
+    const message = (error instanceof Error ? error.message : String(error))
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .join("; ");
+    process.stderr.write(`ANVIL MCP command failed: ${message || "unknown error"}\n`);
     process.exitCode = 1;
   }
   return;
