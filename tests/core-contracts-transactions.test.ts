@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -17,7 +17,8 @@ import { TRANSACTION_JOURNAL_PATH } from "../src/core/harness-installer/types.js
 
 const roots: string[] = [];
 async function tempRoot(): Promise<string> {
-  const root = await mkdtemp(path.join(os.tmpdir(), "anvil-contract-txn-"));
+  // Canonical path: ANVIL realpaths the project root (macOS /var -> /private/var, Windows short names).
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "anvil-contract-txn-")));
   roots.push(root);
   return root;
 }
