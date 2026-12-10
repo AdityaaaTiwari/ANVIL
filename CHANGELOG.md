@@ -1,6 +1,6 @@
 # ANVIL Changelog
 
-## Unreleased
+## 2.4.0 — test-integrity for Java, Kotlin, C#, Go, Rust and Ruby; security hardening (December 2026)
 
 ### Changed
 - **Core contract tests and coverage floor:** in-process tests for `anvil gate`, `anvil mcp`, installer transactions, the Claude Code / Cursor / Codex / Gemini hook contracts, GitHub App webhooks and the hosted API (gate.ts 5.6% → 100% lines). CI now fails if global coverage drops below 81% lines, 78% statements, 82% functions or 68% branches (was 60/60/60/50).

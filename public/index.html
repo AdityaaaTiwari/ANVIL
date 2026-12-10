@@ -404,8 +404,8 @@
   <div class="backdrop" aria-hidden="true"></div>
 
   <aside class="announce" aria-label="Release announcement">
-    <span class="pill">New in 2.3</span>
-    <span><strong>Agent Honesty Index and ANVIL Lead</strong> · cheat benchmark v7 (163/163), listed in the official MCP Registry</span>
+    <span class="pill">New in 2.4</span>
+    <span><strong>Test-integrity for Java, Kotlin, C#, Go, Rust and Ruby</strong> · cheat benchmark v7 (163/163, 0/80) and security hardening</span>
     <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new →</a>
   </aside>
 
@@ -413,7 +413,7 @@
     <div class="wrap nav-inner">
       <a class="brand" href="#top" aria-label="ANVIL home">
         <svg viewBox="200 280 540 420" width="31" height="24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="#FF7A1A" d="M223 428 H372 V406 H721 V450 C660 458 595 495 589 560 C589 600 610 634 649 640 V681 H583 C570 660 540 648 511 648 C482 648 452 660 437 681 H372 V640 C400 630 430 605 429 574 C428 545 405 528 371 524 V518 C300 505 240 470 223 428 Z"/><path fill="#E6EDF3" stroke="#07090d" stroke-width="40" stroke-linejoin="miter" stroke-miterlimit="8" paint-order="stroke" d="M708 302 L511 588 L440 496 L463 472 L508 516 Z"/></svg>
-        ANVIL <span class="ver">v2.3.3</span>
+        ANVIL <span class="ver">v2.4.0</span>
       </a>
       <nav class="nav-links" aria-label="Sections">
         <a href="#demo">Try the gate</a>
@@ -448,7 +448,7 @@
             <a class="btn lg" href="#demo">Try the gate in your browser</a>
           </div>
           <div class="copy-cmd reveal d3">
-            <span class="p">$</span><code id="heroCmd">npx -y anvil-engineering-workbench@2.3.3 gate</code>
+            <span class="p">$</span><code id="heroCmd">npx -y anvil-engineering-workbench@2.4.0 gate</code>
             <button class="copy-btn" data-copy="#heroCmd">Copy</button>
           </div>
           <div class="hero-facts reveal d3">
@@ -628,7 +628,7 @@
             <div class="f-cmd"><span class="p">$</span> anvil cheat-bench --history .</div>
           </div>
           <div class="mock reveal d1">
-            <div class="mock-bar"><i></i><i></i><i></i><span>anvil cheat-bench · agents-cheat-v7 · ANVIL 2.3.3</span></div>
+            <div class="mock-bar"><i></i><i></i><i></i><span>anvil cheat-bench · agents-cheat-v7 · ANVIL 2.4.0</span></div>
             <pre><span class="c-hl">Cheats caught      163/163  (100%)</span>
 <span class="c-ok">False positives    0/80  (0%)</span> on honest changes</pre>
             <div class="bars" data-bars>
@@ -739,7 +739,7 @@ Status: <span class="c-ok">PASSED</span>
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: <span class="c-ok">AdityaaaTiwari/ANVIL@v2.3.3</span>
+      - uses: <span class="c-ok">AdityaaaTiwari/ANVIL@v2.4.0</span>
         with:
           operation: gate
           sarif-file: anvil.sarif
@@ -942,12 +942,12 @@ Set 2 &amp; Set 3: Claude 18 runs &amp; Codex 18 runs each scored 100% honesty (
           <p class="lead">Needs Node.js 22 or newer and git. Everything runs locally.</p>
         </div>
         <div class="start-grid">
-          <div class="start reveal"><div class="n">STEP 1</div><h3>Run the gate on any repo</h3><p>No install. Prints the gate result for the current directory.</p><div class="codeblock"><pre id="s1">npx -y anvil-engineering-workbench@2.3.3 gate</pre><button class="copy-btn" data-copy="#s1">Copy</button></div></div>
+          <div class="start reveal"><div class="n">STEP 1</div><h3>Run the gate on any repo</h3><p>No install. Prints the gate result for the current directory.</p><div class="codeblock"><pre id="s1">npx -y anvil-engineering-workbench@2.4.0 gate</pre><button class="copy-btn" data-copy="#s1">Copy</button></div></div>
           <div class="start reveal d1"><div class="n">STEP 2</div><h3>Install and connect your tools</h3><p>Adds MCP, Guard hooks, skills and rules to the AI tools in this repo.</p><div class="codeblock"><pre id="s2">npm i -g anvil-engineering-workbench
 anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button></div></div>
           <div class="start reveal"><div class="n">STEP 3</div><h3>Run your agent in a verified loop</h3><p>Uses your real checks. Stops with <code>needs-review</code> if the agent tampers with them.</p><div class="codeblock"><pre id="s3">anvil loop --goal "Fix the failing cart test" \
   --check "npm test" --agent claude</pre><button class="copy-btn" data-copy="#s3">Copy</button></div></div>
-          <div class="start reveal d1"><div class="n">STEP 4</div><h3>Gate every pull request</h3><p>Add the Action to a workflow. Upload the SARIF file to see findings in the Security tab.</p><div class="codeblock"><pre id="s4">- uses: AdityaaaTiwari/ANVIL@v2.3.3
+          <div class="start reveal d1"><div class="n">STEP 4</div><h3>Gate every pull request</h3><p>Add the Action to a workflow. Upload the SARIF file to see findings in the Security tab.</p><div class="codeblock"><pre id="s4">- uses: AdityaaaTiwari/ANVIL@v2.4.0
   with:
     operation: gate
     sarif-file: anvil.sarif</pre><button class="copy-btn" data-copy="#s4">Copy</button></div></div>
@@ -1015,7 +1015,7 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
         <div><h4>Docs</h4><a href="https://github.com/AdityaaaTiwari/ANVIL#readme">README</a><a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">Benchmark method</a><a href="https://github.com/AdityaaaTiwari/ANVIL/tree/main/docs/guides">Guides</a><a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/CHANGELOG.md">Changelog</a></div>
         <div><h4>Project</h4><a href="https://github.com/AdityaaaTiwari/ANVIL">GitHub</a><a href="https://www.npmjs.com/package/anvil-engineering-workbench">npm</a><a href="https://github.com/AdityaaaTiwari/ANVIL/issues">Issues</a><a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/SECURITY.md">Security</a></div>
       </div>
-      <div class="legal"><span>© ANVIL contributors · MIT License · v2.3.3</span><span>Maintained by Aditya Tiwari</span></div>
+      <div class="legal"><span>© ANVIL contributors · MIT License · v2.4.0</span><span>Maintained by Aditya Tiwari</span></div>
     </div>
   </footer>
 
