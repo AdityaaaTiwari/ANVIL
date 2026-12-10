@@ -1,5 +1,15 @@
 # ANVIL Changelog
 
+## Unreleased
+
+### Added
+- **Unified polyglot test-command detector (`src/core/test-command.ts`):** Added `detectTestCommands(root)` returning argv arrays, sources, and confidence across Node (`npm` / `pnpm` / `yarn` / `bun`, ignoring `npm init` placeholder scripts), Python (`pytest.ini`, `tox.ini`, `setup.cfg`, `pyproject.toml`, `conftest.py`, `tests/test_*.py`), Rust (`Cargo.toml`), Go (`go.mod`), Java/Kotlin (`pom.xml` / `./mvnw` / `mvnw.cmd`, Gradle / `./gradlew` / `gradlew.bat`), .NET (`*.sln` / `*.slnx` and shallow test `.csproj`/`.fsproj`), Ruby (`Gemfile` + `spec/`, `Rakefile` test tasks), PHP (`composer.json`, `phpunit.xml*`), and Swift (`Package.swift`), without executing commands, reading files over 256 KiB, walking build/vendor directories, or following symlinks outside the repository root.
+- **Integrated test-command reporting across `gate`, `inspect`, `clean`, `lead`, and `loop`:** Replaced the four separate detectors (`policy-engine`, `project-cleaner`, `project-inspector`, `lead-plan`) with `detectTestCommands`. `anvil gate` now detects Java/Kotlin/C#/Ruby/PHP/Swift test suites and prints `Test command detected: <cmd> (<source>)`; `anvil inspect` and MCP `anvil_inspect_project` expose `testCommands` and polyglot package managers (`Maven`, `Gradle`, `.NET / NuGet`, `Bundler`, `Composer`, `SwiftPM`); `anvil lead init` / `check` suggest the detected test command; and `anvil clean --fix --verify` runs detected argv commands with `shell: false`.
+- **Documentation for `allowIssueLinkedSkips`:** Documented the top-level `.anvil/policy.json` option (added in `2.4.0`) in `docs/policy-as-code.md`, `docs/anvil-policy.schema.json`, `docs/agent-hooks.md`, and `docs/ci-gate-and-sarif.md` with examples.
+
+### Fixed
+- **`anvil loop` no longer silently runs `npm test` when `--check` is omitted:** When no `--check`/`--checks` flag is supplied, `anvil loop` inspects the repository and suggests the detected test command (`--check "<cmd>"`) in its error instead of blindly executing `npm test`.
+
 ## 2.4.0 — test-integrity for Java, Kotlin, C#, Go, Rust and Ruby; security hardening (December 2026)
 
 ### Changed

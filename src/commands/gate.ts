@@ -167,6 +167,10 @@ Exit codes:
         `Policy: ${evaluation.policySource}`,
         `Tests: ${evaluation.testsStatus === "not-configured" ? "missing test command (static gate only — unit tests not run)" : "not run by static gate"}`,
       ];
+      const primaryTest = evaluation.detectedTestCommands?.[0];
+      if (evaluation.testsStatus !== "not-configured" && primaryTest) {
+        lines.push(`Test command detected: ${primaryTest.command.join(" ")} (${primaryTest.source})`);
+      }
       if (evaluation.baselineSource) {
         lines.push(
           `Baseline: ${evaluation.baselineSource} (${evaluation.summary.suppressedByBaseline} findings suppressed)`

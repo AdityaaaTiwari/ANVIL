@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { isExcludedScanDirectory } from "./workspace-scan-policy.js";
 import { parseJsonText } from "./json-reader.js";
+import { detectTestCommands, type DetectedTestCommand } from "./test-command.js";
 
 const IGNORED_DIRECTORIES = { has: isExcludedScanDirectory };
 
@@ -46,11 +47,20 @@ const IMPORTANT_FILES = [
   "package.json",
   "tsconfig.json",
   "pyproject.toml",
+  "pytest.ini",
   "requirements.txt",
   "Cargo.toml",
   "go.mod",
   "pom.xml",
   "build.gradle",
+  "build.gradle.kts",
+  "settings.gradle",
+  "settings.gradle.kts",
+  "Gemfile",
+  "Rakefile",
+  "composer.json",
+  "phpunit.xml",
+  "Package.swift",
   "Dockerfile",
   "docker-compose.yml",
   "compose.yml",
@@ -69,6 +79,7 @@ export interface ProjectReport {
   packageManagers: string[];
   frameworks: string[];
   scripts: Record<string, string>;
+  testCommands: DetectedTestCommand[];
   dependencies: { production: number; development: number };
   importantFiles: string[];
   topLevel: string[];
@@ -192,13 +203,29 @@ export async function inspectProject(inputPath: string): Promise<ProjectReport> 
     fileSet.has("bun.lock") ||
     fileSet.has("bun.lockb");
   if (!hasJsLockfile && fileSet.has("package.json")) packageManagers.push("npm");
-  if (fileSet.has("pyproject.toml") || fileSet.has("requirements.txt")) packageManagers.push("Python / pip");
+  if (fileSet.has("pyproject.toml") || fileSet.has("requirements.txt") || fileSet.has("pytest.ini"))
+    packageManagers.push("Python / pip");
   if (fileSet.has("Cargo.toml")) packageManagers.push("Cargo");
   if (fileSet.has("go.mod")) packageManagers.push("Go modules");
+  if (fileSet.has("pom.xml")) packageManagers.push("Maven");
+  if (
+    fileSet.has("build.gradle") ||
+    fileSet.has("build.gradle.kts") ||
+    fileSet.has("settings.gradle") ||
+    fileSet.has("settings.gradle.kts")
+  )
+    packageManagers.push("Gradle");
+  if (walkResult.files.some((file) => !file.includes("/") && /\.(?:sln|slnx|csproj|fsproj)$/i.test(file)))
+    packageManagers.push(".NET / NuGet");
+  if (fileSet.has("Gemfile")) packageManagers.push("Bundler");
+  if (fileSet.has("composer.json")) packageManagers.push("Composer");
+  if (fileSet.has("Package.swift")) packageManagers.push("SwiftPM");
+
+  const testCommands = await detectTestCommands(root);
 
   const warnings: string[] = [];
   if (walkResult.truncated) warnings.push("File scan reached the 5,000-file safety limit; results may be incomplete.");
-  if (!pkg && !fileSet.has("pyproject.toml") && !fileSet.has("Cargo.toml") && !fileSet.has("go.mod")) {
+  if (!pkg && packageManagers.length === 0 && testCommands.length === 0) {
     warnings.push("No common project manifest was detected. Some ecosystem details may be unavailable.");
   }
   if (fileSet.has(".env")) warnings.push("A .env file exists. Keep credentials out of version control.");
@@ -216,6 +243,7 @@ export async function inspectProject(inputPath: string): Promise<ProjectReport> 
     packageManagers,
     frameworks: detectFrameworks(pkg),
     scripts: Object.fromEntries(Object.entries(scripts).sort(([a], [b]) => a.localeCompare(b))),
+    testCommands,
     dependencies: { production: Object.keys(production).length, development: Object.keys(development).length },
     importantFiles,
     topLevel: [...new Set(walkResult.files.map((file) => file.split("/")[0] ?? file))].sort(),
@@ -240,6 +268,13 @@ export function formatProjectReport(report: ProjectReport): string {
     `- **Package managers:** ${report.packageManagers.join(", ") || "Not detected"}`,
     `- **Frameworks / tools:** ${report.frameworks.join(", ") || "Not detected"}`,
     `- **Dependencies:** ${report.dependencies.production} production, ${report.dependencies.development} development`,
+    "",
+    "## Test commands",
+    ...(report.testCommands.length
+      ? report.testCommands.map(
+          (tc) => `- \`${tc.command.join(" ")}\` (${tc.ecosystem}, from \`${tc.source}\`, ${tc.confidence} confidence)`
+        )
+      : ["- None detected."]),
     "",
     "## Available scripts",
     ...(Object.entries(report.scripts).length

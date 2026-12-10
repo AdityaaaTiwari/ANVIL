@@ -25,6 +25,7 @@ The schema is defined in [docs/anvil-policy.schema.json](anvil-policy.schema.jso
 {
   "version": 1,
   "integrity": "block",
+  "allowIssueLinkedSkips": false,
   "security": {
     "maxCritical": 0,
     "maxHigh": 0,
@@ -56,6 +57,7 @@ The schema is defined in [docs/anvil-policy.schema.json](anvil-policy.schema.jso
 | Section | Key | Type | Default | Description |
 |---|---|---|---|---|
 | **top-level** | `integrity` | `"block" \| "warn" \| "off"` | `"block"` | Controls test-integrity checks in diff-scoped gates (`anvil gate --diff` and agent stop hooks): `"block"` fails with `ANVIL-INTEGRITY`, `"warn"` emits non-blocking advisories, `"off"` skips the check. *(Scope-only CI/config edits remain advisory.)* |
+| **top-level** | `allowIssueLinkedSkips` | `boolean` | `false` *(added in 2.4.0)* | When `true`, allows skipped tests annotated with an explicit issue link or ticket ID (e.g. `@Disabled("https://github.com/org/repo/issues/42")`, `[Ignore("PROJ-123")]`, or `#[ignore = "#123"]`) in diff-scoped integrity checks and agent stop hooks. Skips without a tracking reference remain flagged. |
 | **security** | `maxCritical` | `number` | `0` | Maximum critical findings allowed before gate exits 1. |
 | **security** | `maxHigh` | `number` | `0` | Maximum high-severity findings allowed. |
 | **security** | `maxMedium` | `number` | `10` | Maximum medium-severity findings allowed. |
@@ -78,3 +80,17 @@ The schema is defined in [docs/anvil-policy.schema.json](anvil-policy.schema.jso
 > 2. **Active code review finding snippets** (e.g., catching code containing dynamic tool invocations).
 >
 > It does NOT parse Makefiles, standalone shell scripts (`.sh`), Dockerfiles, or CI workflow YAML files. For deep runtime execution isolation and mandatory resource constraints, use containerized sandbox verification (`anvil verify`).
+
+### Opting Into Issue-Linked Skips (`allowIssueLinkedSkips`)
+
+Added in ANVIL 2.4.0: repositories that track temporary skips with issue URLs or ticket IDs in annotations (`@Disabled("https://...")`, `[Fact(Skip = "PROJ-42")]`, `[Ignore("#123")]`, `#[ignore = "#123"]`) can permit them explicitly in `.anvil/policy.json`:
+
+```json
+{
+  "version": 1,
+  "integrity": "block",
+  "allowIssueLinkedSkips": true
+}
+```
+
+Unlinked skips such as `@Disabled("flaky")` or `it.skip(...)` still block with `ANVIL-INTEGRITY`.

@@ -208,7 +208,7 @@ Every command and flag listed below is verified and supported in ANVIL v2.4.0:
 |---|---|---|---|
 | `anvil install [path]` / `uninstall` | Connects ANVIL to every AI tool config (Cursor, Claude, VS Code, Antigravity, etc.) | `--target <list>`, `--server <mode>`, `--dry-run`, `--no-instructions`, `--json` | **Available** |
 | `anvil gate [path]` | Deterministic CI quality & security gate with SARIF and policy enforcement | `--sarif <file>`, `--policy <file>`, `--policy-ref <ref>`, `--baseline <file>`, `--generate-baseline <file>`, `--since <ref>`, `--diff`, `--changed-lines`, `--min-confidence <level>`, `--import-sarif <file>`, `--supply-chain`, `--skip-agent-config`, `--fail-on-warnings`, `--json` | **Available** |
-| `anvil inspect [path]` | Analyzes project languages, manifests, frameworks, dependencies, and scripts | `--json` | **Available** |
+| `anvil inspect [path]` | Analyzes project languages, manifests, frameworks, dependencies, detected test commands, and scripts | `--json` | **Available** |
 | `anvil map [path]` | Compact summary of the module graph: entry points, largest folders, most imported modules, real dependencies | `--full`, `--json` | **Available** |
 | `anvil call-graph [path]` | Builds deterministic TypeScript/JavaScript AST symbol call-graph (`caller -> callee`), traces upstream callers, and detects orphan exports | `--symbol <name>`, `--depth <n>`, `--mermaid`, `--json` | **Available** |
 | `anvil git [path]` | Calculates blast radius, downstream dependency impact, and suggested tests | `[base]` (e.g. `origin/main`, `HEAD~1`) | **Available** |
@@ -271,7 +271,7 @@ ANVIL acts as the local inspection and verification harness for your agent:
 
 All ANVIL MCP tools are strictly read-only and enforce safety bounds:
 
-- `anvil_inspect_project`: Inspect stack, manifests, and scripts.
+- `anvil_inspect_project`: Inspect stack, manifests, detected test commands, and scripts.
 - `anvil_map_architecture`: Deterministic import graph and circular ring detection.
 - `anvil_change_risk`: Blast radius and suggested test targets for uncommitted diffs.
 - `anvil_git_intelligence`: Working copy diff and affected modules.

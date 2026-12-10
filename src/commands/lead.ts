@@ -1,7 +1,14 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { DEFAULT_PLAN_PATH, PLAN_TEMPLATE, checkLeadPlan, formatPlanCheck, parseLeadPlan } from "../core/lead-plan.js";
+import {
+  DEFAULT_PLAN_PATH,
+  buildPlanTemplate,
+  checkLeadPlan,
+  formatPlanCheck,
+  parseLeadPlan,
+} from "../core/lead-plan.js";
+import { detectTestCommands } from "../core/test-command.js";
 import { runLeadPlan } from "../core/lead-run.js";
 import type { LoopAgent } from "../core/verified-loop.js";
 import { buildLeadReceipt, formatLeadReceipt, verificationSummary } from "../core/lead-receipt.js";
@@ -50,15 +57,19 @@ export async function runLead(_command: string, rest: string[]): Promise<void> {
       const shown = path.relative(root, file) || file;
       if (action === "init") {
         if (existsSync(file)) throw new Error(`${shown} already exists; not overwriting it.`);
+        const detected = await detectTestCommands(root);
+        const suggested = detected[0]?.command.join(" ");
         await mkdir(path.dirname(file), { recursive: true });
-        await writeFile(file, PLAN_TEMPLATE, "utf8");
+        await writeFile(file, buildPlanTemplate(suggested), "utf8");
         process.stdout.write(`Wrote ${shown}. Edit it, then run: anvil lead check ${shown}\n`);
         return;
       }
       const text = await readFile(file, "utf8").catch(() => {
         throw new Error(`No plan at ${shown}. Create one with: anvil lead init`);
       });
-      const report = checkLeadPlan(parseLeadPlan(text), root);
+      const detected = await detectTestCommands(root);
+      const suggestedCheck = detected[0] ? `${detected[0].command.join(" ")} (from ${detected[0].source})` : undefined;
+      const report = checkLeadPlan(parseLeadPlan(text), root, { suggestedCheck });
       process.stdout.write(json ? `${JSON.stringify(report, null, 2)}\n` : formatPlanCheck(report, shown));
       if (!report.ok) process.exitCode = 1;
       return;

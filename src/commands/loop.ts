@@ -1,4 +1,5 @@
 import path from "node:path";
+import { detectTestCommands } from "../core/test-command.js";
 import { formatLoop, listLoops, readLoop, runVerifiedLoop, type LoopAgent } from "../core/verified-loop.js";
 import { findPositionalArgs } from "./shared.js";
 
@@ -69,7 +70,19 @@ export async function runLoopCommand(_command: string, args: string[]): Promise<
       );
     }
   }
-  const checks = checkFlags.length ? checkFlags : ["npm test"];
+  let checks = checkFlags;
+  if (checks.length === 0) {
+    const detected = await detectTestCommands(projectPath);
+    if (detected.length > 0) {
+      const suggested = detected[0]!.command.join(" ");
+      throw new Error(
+        `No --check command given. Detected "${suggested}" (from ${detected[0]!.source}); pass --check "${suggested}" to confirm (ANVIL does not run inferred commands implicitly).`
+      );
+    }
+    throw new Error(
+      'No --check command given and no test command detected; pass --check "<command>" to run a verified loop.'
+    );
+  }
   const agentIdx = rest.indexOf("--agent");
   const agent = agentIdx !== -1 ? (rest[agentIdx + 1] as LoopAgent) : "claude";
   const maxItersIdx = rest.indexOf("--max-iterations");
