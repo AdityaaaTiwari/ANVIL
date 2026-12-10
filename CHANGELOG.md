@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changed
+- Added in-process contract tests for the gate and MCP commands, installer transactions, agent hooks, GitHub webhooks, and hosted API routes.
 - **Mutation boundary and race tests** for MCP workspace paths, permission policies, workspace browsing and broker audit events. Per-file Stryker scores on Linux: workspace-path 86.8%, permission-policy 90.0%, workspace-tool-broker 89.8%, workspace-browser 93.1% (`docs/TEST-COVERAGE-REPORT.md`).
 
 ### Security

@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { LeadReceipt } from "../src/core/lead-receipt.js";
 import {
   buildCheckRun,
+  buildPullVerificationReceipt,
+  computeRemoteDoctor,
+  formatRemoteDoctor,
+  formatPullLeadSection,
   gitBlobSha,
+  handleGitHubEvent,
   handleIssueComment,
   handlePullRequest,
   parseAnvilCommand,
@@ -131,6 +136,13 @@ const comment = (body: string, extra: Record<string, unknown> = {}) => ({
 const context = (client: FakeClient) => ({ client: client as unknown as GitHubClient, anvilVersion: "2.0.0-test" });
 
 describe("GitHub App commands", () => {
+  it.each(["check_run", "installation", "repository_dispatch"])(
+    "ignores unsupported webhook event %s",
+    async (event) => {
+      const result = await handleGitHubEvent(context(new FakeClient({ ...REPO })), event, {});
+      expect(result).toEqual({ handled: false, action: "ignored", detail: event });
+    }
+  );
   it("parses /anvil commands and ignores non-anvil commands", () => {
     expect(parseAnvilCommand("/anvil analyze --targets claude,cursor --profile minimal")).toMatchObject({
       command: "analyze",
@@ -138,6 +150,83 @@ describe("GitHub App commands", () => {
     expect(parseAnvilCommand("/anvil analyze --targets claude,cursor")?.options.get("target")).toBe("claude,cursor");
     expect(parseAnvilCommand("thanks!\n/anvil audit")).toBeUndefined();
     expect(parseAnvilCommand("/anvil launch-rockets")?.flags.has("unknown")).toBe(true);
+  });
+
+  it("ignores non-created, non-command, and incomplete issue comments plus unsupported pull actions", async () => {
+    const ctx = context(new FakeClient({ ...REPO }));
+    expect(await handleIssueComment(ctx, { action: "edited" })).toMatchObject({
+      handled: false,
+      detail: "not a new comment",
+    });
+    expect(await handleIssueComment(ctx, comment("thanks"))).toMatchObject({
+      handled: false,
+      detail: "no /anvil command",
+    });
+    expect(
+      await handleIssueComment(ctx, {
+        action: "created",
+        comment: { body: "/anvil help", author_association: "OWNER" },
+      })
+    ).toMatchObject({ handled: false, detail: "incomplete payload" });
+    expect(await handlePullRequest(ctx, { action: "closed" })).toMatchObject({ handled: false, action: "ignored" });
+    expect(
+      await handlePullRequest(ctx, {
+        action: "opened",
+        pull_request: { number: 1 },
+        repository: { name: "app", owner: { login: "acme" } },
+      })
+    ).toMatchObject({ handled: false, detail: "incomplete payload" });
+  });
+
+  it("serves help, unknown command help, and the issue-only risk response", async () => {
+    const client = new FakeClient({ ...REPO });
+    expect((await handleIssueComment(context(client), comment("/anvil help"))).action).toBe("help");
+    expect(client.comments.at(-1)).toContain("**ANVIL commands**");
+    await handleIssueComment(context(client), comment("/anvil launch-rockets"));
+    expect(client.comments.at(-1)).toContain("Unknown ANVIL command.");
+    expect(await handleIssueComment(context(client), comment("/anvil risk"))).toMatchObject({
+      action: "risk",
+      detail: "not a pull request",
+    });
+  });
+
+  it("runs PR risk analysis and creates a sticky comment when none exists", async () => {
+    const client = new FakeClient(
+      { ...REPO },
+      { pullFiles: [{ filename: "src/auth.ts", status: "modified", additions: 40, deletions: 0 }] }
+    ) as FakeClient & {
+      listIssueComments: () => Promise<Array<{ id: number; body: string }>>;
+      updateIssueComment: () => Promise<{ html_url: string }>;
+    };
+    client.listIssueComments = async () => [];
+    client.updateIssueComment = async () => {
+      throw new Error("should not update when no ANVIL marker exists");
+    };
+    const risk = await handleIssueComment(
+      context(client),
+      comment("/anvil risk", { issue: { number: 4, pull_request: {} } })
+    );
+    expect(risk.action).toBe("risk");
+    expect(risk.detail).toMatch(/\d+/);
+    expect(client.comments.at(-1)).toContain("Change risk");
+  });
+
+  it("keeps a verification comment and fails when GitHub cannot create the check run", async () => {
+    const client = new FakeClient({ ...REPO }, { pullFiles: [] }) as FakeClient & {
+      createCheckRun: () => Promise<never>;
+    };
+    client.createCheckRun = async () => {
+      throw new Error("check service down");
+    };
+    await expect(
+      handlePullRequest(context(client), {
+        action: "opened",
+        pull_request: { number: 8, head: { sha: "head123" } },
+        repository: { name: "app", owner: { login: "acme" } },
+      })
+    ).rejects.toThrow("check service down");
+    expect(client.comments).toHaveLength(1);
+    expect(client.comments[0]).toContain("<!-- anvil-pr-verification -->");
   });
 
   it("/anvil analyze opens a setup PR that preserves existing files", async () => {
@@ -172,6 +261,24 @@ describe("GitHub App commands", () => {
     expect(second.pulls.map((pull) => pull.files.map((file) => file.path))).toEqual([]);
     expect(result.detail).toBe("up to date");
     expect(second.pulls).toHaveLength(0);
+  });
+
+  it("checks installed files against the catalog and reports missing and edited files", async () => {
+    const absent = await computeRemoteDoctor(context(new FakeClient({ ...REPO })), "acme", "app");
+    expect(absent).toMatchObject({ installed: false, healthy: false });
+    expect(formatRemoteDoctor(absent, "2.0")).toContain("not installed");
+    const installer = new FakeClient({ ...REPO });
+    await handleIssueComment(context(installer), comment("/anvil analyze"));
+    const installedFiles: Files = { ...REPO };
+    for (const file of installer.pulls[0]!.files) installedFiles[file.path] = file.content;
+    const healthy = await computeRemoteDoctor(context(new FakeClient(installedFiles)), "acme", "app");
+    expect(healthy).toMatchObject({ installed: true, healthy: true, missing: [], outdated: [], added: [] });
+    expect(formatRemoteDoctor(healthy, "2.1")).toContain("Everything matches the current catalog.");
+    delete installedFiles[".claude/agents/anvil-planner.md"];
+    const drifted = await computeRemoteDoctor(context(new FakeClient(installedFiles)), "acme", "app");
+    expect(drifted.healthy).toBe(false);
+    expect(drifted.missing.length).toBeGreaterThan(0);
+    expect(formatRemoteDoctor(drifted, "2.1")).toContain("needs attention");
   });
 
   it("rejects commands from users without write access and ignores bots", async () => {
@@ -612,6 +719,108 @@ describe("GitHub building blocks", () => {
       new Set(["README.md"])
     );
     expect(check.conclusion).toBe("success");
+  });
+
+  it("formats lead receipt status, proof and head-match variants", () => {
+    const receipt: LeadReceipt = {
+      schema: "anvil-lead-receipt/v1",
+      goal: "Ship",
+      plan: "plan",
+      planHash: "hash",
+      planUnchanged: true,
+      head: "abcdef123456",
+      generatedAt: "now",
+      done: 1,
+      total: 4,
+      complete: false,
+      ok: false,
+      tasks: [
+        { id: "done", title: "Done | task", status: "done", attempts: 1, failedAttempts: [], verification: "matches" },
+        { id: "failing", title: "Fail", status: "failing", attempts: 2, failedAttempts: [], verification: "mismatch" },
+        {
+          id: "running",
+          title: "Run",
+          status: "running",
+          attempts: 1,
+          failedAttempts: [],
+          verification: "uncommitted",
+        },
+        {
+          id: "pending",
+          title: "Pending",
+          status: "pending",
+          attempts: 0,
+          failedAttempts: [],
+          verification: "missing-commit",
+        },
+        { id: "unknown-proof", title: "No proof", status: "done", attempts: 1, failedAttempts: [] },
+      ],
+    };
+    expect(formatPullLeadSection(receipt)).toContain("Done \\| task");
+    expect(formatPullLeadSection(receipt, receipt.head)).toContain("Receipt generated at this commit.");
+    expect(formatPullLeadSection(receipt, "different-head")).toContain("not at the PR head");
+  });
+
+  it("selects pass, neutral and failure conclusions and classifies annotations", () => {
+    const risk = assessPullRequestRisk([{ filename: "README.md", status: "modified", additions: 1, deletions: 0 }]);
+    const shield = {
+      schemaVersion: 1 as const,
+      tool: "anvil-shield" as const,
+      generatedAt: "",
+      filesScanned: 2,
+      score: 80,
+      grade: "B" as const,
+      summary: { critical: 1, high: 1, medium: 1, low: 1 },
+      byCategory: {},
+      caveats: [],
+      findings: [
+        {
+          ruleId: "C",
+          severity: "critical" as const,
+          category: "permissions" as const,
+          title: "Critical",
+          file: "settings.json",
+          line: 0,
+          detail: "detail",
+          recommendation: "fix",
+          fixable: false,
+        },
+        {
+          ruleId: "M",
+          severity: "medium" as const,
+          category: "permissions" as const,
+          title: "Medium",
+          file: "README.md",
+          line: 2,
+          detail: "detail",
+          recommendation: "fix",
+          fixable: true,
+        },
+        {
+          ruleId: "L",
+          severity: "low" as const,
+          category: "permissions" as const,
+          title: "Low",
+          file: "other.json",
+          line: 3,
+          detail: "detail",
+          recommendation: "fix",
+          fixable: false,
+        },
+      ],
+    };
+    const failed = buildCheckRun("head", shield, risk, new Set(["settings.json", "README.md"]));
+    expect(failed.conclusion).toBe("failure");
+    const annotations = (
+      failed.output as { annotations: Array<{ path: string; annotation_level: string; start_line: number }> }
+    ).annotations;
+    expect(annotations.map((item) => item.annotation_level)).toEqual(["failure", "warning", "notice"]);
+    expect(annotations[0]?.start_line).toBe(1);
+    const changed = new Set(["README.md"]);
+    expect(buildPullVerificationReceipt("head", shield, risk, changed, "test").conclusion).toBe("neutral");
+    expect(buildPullVerificationReceipt("head", { ...shield, findings: [] }, risk, new Set(), "test").conclusion).toBe(
+      "success"
+    );
   });
 });
 
