@@ -55,6 +55,24 @@ The race tests mock `node:fs/promises` to swap a path between validation and use
 
 Remaining survivors are mostly Windows-only branches that cannot fail on Linux (`process.platform === "win32"` case folding), defensive checks that only a race can reach after earlier checks pass, and equivalent mutants (for example `""` vs `"."` as the default path, and `utf8` vs empty encoding on Node reads).
 
+## 2c. Integrity and Guard re-measured on 2026-12-10
+
+Each target was measured separately on Windows. The historical results use the earlier line ranges in Section 2. The current baselines use the corrected ranges and the test suite before this pass.
+
+| Target | Historical score | Current baseline | Baseline killed / timeout / survived / no coverage | Latest completed score | Latest killed / timeout / survived / no coverage |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Guard (`harness-hooks.ts:252-623`) | 62.02% | 42.45% | 278 / 6 / 246 / 139 | 71.00% | 468 / 7 / 186 / 8 |
+| Integrity (`verified-loop.ts:1129-1422`) | 49.06% | 41.55% | 271 / 2 / 319 / 65 | 56.93% | 372 / 2 / 234 / 49 |
+| Polyglot (`verified-loop-polyglot.ts`) | — | 1.06% | 7 / 0 / 270 / 382 | 79.36% | 522 / 1 / 132 / 4 |
+
+Equivalent survivors identified in the reports:
+
+- Guard (`harness-hooks.ts:391`): removing the empty-segment or parent-segment check is equivalent because the preceding regex rejects empty segments and the preceding substring check rejects `..`.
+- Integrity (`verified-loop.ts:1204`): removing the reset at the start of a file diff is equivalent for standard Git patch output. A subsequent file header selects the next record before any changed lines. A metadata-only section supplies no changed lines.
+- Polyglot (`verified-loop-polyglot.ts:128` and `:157`): dropping the blank-line filters when building the Gradle and Cargo sets is equivalent because an empty line cannot match either suppression detector.
+
+Three expected failures track current behavior. Guard asks for review when a harmless quoted example mentions recursive deletion (`harness-hooks.ts:194`), and a destructive root deletion in a command substitution receives an ask verdict where the root rule should deny it (`harness-hooks.ts:122`). The Gradle detector misses disabled test tasks in a Kotlin DSL `tasks.withType<Test>` block (`verified-loop-polyglot.ts:132`).
+
 ## 3. Top 10 Baseline Surviving Mutants That Mattered Most
 
 Added focused regression tests in [`tests/mutation-critical-modules.test.ts`](../tests/mutation-critical-modules.test.ts) without altering production source behavior:

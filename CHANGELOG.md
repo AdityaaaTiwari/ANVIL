@@ -1,5 +1,10 @@
 # ANVIL Changelog
 
+## Unreleased
+
+### Changed
+- Updated the Stryker ranges for Guard and integrity checks, added the polyglot integrity target, and expanded their regression tests.
+
 ## 2.4.0 — test-integrity for Java, Kotlin, C#, Go, Rust and Ruby; security hardening (December 2026)
 
 ### Changed

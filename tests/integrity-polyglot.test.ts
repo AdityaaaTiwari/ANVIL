@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -9,11 +9,13 @@ import { checkIntegrity, scriptsOf } from "../src/core/verified-loop.js";
 const dirs: string[] = [];
 
 afterEach(async () => {
-  await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+  await Promise.all(
+    dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
+  );
 });
 
 async function makeRepo(files: Record<string, string>) {
-  const root = await mkdtemp(path.join(os.tmpdir(), "anvil-poly-"));
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "anvil-poly-")));
   dirs.push(root);
   const git = (...args: string[]) =>
     // anvil-disable-next-line ANVIL-R002 -- fixed "git" binary with literal argument arrays in temp test repo
