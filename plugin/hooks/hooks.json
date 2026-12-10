@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx -y anvil-engineering-workbench@2.3.3 hook pre-tool",
+            "command": "npx -y anvil-engineering-workbench@2.4.0 hook pre-tool",
             "timeout": 10
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx -y anvil-engineering-workbench@2.3.3 hook post-edit",
+            "command": "npx -y anvil-engineering-workbench@2.4.0 hook post-edit",
             "timeout": 60
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx -y anvil-engineering-workbench@2.3.3 hook stop",
+            "command": "npx -y anvil-engineering-workbench@2.4.0 hook stop",
             "timeout": 600
           }
         ]
@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx -y anvil-engineering-workbench@2.3.3 hook session-start",
+            "command": "npx -y anvil-engineering-workbench@2.4.0 hook session-start",
             "timeout": 15
           }
         ]
@@ -51,7 +51,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx -y anvil-engineering-workbench@2.3.3 hook prompt-submit",
+            "command": "npx -y anvil-engineering-workbench@2.4.0 hook prompt-submit",
             "timeout": 5
           }
         ]
@@ -62,7 +62,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx -y anvil-engineering-workbench@2.3.3 hook pre-compact",
+            "command": "npx -y anvil-engineering-workbench@2.4.0 hook pre-compact",
             "timeout": 15
           }
         ]
@@ -73,7 +73,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx -y anvil-engineering-workbench@2.3.3 hook session-end",
+            "command": "npx -y anvil-engineering-workbench@2.4.0 hook session-end",
             "timeout": 30
           }
         ]

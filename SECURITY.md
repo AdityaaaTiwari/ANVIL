@@ -8,8 +8,8 @@ Only the latest minor release line receives security updates. We strongly encour
 
 | Version | Supported |
 |:-------:|:---------:|
-| 2.3.x   | ✅ Yes     |
-| < 2.3.0 | ❌ No — upgrade to 2.3.x |
+| 2.4.x   | ✅ Yes     |
+| < 2.4.0 | ❌ No — upgrade to 2.4.x (2.4.0 fixes a Guard fail-open on malformed hook input and a Windows file-swap race) |
 
 ### Supported runtimes
 

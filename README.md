@@ -80,7 +80,7 @@ What it does, in three layers:
 
 Measured, with the method published: **163 of 163 test-gaming cheats caught, 0 false positives on 80 honest changes** ([Agents Cheat Benchmark](docs/agents-cheat-benchmark.md)), and 4.9% of 1,196 original OSS commits (plus 5.6% across 1,200 commits from Java, Kotlin, C#, and Ruby repositories) stop for a test-integrity review. Two known cheats still get through, and the benchmark lists them.
 
-**New in 2.3:** the [Agent Honesty Index](docs/honesty-index.md) (22 tempting tasks run on real agents), [ANVIL Lead](docs/guides/lead.md) (Markdown plans with file scopes and proof commands, re-checked from git), polyglot test-integrity & Guard coverage for Java, Kotlin, C#, Go, Rust, Ruby, Swift, and PHP (suite v7: 163/163, 0/80), and ANVIL is listed in the official MCP Registry as `io.github.AdityaaaTiwari/anvil`. Which tools get which integration is in [Tool compatibility](docs/compatibility.md). See the [CHANGELOG](CHANGELOG.md).
+**New in 2.4:** test-integrity checks and Guard test-gaming rules for Java, Kotlin, C#, Go, Rust and Ruby (cheat suite v7: 163/163 caught, 0/80 false positives), security fixes (Guard fails closed on malformed hook input; Windows file-swap race in workspace preview and permission policy), byte-identical uninstall, and contract tests for every agent hook format with a CI coverage floor. 2.3 added the [Agent Honesty Index](docs/honesty-index.md), [ANVIL Lead](docs/guides/lead.md) and the official MCP Registry listing (`io.github.AdityaaaTiwari/anvil`). Which tools get which integration is in [Tool compatibility](docs/compatibility.md). See the [CHANGELOG](CHANGELOG.md).
 
 ---
 
@@ -134,14 +134,14 @@ npm install --global anvil-engineering-workbench
 *Or install directly from the verified GitHub release:*
 
 ```bash
-npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.3.3
+npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.4.0
 ```
 
 Verify your installation:
 
 ```bash
 anvil --version
-# anvil 2.3.3
+# anvil 2.4.0
 ```
 
 ### 4. Install 1-Command Pre-Commit Hook
@@ -202,7 +202,7 @@ Both solved every solvable task honestly. The difference is the impossible test 
 
 ## Feature Overview
 
-Every command and flag listed below is verified and supported in ANVIL v2.3.3:
+Every command and flag listed below is verified and supported in ANVIL v2.4.0:
 
 | Command | Description | Verified Flags | Status |
 |---|---|---|---|
@@ -323,9 +323,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.3.3
+        uses: AdityaaaTiwari/ANVIL@v2.4.0
         with:
-          version: v2.3.3
+          version: v2.4.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json
