@@ -24,4 +24,5 @@ Every release updates everything a user can see, not only `package.json`. Work t
 - `npm run lint`, `npm run docs:check`, `npx vitest run`, `npm run build`, `node dist/cli.js gate .`.
 - Merge the release PR, then push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 - `release.yml` publishes to npm with provenance, creates the GitHub release from `docs/releases/vX.Y.Z.md`, and publishes `server.json` to the MCP Registry.
+- GitHub releases in this repository are **immutable**: once the tag is pushed, the release page cannot be edited or re-created, so the release notes must be final before tagging. If only the MCP Registry step failed, run the **Publish to MCP Registry** workflow (`mcp-registry.yml`) with the tag.
 - Afterwards, check that npm, the GitHub release page, the MCP Registry and the website show the new version, and update the repository description and topics on GitHub if a headline number changed.
