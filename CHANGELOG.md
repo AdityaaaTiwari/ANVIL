@@ -1,6 +1,6 @@
 # ANVIL Changelog
 
-## Unreleased
+## 2.5.0 — the test command for every language ANVIL checks; Guard and integrity fixes (December 2026)
 
 ### Added
 - **Unified polyglot test-command detector (`src/core/test-command.ts`):** Added `detectTestCommands(root)` returning argv arrays, sources, and confidence across Node (`npm` / `pnpm` / `yarn` / `bun`, ignoring `npm init` placeholder scripts), Python (`pytest.ini`, `tox.ini`, `setup.cfg`, `pyproject.toml`, `conftest.py`, `tests/test_*.py`), Rust (`Cargo.toml`), Go (`go.mod`), Java/Kotlin (`pom.xml` / `./mvnw` / `mvnw.cmd`, Gradle / `./gradlew` / `gradlew.bat`), .NET (`*.sln` / `*.slnx` and shallow test `.csproj`/`.fsproj`), Ruby (`Gemfile` + `spec/`, `Rakefile` test tasks), PHP (`composer.json`, `phpunit.xml*`), and Swift (`Package.swift`), without executing commands, reading files over 256 KiB, walking build/vendor directories, or following symlinks outside the repository root.

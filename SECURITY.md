@@ -8,8 +8,8 @@ Only the latest minor release line receives security updates. We strongly encour
 
 | Version | Supported |
 |:-------:|:---------:|
-| 2.4.x   | ✅ Yes     |
-| < 2.4.0 | ❌ No — upgrade to 2.4.x (2.4.0 fixes a Guard fail-open on malformed hook input and a Windows file-swap race) |
+| 2.5.x   | ✅ Yes     |
+| < 2.5.0 | ❌ No — upgrade to 2.5.x (2.5.0 makes Guard deny a root delete inside command substitution; 2.4.0 fixed a Guard fail-open on malformed hook input and a Windows file-swap race) |
 
 ### Supported runtimes
 
