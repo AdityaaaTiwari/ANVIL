@@ -140,7 +140,11 @@ function overlaps(a: string, b: string): boolean {
  * (no scope means no drift detection, no check means no proof); warnings are
  * risks a reviewer should look at.
  */
-export function checkLeadPlan(plan: LeadPlan, root = "."): PlanCheckReport {
+export function checkLeadPlan(
+  plan: LeadPlan,
+  root = ".",
+  options: { suggestedCheck?: string | undefined } = {}
+): PlanCheckReport {
   const issues: PlanIssue[] = [];
   const add = (severity: PlanIssue["severity"], code: string, message: string, task?: string) =>
     issues.push({ severity, code, message, ...(task ? { task } : {}) });
@@ -167,7 +171,14 @@ export function checkLeadPlan(plan: LeadPlan, root = "."): PlanCheckReport {
         );
     }
     if (task.checks.length === 0)
-      add("error", "no-check", "No `check:` command, so there is nothing to prove the task is done.", task.id);
+      add(
+        "error",
+        "no-check",
+        options.suggestedCheck
+          ? `No \`check:\` command, so there is nothing to prove the task is done. Suggested check: \`${options.suggestedCheck}\`.`
+          : "No `check:` command, so there is nothing to prove the task is done.",
+        task.id
+      );
     else if (!task.checks.some((check) => TEST_RUNNER.test(check)))
       add("warning", "no-test-check", "No check runs tests; lint or build alone proves little.", task.id);
     for (const check of task.checks) {
@@ -269,18 +280,23 @@ export function formatPlanCheck(report: PlanCheckReport, file: string): string {
   return lines.join("\n") + "\n";
 }
 
-export const PLAN_TEMPLATE = `# Goal: Describe the outcome in one line
+export function buildPlanTemplate(suggestedCheck = "npm test"): string {
+  const firstCheck = suggestedCheck === "npm test" ? "npm test -- example" : suggestedCheck;
+  return `# Goal: Describe the outcome in one line
 
 ## first-task: Short title of the first step
 - files: src/example.ts, tests/example.test.ts
-- check: npm test -- example
+- check: ${firstCheck}
 
 What to build, constraints, and what "done" means.
 
 ## second-task: Short title of the next step
 - files: docs/example.md
-- check: npm test
+- check: ${suggestedCheck}
 - after: first-task
 
 Notes for this step.
 `;
+}
+
+export const PLAN_TEMPLATE = buildPlanTemplate();

@@ -67,7 +67,7 @@ This creates a local `.anvil/` directory with:
 ```bash
 anvil inspect
 ```
-Detects primary/secondary languages, package managers (npm, pnpm, yarn, cargo, poetry), test runners (Vitest, Jest, pytest), and build scripts.
+Detects primary/secondary languages, package managers (`npm`, `pnpm`, `Yarn`, `Bun`, `Python / pip`, `Cargo`, `Go modules`, `Maven`, `Gradle`, `.NET / NuGet`, `Bundler`, `Composer`, `SwiftPM`), test commands across Node, Python, Rust, Go, Java, Kotlin, .NET, Ruby, PHP, and Swift, and build scripts.
 
 ### Architecture Mapping
 ```bash

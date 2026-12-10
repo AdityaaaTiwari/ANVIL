@@ -11,6 +11,7 @@ import { analyzeBinaryIntelligence } from "./binary-intelligence.js";
 import { scanSupplyChain } from "./supply-chain-scanner.js";
 import { importExternalSarif } from "./sarif-formatter.js";
 import { parseJsonText, stripUtf8Bom } from "./json-reader.js";
+import { detectTestCommands, type DetectedTestCommand } from "./test-command.js";
 import { checkWorkingTreeIntegrity, SCOPE_KINDS } from "./verified-loop.js";
 export { importExternalSarif } from "./sarif-formatter.js";
 
@@ -121,6 +122,7 @@ export interface GateEvaluation {
   baselineSource?: string | undefined;
   diffBase?: string | undefined;
   testsStatus?: "not-configured" | "not-executed-by-static-gate";
+  detectedTestCommands?: DetectedTestCommand[] | undefined;
   violations: string[];
   warnings: string[];
   summary: {
@@ -343,29 +345,7 @@ export interface EvaluateGateOptions {
 }
 
 async function hasProjectTestCommand(targetPath: string): Promise<boolean> {
-  try {
-    const raw = await readFile(path.join(targetPath, "package.json"), "utf8");
-    const pkg = parseJsonText<{ scripts?: Record<string, unknown> }>(raw);
-    const testScript = pkg?.scripts?.test;
-    if (
-      typeof testScript === "string" &&
-      testScript.trim().length > 0 &&
-      testScript.trim() !== 'echo "Error: no test specified" && exit 1'
-    ) {
-      return true;
-    }
-  } catch {}
-  for (const manifest of ["Cargo.toml", "go.mod", "pytest.ini"]) {
-    try {
-      await access(path.join(targetPath, manifest));
-      return true;
-    } catch {}
-  }
-  try {
-    const pyproject = await readFile(path.join(targetPath, "pyproject.toml"), "utf8");
-    if (/pytest/.test(pyproject)) return true;
-  } catch {}
-  return false;
+  return (await detectTestCommands(targetPath)).length > 0;
 }
 
 export async function evaluateGate(targetPath: string, options: EvaluateGateOptions = {}): Promise<GateEvaluation> {
@@ -869,9 +849,10 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   }
 
   const passed = violations.length === 0;
-  const hasTestCmd = await hasProjectTestCommand(targetPath);
-  const testsStatus: GateEvaluation["testsStatus"] = hasTestCmd ? "not-executed-by-static-gate" : "not-configured";
-  if (!hasTestCmd) {
+  const detectedTestCommands = await detectTestCommands(targetPath);
+  const testsStatus: GateEvaluation["testsStatus"] =
+    detectedTestCommands.length > 0 ? "not-executed-by-static-gate" : "not-configured";
+  if (detectedTestCommands.length === 0) {
     warnings.push(
       "No test command configured in workspace manifest; anvil gate evaluates static rules only and unit tests were not run (tests: inconclusive)."
     );
@@ -885,6 +866,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
     ...(options.baselinePath ? { baselineSource: options.baselinePath } : {}),
     ...(diffBase ? { diffBase } : {}),
     testsStatus,
+    ...(detectedTestCommands.length ? { detectedTestCommands } : {}),
     violations,
     warnings,
     summary: {

@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { isExcludedScanDirectory } from "./workspace-scan-policy.js";
 import { mapArchitecture } from "./architecture-map.js";
 import { parseJsonText } from "./json-reader.js";
+import { detectTestCommands } from "./test-command.js";
 import ts from "typescript";
 
 const execFileAsync = promisify(execFile);
@@ -946,31 +947,42 @@ export async function undoLastClean(inputPath: string, explicitBackupId?: string
   };
 }
 
-async function detectTestCommand(root: string): Promise<string | null> {
-  try {
-    const pkgRaw = await readFile(path.join(root, "package.json"), "utf8");
-    const pkg = parseJsonText<{ scripts?: Record<string, string> }>(pkgRaw);
-    if (pkg.scripts && pkg.scripts.test && pkg.scripts.test !== 'echo "Error: no test specified" && exit 1') {
-      return process.platform === "win32" ? "npm.cmd" : "npm";
+interface CleanerTestCommand {
+  bin: string;
+  args: string[];
+  label: string;
+}
+
+const WINDOWS_CMD_SHIMS = new Set(["npm", "pnpm", "yarn", "bun", "composer", "bundle"]);
+
+async function resolveCleanerTestCommand(root: string, explicit?: string): Promise<CleanerTestCommand | null> {
+  const isWin = process.platform === "win32";
+  if (explicit) {
+    if (explicit.includes("npm")) {
+      return { bin: isWin ? "npm.cmd" : "npm", args: ["test"], label: explicit };
     }
-  } catch {}
-
-  try {
-    await stat(path.join(root, "Cargo.toml"));
-    return "cargo";
-  } catch {}
-
-  try {
-    await stat(path.join(root, "pytest.ini"));
-    return "pytest";
-  } catch {}
-
-  try {
-    await stat(path.join(root, "go.mod"));
-    return "go";
-  } catch {}
-
-  return null;
+    if (explicit === "cargo") return { bin: "cargo", args: ["test"], label: "cargo" };
+    if (explicit === "pytest") return { bin: "pytest", args: [], label: "pytest" };
+    if (explicit === "go") return { bin: "go", args: ["test", "./..."], label: "go" };
+    throw new Error(`Unsupported verification test command: ${explicit}`);
+  }
+  const detected = (await detectTestCommands(root))[0];
+  if (!detected) return null;
+  const [rawBin = "", ...args] = detected.command;
+  const label =
+    detected.ecosystem === "node" && rawBin === "npm"
+      ? isWin
+        ? "npm.cmd"
+        : "npm"
+      : detected.ecosystem === "rust"
+        ? "cargo"
+        : detected.ecosystem === "go"
+          ? "go"
+          : detected.ecosystem === "python"
+            ? "pytest"
+            : detected.command.join(" ");
+  const bin = isWin && WINDOWS_CMD_SHIMS.has(rawBin) ? `${rawBin}.cmd` : rawBin;
+  return { bin, args, label };
 }
 
 export async function installPrecommitHook(
@@ -1279,32 +1291,34 @@ export async function cleanProject(inputPath: string, options: CleanOptions = {}
 
     // D. Self-Healing Verification Loop
     if (verify) {
-      const testCmd = options.testCommand || (await detectTestCommand(root));
-      if (testCmd) {
+      let resolvedCmd: CleanerTestCommand | null = null;
+      let verificationLabel = options.testCommand ?? "";
+      try {
+        resolvedCmd = await resolveCleanerTestCommand(root, options.testCommand);
+        if (resolvedCmd) verificationLabel = resolvedCmd.label;
+      } catch (cmdErr: any) {
+        await undoLastClean(root, backupId);
+        verification = {
+          enabled: true,
+          passed: false,
+          rolledBack: true,
+          command: verificationLabel,
+          error: `Project tests failed after code repairs: ${cmdErr?.message || String(cmdErr)}. Workspace was automatically restored.`,
+        };
+        warnings.push("Verification failed! Workspace was automatically rolled back to prevent regression.");
+      }
+      if (resolvedCmd) {
         try {
-          let stdout = "";
-          const execOpts = { cwd: root, timeout: 60000, shell: process.platform === "win32" };
-          if (testCmd.includes("npm")) {
-            const res = await execFileAsync(testCmd, ["test"], execOpts);
-            stdout = res.stdout;
-          } else if (testCmd === "cargo") {
-            const res = await execFileAsync("cargo", ["test"], execOpts);
-            stdout = res.stdout;
-          } else if (testCmd === "pytest") {
-            const res = await execFileAsync("pytest", [], execOpts);
-            stdout = res.stdout;
-          } else if (testCmd === "go") {
-            const res = await execFileAsync("go", ["test", "./..."], execOpts);
-            stdout = res.stdout;
-          } else {
-            throw new Error(`Unsupported verification test command: ${testCmd}`);
-          }
+          const isWinBatch = process.platform === "win32" && /\.(?:cmd|bat)$/i.test(resolvedCmd.bin);
+          const execBin = isWinBatch ? process.env.ComSpec || "cmd.exe" : resolvedCmd.bin;
+          const execArgs = isWinBatch ? ["/d", "/s", "/c", resolvedCmd.bin, ...resolvedCmd.args] : resolvedCmd.args;
+          const res = await execFileAsync(execBin, execArgs, { cwd: root, timeout: 60000, shell: false });
           verification = {
             enabled: true,
             passed: true,
             rolledBack: false,
-            command: testCmd,
-            output: stdout.trim().slice(0, 500),
+            command: resolvedCmd.label,
+            output: res.stdout.trim().slice(0, 500),
           };
         } catch (testErr: any) {
           // Tests failed! Auto-rollback to restore original workspace using explicit backupId
@@ -1313,12 +1327,12 @@ export async function cleanProject(inputPath: string, options: CleanOptions = {}
             enabled: true,
             passed: false,
             rolledBack: true,
-            command: testCmd,
+            command: resolvedCmd.label,
             error: `Project tests failed after code repairs: ${testErr?.message || String(testErr)}. Workspace was automatically restored.`,
           };
           warnings.push("Verification failed! Workspace was automatically rolled back to prevent regression.");
         }
-      } else {
+      } else if (!verification) {
         warnings.push("No automated test suite detected in workspace to verify changes.");
       }
     }

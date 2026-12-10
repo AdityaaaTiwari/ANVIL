@@ -176,6 +176,7 @@ server.registerTool(
           frameworks: report.frameworks,
           dependencies: report.dependencies,
           scripts: Object.keys(report.scripts),
+          testCommands: report.testCommands,
           importantFiles: report.importantFiles,
           warnings: report.warnings,
         };

@@ -39,8 +39,7 @@ anvil lead run --agent claude      # drive the whole plan with an agent, task by
 
 `next`, `done` and `status` take `--plan <file>` and `--json`.
 
-`anvil lead check` exits with code 1 when the plan has errors, so an agent can be told
-"do not start until `anvil lead check` passes".
+`anvil lead init` inspects your repository and prefills `- check:` with the detected project test command (across Node, Python, Rust, Go, Java, Kotlin, .NET, Ruby, PHP, and Swift). `anvil lead check` exits with code 1 when the plan has errors—suggesting any detected test command when a task lacks `check:`—so an agent can be told "do not start until `anvil lead check` passes".
 
 | Check | Level | Why |
 | --- | --- | --- |

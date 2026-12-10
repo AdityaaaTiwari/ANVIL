@@ -15,6 +15,11 @@
       "default": "block",
       "description": "How diff-scoped gates (`anvil gate --diff` and stop hooks) handle test-integrity issues: block (fail gate), warn (advisory notice only), or off."
     },
+    "allowIssueLinkedSkips": {
+      "type": "boolean",
+      "default": false,
+      "description": "Added in 2.4.0. Allow test skip annotations (such as @Disabled, [Ignore], or #[ignore]) when they include an explicit issue URL or ticket reference."
+    },
     "security": {
       "type": "object",
       "properties": {

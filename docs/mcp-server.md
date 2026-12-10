@@ -69,7 +69,7 @@ All tools are bounded, run locally within your workspace boundaries, and expose 
 
 | Tool Name | Model Directive / Purpose | Compact Default |
 |---|---|:---:|
-| `anvil_inspect_project` | Inspect project structure, languages, frameworks, package managers, scripts, and dependencies. Call first on onboarding. | Yes (`detail: false`) |
+| `anvil_inspect_project` | Inspect project structure, languages, frameworks, package managers, scripts, detected test commands, and dependencies. Call first on onboarding. | Yes (`detail: false`) |
 | `anvil_map_architecture` | In-memory import graph across TS, JS, Python, Go, Rust, Java, C++; TypeScript AST symbols. Call before planning refactors or tracing imports. | Yes (`detail: false`) |
 | `anvil_change_risk` | Blast radius, downstream affected modules, and candidate test targets. Call before committing or opening PRs. | Yes (`detail: false`) |
 | `anvil_git_intelligence` | Working-tree git diff, uncommitted changes, affected modules, and heuristic commit risk. | Yes (`detail: false`) |
