@@ -8,7 +8,13 @@
 - **Documentation for `allowIssueLinkedSkips`:** Documented the top-level `.anvil/policy.json` option (added in `2.4.0`) in `docs/policy-as-code.md`, `docs/anvil-policy.schema.json`, `docs/agent-hooks.md`, and `docs/ci-gate-and-sarif.md` with examples.
 
 ### Fixed
-- **`anvil loop` no longer silently runs `npm test` when `--check` is omitted:** When no `--check`/`--checks` flag is supplied, `anvil loop` inspects the repository and suggests the detected test command (`--check "<cmd>"`) in its error instead of blindly executing `npm test`.
+- **Guard denies a root delete inside command substitution** (`echo $(rm -rf /)`, `` `rm -rf ~` ``); it used to only ask. Guard replay unchanged: 2,391 commands, 64 stops.
+- **Gradle `tasks.withType<Test> { enabled = false }`** (Kotlin DSL) is now reported as switching tests off.
+- **No false "skipped test" for a JUnit `@EnabledIf("false")` string** in a non-JVM file (for example a TypeScript test that checks a Java detector); the annotation is matched only in `.java`, `.kt`, `.kts`, `.groovy` and `.scala` files.
+- **`anvil loop` without `--check` no longer runs `npm test` in non-Node projects:** it still uses `npm test` (and now says so) when the project has a `package.json` test script; for any other detected test command, such as `mvn test` or `go test ./...`, it asks you to pass `--check "<cmd>"`; with nothing detected it asks for `--check`.
+
+### Changed
+- **Mutation testing for the Guard and the integrity checks:** Stryker ranges corrected to the current code and the polyglot module added. Linux scores: Guard 72.5% (was 62.0% on the old range), integrity 72.6% (was 49.1%), polyglot 80.3% (`docs/TEST-COVERAGE-REPORT.md`).
 
 ## 2.4.0 — test-integrity for Java, Kotlin, C#, Go, Rust and Ruby; security hardening (December 2026)
 

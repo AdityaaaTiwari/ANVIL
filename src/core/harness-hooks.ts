@@ -119,7 +119,7 @@ export const COMMAND_RULES: CommandRule[] = [
     id: "GUARD-RM-ROOT",
     decision: "deny",
     pattern: new RegExp(
-      String.raw`\brm\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)[a-zA-Z]*\s+(?:-[-a-zA-Z]+\s+)*${ROOTISH}(?:\s|$|;|&|\|)|--no-preserve-root|\b(?:Remove-Item|ri)\b[^|;&\n]*?(?:-(?:Recurse|r)\b[^|;&\n]*?-(?:Force|fo)|-(?:Force|fo)\b[^|;&\n]*?-(?:Recurse|r))\b\s+(?:-[a-zA-Z-]+\s+)*(?:${ROOTISH}|[A-Za-z]:\\\*?)(?:\s|$|;|&|\|)`,
+      String.raw`\brm\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)[a-zA-Z]*\s+(?:-[-a-zA-Z]+\s+)*${ROOTISH}(?:\s|$|;|&|\||\)|\x60)|--no-preserve-root|\b(?:Remove-Item|ri)\b[^|;&\n]*?(?:-(?:Recurse|r)\b[^|;&\n]*?-(?:Force|fo)|-(?:Force|fo)\b[^|;&\n]*?-(?:Recurse|r))\b\s+(?:-[a-zA-Z-]+\s+)*(?:${ROOTISH}|[A-Za-z]:\\\*?)(?:\s|$|;|&|\||\)|\x60)`,
       "i"
     ),
     reason: "Recursive force-delete of a system, home or parent directory.",

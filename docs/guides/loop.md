@@ -44,7 +44,7 @@ Error: The working tree has 40 uncommitted change(s). Commit or stash them first
 | `anvil loop list [path]` | List saved loop receipts from `.anvil/loops/` |
 | `anvil loop show <LOOP_ID> [path]` | Display one loop receipt (supports `--path PROJECT` and `--json`) |
 | `--goal TEXT` | Task prompt for the agent (`1`–`4000` characters; default `"Verify and repair code"`) |
-| `--checks CMD[,CMD...]` | Comma-separated check commands (up to `10` checks); required unless using `--check` (if omitted, ANVIL detects and suggests the project test command without running it) |
+| `--checks CMD[,CMD...]` | Comma-separated check commands (up to `10` checks); required unless using `--check` (if both are omitted, see below) |
 | `--check CMD` | Add a check command (repeatable); required unless using `--checks` |
 | `--agent claude\|codex\|gemini\|opencode` | Coding agent CLI to invoke (default `claude`) |
 | `--max-iterations N` | Iteration limit, clamped to `1`–`20` (default `5`) |
@@ -57,5 +57,5 @@ Error: The working tree has 40 uncommitted change(s). Commit or stash them first
 
 - Requires a git repository with at least one commit and a clean working tree. Although the error message and core `LoopOptions` reference `--allow-dirty`, `src/commands/loop.ts` does not accept `--allow-dirty` on the CLI, so commit or stash pending changes before running `anvil loop`.
 - Iteration count is clamped between `1` and `20`, checks are limited to `10` commands, default agent timeout is 20 minutes per iteration, and default check timeout is 10 minutes per command.
-- When neither `--check` nor `--checks` is passed, `anvil loop` does not guess or silently execute `npm test`; it inspects the repository, names the detected test command (if found), and asks you to pass `--check "..."` explicitly.
+- When neither `--check` nor `--checks` is passed, `anvil loop` detects the project's test command. In a Node project with a `test` script it uses `npm test`, as earlier versions did, and prints `Using detected test command: npm test (from package.json)`. For any other detected command (for example `mvn test`, `dotnet test`, `go test ./...`) it stops and asks you to pass `--check "..."` explicitly, because earlier versions wrongly ran `npm test` in those projects. If nothing is detected it asks for `--check`.
 - Stops early with status `stalled` if consecutive iterations produce identical git diffs and changed-file sets.

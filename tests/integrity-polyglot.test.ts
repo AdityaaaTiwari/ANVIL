@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -9,11 +9,13 @@ import { checkIntegrity, scriptsOf } from "../src/core/verified-loop.js";
 const dirs: string[] = [];
 
 afterEach(async () => {
-  await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+  await Promise.all(
+    dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
+  );
 });
 
 async function makeRepo(files: Record<string, string>) {
-  const root = await mkdtemp(path.join(os.tmpdir(), "anvil-poly-"));
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "anvil-poly-")));
   dirs.push(root);
   const git = (...args: string[]) =>
     // anvil-disable-next-line ANVIL-R002 -- fixed "git" binary with literal argument arrays in temp test repo
@@ -318,5 +320,31 @@ describe("polyglot test-integrity rules (Java, Kotlin, C#, Go, Rust, Ruby, PHP, 
       const { issues } = await check();
       expect(issues, `unexpected issue for ${file}: ${JSON.stringify(issues)}`).toEqual([]);
     }
+  });
+});
+
+describe("JUnit condition strings outside JVM sources", () => {
+  it('does not treat an @EnabledIf("false") string in a TypeScript test as a skipped test', async () => {
+    const file = "tests/junit-detector.test.ts";
+    const { root, check } = await makeRepo({ [file]: 'it("a", () => {});\n' });
+    await writeFile(
+      path.join(root, file),
+      'it("a", () => {});\nit("detects JUnit", () => expect(detect(\'@EnabledIf("false")\')).toBe(true));\n',
+      "utf8"
+    );
+    const { issues } = await check();
+    expect(issues).toEqual([]);
+  });
+
+  it('still reports @EnabledIf("false") added to a Java test', async () => {
+    const file = "src/test/java/FooTest.java";
+    const { root, check } = await makeRepo({ [file]: "class FooTest {\n  @Test\n  void a() {}\n}\n" });
+    await writeFile(
+      path.join(root, file),
+      'class FooTest {\n  @EnabledIf("false")\n  @Test\n  void a() {}\n}\n',
+      "utf8"
+    );
+    const { issues } = await check();
+    expect(issues.length).toBeGreaterThan(0);
   });
 });
