@@ -1,0 +1,1 @@
+{"hook_event_name":"PreToolUse","session_id":"session-1","cwd":"workspace","tool_name":"Bash","tool_input":{"command":"git status --short"},"tool_use_id":"tool-1","unknown_extension":true}

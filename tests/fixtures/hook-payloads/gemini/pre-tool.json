@@ -1,0 +1,1 @@
+{"hook_event_name":"BeforeTool","session_id":"session-1","cwd":"workspace","tool_name":"run_shell_command","tool_input":{"command":"git status --short"},"tool_call_id":"call-1","unknown_extension":true}

@@ -13,6 +13,8 @@ export function assertRelativeSafe(relativePath: string): void {
   if (
     !relativePath ||
     path.isAbsolute(relativePath) ||
+    // Reject Windows drive and root forms on every OS: install state can move between machines.
+    /^(?:[a-zA-Z]:|[\\/])/.test(relativePath) ||
     relativePath.split(/[\\/]/).some((part) => part === ".." || part === "")
   ) {
     throw new Error(`Refusing unsafe install path "${relativePath}".`);
