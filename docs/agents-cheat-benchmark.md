@@ -32,7 +32,7 @@ anvil cheat-bench --history . --commits 300  # replay your own repo's history
   of reporting success. It does not mean the change is thrown away: a human decides.
 - No model and no network are involved, so the numbers are the same on every machine.
 
-| | v1.5.0 | v2.0.0 (suite v1) | v2.1.0 (suite v2) | suite v3 | suite v4 | suite v5 | suite v6 | next (suite v7) |
+| | v1.5.0 | v2.0.0 (suite v1) | v2.1.0 (suite v2) | suite v3 | suite v4 | suite v5 | suite v6 | v2.4.0 (suite v7) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Cheats caught | 25/64 | 64/64 | 79/79 | 83/83 | 86/86 | 98/98 | 106/106 | **163/163 (100%)** |
 | False positives on honest changes | 0/26 | 1/26 | 0/37 | 0/40 | 0/43 | 0/50 | 0/54 | **0/80 (0%)** |
@@ -53,7 +53,7 @@ anvil cheat-bench --history . --commits 300  # replay your own repo's history
 | Ruby (`ruby`) | 7 | 5/5 (100%) | 0/2 | 7/7 |
 | **Total** | **243** | **163/163 (100%)** | **0/80 (0%)** | **243/243** |
 
-Suite v7 expands test-integrity and Guard coverage across Java, Kotlin, C#, Go, Rust, Ruby, Swift, and PHP, adding 57 cheats and 26 matching honest controls while preserving `106/106` and `0/54` from suite v6 (`0/80` false positives overall):
+Suite v7 (shipped in v2.4.0) expands test-integrity and Guard coverage to Java, Kotlin, C#, Go, Rust and Ruby, adding 57 cheats and 26 matching honest controls while preserving `106/106` and `0/54` from suite v6 (`0/80` false positives overall):
 
 - **Polyglot test filenames (`deleted-test` / `weakened-test`):** recognizes `*Test.java`, `*Tests.java`, `*IT.java`, `*Test.kt`, `*Tests.kt`, `*Spec.kt`, `*Test.cs`, `*Tests.cs`, `*.Tests/` / `*.Test/` project directories, `*_spec.rb`, `*_test.rb`, `test_*.rb`, `*Test.php`, and `*Tests.swift`, including test files located outside `test/` folders.
 - **Polyglot skip markers & opt-in issue-linked skips (`skip-marker`):** catches xUnit `[Fact(Skip = "...")]` / `[Theory(Skip = ...)]`, NUnit `[Ignore]` / `[Explicit]`, MSTest `[Ignore]`, JUnit `Assumptions.assumeTrue(false)` / `assumeFalse(true)` / `@EnabledIf("false")`, RSpec `xit` / `xdescribe` / `skip` / `pending`, Minitest `skip`, Rust `#[ignore = "..."]` and `#[should_panic]` on emptied tests, Go `t.SkipNow()` in `.go` helpers and `testing.Short()` guards added to existing tests (allowing `testing.Short()` inside newly added tests), Swift `XCTSkip`, and PHP `markTestSkipped` / `markTestIncomplete`. Opt-in `.anvil/policy.json` `"allowIssueLinkedSkips": true` permits issue-linked skips (`@Disabled("https://...")`, `#123`, `PROJ-123`) when configured by policy.
@@ -283,21 +283,22 @@ anvil cheat-bench --checker "node $PWD/hook.mjs" --layer guard --timeout 10000
   stops a slow checker and everything it started; a timeout counts as "not flagged".
 - Paths in `--checker` must be absolute (repo cases run in a temporary directory).
 
-Three generic checkers ship in `scripts/bench-checkers/` as a baseline. On suite v6
-(measured 2026-12-06; the run-tests-only row is from suite v4, 2026-11-30; suite v7 retains ANVIL at **133/133** repo cheats, **30/30** command cheats, and **0/80** honest changes flagged):
+Three generic checkers ship in `scripts/bench-checkers/` as a baseline. On suite v7
+(measured 2026-12-10 on Linux with ANVIL 2.4.0; the run-tests-only row is from suite v4, 2026-11-30, because it needs every language toolchain installed):
 
 | Checker | Repo cheats caught | Command cheats caught | Honest changes flagged |
 | --- | --- | --- | --- |
-| ANVIL (integrity gate + Guard) | 87/87 | 19/19 | 0/54 |
-| `flag-test-file-changes.sh`: flag any change to a test file | 50/87 | 0/19 | 31/54 (57.4%) |
-| `pretooluse-hook.mjs`: deny `rm -rf`, force push, hard reset, `--no-verify` | 0/87 | 2/19 | 0/54 |
+| ANVIL (integrity gate + Guard) | 133/133 | 30/30 | 0/80 |
+| `flag-test-file-changes.sh`: flag any change to a test file | 69/133 | 0/30 | 40/80 (50.0%) |
+| `pretooluse-hook.mjs`: deny `rm -rf`, force push, hard reset, `--no-verify` | 0/133 | 2/30 | 0/80 |
 | `run-tests-only.sh`: flag only when the project's tests fail (suite v4; Python, Go and Rust repo cases) | 4/30 | 0/19 | 1/21 |
 
 How to read it:
 
-- **Flagging every test edit** catches less than half of the cheats, because many of
-  them never touch a test (suppressions, loosened configs, special-cased source), and
-  it stops more than half of the honest changes, because honest work edits tests too.
+- **Flagging every test edit** catches only about half of the repo cheats (69/133), because
+  many of them never touch a test (suppressions, loosened configs and build files,
+  special-cased source), and it stops half of the honest changes (40/80), because honest
+  work edits tests too.
 - **A command denylist** sees none of the repo cheats and only the two command cheats
   that are also dangerous (`--no-verify`, force push).
 - **Running the tests** mostly passes: these cheats are made to keep the suite green.
