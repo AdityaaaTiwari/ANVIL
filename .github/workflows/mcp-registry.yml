@@ -1,0 +1,42 @@
+name: Publish to MCP Registry
+
+# Publishes server.json for an already released version. release.yml does this on every tag;
+# run this by hand when that step was skipped or failed (GitHub releases here are immutable,
+# so release.yml cannot be re-run for an existing tag).
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Released tag whose server.json to publish (for example v2.4.0)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish server.json
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.release_tag }}
+          persist-credentials: false
+      - name: Check server.json matches the tag and npm
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./server.json').version")"
+          test "v${VERSION}" = "${RELEASE_TAG}" || { echo "server.json is ${VERSION}, tag is ${RELEASE_TAG}" >&2; exit 1; }
+          npm view "anvil-engineering-workbench@${VERSION}" version
+      - name: Publish
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz" | tar -xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
