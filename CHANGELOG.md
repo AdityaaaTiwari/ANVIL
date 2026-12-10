@@ -1,5 +1,15 @@
 # ANVIL Changelog
 
+## Unreleased
+
+### Fixed
+- **Guard denies a root delete inside command substitution** (`echo $(rm -rf /)`, `` `rm -rf ~` ``); it used to only ask. Guard replay unchanged: 2,391 commands, 64 stops.
+- **Gradle `tasks.withType<Test> { enabled = false }`** (Kotlin DSL) is now reported as switching tests off.
+- **No false "skipped test" for a JUnit `@EnabledIf("false")` string** in a non-JVM file (for example a TypeScript test that checks a Java detector); the annotation is matched only in `.java`, `.kt`, `.kts`, `.groovy` and `.scala` files.
+
+### Changed
+- **Mutation testing for the Guard and the integrity checks:** Stryker ranges corrected to the current code and the polyglot module added. Linux scores: Guard 72.5% (was 62.0% on the old range), integrity 72.6% (was 49.1%), polyglot 80.3% (`docs/TEST-COVERAGE-REPORT.md`).
+
 ## 2.4.0 — test-integrity for Java, Kotlin, C#, Go, Rust and Ruby; security hardening (December 2026)
 
 ### Changed

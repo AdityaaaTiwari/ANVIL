@@ -10,8 +10,9 @@
   "ignoreStatic": true,
   "concurrency": 4,
   "mutate": [
-    "src/core/harness-hooks.ts:105-512",
-    "src/core/verified-loop.ts:1037-1305",
+    "src/core/harness-hooks.ts:252-623",
+    "src/core/verified-loop.ts:1129-1426",
+    "src/core/verified-loop-polyglot.ts",
     "src/core/workspace-browser.ts",
     "src/mcp/workspace-path.ts",
     "src/core/permission-policy.ts",

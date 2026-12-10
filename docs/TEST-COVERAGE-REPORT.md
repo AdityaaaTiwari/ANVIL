@@ -55,6 +55,32 @@ The race tests mock `node:fs/promises` to swap a path between validation and use
 
 Remaining survivors are mostly Windows-only branches that cannot fail on Linux (`process.platform === "win32"` case folding), defensive checks that only a race can reach after earlier checks pass, and equivalent mutants (for example `""` vs `"."` as the default path, and `utf8` vs empty encoding on Node reads).
 
+## 2c. Integrity and Guard re-measured on 2026-12-10
+
+New tests: `tests/mutation-guard-contracts.test.ts`, `tests/mutation-integrity-gate.test.ts`, `tests/mutation-integrity-polyglot.test.ts`. The configured ranges were corrected to the current code (the 2026-12-06 ranges in Section 2 pointed at older line numbers). Scores below are the Linux re-measure with `npx stryker run --mutate <target>` after the fixes listed underneath; the "baseline" column is the corrected range with the test suite from before this pass, measured on Windows.
+
+| Target | 2026-12-06 (old range) | Baseline, corrected range | 2026-12-10, Linux | Killed / timeout / survived / no coverage |
+| --- | ---: | ---: | ---: | --- |
+| Guard (`harness-hooks.ts:252-623`) | 62.02% | 42.45% | **72.50%** | 478 / 7 / 179 / 5 |
+| Integrity (`verified-loop.ts:1129-1426`) | 49.06% | 41.55% | **72.58%** | 476 / 3 / 172 / 9 |
+| Polyglot (`verified-loop-polyglot.ts`) | — | 1.06% | **80.33%** | 530 / 1 / 127 / 3 |
+
+The same targets measured on Windows gave 71.0%, 56.9% and 79.4%; the integrity tests that build temporary git repositories are much slower there, so more mutants time out or go unexercised.
+
+Equivalent survivors identified in the reports:
+
+- Guard (`harness-hooks.ts:391`): removing the empty-segment or parent-segment check is equivalent because the preceding regex rejects empty segments and the preceding substring check rejects `..`.
+- Integrity (`verified-loop.ts:1204`): removing the reset at the start of a file diff is equivalent for standard Git patch output. A subsequent file header selects the next record before any changed lines. A metadata-only section supplies no changed lines.
+- Polyglot (`verified-loop-polyglot.ts:128` and `:157`): dropping the blank-line filters when building the Gradle and Cargo sets is equivalent because an empty line cannot match either suppression detector.
+
+The new tests found three real problems, fixed in the same change:
+
+- Guard answered only "ask" for a root delete inside command substitution (`echo $(rm -rf /)`, `` `rm -rf ~` ``); it now denies, like a bare root delete. The Guard replay is unchanged (2,391 commands, 64 stops).
+- A Kotlin DSL `tasks.withType<Test> { enabled = false }` block was not recognised as a test task, so disabling it went unreported.
+- JUnit `@EnabledIf("false")` / `@DisabledIf("true")` was matched in any file, so a TypeScript test that contains the annotation as a string was reported as a skipped test. It is now matched only in JVM sources (`.java`, `.kt`, `.kts`, `.groovy`, `.scala`).
+
+One known false alarm remains as an expected failure: Guard does not parse quotes, so a harmless quoted example such as `echo 'rm -rf /'` is still denied (fail-closed). Cheat suite v7 and the eight history replays are unchanged after the fixes (163/163, 0/80; 1,196 / 161 / 59 and 1,200 / 179 / 67).
+
 ## 3. Top 10 Baseline Surviving Mutants That Mattered Most
 
 Added focused regression tests in [`tests/mutation-critical-modules.test.ts`](../tests/mutation-critical-modules.test.ts) without altering production source behavior:

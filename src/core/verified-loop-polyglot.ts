@@ -129,7 +129,7 @@ function insideGradleTestBlock(fullText: string, addedLines: string[]): boolean 
   for (const raw of lines) {
     const line = raw.replace(/\/\/.*$/, "");
     const header =
-      /\b(tasks\.(?:test\b|withType\s*(?:<\s*Test\s*>|\(\s*Test(?:::\s*class(?:\.java)?)?\s*\))|named\s*(?:<\s*Test\s*>\s*)?\(\s*["']test["']\s*\))|test|filter)\b[^{]*\{/.exec(
+      /\b(tasks\.(?:test\b|withType\s*(?:<\s*Test\s*>|\(\s*Test(?:::\s*class(?:\.java)?)?\s*\))|named\s*(?:<\s*Test\s*>\s*)?\(\s*["']test["']\s*\))|test|filter)(?:\b|(?<=[>)]))[^{]*\{/.exec(
         line
       );
     if (header) blockStack.push({ name: header[1]!, depth: braceDepth });
