@@ -11,7 +11,7 @@
   "concurrency": 4,
   "mutate": [
     "src/core/harness-hooks.ts:252-623",
-    "src/core/verified-loop.ts:1129-1422",
+    "src/core/verified-loop.ts:1129-1426",
     "src/core/verified-loop-polyglot.ts",
     "src/core/workspace-browser.ts",
     "src/mcp/workspace-path.ts",

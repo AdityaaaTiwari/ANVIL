@@ -56,15 +56,17 @@ it("checks quoting, env prefixes, inline shells, substitutions, chains, Windows 
   expect(evaluateCommand("rm -RF /").decision).toBe("deny");
 });
 
-// The generic recursive-delete rule at harness-hooks.ts:194 scans the quoted example as shell code.
+// Known false alarm (fail-closed): Guard does not parse quotes, so a quoted example of a dangerous
+// command is still denied. Kept as an expected failure until quote-aware parsing exists.
 it.fails("allows a harmless quoted example of a dangerous command", () => {
   expect(evaluateCommand("echo 'rm -rf /'").decision).toBe("allow");
 });
 
-// The root-path pattern omits a closing parenthesis from allowed token terminators, so a root delete in $() is only ask.
-// This fail-closed bug is at src/core/harness-hooks.ts:122.
-it.fails("denies root deletion inside command substitution", () => {
+// A root delete inside $() or backticks must deny like a bare one (was only "ask" before 2.4.1).
+it("denies root deletion inside command substitution", () => {
   expect(evaluateCommand("echo $(rm -rf /)").decision).toBe("deny");
+  expect(evaluateCommand("x=`rm -rf ~`").decision).toBe("deny");
+  expect(evaluateCommand("echo $(rm -rf ./build)").decision).not.toBe("deny");
 });
 
 it("allows only build-directory rm targets and respects test-edit context", () => {

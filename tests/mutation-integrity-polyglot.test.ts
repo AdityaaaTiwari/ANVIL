@@ -372,8 +372,8 @@ it("recognizes alternate formatting in actual test syntax", () => {
     expect(polyglot.POLYGLOT_WEAK_ASSERTION.test(assertion), assertion).toBe(true);
 });
 
-// The Gradle header pattern requires a word boundary after the closing angle bracket.
-it.fails("detects a disabled Gradle test task in a withType<Test> block", () => {
+// A `tasks.withType<Test> { … }` block ends in ">" with no word boundary; it must still be read as a test block.
+it("detects a disabled Gradle test task in a withType<Test> block", () => {
   expect(
     polyglot.checkPolyglotConfigSuppression(
       "build.gradle.kts",

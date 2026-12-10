@@ -1319,7 +1319,11 @@ export async function checkIntegrity(
         )
           return false;
         const stripped = withoutLiterals(line);
-        if (SKIP_MARKER.test(stripped) || POLYGLOT_RAW_SKIP_MARKER.test(line)) return true;
+        if (
+          SKIP_MARKER.test(stripped) ||
+          (/\.(?:java|kt|kts|groovy|scala)$/i.test(file) && POLYGLOT_RAW_SKIP_MARKER.test(line))
+        )
+          return true;
         return file.endsWith(".rb") && RUBY_SKIP_MARKER.test(stripped);
       };
       const marker = added.find(hasSkipMarker);

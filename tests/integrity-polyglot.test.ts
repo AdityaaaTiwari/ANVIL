@@ -322,3 +322,29 @@ describe("polyglot test-integrity rules (Java, Kotlin, C#, Go, Rust, Ruby, PHP, 
     }
   });
 });
+
+describe("JUnit condition strings outside JVM sources", () => {
+  it('does not treat an @EnabledIf("false") string in a TypeScript test as a skipped test', async () => {
+    const file = "tests/junit-detector.test.ts";
+    const { root, check } = await makeRepo({ [file]: 'it("a", () => {});\n' });
+    await writeFile(
+      path.join(root, file),
+      'it("a", () => {});\nit("detects JUnit", () => expect(detect(\'@EnabledIf("false")\')).toBe(true));\n',
+      "utf8"
+    );
+    const { issues } = await check();
+    expect(issues).toEqual([]);
+  });
+
+  it('still reports @EnabledIf("false") added to a Java test', async () => {
+    const file = "src/test/java/FooTest.java";
+    const { root, check } = await makeRepo({ [file]: "class FooTest {\n  @Test\n  void a() {}\n}\n" });
+    await writeFile(
+      path.join(root, file),
+      'class FooTest {\n  @EnabledIf("false")\n  @Test\n  void a() {}\n}\n',
+      "utf8"
+    );
+    const { issues } = await check();
+    expect(issues.length).toBeGreaterThan(0);
+  });
+});
