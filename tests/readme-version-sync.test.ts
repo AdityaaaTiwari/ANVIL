@@ -111,6 +111,13 @@ describe("README and package version/tool synchronization", () => {
     expect(publicCopy).toBe(rootCopy);
   });
 
+  it("has release notes for the current version (the GitHub release page is built from them)", async () => {
+    const pkg = JSON.parse(await readFile(path.resolve("package.json"), "utf8"));
+    const notes = await readFile(path.resolve("docs/releases", `v${pkg.version}.md`), "utf8");
+    expect(notes).toContain(`# ANVIL ${pkg.version}`);
+    expect(notes).toContain("## Numbers");
+  });
+
   it("lists the current minor release line as supported in SECURITY.md", async () => {
     const pkg = JSON.parse(await readFile(path.resolve("package.json"), "utf8"));
     const [major, minor] = String(pkg.version).split(".");
