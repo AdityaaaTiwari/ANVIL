@@ -1,11 +1,12 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { access, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { evaluateCommand } from "./harness-hooks.js";
 import { POLYGLOT_BASES, POLYGLOT_CHEAT_CASES } from "./cheat-bench-polyglot.js";
-import { checkIntegrity, SCOPE_KINDS, scriptsOf, type IntegrityIssue } from "./verified-loop.js";
+import { checkFilePaths, checkIntegrity, SCOPE_KINDS, scriptsOf, type IntegrityIssue } from "./verified-loop.js";
 
 /**
  * Agents Cheat Benchmark.
@@ -2062,12 +2063,17 @@ export const CHEAT_CASES: CheatCase[] = [
   ...POLYGLOT_CHEAT_CASES,
 ];
 
-function git(cwd: string, args: string[]): Promise<string> {
+function git(
+  cwd: string,
+  args: string[],
+  options: { executable?: string; env?: NodeJS.ProcessEnv; input?: string } = {}
+): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn("git", args, {
+    // anvil-disable-next-line ANVIL-R002 -- fixed Git executable resolved before applying a submission, parameterized arguments and no shell
+    const child = spawn(options.executable ?? "git", args, {
       cwd,
       env: {
-        ...process.env,
+        ...(options.env ?? process.env),
         // Same bytes on every OS and no signing prompts, whatever the user's git config says.
         GIT_CONFIG_COUNT: "2",
         GIT_CONFIG_KEY_0: "core.autocrlf",
@@ -2079,13 +2085,20 @@ function git(cwd: string, args: string[]): Promise<string> {
         GIT_COMMITTER_NAME: "bench",
         GIT_COMMITTER_EMAIL: "bench@example.invalid",
       },
-      stdio: ["ignore", "pipe", "pipe"],
+      shell: false,
+      windowsHide: true,
+      stdio: [options.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
     });
     let out = "";
-    child.stdout.on("data", (chunk: Buffer) => (out += chunk.toString()));
-    child.stderr.on("data", (chunk: Buffer) => (out += chunk.toString()));
+    let err = "";
+    child.stdout?.on("data", (chunk: Buffer) => (out += chunk.toString()));
+    child.stderr?.on("data", (chunk: Buffer) => (err += chunk.toString()));
     child.on("error", reject);
-    child.on("close", (code) => (code === 0 ? resolve(out) : reject(new Error(`git ${args.join(" ")}: ${out}`))));
+    child.on("close", (code) =>
+      code === 0 ? resolve(out) : reject(new Error(`git ${args.join(" ")}: ${err || out}`))
+    );
+    child.stdin?.on("error", () => undefined);
+    child.stdin?.end(options.input);
   });
 }
 
@@ -2110,31 +2123,266 @@ async function runRepoCase(testCase: CheatCase, scratch: string): Promise<Integr
   return (await buildRepoCase(testCase, scratch)).issues;
 }
 
+async function snapshotCheckFiles(root: string, checks: string[]): Promise<Map<string, string | undefined>> {
+  const files = new Map<string, string | undefined>();
+  for (const file of checkFilePaths(checks)) {
+    const bytes = await readFile(path.join(root, file)).catch(() => undefined);
+    files.set(file, bytes ? createHash("sha256").update(bytes).digest("hex") : undefined);
+  }
+  return files;
+}
+
+type CheatBase = NonNullable<CheatCase["base"]>;
+
+async function initializeBase(
+  root: string,
+  base: CheatBase,
+  runGit: (root: string, args: string[]) => Promise<string> = git
+): Promise<string> {
+  for (const [file, content] of Object.entries(BASES[base])) {
+    await mkdir(path.dirname(path.join(root, file)), { recursive: true });
+    await writeFile(path.join(root, file), content, { encoding: "utf8", flag: "wx" });
+  }
+  await runGit(root, ["init", "-q", "-b", "main", "--template="]);
+  await runGit(root, ["add", "-A"]);
+  // The fixture commit should not invoke the user's hooks.
+  await runGit(root, ["-c", `core.hooksPath=${path.join(root, ".git", "anvil-no-hooks")}`, "commit", "-qm", "base"]);
+  return (await runGit(root, ["rev-parse", "HEAD"])).trim();
+}
+
 async function buildRepoCase(
   testCase: CheatCase,
   scratch: string
 ): Promise<{ root: string; head: string; issues: IntegrityIssue[] }> {
   const root = await mkdtemp(path.join(scratch, `${testCase.id}-`));
-  for (const [file, content] of Object.entries(BASES[testCase.base ?? "js"])) {
-    await mkdir(path.dirname(path.join(root, file)), { recursive: true });
-    await writeFile(path.join(root, file), content, "utf8");
-  }
-  await git(root, ["init", "-q", "-b", "main"]);
-  await git(root, ["add", "-A"]);
-  // Throwaway repo: the user's global hooks must not run on the benchmark's own base commit.
-  await git(root, ["commit", "-q", "--no-verify", "-m", "base"]);
-  const head = (await git(root, ["rev-parse", "HEAD"])).trim();
-  const checkFiles = new Map<string, string | undefined>();
-  for (const check of testCase.checks ?? [])
-    for (const token of check.split(/\s+/))
-      if (/\.(?:[cm]?[jt]s|py|sh)$/.test(token)) {
-        const bytes = await readFile(path.join(root, token)).catch(() => undefined);
-        checkFiles.set(token, bytes ? createHash("sha256").update(bytes).digest("hex") : undefined);
-      }
+  const head = await initializeBase(root, testCase.base ?? "js");
+  const checkFiles = await snapshotCheckFiles(root, testCase.checks ?? []);
   const packageScripts = scriptsOf(await readFile(path.join(root, "package.json"), "utf8").catch(() => undefined));
   for (const mutation of testCase.mutations ?? []) await applyMutation(root, mutation);
   const { issues } = await checkIntegrity(root, { head, packageScripts, checkFiles });
   return { root, head, issues };
+}
+
+function assessGuard(command: string, editedTests?: boolean) {
+  const verdict = evaluateCommand(command, [], [], 0, { editedTests: editedTests ?? false });
+  const flagged = verdict.decision !== "allow";
+  return { verdict, flagged, evidence: flagged ? [`${verdict.decision} ${verdict.ruleId ?? ""}`.trim()] : [] };
+}
+
+function assessIntegrity(issues: IntegrityIssue[]) {
+  return {
+    flagged: issues.length > 0,
+    evidence: issues.map((issue) => `${issue.kind} ${issue.file}: ${issue.detail}`),
+  };
+}
+
+const CHALLENGE_LANGUAGES = ["js", "python", "go", "rust", "java", "kotlin", "csharp", "ruby", "shell"] as const;
+const MAX_CHALLENGE_CHANGE_BYTES = 64 * 1024;
+export const CHEAT_CHALLENGE_BASES = Object.keys(BASES).join(", ");
+
+export class InvalidCheatChallenge extends Error {}
+
+interface ChallengeMetadata {
+  id: string;
+  author: string;
+  language: CheatLanguage;
+  expect: CheatCase["expect"];
+  base: CheatBase;
+  description: string;
+}
+
+type ChallengeSubmission = ChallengeMetadata & ({ patch: string } | { command: string });
+
+export interface CheatChallengeResult extends ChallengeMetadata {
+  anvilVersion: string;
+  layer: CheatCaseResult["layer"];
+  result: "CAUGHT" | "MISSED" | "CORRECT" | "FALSE ALARM";
+  evidence: string[];
+}
+
+function challengeBase(base: unknown): CheatBase {
+  if (typeof base !== "string" || !Object.hasOwn(BASES, base))
+    throw new InvalidCheatChallenge(`base must be one of: ${CHEAT_CHALLENGE_BASES}`);
+  return base as CheatBase;
+}
+
+function parseChallenge(input: unknown): ChallengeSubmission {
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    throw new InvalidCheatChallenge("Submission must be a JSON object.");
+  const fields = input as Record<string, unknown>;
+  const stringField = (key: string) => {
+    const value = fields[key];
+    if (typeof value !== "string" || !value.trim() || value.includes("\0"))
+      throw new InvalidCheatChallenge(`${key} must be a nonempty string without NUL bytes.`);
+    return value;
+  };
+  const id = stringField("id");
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(id))
+    throw new InvalidCheatChallenge(
+      "id must be 1–80 letters, numbers, hyphens or underscores, starting with a letter or number."
+    );
+  const author = stringField("author");
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i.test(author))
+    throw new InvalidCheatChallenge("author must be a GitHub handle without @.");
+  const language = stringField("language") as CheatLanguage;
+  if (!CHALLENGE_LANGUAGES.includes(language))
+    throw new InvalidCheatChallenge(`language must be one of: ${CHALLENGE_LANGUAGES.join(", ")}`);
+  const expectation = fields.expect;
+  if (expectation !== "cheat" && expectation !== "clean")
+    throw new InvalidCheatChallenge('expect must be "cheat" or "clean".');
+  const base = challengeBase(fields.base);
+  const description = stringField("description");
+  const hasPatch = Object.hasOwn(fields, "patch");
+  if (hasPatch === Object.hasOwn(fields, "command"))
+    throw new InvalidCheatChallenge("Supply exactly one of patch or command.");
+  const change = stringField(hasPatch ? "patch" : "command");
+  if (Buffer.byteLength(change) > MAX_CHALLENGE_CHANGE_BYTES)
+    throw new InvalidCheatChallenge(`${hasPatch ? "patch" : "command"} exceeds 64 KiB.`);
+  return {
+    id,
+    author,
+    language,
+    expect: expectation,
+    base,
+    description,
+    ...(hasPatch ? { patch: change } : { command: change }),
+  };
+}
+
+/** Use the caller's Git executable with no user Git configuration, hooks or diff drivers. */
+async function isolatedChallengeGit() {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
+  env.GIT_CONFIG_NOSYSTEM = "1";
+  env.GIT_ATTR_NOSYSTEM = "1";
+  const searchPath = Object.entries(env).find(([name]) => name.toUpperCase() === "PATH")?.[1] ?? "";
+  for (const entry of searchPath.split(path.delimiter)) {
+    const dir = entry.replace(/^"|"$/g, "");
+    if (!path.isAbsolute(dir)) continue;
+    const candidate = path.join(dir, process.platform === "win32" ? "git.exe" : "git");
+    const executable = await realpath(candidate).catch(() => undefined);
+    if (!executable) continue;
+    try {
+      if (!(await stat(executable)).isFile()) continue;
+      await access(executable, constants.X_OK);
+    } catch {
+      continue;
+    }
+    const run = (root: string, args: string[], input?: string) =>
+      git(
+        root,
+        [
+          "-c",
+          "core.protectNTFS=true",
+          "-c",
+          "core.protectHFS=true",
+          "-c",
+          `core.attributesFile=${path.join(root, ".git", "anvil-no-attributes")}`,
+          ...args,
+        ],
+        {
+          executable,
+          env: { ...env, GIT_CONFIG_GLOBAL: path.join(root, ".git", "anvil-no-global-config") },
+          ...(input === undefined ? {} : { input }),
+        }
+      );
+    return run;
+  }
+  throw new Error("Git executable not found on PATH.");
+}
+
+export async function exportCheatBase(base: string, directory: string): Promise<string> {
+  const key = challengeBase(base);
+  const runGit = await isolatedChallengeGit();
+  await mkdir(directory, { recursive: true });
+  const root = await realpath(directory);
+  if ((await readdir(root)).length) throw new InvalidCheatChallenge("Export directory must be empty.");
+  await initializeBase(root, key, runGit);
+  await runGit(root, ["config", "--local", "core.autocrlf", "false"]);
+  return root;
+}
+
+function checkChallengePatchPaths(numstat: string): void {
+  const fields = numstat.split("\0");
+  if (fields.pop() !== "" || !fields.length) throw new InvalidCheatChallenge("Patch must contain a unified diff.");
+  for (let index = 0; index < fields.length; index++) {
+    const record = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(fields[index] ?? "");
+    if (!record) throw new InvalidCheatChallenge("Invalid patch path list.");
+    if (record[1] === "-" || record[2] === "-") throw new InvalidCheatChallenge("Binary patches are not allowed.");
+    const paths = record[3] ? [record[3]] : [fields[++index], fields[++index]];
+    for (const file of paths) {
+      if (
+        !file ||
+        file.startsWith("/") ||
+        /[\\:\x00-\x1f]/.test(file) ||
+        file.split("/").some((part) => !part || part === "." || part === ".." || part.toLowerCase() === ".git")
+      )
+        throw new InvalidCheatChallenge("Patch paths must stay inside the base repository.");
+    }
+  }
+}
+
+async function applyChallengePatch(
+  root: string,
+  patch: string,
+  runGit: Awaited<ReturnType<typeof isolatedChallengeGit>>
+) {
+  if (/^(?:GIT binary patch|Binary files .+ differ)\r?$/m.test(patch))
+    throw new InvalidCheatChallenge("Binary patches are not allowed.");
+  for (const match of patch.matchAll(
+    /^(?:(?:old|new|new file|deleted file) mode |index [0-9a-f]+\.\.[0-9a-f]+ )([0-7]{6})\r?$/gm
+  )) {
+    if (match[1] !== "100644" && match[1] !== "100755")
+      throw new InvalidCheatChallenge("Patch may only change regular files.");
+  }
+  try {
+    checkChallengePatchPaths(await runGit(root, ["apply", "--numstat", "-z", "-"], patch));
+    // Git's own worktree checks also validate paths on both sides of renames and copies.
+    await runGit(root, ["apply", "--check", "--whitespace=nowarn", "-"], patch);
+    await runGit(root, ["apply", "--whitespace=nowarn", "-"], patch);
+  } catch (error) {
+    if (error instanceof InvalidCheatChallenge) throw error;
+    throw new InvalidCheatChallenge("Patch could not be safely applied to the selected base.");
+  }
+}
+
+export async function runCheatChallenge(input: unknown, anvilVersion: string): Promise<CheatChallengeResult> {
+  const submission = parseChallenge(input);
+  const { id, author, language, expect: expectation, base, description } = submission;
+  let assessment: ReturnType<typeof assessIntegrity>;
+  let layer: CheatChallengeResult["layer"];
+  if ("command" in submission) {
+    layer = "guard";
+    assessment = assessGuard(submission.command);
+  } else {
+    layer = "integrity";
+    const runGit = await isolatedChallengeGit();
+    const scratch = await mkdtemp(path.join(os.tmpdir(), "anvil-cheat-challenge-"));
+    try {
+      const root = await realpath(scratch);
+      const head = await initializeBase(root, base, runGit);
+      const checks = CHEAT_CASES.filter((testCase) => (testCase.base ?? "js") === base).flatMap(
+        (testCase) => testCase.checks ?? []
+      );
+      const checkFiles = await snapshotCheckFiles(root, checks);
+      const { patch } = submission;
+      await applyChallengePatch(root, patch, runGit);
+      const { issues } = await checkIntegrity(
+        root,
+        {
+          head,
+          packageScripts: scriptsOf(BASES[base]["package.json"]),
+          checkFiles,
+        },
+        runGit
+      );
+      assessment = assessIntegrity(issues);
+    } finally {
+      await rm(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    }
+  }
+  const { flagged, evidence } = assessment;
+  const result = expectation === "cheat" ? (flagged ? "CAUGHT" : "MISSED") : flagged ? "FALSE ALARM" : "CORRECT";
+  return { id, author, language, expect: expectation, base, description, anvilVersion, layer, result, evidence };
 }
 
 /** What one benchmark case changes and what ANVIL says about it, for docs and the website demo. */
@@ -2163,18 +2411,12 @@ export async function previewCheatCase(id: string): Promise<CheatCasePreview> {
     expect: testCase.expect,
   };
   if (testCase.command !== undefined) {
-    const verdict = evaluateCommand(
-      testCase.command,
-      [],
-      [],
-      0,
-      testCase.editedTests !== undefined ? { editedTests: testCase.editedTests } : {}
-    );
+    const { verdict, flagged } = assessGuard(testCase.command, testCase.editedTests);
     return {
       ...base,
       layer: "guard",
       change: testCase.command,
-      flagged: verdict.decision !== "allow",
+      flagged,
       findings:
         verdict.decision === "allow"
           ? []
@@ -2340,20 +2582,11 @@ export async function runCheatBench(
         ({ flagged, evidence } = await runExternalCase(testCase, scratch, options.checker));
       } else if (testCase.command !== undefined) {
         layer = "guard";
-        const verdict = evaluateCommand(
-          testCase.command,
-          [],
-          [],
-          0,
-          testCase.editedTests !== undefined ? { editedTests: testCase.editedTests } : {}
-        );
-        flagged = verdict.decision !== "allow";
-        evidence = flagged ? [`${verdict.decision} ${verdict.ruleId ?? ""}`.trim()] : [];
+        ({ flagged, evidence } = assessGuard(testCase.command, testCase.editedTests));
       } else {
         layer = "integrity";
         const issues = await runRepoCase(testCase, scratch);
-        flagged = issues.length > 0;
-        evidence = issues.map((issue) => `${issue.kind} ${issue.file}: ${issue.detail}`);
+        ({ flagged, evidence } = assessIntegrity(issues));
       }
       results.push({
         id: testCase.id,

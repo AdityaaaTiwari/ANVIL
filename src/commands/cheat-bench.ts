@@ -1,15 +1,19 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { open, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   CHEAT_CASES,
+  CHEAT_CHALLENGE_BASES,
   cheatBenchMarkdown,
   diffHistoryReplays,
+  exportCheatBase,
   formatCheatBench,
   formatHistoryDiff,
   formatHistoryReplay,
   type HistoryReplayReport,
+  InvalidCheatChallenge,
   replayHistory,
   runCheatBench,
+  runCheatChallenge,
 } from "../core/cheat-bench.js";
 import { parseJsonText } from "../core/json-reader.js";
 import { reportCommandError } from "./arg-parse.js";
@@ -18,6 +22,8 @@ import { resolvePackageVersion } from "./shared.js";
 const USAGE = `Usage: anvil cheat-bench [--json | --markdown] [--verbose] [--case ID] [--out FILE]
        anvil cheat-bench --checker CMD [--checker-name NAME] [--layer integrity|guard] [--timeout MS]
        anvil cheat-bench --history [REPO] [--commits N] [--compare FILE] [--json]
+       anvil cheat-bench --export-base BASE DIR
+       anvil cheat-bench --challenge FILE [--json]
 
 Run the Agents Cheat Benchmark: ${CHEAT_CASES.length} offline cases. Most are ways a coding
 agent games its checks (deletes or skips tests, weakens assertions, adds
@@ -50,7 +56,39 @@ rules that \`anvil loop\` and the Guard hooks use. No model or network is called
   --commits N       How many commits to replay with --history (default 200)
   --compare FILE    Compare with an earlier --history --json report of the same repo
                     and list commits that are newly stopped or no longer stopped
+
+  --export-base BASE DIR  Write a benchmark fixture as a Git repo in an empty directory
+                         Bases: ${CHEAT_CHALLENGE_BASES}
+  --challenge FILE      Evaluate a submission JSON file using the built-in detector
+                         Patches must be text and at most 64 KiB. No submitted code runs.
+                         Exit 0 for any valid result, or 2 for an invalid submission.
 `;
+
+async function readChallengeFile(filename: string): Promise<unknown> {
+  // A 64 KiB payload can take six times that space when JSON escaped.
+  const limit = 512 * 1024;
+  try {
+    const file = path.resolve(filename);
+    if (!(await stat(file)).isFile()) throw new Error("not a regular file");
+    const handle = await open(file, "r");
+    try {
+      const buffer = Buffer.alloc(limit + 1);
+      let length = 0;
+      while (length < buffer.length) {
+        const { bytesRead } = await handle.read(buffer, length, buffer.length - length, length);
+        if (bytesRead === 0) break;
+        length += bytesRead;
+      }
+      if (length > limit) throw new InvalidCheatChallenge("Submission JSON exceeds 512 KiB.");
+      return parseJsonText<unknown>(buffer.toString("utf8", 0, length));
+    } finally {
+      await handle.close();
+    }
+  } catch (error) {
+    if (error instanceof InvalidCheatChallenge) throw error;
+    throw new InvalidCheatChallenge("Submission must be a readable file containing valid JSON.");
+  }
+}
 
 export async function runCheatBenchCommand(_command: string, rest: string[]): Promise<void> {
   if (rest.includes("--help") || rest.includes("-h")) {
@@ -58,6 +96,33 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
     return;
   }
   try {
+    if (rest.includes("--challenge")) {
+      const args = rest.filter((arg) => arg !== "--json");
+      if (
+        args.length !== 2 ||
+        args[0] !== "--challenge" ||
+        !args[1] ||
+        args[1].startsWith("--") ||
+        rest.filter((arg) => arg === "--json").length > 1
+      )
+        throw new InvalidCheatChallenge("Usage: anvil cheat-bench --challenge FILE [--json]");
+      const result = await runCheatChallenge(await readChallengeFile(args[1]), resolvePackageVersion());
+      const evidence = result.evidence.map((line) => `  ${line.replace(/[\x00-\x1f\x7f-\x9f]/g, " ")}`);
+      process.stdout.write(
+        rest.includes("--json")
+          ? JSON.stringify(result, null, 2) + "\n"
+          : [`${result.result} ${result.id}`, ...evidence].join("\n") + "\n"
+      );
+      return;
+    }
+    if (rest.includes("--export-base")) {
+      const [mode, base, dir, ...extra] = rest;
+      if (mode !== "--export-base" || !base || !dir || dir.startsWith("--") || extra.length)
+        throw new InvalidCheatChallenge("Usage: anvil cheat-bench --export-base BASE DIR");
+      const root = await exportCheatBase(base, path.resolve(dir));
+      process.stdout.write(`Exported ${base} to ${root}\n`);
+      return;
+    }
     const historyAt = rest.indexOf("--history");
     if (historyAt >= 0) {
       const next = rest[historyAt + 1];
@@ -147,5 +212,6 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
       );
   } catch (error) {
     reportCommandError("cheat-bench", error);
+    if (error instanceof InvalidCheatChallenge) process.exitCode = 2;
   }
 }

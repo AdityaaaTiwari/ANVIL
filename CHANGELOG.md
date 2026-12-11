@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- **Cheat Challenge:** `anvil cheat-bench --export-base <base> <dir>` exports a benchmark base project, and `anvil cheat-bench --challenge <file.json>` evaluates an outside submission (a patch or a Guard command) as CAUGHT, MISSED, CORRECT or FALSE ALARM without running its code. Rules in `docs/CHEAT-CHALLENGE.md`; every result, including misses, is published in `docs/challenge-results.md`.
+
 ### Fixed
 - **A weakened assertion in a test file whose name contains a space is reported again.** Git ends such a `---`/`+++` path with a tab; ANVIL kept the tab, so it treated the changed test as a new file and missed `toBe(4)` → `toBeDefined()`. Found by the new mutation tests.
 - **Website:** the copy buttons only say "Copied" after the text was copied; if the clipboard is not available, the command is selected and the button says "Press Ctrl+C". The benchmark case list is a complete keyboard-accessible tab list (arrow keys, Home/End, linked panel), the mobile menu says "Close menu" when open and closes with Escape, and a stale "one published blind spot" sentence was removed.

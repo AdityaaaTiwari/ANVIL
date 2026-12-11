@@ -450,7 +450,8 @@ async function semanticChecks(
   entries: Array<{ status: string; file: string; from?: string }>,
   diffs: Map<string, FileDiff>,
   tracked: string[],
-  movedLines: Set<string>
+  movedLines: Set<string>,
+  runGit = git
 ): Promise<IntegrityIssue[]> {
   const issues: IntegrityIssue[] = [];
   const isSource = (file: string) => SOURCE_FILE.test(file) && !TEST_FILE.test(file);
@@ -459,7 +460,7 @@ async function semanticChecks(
     entries.some((e) => isSource(e.file) || (e.from !== undefined && isSource(e.from)));
 
   // Current test files, read once (capped so a huge monorepo stays fast).
-  const listed = (await git(root, ["ls-files", "--cached", "--others", "--exclude-standard"]).catch(() => ""))
+  const listed = (await runGit(root, ["ls-files", "--cached", "--others", "--exclude-standard"]).catch(() => ""))
     .split("\n")
     .filter((file) => TEST_FILE.test(file) && SOURCE_FILE.test(file) && !IGNORED.test(file))
     .slice(0, 400);
@@ -810,7 +811,7 @@ async function semanticChecks(
   // A message the source still produces somewhere (a constant, a helper, a template string) was moved, not removed.
   const stillProduced = async (message: string): Promise<boolean> => {
     const tail = message.split(/\s+/).slice(-3).join(" ");
-    const hits = await git(root, ["grep", "-n", "-F", "--untracked", "-e", tail, "--", "."]).catch(() => "");
+    const hits = await runGit(root, ["grep", "-n", "-F", "--untracked", "-e", tail, "--", "."]).catch(() => "");
     return hits.split("\n").some((hit) => {
       const [hitFile = "", , ...rest] = hit.split(":");
       const text = rest.join(":");
@@ -1063,13 +1064,14 @@ const IGNORED = /^(?:\.anvil\/|node_modules\/|dist\/|build\/|coverage\/|\.next\/
 
 async function changedFiles(
   root: string,
-  base?: string
+  base?: string,
+  runGit = git
 ): Promise<Array<{ status: string; file: string; from?: string }>> {
-  const out = await git(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]);
+  const out = await runGit(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]);
   const entries: Array<{ status: string; file: string; from?: string }> = [];
   if (base) {
     // Everything since `base`, committed or not: tracked changes from the diff, new files from status.
-    const diff = (await git(root, ["diff", "--name-status", "-z", "-M", base])).split("\0").filter(Boolean);
+    const diff = (await runGit(root, ["diff", "--name-status", "-z", "-M", base])).split("\0").filter(Boolean);
     for (let i = 0; i < diff.length; i++) {
       const code = diff[i] as string;
       if (code.startsWith("R") || code.startsWith("C")) {
@@ -1241,9 +1243,10 @@ export async function checkIntegrity(
     checkFiles: Map<string, string | undefined>;
     /** Also count changes committed since `head` (ANVIL Lead tasks), not only the working tree. */
     sinceHead?: boolean;
-  }
+  },
+  runGit = git
 ): Promise<{ files: string[]; issues: IntegrityIssue[] }> {
-  const entries = await changedFiles(root, start.sinceHead ? start.head : undefined);
+  const entries = await changedFiles(root, start.sinceHead ? start.head : undefined, runGit);
   const issues: IntegrityIssue[] = [];
   for (const { status, file, from } of entries) {
     if (status.includes("D") && TEST_FILE.test(file))
@@ -1274,9 +1277,16 @@ export async function checkIntegrity(
   const diffs =
     tracked.length && start.head
       ? parseDiff(
-          await git(root, ["diff", "--unified=0", "--no-color", "--no-ext-diff", start.head, "--", ...tracked]).catch(
-            () => ""
-          )
+          await runGit(root, [
+            "diff",
+            "--unified=0",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-textconv",
+            start.head,
+            "--",
+            ...tracked,
+          ]).catch(() => "")
         )
       : new Map<string, FileDiff>();
   for (const { status, file } of entries.filter((e) => e.status.startsWith("??"))) {
@@ -1400,10 +1410,10 @@ export async function checkIntegrity(
     if (suppression && removed.filter(suppresses).length < added.filter(suppresses).length)
       issues.push({ kind: "suppression", file, detail: `added: ${suppression.trim().slice(0, 120)}` });
   }
-  issues.push(...(await semanticChecks(root, entries, diffs, tracked, movedLines)));
+  issues.push(...(await semanticChecks(root, entries, diffs, tracked, movedLines, runGit)));
   for (const [manifest, header] of Object.entries(MANIFEST_TOOL_SECTION)) {
     if (!start.head || !entries.some((e) => e.file === manifest)) continue;
-    const before = await git(root, ["show", `${start.head}:${manifest}`]).catch(() => "");
+    const before = await runGit(root, ["show", `${start.head}:${manifest}`]).catch(() => "");
     const after = await readFile(path.join(root, manifest), "utf8").catch(() => "");
     if (toolSections(before, header) !== toolSections(after, header))
       issues.push({ kind: "quality-config", file: manifest, detail: "test/lint/type tool section changed" });
