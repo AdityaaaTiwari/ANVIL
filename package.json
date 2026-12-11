@@ -33,6 +33,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/cli.js",
     "test": "vitest run",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "test:watch": "vitest",
     "bench": "tsx scripts/measure-token-footprint.ts",
     "bench:guard": "tsx scripts/guard-replay.ts",
@@ -75,10 +76,12 @@
   ],
   "license": "MIT",
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "^5.1.1",
+    "playwright": "^1.66.0",
     "prettier": "^3.10.1",
     "tsx": "^4.19.3",
     "vitest": "^5.1.0"

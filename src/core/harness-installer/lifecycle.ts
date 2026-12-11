@@ -50,6 +50,47 @@ import {
   type InstallStateSettings,
 } from "./types.js";
 
+type SettingsFile = Awaited<ReturnType<typeof readSettingsFile>>;
+
+function captureSettingsLayout(current: SettingsFile): InstallStateSettings["originalLayout"] {
+  const { raw, settings, format } = current;
+  if (raw === undefined || raw === formatJson(settings, format)) return undefined;
+  let compact = "";
+  const whitespace: NonNullable<InstallStateSettings["originalLayout"]>["whitespace"] = [];
+  for (const [token] of raw.matchAll(/"(?:\\.|[^"\\])*"|[ \t\r\n]+|[^" \t\r\n]+/g)) {
+    if (/^[ \t\r\n]/.test(token)) whitespace.push([compact.length, token]);
+    else compact += token;
+  }
+  // Save only layout, never the user's setting values.
+  if (compact === JSON.stringify(settings)) return { contentHash: sha256(compact), whitespace };
+  return undefined;
+}
+
+function formatRestoredSettings(
+  next: SettingsFile["settings"],
+  current: SettingsFile,
+  layout: InstallStateSettings["originalLayout"]
+): string {
+  const compact = JSON.stringify(next);
+  if (layout && layout.contentHash === sha256(compact)) {
+    let offset = 0;
+    let restored = "";
+    for (const [at, space] of layout.whitespace) {
+      if (at < offset || at > compact.length) return formatJson(next, current.format);
+      restored += compact.slice(offset, at) + space;
+      offset = at;
+    }
+    restored += compact.slice(offset);
+    // Ignore a corrupt layout rather than writing invalid settings.
+    try {
+      if (JSON.stringify(JSON.parse(restored)) === compact) return restored;
+    } catch {
+      // Use the current format when the saved whitespace cannot be applied.
+    }
+  }
+  return formatJson(next, current.format);
+}
+
 export async function loadInstallState(projectPath: string): Promise<InstallState | undefined> {
   const root = await realpath(path.resolve(projectPath));
   const statePathLabel = INSTALL_STATE_PATH;
@@ -132,7 +173,20 @@ export async function loadInstallState(projectPath: string): Promise<InstallStat
       !settings.commands.every((command) => typeof command === "string") ||
       !Array.isArray(settings.addedDeny) ||
       !settings.addedDeny.every((rule) => typeof rule === "string") ||
-      typeof settings.createdFile !== "boolean"
+      typeof settings.createdFile !== "boolean" ||
+      (settings.originalLayout !== undefined &&
+        (!settings.originalLayout ||
+          !/^[a-f0-9]{64}$/.test(settings.originalLayout.contentHash) ||
+          !Array.isArray(settings.originalLayout.whitespace) ||
+          !settings.originalLayout.whitespace.every(
+            (entry) =>
+              Array.isArray(entry) &&
+              entry.length === 2 &&
+              Number.isSafeInteger(entry[0]) &&
+              entry[0] >= 0 &&
+              typeof entry[1] === "string" &&
+              /^[ \t\r\n]+$/.test(entry[1])
+          )))
     ) {
       throw new Error(statePathLabel + " has an invalid settings entry. The file was left untouched.");
     }
@@ -322,11 +376,13 @@ export async function installHarness(options: InstallOptions): Promise<InstallRe
         const keptDeny = (previous?.settings?.addedDeny ?? []).filter(
           (rule) => Array.isArray(next.permissions?.deny) && (next.permissions.deny as unknown[]).includes(rule)
         );
+        const originalLayout = previous?.settings ? previous.settings.originalLayout : captureSettingsLayout(current);
         stateSettings = {
           path: CLAUDE_SETTINGS_PATH,
           commands: [...entries.map((entry) => entry.command), ...(statusLine ? [statusCommand] : [])],
           addedDeny: [...new Set([...keptDeny, ...addedDeny])],
           createdFile: previous?.settings?.createdFile ?? !current.existed,
+          ...(originalLayout ? { originalLayout } : {}),
         };
         if (JSON.stringify(next) === JSON.stringify(current.settings)) {
           changes.push({ path: CLAUDE_SETTINGS_PATH, action: "unchanged", detail: "ANVIL hooks" });
@@ -344,7 +400,9 @@ export async function installHarness(options: InstallOptions): Promise<InstallRe
         writes.push({
           path: absolute,
           content:
-            !Object.keys(next).length && previous.settings?.createdFile ? null : formatJson(next, current.format),
+            !Object.keys(next).length && previous.settings.createdFile
+              ? null
+              : formatRestoredSettings(next, current, previous.settings.originalLayout),
         });
       }
     }
@@ -500,7 +558,10 @@ export async function uninstallHarness(options: {
         const createdFile = state.settings.createdFile;
         operations.push({
           path: absolute,
-          content: !Object.keys(next).length && createdFile ? null : formatJson(next, current.format),
+          content:
+            !Object.keys(next).length && createdFile
+              ? null
+              : formatRestoredSettings(next, current, state.settings.originalLayout),
         });
         if (!Object.keys(next).length && createdFile) pruneAfterCommit.push(absolute);
       }

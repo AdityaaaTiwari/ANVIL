@@ -1597,7 +1597,7 @@ export function formatJson(value: unknown, format: JsonFormat = DEFAULT_JSON_FOR
   return format.finalNewline ? text + format.eol : text;
 }
 
-type SettingsFile = { settings: Settings; existed: boolean; format: JsonFormat };
+type SettingsFile = { settings: Settings; existed: boolean; format: JsonFormat; raw?: string };
 
 export async function readSettingsFile(file: string): Promise<SettingsFile> {
   try {
@@ -1611,5 +1611,5 @@ export async function readSettingsFile(file: string): Promise<SettingsFile> {
   const parsed: unknown = JSON.parse(raw);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error(`${file} must contain a JSON object.`);
-  return { settings: parsed as Settings, existed: true, format: detectJsonFormat(raw) };
+  return { settings: parsed as Settings, existed: true, format: detectJsonFormat(raw), raw };
 }

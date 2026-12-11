@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- End-to-end tests for the packed CLI, MCP client, GitHub Action, website, and dashboard.
 - **Cheat Challenge:** `anvil cheat-bench --export-base <base> <dir>` exports a benchmark base project, and `anvil cheat-bench --challenge <file.json>` evaluates an outside submission (a patch or a Guard command) as CAUGHT, MISSED, CORRECT or FALSE ALARM without running its code. Rules in `docs/CHEAT-CHALLENGE.md`; every result, including misses, is published in `docs/challenge-results.md`.
 
 ### Fixed

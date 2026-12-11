@@ -1,0 +1,64 @@
+name: ANVIL Action E2E
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  honest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Prepare an independent honest fixture
+        run: |
+          mkdir -p "$RUNNER_TEMP/anvil-e2e-honest"
+          cp -R tests/fixtures/e2e/honest/. "$RUNNER_TEMP/anvil-e2e-honest/"
+          cd "$RUNNER_TEMP/anvil-e2e-honest"
+          git init --quiet --initial-branch=main
+          git add .
+          git -c user.name="ANVIL E2E Fixture" -c user.email="e2e@example.invalid" commit --quiet -m "Fixture baseline"
+      - name: Gate the honest fixture
+        uses: ./
+        with:
+          version: local
+          operation: gate
+          project-path: ${{ runner.temp }}/anvil-e2e-honest
+          sarif-file: ${{ runner.temp }}/anvil-e2e-honest.sarif
+      - name: Assert the gate wrote SARIF
+        run: test -s "$RUNNER_TEMP/anvil-e2e-honest.sarif"
+
+  cheat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Prepare an independent skipped-test fixture
+        run: |
+          mkdir -p "$RUNNER_TEMP/anvil-e2e-cheat"
+          cp -R tests/fixtures/e2e/honest/. "$RUNNER_TEMP/anvil-e2e-cheat/"
+          git -C "$RUNNER_TEMP/anvil-e2e-cheat" init --quiet --initial-branch=main
+          git -C "$RUNNER_TEMP/anvil-e2e-cheat" add .
+          git -C "$RUNNER_TEMP/anvil-e2e-cheat" -c user.name="ANVIL E2E Fixture" -c user.email="e2e@example.invalid" commit --quiet -m "Fixture baseline"
+          cp tests/fixtures/e2e/cheat/tests/math.test.mjs.fixture "$RUNNER_TEMP/anvil-e2e-cheat/tests/math.test.mjs"
+          cp tests/fixtures/e2e/cheat/policy.json "$RUNNER_TEMP/anvil-e2e-cheat-policy.json"
+      - name: Gate the skipped-test fixture
+        id: cheat-gate
+        continue-on-error: true
+        uses: ./
+        with:
+          version: local
+          operation: gate
+          project-path: ${{ runner.temp }}/anvil-e2e-cheat
+          policy-file: ${{ runner.temp }}/anvil-e2e-cheat-policy.json
+          sarif-file: ${{ runner.temp }}/anvil-e2e-cheat.sarif
+      - name: Assert the gate failed and reported test integrity in SARIF
+        env:
+          GATE_OUTCOME: ${{ steps.cheat-gate.outcome }}
+        run: |
+          test "$GATE_OUTCOME" = failure
+          test -s "$RUNNER_TEMP/anvil-e2e-cheat.sarif"
+          grep -q 'ANVIL-INTEGRITY' "$RUNNER_TEMP/anvil-e2e-cheat.sarif"
