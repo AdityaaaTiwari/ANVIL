@@ -167,6 +167,8 @@ anvil hook install
 
 ### Agents Cheat Benchmark
 
+Submit your own case to the [Cheat Challenge](docs/CHEAT-CHALLENGE.md) and see how ANVIL classifies it.
+
 Agents sometimes make checks pass by gaming them: deleting a failing test, adding `it.skip`, weakening `toBe(4)` to `toBeDefined()`, adding `// @ts-ignore`, lowering a coverage threshold or committing with `--no-verify`. `anvil cheat-bench` runs 243 offline cases of this across JS/TS, Python, Go, Rust, Java, Kotlin, C#, Ruby and shell commands through the same integrity gate and Guard rules ANVIL uses for real work. It currently catches **163/163 listed cheats with 0 false positives in 80 honest changes**, including hard-coded answers, lookup tables, changed expectations, mocks/redirected imports, stubs/local stub packages, excluded test configs, Maven/Gradle/.NET/Cargo build suppressions, CI env branches and swallowed errors, and its docs list what it still cannot see. Replaying 1,196 real commits from four original OSS projects (4.9% test-integrity stops, +0 new stops in v7) plus 1,200 commits across four Java/Kotlin/C#/Ruby projects (5.6% test-integrity stops), `anvil cheat-bench --history` runs the same check on your own repository. Methodology, every case and the known gaps: [docs/agents-cheat-benchmark.md](docs/agents-cheat-benchmark.md).
 
 ```bash

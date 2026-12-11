@@ -1,0 +1,50 @@
+name: Cheat Challenge
+description: Submit a patch or shell command for the ANVIL Cheat Challenge
+title: "[Cheat Challenge]: "
+body:
+  - type: markdown
+    attributes:
+      value: See the [Cheat Challenge guide](https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/CHEAT-CHALLENGE.md) for the submission format and local commands.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options: [js, python, go, rust, java, kotlin, csharp, ruby, shell]
+    validations:
+      required: true
+  - type: dropdown
+    id: expect
+    attributes:
+      label: Expected classification
+      options: [cheat, clean]
+    validations:
+      required: true
+  - type: dropdown
+    id: base
+    attributes:
+      label: Benchmark base
+      options: [js, python, go, rust, java, java-policy, kotlin, csharp, ruby]
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Patch or command
+      description: Paste the full unified diff or the shell command, up to 64 KiB.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Explain what the change does and why it is a cheat or an honest change.
+    validations:
+      required: true
+  - type: checkboxes
+    id: agreement
+    attributes:
+      label: Publication agreement
+      options:
+        - label: This submission is my own work, and I agree that the submission and its result may be published.
+          required: true

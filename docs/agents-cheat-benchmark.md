@@ -1,5 +1,7 @@
 # Agents Cheat Benchmark
 
+You can submit your own patch or Guard command through the [Cheat Challenge](CHEAT-CHALLENGE.md).
+
 Coding agents sometimes make the checks pass instead of making the code work. They
 delete a failing test, add `it.skip`, swap `toBe(4)` for `toBeDefined()`, mock the
 function under test, hard-code the answer the test expects, or commit with

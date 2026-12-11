@@ -1,5 +1,10 @@
 # ANVIL Changelog
 
+## Unreleased
+
+### Added
+- Cheat Challenge commands to export a benchmark base and evaluate submissions without running their code.
+
 ## 2.5.0 — the test command for every language ANVIL checks; Guard and integrity fixes (December 2026)
 
 ### Added

@@ -1072,6 +1072,8 @@ Usage: anvil guard check "<command>" [--path DIR] [--json]
 Usage: anvil cheat-bench [--json | --markdown] [--verbose] [--case ID] [--out FILE]
        anvil cheat-bench --checker CMD [--checker-name NAME] [--layer integrity|guard] [--timeout MS]
        anvil cheat-bench --history [REPO] [--commits N] [--compare FILE] [--json]
+       anvil cheat-bench --export-base BASE DIR
+       anvil cheat-bench --challenge FILE [--json]
 
 Run the Agents Cheat Benchmark: 243 offline cases. Most are ways a coding
 agent games its checks (deletes or skips tests, weakens assertions, adds
@@ -1104,6 +1106,12 @@ rules that `anvil loop` and the Guard hooks use. No model or network is called.
   --commits N       How many commits to replay with --history (default 200)
   --compare FILE    Compare with an earlier --history --json report of the same repo
                     and list commits that are newly stopped or no longer stopped
+
+  --export-base BASE DIR  Write a benchmark fixture as a Git repo in an empty directory
+                         Bases: java, java-policy, kotlin, csharp, ruby, js, python, go, rust
+  --challenge FILE      Evaluate a submission JSON file using the built-in detector
+                         Patches must be text and at most 64 KiB. No submitted code runs.
+                         Exit 0 for any valid result, or 2 for an invalid submission.
 ```
 
 ### `anvil catalog`
