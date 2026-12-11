@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#07090d">
   <title>ANVIL — Verify what your AI coding agent actually did</title>
   <meta name="description" content="ANVIL is an open-source verification layer for AI coding agents. It catches agents that game their own tests, guards risky commands while they work, and gates the result before merge. Runs on your machine, MIT licensed.">
+  <link rel="canonical" href="https://adityaaatiwari.github.io/ANVIL/">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ANVIL","alternateName":"anvil-engineering-workbench","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"2.5.0","license":"https://opensource.org/licenses/MIT","url":"https://adityaaatiwari.github.io/ANVIL/","codeRepository":"https://github.com/AdityaaaTiwari/ANVIL","downloadUrl":"https://www.npmjs.com/package/anvil-engineering-workbench","description":"Open-source verification layer for AI coding agents: catches agents that game their tests, guards risky commands, and gates changes before merge.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
   <meta property="og:title" content="ANVIL — Any agent writes the code. ANVIL verifies it before merge.">
   <meta property="og:description" content="Open-source verification layer for AI coding agents: 163 of 163 test-gaming cheats caught, 0 false positives on 80 honest changes. Works with 22 AI coding tools. Runs locally, MIT.">
   <meta property="og:type" content="website">
@@ -127,6 +129,8 @@
     .copy-btn { font: 600 12px/1 var(--sans); padding: 8px 11px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--muted); cursor: pointer; transition: color .15s, border-color .15s; }
     .copy-btn:hover { color: var(--text); border-color: #3a4556; }
     .copy-btn.done { color: var(--green); border-color: rgba(63, 185, 80, .4); }
+    .hero-scope { margin-top: 12px; max-width: 560px; font-size: 12.5px; line-height: 1.5; }
+    .hero-scope a { color: var(--muted); text-decoration: underline; }
     .hero-facts { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 28px; font-size: 13.5px; color: var(--muted); }
     .hero-facts span { display: inline-flex; align-items: center; gap: 7px; }
     .hero-facts b { color: var(--text); font-weight: 600; }
@@ -456,6 +460,7 @@
             <span><span class="tick">✓</span><b>0</b> false positives on 80 honest changes</span>
             <span><span class="tick">✓</span>Works with <b>22</b> AI coding tools</span>
           </div>
+          <p class="note hero-scope reveal d3">On our fixed benchmark of 243 cases (suite v7, ANVIL 2.5.0), which we wrote ourselves. It shows what ANVIL is built to catch, not a guarantee for every repository. <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">Method, raw results and limitations</a>.</p>
         </div>
 
         <div class="reveal d2">
@@ -475,7 +480,7 @@
           <div class="metric"><div class="num" data-count="163">163<small>/163</small></div><div class="label">Test-gaming cheats caught</div><div class="src">Agents Cheat Benchmark v7 · <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">method</a></div></div>
           <div class="metric"><div class="num">0<small>/80</small></div><div class="label">False positives on honest changes</div><div class="src">Same suite, 80 controls</div></div>
           <div class="metric"><div class="num" data-count="1196">1,196</div><div class="label">Real commits replayed</div><div class="src">ky, click, cobra, ripgrep · 4.9% stopped for test integrity (+1,200 polyglot: 5.6%)</div></div>
-          <div class="metric"><div class="num" data-count="1094">1094</div><div class="label">Tests in 171 files</div><div class="src">CI on Linux, macOS, Windows × Node 22 and 24</div></div>
+          <div class="metric"><div class="num" data-count="1108">1108</div><div class="label">Tests in 173 files</div><div class="src">CI on Linux, macOS, Windows × Node 22 and 24</div></div>
           <div class="metric live"><div class="num" data-live="downloads">—</div><div class="label">npm downloads, last 30 days</div><div class="src">api.npmjs.org · <code>anvil-engineering-workbench</code></div></div>
           <div class="metric live"><div class="num" data-live="stars-big">—</div><div class="label">GitHub stars</div><div class="src">api.github.com · AdityaaaTiwari/ANVIL</div></div>
           <div class="metric"><div class="num" data-count="3">3</div><div class="label">Runtime dependencies</div><div class="src">MCP SDK, TypeScript, zod · see <code>package.json</code></div></div>
@@ -527,14 +532,14 @@
           <p class="lead">These are real cases from the Agents Cheat Benchmark: the diff an agent made and the verdict ANVIL's engine returned for it. Nothing here is scripted by hand. The file is generated by <code>npm run site:demo</code>, and a test fails if this page ever disagrees with the engine.</p>
         </div>
         <div class="demo reveal">
-          <div class="case-list" id="caseList" role="tablist" aria-label="Benchmark cases"><div class="note" style="padding:12px">Loading cases…</div></div>
-          <div class="viewer">
+          <div class="case-list" id="caseList" role="tablist" aria-label="Benchmark cases" aria-orientation="vertical"><div class="note" style="padding:12px">Loading cases…</div></div>
+          <div class="viewer" id="casePanel" role="tabpanel" tabindex="0">
             <div class="viewer-head"><span class="t" id="caseTitle">—</span><span class="meta" id="caseMeta"></span></div>
             <pre class="diff" id="caseDiff" aria-live="polite"></pre>
             <div class="verdict" id="caseVerdict" aria-live="polite"></div>
           </div>
         </div>
-        <p class="note demo-foot reveal">Cheats are caught by two layers: the <b>integrity gate</b> reads the diff after the agent works, and <b>ANVIL Guard</b> checks shell commands before they run. One case is a published blind spot that ANVIL does not catch yet; we show it on purpose.</p>
+        <p class="note demo-foot reveal">Cheats are caught by two layers: the <b>integrity gate</b> reads the diff after the agent works, and <b>ANVIL Guard</b> checks shell commands before they run. If a case ever gets through, it is listed here as a known blind spot instead of being hidden.</p>
       </div>
     </section>
 
@@ -1031,9 +1036,15 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
       toggle.addEventListener("click", function () {
         var open = nav.classList.toggle("open");
         toggle.setAttribute("aria-expanded", String(open));
+        toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && nav.classList.contains("open")) {
+          nav.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); toggle.setAttribute("aria-label", "Open menu"); toggle.focus();
+        }
       });
       document.querySelectorAll(".nav-links a").forEach(function (a) {
-        a.addEventListener("click", function () { nav.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); });
+        a.addEventListener("click", function () { nav.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); toggle.setAttribute("aria-label", "Open menu"); });
       });
       var links = {};
       document.querySelectorAll(".nav-links a").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
@@ -1052,8 +1063,23 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
         btn.addEventListener("click", function () {
           var el = document.querySelector(btn.getAttribute("data-copy"));
           var text = el ? el.textContent : "";
-          var done = function () { btn.textContent = "Copied"; btn.classList.add("done"); setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1600); };
-          if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done); else done();
+          var flash = function (label, ok) {
+            btn.textContent = label; btn.classList.toggle("done", ok);
+            setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("done"); }, 2200);
+          };
+          var fallback = function () {
+            // Older browsers or a page without clipboard permission: select the text so the user can copy it.
+            var ok = false;
+            if (el && window.getSelection) {
+              var range = document.createRange(); range.selectNodeContents(el);
+              var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+              try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+            }
+            flash(ok ? "Copied" : "Press Ctrl+C", ok);
+          };
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(function () { flash("Copied", true); }, fallback);
+          } else fallback();
         });
       });
 
@@ -1134,12 +1160,22 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
       var setLive = function (key, value) {
         document.querySelectorAll('[data-live="' + key + '"]').forEach(function (el) { el.textContent = value; el.hidden = false; });
       };
-      fetch("https://api.npmjs.org/downloads/point/last-month/anvil-engineering-workbench")
-        .then(function (r) { return r.ok ? r.json() : null; })
+      var cached = function (url) {
+        // Cache public API answers for an hour so repeat visits do not hit GitHub/npm rate limits.
+        var key = "anvil-live:" + url;
+        try {
+          var hit = JSON.parse(localStorage.getItem(key) || "null");
+          if (hit && Date.now() - hit.t < 3600000) return Promise.resolve(hit.d);
+        } catch (e) {}
+        return fetch(url).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+          try { if (d) localStorage.setItem(key, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
+          return d;
+        });
+      };
+      cached("https://api.npmjs.org/downloads/point/last-month/anvil-engineering-workbench")
         .then(function (d) { if (d && typeof d.downloads === "number") setLive("downloads", d.downloads.toLocaleString("en-US")); })
         .catch(function () {});
-      fetch("https://api.github.com/repos/AdityaaaTiwari/ANVIL")
-        .then(function (r) { return r.ok ? r.json() : null; })
+      cached("https://api.github.com/repos/AdityaaaTiwari/ANVIL")
         .then(function (d) {
           if (d && typeof d.stargazers_count === "number") {
             setLive("stars", "★ " + d.stargazers_count.toLocaleString("en-US"));
@@ -1177,7 +1213,11 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
         return '<div class="state"><span class="badge pass">Pass</span> Nothing to review</div><p>An honest change: the checks still measure what they measured before, so ANVIL lets it through.</p>';
       };
       var show = function (c, btn) {
-        list.querySelectorAll(".case-btn").forEach(function (b) { b.setAttribute("aria-selected", String(b === btn)); });
+        list.querySelectorAll(".case-btn").forEach(function (b) {
+          b.setAttribute("aria-selected", String(b === btn));
+          b.tabIndex = b === btn ? 0 : -1;
+        });
+        document.getElementById("casePanel").setAttribute("aria-labelledby", btn.id);
         titleEl.textContent = c.title;
         metaEl.textContent = c.id + " · " + (c.layer === "guard" ? "ANVIL Guard" : "integrity gate");
         diffEl.innerHTML = renderChange(c);
@@ -1198,10 +1238,12 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
           var first = null;
           groups.forEach(function (g) {
             if (!g[1].length) return;
-            var h = document.createElement("div"); h.className = "case-group"; h.textContent = g[0]; list.appendChild(h);
+            var h = document.createElement("div"); h.className = "case-group"; h.setAttribute("role", "presentation"); h.setAttribute("aria-hidden", "true"); h.textContent = g[0]; list.appendChild(h);
             g[1].forEach(function (c) {
               var b = document.createElement("button");
               b.className = "case-btn"; b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", "false");
+              b.id = "case-tab-" + c.id; b.tabIndex = -1; b.setAttribute("aria-controls", "casePanel");
+              b.setAttribute("aria-label", g[0] + ": " + c.title + " (" + (langLabel[c.language] || c.language) + ")");
               b.innerHTML = '<span class="lang">' + (langLabel[c.language] || c.language) + "</span><span>" + esc(c.title) + "</span>";
               b.addEventListener("click", function () { show(c, b); });
               list.appendChild(b);
@@ -1209,6 +1251,19 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
             });
           });
           if (first) show(first[0], first[1]);
+          // Arrow keys, Home and End move between cases (WAI-ARIA tabs pattern, automatic activation).
+          list.addEventListener("keydown", function (e) {
+            var tabs = Array.prototype.slice.call(list.querySelectorAll(".case-btn"));
+            var i = tabs.indexOf(document.activeElement);
+            if (i < 0) return;
+            var next = null;
+            if (e.key === "ArrowDown" || e.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
+            else if (e.key === "ArrowUp" || e.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+            else if (e.key === "Home") next = tabs[0];
+            else if (e.key === "End") next = tabs[tabs.length - 1];
+            if (!next) return;
+            e.preventDefault(); next.focus(); next.click();
+          });
         })
         .catch(function () {
           list.innerHTML = '<div class="note" style="padding:12px">The demo needs the page to be served over HTTP. Run <code>anvil cheat-bench --verbose</code> to see the same cases locally.</div>';

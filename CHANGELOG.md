@@ -3,7 +3,17 @@
 ## Unreleased
 
 ### Added
-- Cheat Challenge commands to export a benchmark base and evaluate submissions without running their code.
+- **Cheat Challenge:** `anvil cheat-bench --export-base <base> <dir>` exports a benchmark base project, and `anvil cheat-bench --challenge <file.json>` evaluates an outside submission (a patch or a Guard command) as CAUGHT, MISSED, CORRECT or FALSE ALARM without running its code. Rules in `docs/CHEAT-CHALLENGE.md`; every result, including misses, is published in `docs/challenge-results.md`.
+
+### Fixed
+- **A weakened assertion in a test file whose name contains a space is reported again.** Git ends such a `---`/`+++` path with a tab; ANVIL kept the tab, so it treated the changed test as a new file and missed `toBe(4)` → `toBeDefined()`. Found by the new mutation tests.
+- **Website:** the copy buttons only say "Copied" after the text was copied; if the clipboard is not available, the command is selected and the button says "Press Ctrl+C". The benchmark case list is a complete keyboard-accessible tab list (arrow keys, Home/End, linked panel), the mobile menu says "Close menu" when open and closes with Escape, and a stale "one published blind spot" sentence was removed.
+
+### Changed
+- **Guard and integrity mutation tests to 80%:** Linux Stryker scores are in `docs/TEST-COVERAGE-REPORT.md`.
+- **Benchmark scope stated next to the headline numbers** on the website and in the README: a fixed suite of 243 cases written together with the detectors, with a link to the method and the "What it does not catch (yet)" list.
+- **CI audits every dependency:** a second `npm audit --audit-level=high` covers development and build tools too; the policy for moderate advisories in dev-only tools is in `SECURITY.md`.
+- **Website:** canonical URL and `SoftwareApplication` structured data; the npm and GitHub live counters are cached for an hour per browser.
 
 ## 2.5.0 — the test command for every language ANVIL checks; Guard and integrity fixes (December 2026)
 

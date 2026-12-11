@@ -1205,12 +1205,12 @@ function parseDiff(diff: string): Map<string, FileDiff> {
   for (const line of diff.split("\n")) {
     if (line.startsWith("diff --git ")) current = undefined;
     else if (line.startsWith("+++ ")) {
-      const name = line.slice(4).replace(/^b\//, "");
+      const name = line.slice(4).replace(/\t$/, "").replace(/^b\//, "");
       if (name === "/dev/null") continue;
       current = files.get(name) ?? { added: [], removed: [] };
       files.set(name, current);
     } else if (line.startsWith("--- ")) {
-      const name = line.slice(4).replace(/^a\//, "");
+      const name = line.slice(4).replace(/\t$/, "").replace(/^a\//, "");
       if (name !== "/dev/null") {
         current = files.get(name) ?? { added: [], removed: [] };
         files.set(name, current);

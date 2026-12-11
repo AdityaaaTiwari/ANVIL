@@ -62,6 +62,15 @@ ANVIL is maintained as open-source software by a solo maintainer. We provide bes
 > [!NOTE]
 > GitHub Private Vulnerability Reporting is enabled in repository settings (`Settings > Code security and analysis > Private vulnerability reporting`) to facilitate confidential security disclosures.
 
+## Dependency advisories
+
+CI runs two audits on every pull request:
+
+- `npm audit --audit-level=high --omit=dev` covers the packages that ship to users. Any high or critical advisory fails the build.
+- `npm audit --audit-level=high` covers every dependency, including development and build tools such as Stryker, Vitest and TypeScript. These run in CI and in the release job, so a high or critical advisory fails the build here too.
+
+Moderate and low advisories in development-only tools do not fail the build. They are reviewed when Dependabot or `npm audit` reports them. If a fixed version exists, we upgrade. If no fix exists, we confirm that the vulnerable code path is not reachable from ANVIL's use of the tool, and we upgrade as soon as a fix is published. As of 2.5.0, the only open items are moderate advisories in `minimatch` and `qs`, which are pulled in by Stryker (mutation testing) and never shipped in the npm package.
+
 ## Scope & Security Model
 
 The following areas are in-scope for security review:
