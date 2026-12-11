@@ -22,25 +22,9 @@ yourself.
 It never traps the agent: it lets the agent stop after one follow-up (Claude
 Code) or two (Cursor), and if ANVIL itself fails it lets the agent stop.`;
 
-export function readStdin(timeoutMs: number): Promise<string> {
-  if (process.stdin.isTTY) return Promise.resolve("");
-  return new Promise((resolve) => {
-    let data = "";
-    const done = () => {
-      clearTimeout(timer);
-      process.stdin.removeAllListeners();
-      process.stdin.pause();
-      resolve(data);
-    };
-    const timer = setTimeout(done, timeoutMs);
-    process.stdin.setEncoding("utf8");
-    process.stdin.on("data", (chunk: string) => {
-      if (data.length < 1_000_000) data += chunk;
-    });
-    process.stdin.on("end", done);
-    process.stdin.on("error", done);
-  });
-}
+import { readStdin } from "./stdin.js";
+
+export { readStdin };
 
 export async function runAgentStopHook(rest: string[]): Promise<void> {
   const [event, ...args] = rest;

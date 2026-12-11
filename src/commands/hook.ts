@@ -8,7 +8,7 @@ import {
   translateOutput,
   type NativeHookHarness,
 } from "../core/hook-adapters.js";
-import { readStdin, runAgentStopHook } from "./agent-stop-hook.js";
+import { readStdin } from "./stdin.js";
 
 function emitHookOutput(json: Record<string, unknown> | undefined, exitCode: number): void {
   if (json !== undefined) {
@@ -22,6 +22,8 @@ function emitHookOutput(json: Record<string, unknown> | undefined, exitCode: num
 export async function runHook(_command: string, rest: string[]): Promise<void> {
   // Legacy stop gate adapter: `anvil hook stop --harness claude|cursor [path]`
   if (rest[0] === "stop" && rest.includes("--harness")) {
+    // Loaded on demand: the gate engine is large and the pre-tool hook runs before every command.
+    const { runAgentStopHook } = await import("./agent-stop-hook.js");
     await runAgentStopHook(rest);
     return;
   }
