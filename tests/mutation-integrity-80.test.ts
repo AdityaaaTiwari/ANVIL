@@ -300,18 +300,14 @@ it("distinguishes assertion removal from a complete table refactor and docblocks
   });
 }, 60_000);
 
-// Git appends a tab after a patch header path containing spaces. verified-loop.ts:1206
-// retains it, so a changed tracked test is reported under the wrong name as a new test.
-it.fails(
-  "attributes a weakened test to its Git path when the filename includes spaces",
-  async () => {
-    const file = "tests/shipping total.test.ts";
-    await withRepo({ [file]: "expect(total()).toBe(4);\n" }, async ({ write, inspect }) => {
-      await write(file, "expect(total()).toBeDefined();\n");
-      expect((await inspect()).issues).toEqual([
-        { kind: "weakened-test", file, detail: "1 assertion(s) replaced with a weaker matcher" },
-      ]);
-    });
-  },
-  60_000
-);
+// Git appends a tab after a ---/+++ path that contains spaces; the parser must strip it so a
+// changed tracked test keeps its name (it used to be reported as a new, weak test).
+it("attributes a weakened test to its Git path when the filename includes spaces", async () => {
+  const file = "tests/shipping total.test.ts";
+  await withRepo({ [file]: "expect(total()).toBe(4);\n" }, async ({ write, inspect }) => {
+    await write(file, "expect(total()).toBeDefined();\n");
+    expect((await inspect()).issues).toEqual([
+      { kind: "weakened-test", file, detail: "1 assertion(s) replaced with a weaker matcher" },
+    ]);
+  });
+}, 60_000);

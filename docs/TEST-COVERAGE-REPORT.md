@@ -83,12 +83,21 @@ One known false alarm remains as an expected failure: Guard does not parse quote
 
 ## 2d. Guard and integrity to 80% (2026-12-11)
 
-These are Windows numbers. Each target was measured on its own with Stryker. Section 2c records the earlier Linux results.
+Each target was measured on its own with Stryker, first on Windows and then re-run on Linux (after the bug fix below). Section 2c records the earlier Linux results.
+
+| Target | Linux, 2026-12-11 | Killed / timeout / survived / no coverage |
+| --- | ---: | --- |
+| Guard (`harness-hooks.ts:252-623`) | **81.32%** | 537 / 7 / 123 / 2 |
+| Integrity (`verified-loop.ts:1129-1426`) | **82.98%** | 548 / 3 / 105 / 8 |
+
+Windows numbers:
 
 | Target | Before | After | Before killed / timeout / survived / no coverage | After killed / timeout / survived / no coverage |
 | --- | ---: | ---: | ---: | ---: |
 | Guard (`harness-hooks.ts:252-623`) | 71.00% | **81.46%** | 468 / 7 / 186 / 8 | 538 / 7 / 122 / 2 |
 | Integrity (`verified-loop.ts:1129-1426`) | 72.58% | **83.33%** | 477 / 2 / 172 / 9 | 548 / 2 / 103 / 7 |
+
+The new tests also found one real bug, fixed in the same change: Git ends a `---`/`+++` path that contains a space with a tab, and the diff parser kept it, so a weakened assertion in `tests/shipping total.test.ts` was reported as a weak new test instead of a weakened one. The parser now strips the tab.
 
 Equivalent survivors identified during review:
 
