@@ -1,5 +1,10 @@
 # ANVIL Changelog
 
+## Unreleased
+
+### Changed
+- Expanded mutation tests for Guard command parsing, path handling, and integrity checks on Git diffs.
+
 ## 2.5.0 — the test command for every language ANVIL checks; Guard and integrity fixes (December 2026)
 
 ### Added

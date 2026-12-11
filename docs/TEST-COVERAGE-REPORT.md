@@ -81,6 +81,23 @@ The new tests found three real problems, fixed in the same change:
 
 One known false alarm remains as an expected failure: Guard does not parse quotes, so a harmless quoted example such as `echo 'rm -rf /'` is still denied (fail-closed). Cheat suite v7 and the eight history replays are unchanged after the fixes (163/163, 0/80; 1,196 / 161 / 59 and 1,200 / 179 / 67).
 
+## 2d. Guard and integrity to 80% (2026-12-11)
+
+These are Windows numbers. Each target was measured on its own with Stryker. Section 2c records the earlier Linux results.
+
+| Target | Before | After | Before killed / timeout / survived / no coverage | After killed / timeout / survived / no coverage |
+| --- | ---: | ---: | ---: | ---: |
+| Guard (`harness-hooks.ts:252-623`) | 71.00% | **81.46%** | 468 / 7 / 186 / 8 | 538 / 7 / 122 / 2 |
+| Integrity (`verified-loop.ts:1129-1426`) | 72.58% | **83.33%** | 477 / 2 / 172 / 9 | 548 / 2 / 103 / 7 |
+
+Equivalent survivors identified during review:
+
+- `harness-hooks.ts:391`: dropping the empty-segment and parent-segment comparisons leaves the result unchanged. The preceding path regex rejects empty segments and the preceding substring check rejects `..`.
+- `harness-hooks.ts:505`: changing `\s+` to `\s` at the end of the `-skip` alternative changes how much whitespace the regex consumes. The caller only checks whether a match exists.
+- `verified-loop.ts:1204`: the reset at a file boundary is redundant for standard Git patch output. A text diff supplies a path header before any changed lines, and a metadata-only section supplies no changed lines.
+
+The expected failure in `tests/mutation-integrity-80.test.ts` records a Git path parsing bug at `verified-loop.ts:1206`. After replacing a strong assertion in a tracked file whose name contains spaces, the parser reports the file with a trailing tab and classifies the change as a weak new test. The expected result is the original path and a weaker-matcher finding for the tracked test.
+
 ## 3. Top 10 Baseline Surviving Mutants That Mattered Most
 
 Added focused regression tests in [`tests/mutation-critical-modules.test.ts`](../tests/mutation-critical-modules.test.ts) without altering production source behavior:
