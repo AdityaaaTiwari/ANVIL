@@ -129,6 +129,13 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz" | tar -xz mcp-publisher
+          VERSION="$(node -p "require('./server.json').version")"
+          # npm can take a few minutes to serve a just-published version; the registry checks npm.
+          for attempt in $(seq 1 30); do
+            npm view "anvil-engineering-workbench@${VERSION}" version >/dev/null 2>&1 && break
+            echo "Waiting for npm to serve ${VERSION} (attempt ${attempt})"; sleep 20
+          done
+          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o mcp-publisher.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz"
+          tar -xzf mcp-publisher.tar.gz mcp-publisher
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish
