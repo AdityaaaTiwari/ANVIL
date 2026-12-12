@@ -19,10 +19,11 @@ Options:
   --global       Also scan your per-user configs (~/.claude, ~/.codex,
                  ~/.cursor, Windsurf, Gemini, OpenCode, Claude Desktop).
   --json         Print the report as JSON.
-  --strict       Exit 1 if there is a critical or high finding.
+  --strict       Also exit 1 if there is a high finding.
   --sarif PATH   Also write findings as SARIF v2.1.0 (for GitHub code scanning).
 
-Exit code: 1 if the scan failed or --strict found a critical or high issue, else 0.
+Exit code: 2 if any critical finding; 1 if the scan failed or --strict found a
+high finding; else 0.
 Matched values (tokens, passwords) are never printed.`;
 
 export async function runAgentSecurity(_command: string, rest: string[]): Promise<void> {
@@ -68,7 +69,8 @@ export async function runAgentSecurity(_command: string, rest: string[]): Promis
             (fixFirst ? "\nFix first: " + fixFirst.id + " " + fixFirst.file : "") +
             "\n"
     );
-    if (rest.includes("--strict") && (report.summary.critical > 0 || report.summary.high > 0)) process.exitCode = 1;
+    if (report.summary.critical > 0) process.exitCode = 2;
+    else if (rest.includes("--strict") && report.summary.high > 0) process.exitCode = 1;
   } catch (error) {
     process.stderr.write(
       "ANVIL agent security audit failed: " + (error instanceof Error ? error.message : String(error)) + "\n"

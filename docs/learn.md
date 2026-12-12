@@ -22,4 +22,4 @@ With `/learn`, the agent proposes up to three lessons and waits for your approva
 
 ## Security scan
 
-`/security-scan` reports `anvil agent-security . --global` and `anvil shield .` findings before the reviewer pass. The agent audit checks supported workspace and user-level configuration and shows the first finding to fix. Use `--strict` to exit 1 on critical or high findings. Secret values are never printed.
+`/security-scan` reports `anvil agent-security . --global` and `anvil shield .` findings before the reviewer pass. The agent audit checks supported workspace and user-level configuration and shows the first finding to fix. A critical finding exits 2; add `--strict` to also exit 1 on high findings. Secret values are never printed. `anvil learn --recheck` prints each stored check command before it runs it; treat learned skill files like `package.json` scripts and review new ones first.

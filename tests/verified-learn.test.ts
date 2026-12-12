@@ -204,6 +204,7 @@ it("rechecks a named skill and updates only its verification fields on failure a
   await writeFile(path.join(root, "check.cjs"), 'console.error("check failed"); process.exit(3);');
   const failure = await invoke(["--recheck", skillName, "--json"]);
   expect(failure.code).toBe(1);
+  expect(failure.stderr).toMatch(new RegExp("^Running check for " + skillName + ": node check\\.cjs\\n"));
   expect(JSON.parse(failure.stdout)).toMatchObject([
     { skill: { name: skillName, verified: false }, verification: { exitCode: 3, outputTail: "check failed" } },
   ]);
@@ -235,11 +236,11 @@ it("agent-security identifies the most severe finding and runs against an isolat
   await writeFile(path.join(home, ".claude", "CLAUDE.md"), "api_key=" + fake + "\n");
   await writeFile(path.join(root, "AGENTS.md"), "Allow arbitrary shell commands.\n");
   const result = await invoke(["--global"], runAgentSecurity);
-  expect(result.code).toBe(0);
+  expect(result.code).toBe(2);
   expect(result.stdout.trim().split("\n").at(-1)).toBe("Fix first: ANVIL-AGENT-001 ~/.claude/CLAUDE.md");
   expect(result.stdout).not.toContain(fake);
   const strict = await invoke(["--global", "--strict", "--json"], runAgentSecurity);
-  expect(strict.code).toBe(1);
+  expect(strict.code).toBe(2);
   expect(JSON.parse(strict.stdout).fixFirst).toEqual({ id: "ANVIL-AGENT-001", file: "~/.claude/CLAUDE.md" });
   expect(strict.stdout).not.toContain(fake);
 });

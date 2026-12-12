@@ -301,7 +301,13 @@ export async function listLearnedSkills(root: string): Promise<Summary[]> {
   return (await readAll(root)).map(({ summary }) => summary);
 }
 
-export async function recheckLearnedSkills(root: string, name: string | undefined, timeoutMs: number) {
+export async function recheckLearnedSkills(
+  root: string,
+  name: string | undefined,
+  timeoutMs: number,
+  /** Called before each stored command runs, so the user sees what a skill file makes ANVIL execute. */
+  onRun: (skill: string, command: string) => void = () => {}
+) {
   const skills = name ? [await readLearned(root, name)] : await readAll(root);
   if (name && !skills[0]) throw new Error("Learned skill not found: " + name);
   const results: Array<{ skill: Summary; verification?: Check }> = [];
@@ -312,6 +318,7 @@ export async function recheckLearnedSkills(root: string, name: string | undefine
       continue;
     }
     refuseSecret("verify", skill.verify);
+    onRun(skill.summary.name, skill.verify);
     const verification = await check(root, skill.verify, timeoutMs);
     const verifiedAt = new Date().toISOString();
     const updated = { ...skill.summary, verified: verification.passed, verifiedAt };

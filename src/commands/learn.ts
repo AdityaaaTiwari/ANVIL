@@ -88,7 +88,9 @@ export async function runLearn(_command: string, args: string[]): Promise<void> 
           "No learned skills."
       );
     } else if (values.recheck) {
-      const results = await recheckLearnedSkills(root, name, timeoutMs);
+      const results = await recheckLearnedSkills(root, name, timeoutMs, (skill, command) =>
+        process.stderr.write("Running check for " + skill + ": " + command + "\n")
+      );
       output(
         results,
         results
