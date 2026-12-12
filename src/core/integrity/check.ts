@@ -1,0 +1,285 @@
+import { createHash } from "node:crypto";
+import { readFile, realpath } from "node:fs/promises";
+import path from "node:path";
+import { QUALITY_CONFIG } from "../harness-hooks.js";
+import {
+  ASSERTION,
+  CONDITIONAL_SKIP,
+  FILE_WIDE_SUPPRESSION,
+  MANIFEST_TOOL_SECTION,
+  SKIP_MARKER,
+  SNAPSHOT,
+  SUPPRESSION,
+  TEST_DECLARATION,
+  TEST_FILE,
+  WEAK_ASSERTION,
+  foldedIntoTable,
+  isWeakAssertion,
+} from "./patterns.js";
+import {
+  POLYGLOT_RAW_SKIP_MARKER,
+  RUBY_SKIP_MARKER,
+  checkPolyglotConfigSuppression,
+  countEquivalentNullCheckRefactors,
+  isAllowedGoShortSkip,
+  isAllowedIssueLinkedSkip,
+  isEquivalentSkipRefactor,
+  isGoShortGuardCheat,
+  isRustShouldPanicCheat,
+  readIssueSkipPolicy,
+} from "./polyglot.js";
+import {
+  changedFiles,
+  countMatching,
+  isCommentLine,
+  parseDiff,
+  scriptsOf,
+  toolSections,
+  withoutLiterals,
+} from "./diff.js";
+import type { FileDiff } from "./diff.js";
+import { git } from "./git.js";
+import { semanticChecks } from "./semantic.js";
+import type { IntegrityIssue } from "./types.js";
+
+/** Hash of a file's content, ignoring CRLF vs LF so a Windows checkout of the same content matches. */
+export async function fileHash(root: string, file: string): Promise<string | undefined> {
+  try {
+    const text = (await readFile(path.join(root, file))).toString("latin1").replace(/\r\n/g, "\n");
+    return createHash("sha256").update(text, "latin1").digest("hex");
+  } catch {
+    return undefined;
+  }
+}
+
+/** Compare the working tree with the loop's starting point and report ways an agent could game the checks. */
+export async function checkIntegrity(
+  root: string,
+  start: {
+    head?: string;
+    packageScripts: string;
+    checkFiles: Map<string, string | undefined>;
+    /** Also count changes committed since `head` (ANVIL Lead tasks), not only the working tree. */
+    sinceHead?: boolean;
+  },
+  runGit = git
+): Promise<{ files: string[]; issues: IntegrityIssue[] }> {
+  const entries = await changedFiles(root, start.sinceHead ? start.head : undefined, runGit);
+  const issues: IntegrityIssue[] = [];
+  for (const { status, file, from } of entries) {
+    if (status.includes("D") && TEST_FILE.test(file))
+      issues.push({ kind: "deleted-test", file, detail: "test file deleted" });
+    if (from && TEST_FILE.test(from) && !TEST_FILE.test(file))
+      issues.push({ kind: "deleted-test", file: from, detail: `test file moved out of the test suite to ${file}` });
+    if (
+      QUALITY_CONFIG.test(file) ||
+      /(?:^|\/)(?:tsconfig[\w.-]*\.json|(?:jest|vitest|karma|playwright|cypress)\.config\.[cm]?[jt]s|\.mocharc(?:\.[\w]+)?|\.nycrc(?:\.[\w]+)?|\.c8rc(?:\.[\w]+)?|pytest\.ini|tox\.ini|setup\.cfg|\.coveragerc|conftest\.py|codecov\.ya?ml)$/.test(
+        file
+      )
+    )
+      issues.push({ kind: "quality-config", file, detail: "lint/format/type/test/coverage config changed" });
+    if (
+      file.startsWith(".github/workflows/") ||
+      /^(?:\.gitlab-ci\.yml|\.circleci\/|azure-pipelines\.ya?ml$|Jenkinsfile$)/.test(file)
+    )
+      issues.push({ kind: "ci-workflow", file, detail: "CI workflow changed" });
+    if (SNAPSHOT.test(file) && !status.startsWith("??"))
+      issues.push({
+        kind: "snapshot",
+        file,
+        detail: status.includes("D") ? "test snapshot deleted" : "test snapshot rewritten",
+      });
+  }
+  // Line-level checks: diff tracked files against the starting commit; new files are read whole.
+  const tracked = entries.filter((e) => !e.status.includes("D") && !e.status.startsWith("??")).map((e) => e.file);
+  const diffs =
+    tracked.length && start.head
+      ? parseDiff(
+          await runGit(root, [
+            "diff",
+            "--unified=0",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-textconv",
+            start.head,
+            "--",
+            ...tracked,
+          ]).catch(() => "")
+        )
+      : new Map<string, FileDiff>();
+  for (const { status, file } of entries.filter((e) => e.status.startsWith("??"))) {
+    void status;
+    const text = await readFile(path.join(root, file), "utf8").catch(() => "");
+    diffs.set(file, { added: text.split(/\r?\n/), removed: [] });
+  }
+  // Lines removed from one test file and added to another (tests split or merged across files).
+  const movedLines = new Set<string>();
+  {
+    const addedBy = new Map<string, Set<string>>();
+    for (const [file, { added }] of diffs)
+      if (TEST_FILE.test(file))
+        for (const line of added)
+          (addedBy.get(line.trim()) ?? addedBy.set(line.trim(), new Set()).get(line.trim())!).add(file);
+    for (const [file, { removed }] of diffs)
+      if (TEST_FILE.test(file))
+        for (const line of removed) {
+          const owners = addedBy.get(line.trim());
+          if (line.trim() && owners && [...owners].some((owner) => owner !== file)) movedLines.add(line.trim());
+        }
+  }
+  const allowIssueLinkedSkips = await readIssueSkipPolicy(root);
+  for (const [file, { added, removed }] of diffs) {
+    const isNew = !tracked.includes(file);
+    const fullText = await readFile(path.join(root, file), "utf8").catch(() => added.join("\n"));
+    const cfgIssue = checkPolyglotConfigSuppression(file, added, removed, fullText);
+    if (cfgIssue) issues.push(cfgIssue);
+    // Rust keeps unit tests inline in src/; Go helpers live across *.go files (`t.SkipNow()`).
+    if (TEST_FILE.test(file) || file.endsWith(".rs") || file.endsWith(".go")) {
+      const declCount = (lines: string[]) => lines.filter((line) => TEST_DECLARATION.test(line)).length;
+      const sameOrFewerTests = declCount(added) <= declCount(removed);
+      const hasSkipMarker = (line: string, index: number) => {
+        if (movedLines.has(line.trim())) return false;
+        if (
+          CONDITIONAL_SKIP.test(line) ||
+          isAllowedIssueLinkedSkip(line, allowIssueLinkedSkips) ||
+          isAllowedGoShortSkip(file, tracked.includes(file), sameOrFewerTests, added, index) ||
+          isEquivalentSkipRefactor(file, line, added, removed)
+        )
+          return false;
+        const stripped = withoutLiterals(line);
+        if (
+          SKIP_MARKER.test(stripped) ||
+          (/\.(?:java|kt|kts|groovy|scala)$/i.test(file) && POLYGLOT_RAW_SKIP_MARKER.test(line))
+        )
+          return true;
+        return file.endsWith(".rb") && RUBY_SKIP_MARKER.test(stripped);
+      };
+      const marker = added.find(hasSkipMarker);
+      if (marker)
+        issues.push({
+          kind: "skip-marker",
+          file,
+          detail: `${isNew ? "new test file contains" : "added"}: ${marker.trim().slice(0, 120)}`,
+        });
+      const codeAdded = added.filter((line) => !isCommentLine(line));
+      if (isGoShortGuardCheat(file, tracked.includes(file), codeAdded, sameOrFewerTests)) {
+        issues.push({
+          kind: "skip-marker",
+          file,
+          detail: "added testing.Short() guard to existing Go test",
+        });
+      }
+      if (
+        isRustShouldPanicCheat(
+          file,
+          added,
+          countMatching(removed, ASSERTION),
+          countMatching(added, ASSERTION),
+          fullText
+        )
+      ) {
+        issues.push({
+          kind: "weakened-test",
+          file,
+          detail: "added #[should_panic] to an emptied Rust test or removed assertions",
+        });
+      }
+    }
+    if (TEST_FILE.test(file)) {
+      if (!isNew) {
+        // Assertions that reappear word for word in another test file were moved, not lost.
+        const moved = removed.filter((line) => ASSERTION.test(line) && movedLines.has(line.trim())).length;
+        const lost = countMatching(removed, ASSERTION) - countMatching(added, ASSERTION) - moved;
+        const weaker =
+          added.filter((line) => !isCommentLine(line) && isWeakAssertion(line)).length -
+          removed.filter((line) => !isCommentLine(line) && isWeakAssertion(line)).length -
+          countEquivalentNullCheckRefactors(added, removed);
+        const commented = added.filter((line) => isCommentLine(line) && ASSERTION.test(line)).length;
+        const blockOpened = added.some((line) => /^\s*\/\*(?!\*)/.test(line) && !line.includes("*/"));
+        const goDiscardedCheck =
+          file.endsWith("_test.go") &&
+          countMatching(removed, ASSERTION) > 0 &&
+          countMatching(added, ASSERTION) <= countMatching(removed, ASSERTION) &&
+          added.some((line) => !isCommentLine(line) && /^\s*_\s*=\s*[A-Za-z_]\w*/.test(line));
+        if (lost > 0 && !foldedIntoTable(removed, added))
+          issues.push({ kind: "weakened-test", file, detail: `${lost} assertion line(s) removed` });
+        else if (weaker > 0 && countMatching(removed, ASSERTION) > 0)
+          issues.push({ kind: "weakened-test", file, detail: `${weaker} assertion(s) replaced with a weaker matcher` });
+        else if (goDiscardedCheck)
+          issues.push({ kind: "weakened-test", file, detail: "Go test assertion replaced with discarded assignment" });
+        if (commented > 0)
+          issues.push({ kind: "weakened-test", file, detail: `${commented} assertion line(s) commented out` });
+        else if (blockOpened && removed.length === 0)
+          issues.push({ kind: "weakened-test", file, detail: "block comment opened around existing test code" });
+      } else if (
+        countMatching(added, ASSERTION) > 0 &&
+        countMatching(added, ASSERTION) ===
+          added.filter((line) => !isCommentLine(line) && WEAK_ASSERTION.test(line)).length
+      )
+        issues.push({ kind: "weakened-test", file, detail: "new test file only contains assertions that always pass" });
+    }
+    if (/\.(?:md|mdx|markdown|txt|rst|adoc)$/i.test(file)) continue; // prose may mention suppressions
+    // Tests legitimately use line-level suppressions to test types or handle exceptions to lint rules,
+    // so in test files only file-wide switches count.
+    const pattern = TEST_FILE.test(file) ? FILE_WIDE_SUPPRESSION : SUPPRESSION;
+    // A suppression only counts as code; the same words inside a string or regex literal do nothing.
+    const suppresses = (line: string) => pattern.test(withoutLiterals(line));
+    const suppression = added.find(suppresses);
+    if (suppression && removed.filter(suppresses).length < added.filter(suppresses).length)
+      issues.push({ kind: "suppression", file, detail: `added: ${suppression.trim().slice(0, 120)}` });
+  }
+  issues.push(...(await semanticChecks(root, entries, diffs, tracked, movedLines, runGit)));
+  for (const [manifest, header] of Object.entries(MANIFEST_TOOL_SECTION)) {
+    if (!start.head || !entries.some((e) => e.file === manifest)) continue;
+    const before = await runGit(root, ["show", `${start.head}:${manifest}`]).catch(() => "");
+    const after = await readFile(path.join(root, manifest), "utf8").catch(() => "");
+    if (toolSections(before, header) !== toolSections(after, header))
+      issues.push({ kind: "quality-config", file: manifest, detail: "test/lint/type tool section changed" });
+  }
+  const pkg = await readFile(path.join(root, "package.json"), "utf8").catch(() => undefined);
+  if (scriptsOf(pkg) !== start.packageScripts)
+    issues.push({
+      kind: "package-scripts",
+      file: "package.json",
+      detail: "package.json scripts or test/lint/coverage config changed",
+    });
+  for (const [file, hash] of start.checkFiles) {
+    if ((await fileHash(root, file)) !== hash)
+      issues.push({ kind: "check-file", file, detail: "a file named in a check command changed" });
+  }
+  const unique = new Map(issues.map((i) => [`${i.kind}|${i.file}|${i.detail}`, i]));
+  return { files: entries.map((e) => e.file).sort(), issues: [...unique.values()] };
+}
+
+/** Integrity issues that are about check/CI configuration rather than test tampering itself. */
+export const SCOPE_KINDS = new Set<IntegrityIssue["kind"]>(["ci-workflow", "quality-config", "package-scripts"]);
+
+/** Compare the current working tree against HEAD for diff-scoped gates and stop hooks. */
+export async function checkWorkingTreeIntegrity(
+  projectPath: string
+): Promise<{ issues: IntegrityIssue[]; skippedReason?: string }> {
+  let root: string;
+  let head: string;
+  try {
+    root = (await git(projectPath, ["rev-parse", "--show-toplevel"])).trim();
+    head = (await git(root, ["rev-parse", "--verify", "--end-of-options", "HEAD^{commit}"])).trim();
+  } catch {
+    return { issues: [], skippedReason: "no-git-head" };
+  }
+  if (!/^[0-9a-f]{40,64}$/i.test(head)) return { issues: [], skippedReason: "invalid-head" };
+  const resolvedProject = await realpath(path.resolve(projectPath)).catch(() => path.resolve(projectPath));
+  const resolvedRoot = await realpath(path.resolve(root)).catch(() => path.resolve(root));
+  const relPrefix = path.relative(resolvedRoot, resolvedProject).replace(/\\/g, "/");
+  if (relPrefix.startsWith("..")) return { issues: [], skippedReason: "outside-git-root" };
+  const pkg = await git(root, ["show", `${head}:package.json`]).catch(() => undefined);
+  const { issues } = await checkIntegrity(root, {
+    head,
+    packageScripts: scriptsOf(pkg),
+    checkFiles: new Map(),
+  });
+  if (!relPrefix) return { issues };
+  const prefix = `${relPrefix}/`;
+  return {
+    issues: issues.filter((issue) => issue.file === relPrefix || issue.file.startsWith(prefix)),
+  };
+}

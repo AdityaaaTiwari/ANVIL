@@ -15,6 +15,7 @@
 - **Website:** the copy buttons only say "Copied" after the text was copied; if the clipboard is not available, the command is selected and the button says "Press Ctrl+C". The benchmark case list is a complete keyboard-accessible tab list (arrow keys, Home/End, linked panel), the mobile menu says "Close menu" when open and closes with Escape, and a stale "one published blind spot" sentence was removed.
 
 ### Changed
+- Split the verified loop's integrity checks into focused modules while preserving its public exports.
 - **New docs:** `docs/security/EXECUTION-MODEL.md` lists every mode that runs your project's code and whether it runs on the host or in a container; `docs/performance.md` reports the time ANVIL adds, measured on seven real repositories, with `scripts/measure-overhead.mjs` to rerun it.
 - **Guard and integrity mutation tests to 80%:** Linux Stryker scores are in `docs/TEST-COVERAGE-REPORT.md`.
 - **Benchmark scope stated next to the headline numbers** on the website and in the README: a fixed suite of 243 cases written together with the detectors, with a link to the method and the "What it does not catch (yet)" list.
