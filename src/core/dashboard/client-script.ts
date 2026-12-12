@@ -743,17 +743,22 @@ async function loadGate() {
         for (const f of data.activeFindings) {
           const confBadge = f.confidence ? ' <span class="pill pill-cyan" style="font-size:10px">' + esc(f.confidence).toUpperCase() + ' CONFIDENCE</span>' : '';
           const srcBadge = f.source && f.source !== 'anvil' ? ' <span class="pill pill-purple" style="font-size:10px">' + esc(f.source).toUpperCase() + '</span>' : '';
-          items.push('<div class="rowitem"><div><b>' + esc(f.ruleId || 'ANVIL-RULE') + '</b> [' + esc(f.severity || 'info') + ']' + confBadge + srcBadge + ' ' + esc(f.message) + '<div class="run-meta">' + esc(f.filePath) + ':' + esc(f.line || 1) + '</div></div><span class="pill ' + (f.severity === 'critical' || f.severity === 'high' ? 'pill-danger' : 'pill-warning') + '">' + esc((f.severity || 'FINDING').toUpperCase()) + '</span></div>');
+          items.push('<div class="rowitem"><div><b>' + esc(f.id || 'ANVIL-RULE') + '</b> [' + esc(f.severity || 'info') + ']' + confBadge + srcBadge + ' ' + esc(f.message) + '<div class="run-meta">' + esc(f.file) + ':' + esc(f.line || 1) + '</div></div><span class="pill ' + (f.severity === 'critical' || f.severity === 'high' ? 'pill-danger' : 'pill-warning') + '">' + esc((f.severity || 'FINDING').toUpperCase()) + '</span></div>');
         }
       }
       if (data.suppressedFindings) {
         for (const sf of data.suppressedFindings) {
-          items.push('<div class="rowitem"><div><b>' + esc(sf.ruleId || 'ANVIL-RULE') + '</b> [suppressed] ' + esc(sf.message) + '<div class="run-meta">' + esc(sf.filePath) + ':' + esc(sf.line || 1) + '</div></div><span class="pill pill-emerald">SUPPRESSED</span></div>');
+          items.push('<div class="rowitem"><div><b>' + esc(sf.id || 'ANVIL-RULE') + '</b> [suppressed] ' + esc(sf.message) + '<div class="run-meta">' + esc(sf.file) + ':' + esc(sf.line || 1) + '</div></div><span class="pill pill-emerald">SUPPRESSED</span></div>');
         }
       }
       renderHtml(list, items.length === 0 ? '<div class="empty">No findings reported. Codebase is clean.</div>' : items.join(''));
     }
   } catch (e) {
+    if (statusMetric) {
+      statusMetric.textContent = "ERROR";
+      statusMetric.style.color = "var(--danger)";
+    }
+    if (statusSub) statusSub.textContent = "Could not evaluate policy rules";
     if (list) renderHtml(list, '<div class="error">Failed to evaluate gate: ' + esc(e.message) + '</div>');
   }
 }

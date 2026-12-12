@@ -11,6 +11,8 @@ To maintain code stability and security:
 
 ## How to Contribute
 
+See the [testing guide](docs/TESTING.md) for the verification layers and how to run them locally.
+
 1. **Fork the Repository:** Create a fork under your personal GitHub account.
 2. **Clone & Branch:** Clone your fork and create a descriptive branch:
    ```bash

@@ -214,6 +214,7 @@ export interface InstallStateSettings {
   commands: string[];
   addedDeny: string[];
   createdFile: boolean;
+  originalLayout?: { contentHash: string; whitespace: Array<[offset: number, text: string]> };
 }
 
 /** ANVIL hook commands merged into another harness's native hook config (Cursor, Codex, Gemini). */

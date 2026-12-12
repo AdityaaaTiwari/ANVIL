@@ -370,6 +370,7 @@ Explore detailed guides in the `docs/` directory:
 - 📋 **[Policy-as-Code](docs/policy-as-code.md)**: Configure `.anvil/policy.json` rules and baselines.
 - 🛡️ **[CI Gate & SARIF Integration](docs/ci-gate-and-sarif.md)**: GitHub Actions and SARIF reports.
 - 🧪 **[Agents Cheat Benchmark](docs/agents-cheat-benchmark.md)**: How many ways of gaming tests ANVIL catches, with every case and known gap.
+- **[Testing ANVIL](docs/TESTING.md)** covers unit, contract, mutation, benchmark, and end-to-end verification.
 - 🔒 **[Execution Model](docs/security/EXECUTION-MODEL.md)**: Which commands run your project's code, on the host or in a container.
 - ⏱️ **[Performance](docs/performance.md)**: Time ANVIL adds per tool call and per gate, measured on real repositories.
 - ⚡ **[Token Benchmark Results](docs/token-benchmark-results.md)**: Empirical comparison measuring 96%+ token savings.

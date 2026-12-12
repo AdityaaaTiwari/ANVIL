@@ -262,7 +262,10 @@ export function withBlock(existing: string | undefined, block: string): string {
   const rendered = `${BLOCK_BEGIN}\n${block}\n${BLOCK_END}`;
   if (existing === undefined || existing.trim() === "") return `${rendered}\n`;
   const parts = extractManagedBlock(existing);
-  if (!parts) return `${existing.replace(/\s*$/, "")}\n\n${rendered}\n`;
+  if (!parts) {
+    const eol = existing.includes("\r\n") ? "\r\n" : "\n";
+    return `${existing.trimEnd()}${eol}${eol}${rendered}${eol}`;
+  }
   return `${parts.before}${rendered}${parts.after}`;
 }
 
@@ -271,6 +274,7 @@ export function withoutBlock(existing: string): string {
   if (!parts) return existing;
   const before = parts.before.trimEnd();
   const after = parts.after.trim();
-  const joined = before && after ? `${before}\n\n${after}` : before || after;
-  return joined ? `${joined}\n` : "";
+  const eol = existing.includes("\r\n") ? "\r\n" : "\n";
+  const joined = before && after ? `${before}${eol}${eol}${after}` : before || after;
+  return joined ? `${joined}${eol}` : "";
 }

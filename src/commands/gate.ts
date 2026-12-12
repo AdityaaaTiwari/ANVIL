@@ -81,7 +81,7 @@ Exit codes:
       baselinePath,
       failOnWarnings,
       since,
-      diffOnly,
+      ...(diffOnly ? { diffOnly } : {}),
       ...(rest.includes("--changed-lines") ? { changedLinesOnly: true } : {}),
       minConfidence,
       externalSarifPaths: externalSarifPaths.length > 0 ? externalSarifPaths : undefined,

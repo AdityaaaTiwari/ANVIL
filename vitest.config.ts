@@ -8,6 +8,7 @@ export default defineConfig({
       "coverage/**",
       "catalog/**",
       "node_modules/**",
+      "tests/e2e/**",
       ...(process.env.ANVIL_DOCKER_IMAGE ? [] : ["tests/container-sandbox.integration.test.ts"]),
     ],
     testTimeout: 60000,
