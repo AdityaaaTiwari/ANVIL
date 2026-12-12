@@ -240,6 +240,18 @@ Every command and flag listed below is verified and supported in ANVIL v2.5.0:
 
 ---
 
+## Learn from a fix
+
+Save a lesson as a workspace skill by running the check that reproduces the fix:
+
+```sh
+anvil learn --title "Retries send twice" --problem "Retries duplicate completed requests" \
+  --fix "Reuse the original request identifier" --verify "npm test -- retry" \
+  --evidence tests/retry.test.ts
+```
+
+Use `anvil learn --list` to see saved lessons and `anvil learn --recheck` to refresh their verification status. [Learn from a fix](docs/learn.md)
+
 ## How ANVIL Fits With Your AI Coding Tools
 
 ANVIL acts as the local inspection and verification harness for your agent:

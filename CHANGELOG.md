@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `anvil learn` saves fixes as workspace skills with a reproducible check and tracks stale checks on re-run. `/security-scan` now reports the ANVIL agent configuration and Shield audits before the reviewer pass.
 - End-to-end tests for the packed CLI, MCP client, GitHub Action, website, and dashboard.
 - **Cheat Challenge:** `anvil cheat-bench --export-base <base> <dir>` exports a benchmark base project, and `anvil cheat-bench --challenge <file.json>` evaluates an outside submission (a patch or a Guard command) as CAUGHT, MISSED, CORRECT or FALSE ALARM without running its code. Rules in `docs/CHEAT-CHALLENGE.md`; every result, including misses, is published in `docs/challenge-results.md`.
 

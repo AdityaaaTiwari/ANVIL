@@ -95,6 +95,7 @@
 | `anvil statusline` | [`statusline`](#anvil-statusline) |
 | `anvil instinct` | [`instinct`](#anvil-instinct) |
 | `anvil instincts` | [`instincts`](#anvil-instincts) |
+| `anvil learn` | [`learn`](#anvil-learn) |
 | `anvil evolve` | [`evolve`](#anvil-evolve) |
 | `anvil cost` | [`cost`](#anvil-cost) |
 | `anvil cost-report` | [`cost-report`](#anvil-cost-report) |
@@ -208,6 +209,7 @@ Commands:
   statusline [path] Output compact ANSI statusline for terminal and IDEs
   instinct <learn|list|add|promote|reject|enforce> Continuous learning habits and compiled Guard rules
   instincts <learn|list|add|promote|reject|enforce> Alias for instinct
+  learn [path]     Save a workspace skill after verifying a fix (--list, --recheck)
   evolve [path]    Compile active learned instincts into workspace skills
   cost [path]      Report session and daily token spend and USD estimates
   cost-report [path] Alias for cost: report session and daily token spend
@@ -840,7 +842,7 @@ Usage:
 ### `anvil agent-security`
 
 ```text
-Usage: anvil agent-security [path] [--global] [--json] [--sarif PATH]
+Usage: anvil agent-security [path] [--global] [--strict] [--json] [--sarif PATH]
 
 Scan AI-agent configuration for security problems: instruction files
 (AGENTS.md, CLAUDE.md, GEMINI.md, rules, skills), Claude Code settings
@@ -855,9 +857,10 @@ Options:
   --global       Also scan your per-user configs (~/.claude, ~/.codex,
                  ~/.cursor, Windsurf, Gemini, OpenCode, Claude Desktop).
   --json         Print the report as JSON.
+  --strict       Exit 1 if there is a critical or high finding.
   --sarif PATH   Also write findings as SARIF v2.1.0 (for GitHub code scanning).
 
-Exit code: 2 if any critical finding, 1 if the scan failed, else 0.
+Exit code: 1 if the scan failed or --strict found a critical or high issue, else 0.
 Matched values (tokens, passwords) are never printed.
 ```
 
@@ -1166,6 +1169,24 @@ Usage: anvil instinct <learn|list|add|promote|reject|enforce|remove|export|impor
 
 ```text
 Usage: anvil instinct <learn|list|add|promote|reject|enforce|remove|export|import> [options]
+```
+
+### `anvil learn`
+
+```text
+Usage: anvil learn --title TEXT --problem TEXT --fix TEXT --verify CMD [--evidence PATH] [path]
+       anvil learn --list [path]
+       anvil learn --recheck [name] [path]
+
+Save a workspace skill after running a verification command in the project.
+
+Options:
+  --timeout SECONDS  Verification timeout (default: 600 seconds).
+  --evidence PATH    Record a project-relative evidence file. May be repeated.
+  --unverified       Save the skill marked unverified, even if the check fails.
+  --update           Replace a skill with the same name.
+  --force            Allow a description similar to a differently named skill.
+  --json             Print a machine-readable result.
 ```
 
 ### `anvil evolve`

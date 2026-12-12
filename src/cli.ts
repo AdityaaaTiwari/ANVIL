@@ -171,6 +171,7 @@ Commands:
   statusline [path] Output compact ANSI statusline for terminal and IDEs
   instinct <learn|list|add|promote|reject|enforce> Continuous learning habits and compiled Guard rules
   instincts <learn|list|add|promote|reject|enforce> Alias for instinct
+  learn [path]     Save a workspace skill after verifying a fix (--list, --recheck)
   evolve [path]    Compile active learned instincts into workspace skills
   cost [path]      Report session and daily token spend and USD estimates
   cost-report [path] Alias for cost: report session and daily token spend

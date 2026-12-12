@@ -1,7 +1,11 @@
 ---
-description: Save verified lessons and a handoff from this session to ANVIL memory
+description: Propose lessons from this session and save fixes with a reproducible check as skills
 profile: standard
 ---
 
 # /learn
-Apply the ANVIL **continuous-learning** skill: list candidate lessons from this session, keep only verified and durable ones, save them with evidence, and save a handoff for unfinished work.
+Apply the ANVIL **continuous-learning** skill. Propose at most three durable lessons. Show the problem, fix, evidence, and exact check for each lesson, then wait for the user's explicit yes.
+
+For each approved lesson with a reproducible check that failed before the fix, run `anvil learn --title "..." --problem "..." --fix "..." --verify "..." --evidence path/to/test`. Use the real check and report ANVIL's result.
+
+If an approved lesson has no reproducible check, save it to ANVIL memory and explain why it stayed a memory entry. Save a handoff for unfinished work.
