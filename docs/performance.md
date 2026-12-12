@@ -6,37 +6,44 @@ real repositories, with the script so you can rerun it.
 ## Results
 
 Machine: Linux, 2-core Intel Xeon @ 2.10 GHz, Node 22. 15 runs per cell (5 for the full gate),
-median / p95 in milliseconds. `node -e ""` alone takes 26 ms on this machine.
+median / p95 in milliseconds. `node -e ""` alone takes 18 ms on this machine. The last two columns
+compare the medians with the build before the fixes below (v2.5.0 plus #158), measured in the same session.
 
-| Repo (pinned SHA as in the [history replay](agents-cheat-benchmark.md)) | Tracked files | Guard pre-tool hook | `gate --diff` (stop hook) | Full `gate` |
-| --- | ---: | ---: | ---: | ---: |
-| ky | 115 | 66 / 76 | 1,423 / 1,538 | 670 / 700 |
-| click | 179 | 66 / 72 | 1,675 / 1,793 | 624 / 643 |
-| cobra | 66 | 67 / 74 | 1,135 / 1,293 | 581 / 600 |
-| ripgrep | 231 | 62 / 71 | 1,851 / 2,069 | 641 / 655 |
-| gson | 320 | 66 / 70 | 1,844 / 2,002 | 632 / 671 |
-| AutoFixture | 1,095 | 67 / 75 | 2,443 / 3,014 | 752 / 796 |
-| ANVIL itself | 1,226 | 82 / 90 | 3,328 / 3,693 | 1,249 / 1,353 |
+| Repo (pinned SHA as in the [history replay](agents-cheat-benchmark.md)) | Tracked files | Guard pre-tool hook | `gate --diff` (stop hook) | Full `gate` | `gate --diff` before → now | Full `gate` before → now |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ky | 115 | 48 / 52 | 246 / 283 | 165 / 175 | 1,054 → 246 | 532 → 165 |
+| click | 179 | 49 / 62 | 251 / 287 | 141 / 167 | 1,302 → 251 | 481 → 141 |
+| cobra | 66 | 49 / 52 | 222 / 227 | 117 / 141 | 877 → 222 | 475 → 117 |
+| ripgrep | 231 | 49 / 52 | 229 / 273 | 154 / 159 | 1,390 → 229 | 488 → 154 |
+| gson | 320 | 62 / 65 | 270 / 308 | 149 / 168 | 1,404 → 270 | 483 → 149 |
+| AutoFixture | 1,095 | 55 / 67 | 246 / 349 | 127 / 131 | 1,836 → 246 | 455 → 127 |
+| ANVIL itself | 1,253 | 51 / 57 | 805 / 900 | 755 / 803 | 2,417 → 805 | 753 → 755 |
 
 What each column means:
 
 - **Guard pre-tool hook** runs before every shell command or edit the agent makes. This is the number an
-  agent session feels most: about 65 ms per tool call, of which about 26 ms is Node starting up.
+  agent session feels most: about 50 ms per tool call, of which about 18 ms is Node starting up.
 - **`gate --diff`** is what the stop hook runs once, when the agent says it is done. One test file is
   changed so the integrity checks have work to do.
 - **Full `gate`** is the static gate over the whole repo, as in CI.
 
-## Before and after the hook fast path (v2.6.0)
+## What made it faster
 
-Until v2.5.0, `anvil hook pre-tool` loaded every CLI command and the gate engine before deciding, which cost
-**550–590 ms per tool call** on the same machine. The hook now loads only what it needs; the stop gate is
-loaded on demand. Same decisions, about 8x faster. `tests/hook-fast-path.test.ts` keeps it that way.
+- **Guard hook (#158):** `anvil hook pre-tool` used to load every CLI command and the gate engine before
+  deciding: 550–590 ms per tool call. It now loads only the hook.
+- **Every command loads only its own code:** the command registry imports a command's module when that
+  command runs, instead of all ~100 commands up front (about 0.4 s saved on every `anvil` call).
+- **`gate --diff` no longer builds the architecture impact map.** The gate only needs the list of changed
+  files, but it also parsed every source file with the TypeScript compiler to work out which modules each
+  change affects, then threw that away.
 
-## Known slow spot
+The gate's findings and exit codes are unchanged: the JSON reports of `gate` and `gate --diff` were compared
+with the previous build on ky, click and gson (with an honest change and with a skipped test) and on ANVIL
+itself, and were identical. `tests/hook-fast-path.test.ts` and `tests/git-intelligence.test.ts` keep these
+paths fast.
 
-`gate --diff` is slower than a full `gate` on every repo above (about 2x). The diff mode also runs the
-test-integrity checks against Git history, which the full gate does not. It is still a one-off cost at the end
-of a session, but it is the next thing to make faster.
+On ANVIL's own repo (1,253 files) the full gate still takes about 0.75 s: there the time goes into the
+security and code-review scans of the files themselves.
 
 ## Rerun it
 

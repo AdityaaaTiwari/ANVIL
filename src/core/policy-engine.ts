@@ -388,7 +388,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
     throw new Error("Changed-lines mode needs a diff scope: add --since <base> or --diff.");
   if (diffBase) {
     try {
-      const gitIntel = await analyzeGitChanges(targetPath, diffBase);
+      const gitIntel = await analyzeGitChanges(targetPath, diffBase, { impact: false });
       totalDiffChanges = gitIntel.changes.length;
       changedFilesSet = new Set(
         gitIntel.changes.filter((c) => c.status !== "D").map((c) => c.file.replace(/\\/g, "/"))

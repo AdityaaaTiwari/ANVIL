@@ -28,6 +28,28 @@ describe("Git intelligence", () => {
     expect(report.changes.map((c) => c.file)).toContain("src/new.ts");
     expect(report.suggestedTests.length).toBeGreaterThan(0);
   });
+  it("skips the architecture impact map when asked, with the same changes and tests", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "anvil-git-impact-"));
+    await mkdir(path.join(root, "src"), { recursive: true });
+    await writeFile(path.join(root, "src", "core.ts"), "export const value = 1;\n");
+    await writeFile(
+      path.join(root, "src", "use.ts"),
+      'import { value } from "./core.js";\nexport const twice = value * 2;\n'
+    );
+    await run("git", ["init", root]);
+    await run("git", ["-C", root, "config", "user.email", "anvil@example.invalid"]);
+    await run("git", ["-C", root, "config", "user.name", "ANVIL Tests"]);
+    await run("git", ["-C", root, "add", "."]);
+    await run("git", ["-C", root, "commit", "-m", "initial"]);
+    await writeFile(path.join(root, "src", "core.ts"), "export const value = 2;\n");
+    const full = await analyzeGitChanges(root);
+    const fast = await analyzeGitChanges(root, "HEAD", { impact: false });
+    expect(full.impact).toEqual([{ file: "src/core.ts", affected: ["src/use.ts"] }]);
+    expect(fast.impact).toEqual([]);
+    expect(fast.changes).toEqual(full.changes);
+    expect(fast.suggestedTests).toEqual(full.suggestedTests);
+    expect(fast.risk).toEqual(full.risk);
+  });
   it("rejects option-like and invalid base revisions before invoking git diff", async () => {
     root = await mkdtemp(path.join(os.tmpdir(), "anvil-git-base-"));
     await writeFile(path.join(root, "README.md"), "sample\\n");

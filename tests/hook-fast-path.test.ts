@@ -14,6 +14,10 @@ describe("hook start-up path", () => {
     expect(staticImports(src("cli.ts"))).not.toContain("./commands/index.js");
   });
 
+  it("the command registry imports each command only when it runs", () => {
+    expect(staticImports(src("commands/index.ts"))).toEqual([]);
+  });
+
   it("commands/hook.ts loads the stop gate only on demand", () => {
     const imports = staticImports(src("commands/hook.ts"));
     expect(imports).not.toContain("./agent-stop-hook.js");

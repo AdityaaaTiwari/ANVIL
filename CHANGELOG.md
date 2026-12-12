@@ -8,6 +8,7 @@
 
 ### Fixed
 - **Semantic integrity:** ignore formatting-only assertion edits and quoted mock examples, honor tighter and explicitly precise numeric tolerances, recognize bracket-notation environment cleanup and mocks of unasserted Python imports, and detect constant arrow stubs ending in a semicolon.
+- **`anvil gate` is 3–7x faster.** `gate --diff` (what the stop hook runs) took 0.9–1.8 s on real repositories and now takes about 0.25 s; a full `gate` went from about 0.5 s to 0.15 s. Every `anvil` command now loads only its own code, and the diff-scoped gate no longer parses the whole codebase for an impact map it did not use. Findings and exit codes are unchanged. Numbers: `docs/performance.md`.
 - **Dashboard:** findings show their rule ID and file again (the page read the wrong field names), and a failed gate request shows "ERROR" instead of staying on "EVALUATING".
 - **Uninstall restores files byte for byte:** removing ANVIL keeps the original whitespace of `.claude/settings.json` and the CRLF line endings of Markdown files such as `AGENTS.md`. Only layout is stored, never setting values.
 - **`diffOnly: true` in the policy file is honoured** by `anvil gate`; before, it applied only when `--diff` was passed.

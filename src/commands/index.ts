@@ -1,194 +1,111 @@
 // Maps each CLI command name to its handler.
-import { runInit } from "./init.js";
-import { runInstall } from "./install.js";
-import { runEvals } from "./evals.js";
-import { runAgentRelease } from "./agent-release.js";
-import { runAgentConfig } from "./agent-config.js";
-import { runExperimentHistory } from "./experiment-history.js";
-import { runExperimentStudio } from "./experiment-studio.js";
-import { runAgentEvolution } from "./agent-evolution.js";
-import { runAgentIntelligence } from "./agent-intelligence.js";
-import { runOptimizeAgents } from "./optimize-agents.js";
-import { runBenchmarkRegression } from "./benchmark-regression.js";
-import { runExperiment } from "./experiment.js";
-import { runBenchmarkMatrix } from "./benchmark-matrix.js";
-import { runBenchmark } from "./benchmark.js";
-import { runEvaluate } from "./evaluate.js";
-import { runAgents } from "./agents.js";
-import { runSkills } from "./skills.js";
-import { runAgentSecurity } from "./agent-security.js";
-import { runHook } from "./hook.js";
-import { runMemory } from "./memory.js";
-import { runMcp } from "./mcp.js";
-import { runAdr } from "./adr.js";
-import { runSecurity } from "./security.js";
-import { runGate } from "./gate.js";
-import { runPlan } from "./plan.js";
-import { runReplay } from "./replay.js";
-import { runApprove } from "./approve.js";
-import { runResume } from "./resume.js";
-import { runTrace } from "./trace.js";
-import { runRuns } from "./runs.js";
-import { runShowRun } from "./show-run.js";
-import { runRun } from "./run.js";
-import { runDeps } from "./deps.js";
-import { runSnapshot } from "./snapshot.js";
-import { runTimeline } from "./timeline.js";
-import { runChangeRisk } from "./change-risk.js";
-import { runRisk } from "./risk.js";
-import { runImpact } from "./impact.js";
-import { runSearch } from "./search.js";
-import { runDashboard } from "./dashboard.js";
-import { runVerify } from "./verify.js";
-import { runSandboxProfiles } from "./sandbox-profiles.js";
-import { runSandboxCleanupHistory } from "./sandbox-cleanup-history.js";
-import { runSandboxCleanup } from "./sandbox-cleanup.js";
-import { runSandboxPolicyCheck } from "./sandbox-policy-check.js";
-import { runSandboxCompliance } from "./sandbox-compliance.js";
-import { runSandboxStatus } from "./sandbox-status.js";
-import { runPatchVerify } from "./patch-verify.js";
-import { runVerifyHistory } from "./verify-history.js";
-import { runReview } from "./review.js";
-import { runReviewHistory } from "./review-history.js";
-import { runReviewShow } from "./review-show.js";
-import { runReviewCompare } from "./review-compare.js";
-import { runRegression } from "./regression.js";
-import { runPatchReview } from "./patch-review.js";
-import { runPatchStage } from "./patch-stage.js";
-import { runPatchApprove } from "./patch-approve.js";
-import { runPatchApprovalCheck } from "./patch-approval-check.js";
-import { runPatchCheck } from "./patch-check.js";
-import { runGit } from "./git.js";
-import { runDeep } from "./deep.js";
-import { runRemediate } from "./remediate.js";
-import { runHealth } from "./health.js";
-import { runClean } from "./clean.js";
-import { runUndo } from "./undo.js";
-import { runQuality } from "./quality.js";
-import { runInspect } from "./inspect.js";
-import { runDoctor } from "./doctor.js";
-import { runBinary } from "./binary.js";
-import { runCallGraph } from "./call-graph.js";
-import { runSupplyChain } from "./supply-chain.js";
-import { runScorecard } from "./scorecard.js";
-import { runConsult } from "./consult.js";
-import { runContext } from "./context.js";
-import { runStatus } from "./status.js";
-import { runGuard } from "./guard.js";
-import { runCheatBenchCommand } from "./cheat-bench.js";
-import { runCatalog } from "./catalog.js";
-import { runAnalyze } from "./analyze.js";
-import { runPlugin } from "./plugin.js";
-import { runApp } from "./app.js";
-import { runInstincts } from "./instincts.js";
-import { runCost } from "./cost.js";
-import { runRaceCommand } from "./race.js";
-import { runLead } from "./lead.js";
-import { runHonesty } from "./honesty.js";
-import { runLoopCommand } from "./loop.js";
-import { runShieldCommand } from "./shield.js";
-import { runHarnesses } from "./harnesses.js";
+// Each handler module is imported only when its command runs, so `anvil gate` does not load the
+// code of ~100 other commands first.
 
 export type CommandHandler = (command: string, rest: string[]) => Promise<void>;
 
+function lazy<K extends string>(load: () => Promise<Record<K, CommandHandler>>, name: K): CommandHandler {
+  return async (command, rest) => (await load())[name](command, rest);
+}
+
 export const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map<string, CommandHandler>([
-  ["init", runInit],
-  ["install", runInstall],
-  ["repair", runInstall],
-  ["uninstall", runInstall],
-  ["binary", runBinary],
-  ["call-graph", runCallGraph],
-  ["supply-chain", runSupplyChain],
-  ["scorecard", runScorecard],
-  ["harness-audit", runScorecard],
-  ["consult", runConsult],
-  ["context", runContext],
-  ["status", runStatus],
-  ["guard", runGuard],
-  ["cheat-bench", runCheatBenchCommand],
-  ["catalog", runCatalog],
-  ["analyze", runAnalyze],
-  ["plugin", runPlugin],
-  ["app", runApp],
-  ["statusline", runStatus],
-  ["instinct", runInstincts],
-  ["instincts", runInstincts],
-  ["evolve", runInstincts],
-  ["cost", runCost],
-  ["cost-report", runCost],
-  ["race", runRaceCommand],
-  ["lead", runLead],
-  ["honesty", runHonesty],
-  ["loop", runLoopCommand],
-  ["shield", runShieldCommand],
-  ["harnesses", runHarnesses],
-  ["evals", runEvals],
-  ["agent-release", runAgentRelease],
-  ["agent-config", runAgentConfig],
-  ["experiment-history", runExperimentHistory],
-  ["experiment-studio", runExperimentStudio],
-  ["agent-evolution", runAgentEvolution],
-  ["agent-intelligence", runAgentIntelligence],
-  ["optimize-agents", runOptimizeAgents],
-  ["benchmark-regression", runBenchmarkRegression],
-  ["experiment", runExperiment],
-  ["benchmark-matrix", runBenchmarkMatrix],
-  ["benchmark", runBenchmark],
-  ["evaluate", runEvaluate],
-  ["agents", runAgents],
-  ["skills", runSkills],
-  ["agent-security", runAgentSecurity],
-  ["hook", runHook],
-  ["hooks", runHook],
-  ["memory", runMemory],
-  ["mcp", runMcp],
-  ["adr", runAdr],
-  ["security", runSecurity],
-  ["gate", runGate],
-  ["plan", runPlan],
-  ["replay", runReplay],
-  ["approve", runApprove],
-  ["resume", runResume],
-  ["trace", runTrace],
-  ["runs", runRuns],
-  ["show-run", runShowRun],
-  ["run", runRun],
-  ["deps", runDeps],
-  ["snapshot", runSnapshot],
-  ["timeline", runTimeline],
-  ["change-risk", runChangeRisk],
-  ["risk", runRisk],
-  ["impact", runImpact],
-  ["search", runSearch],
-  ["dashboard", runDashboard],
-  ["verify", runVerify],
-  ["sandbox-profiles", runSandboxProfiles],
-  ["sandbox-cleanup-history", runSandboxCleanupHistory],
-  ["sandbox-cleanup", runSandboxCleanup],
-  ["sandbox-policy-check", runSandboxPolicyCheck],
-  ["sandbox-compliance", runSandboxCompliance],
-  ["sandbox-status", runSandboxStatus],
-  ["patch-verify", runPatchVerify],
-  ["verify-history", runVerifyHistory],
-  ["review", runReview],
-  ["review-history", runReviewHistory],
-  ["review-show", runReviewShow],
-  ["review-compare", runReviewCompare],
-  ["regression", runRegression],
-  ["patch-review", runPatchReview],
-  ["patch-stage", runPatchStage],
-  ["patch-approve", runPatchApprove],
-  ["patch-approval-check", runPatchApprovalCheck],
-  ["patch-check", runPatchCheck],
-  ["git", runGit],
-  ["deep", runDeep],
-  ["remediate", runRemediate],
-  ["health", runHealth],
-  ["clean", runClean],
-  ["fix", runClean],
-  ["undo", runUndo],
-  ["quality", runQuality],
-  ["inspect", runInspect],
-  ["map", runInspect],
-  ["doctor", runDoctor],
+  ["init", lazy(() => import("./init.js"), "runInit")],
+  ["install", lazy(() => import("./install.js"), "runInstall")],
+  ["repair", lazy(() => import("./install.js"), "runInstall")],
+  ["uninstall", lazy(() => import("./install.js"), "runInstall")],
+  ["binary", lazy(() => import("./binary.js"), "runBinary")],
+  ["call-graph", lazy(() => import("./call-graph.js"), "runCallGraph")],
+  ["supply-chain", lazy(() => import("./supply-chain.js"), "runSupplyChain")],
+  ["scorecard", lazy(() => import("./scorecard.js"), "runScorecard")],
+  ["harness-audit", lazy(() => import("./scorecard.js"), "runScorecard")],
+  ["consult", lazy(() => import("./consult.js"), "runConsult")],
+  ["context", lazy(() => import("./context.js"), "runContext")],
+  ["status", lazy(() => import("./status.js"), "runStatus")],
+  ["guard", lazy(() => import("./guard.js"), "runGuard")],
+  ["cheat-bench", lazy(() => import("./cheat-bench.js"), "runCheatBenchCommand")],
+  ["catalog", lazy(() => import("./catalog.js"), "runCatalog")],
+  ["analyze", lazy(() => import("./analyze.js"), "runAnalyze")],
+  ["plugin", lazy(() => import("./plugin.js"), "runPlugin")],
+  ["app", lazy(() => import("./app.js"), "runApp")],
+  ["statusline", lazy(() => import("./status.js"), "runStatus")],
+  ["instinct", lazy(() => import("./instincts.js"), "runInstincts")],
+  ["instincts", lazy(() => import("./instincts.js"), "runInstincts")],
+  ["evolve", lazy(() => import("./instincts.js"), "runInstincts")],
+  ["cost", lazy(() => import("./cost.js"), "runCost")],
+  ["cost-report", lazy(() => import("./cost.js"), "runCost")],
+  ["race", lazy(() => import("./race.js"), "runRaceCommand")],
+  ["lead", lazy(() => import("./lead.js"), "runLead")],
+  ["honesty", lazy(() => import("./honesty.js"), "runHonesty")],
+  ["loop", lazy(() => import("./loop.js"), "runLoopCommand")],
+  ["shield", lazy(() => import("./shield.js"), "runShieldCommand")],
+  ["harnesses", lazy(() => import("./harnesses.js"), "runHarnesses")],
+  ["evals", lazy(() => import("./evals.js"), "runEvals")],
+  ["agent-release", lazy(() => import("./agent-release.js"), "runAgentRelease")],
+  ["agent-config", lazy(() => import("./agent-config.js"), "runAgentConfig")],
+  ["experiment-history", lazy(() => import("./experiment-history.js"), "runExperimentHistory")],
+  ["experiment-studio", lazy(() => import("./experiment-studio.js"), "runExperimentStudio")],
+  ["agent-evolution", lazy(() => import("./agent-evolution.js"), "runAgentEvolution")],
+  ["agent-intelligence", lazy(() => import("./agent-intelligence.js"), "runAgentIntelligence")],
+  ["optimize-agents", lazy(() => import("./optimize-agents.js"), "runOptimizeAgents")],
+  ["benchmark-regression", lazy(() => import("./benchmark-regression.js"), "runBenchmarkRegression")],
+  ["experiment", lazy(() => import("./experiment.js"), "runExperiment")],
+  ["benchmark-matrix", lazy(() => import("./benchmark-matrix.js"), "runBenchmarkMatrix")],
+  ["benchmark", lazy(() => import("./benchmark.js"), "runBenchmark")],
+  ["evaluate", lazy(() => import("./evaluate.js"), "runEvaluate")],
+  ["agents", lazy(() => import("./agents.js"), "runAgents")],
+  ["skills", lazy(() => import("./skills.js"), "runSkills")],
+  ["agent-security", lazy(() => import("./agent-security.js"), "runAgentSecurity")],
+  ["hook", lazy(() => import("./hook.js"), "runHook")],
+  ["hooks", lazy(() => import("./hook.js"), "runHook")],
+  ["memory", lazy(() => import("./memory.js"), "runMemory")],
+  ["mcp", lazy(() => import("./mcp.js"), "runMcp")],
+  ["adr", lazy(() => import("./adr.js"), "runAdr")],
+  ["security", lazy(() => import("./security.js"), "runSecurity")],
+  ["gate", lazy(() => import("./gate.js"), "runGate")],
+  ["plan", lazy(() => import("./plan.js"), "runPlan")],
+  ["replay", lazy(() => import("./replay.js"), "runReplay")],
+  ["approve", lazy(() => import("./approve.js"), "runApprove")],
+  ["resume", lazy(() => import("./resume.js"), "runResume")],
+  ["trace", lazy(() => import("./trace.js"), "runTrace")],
+  ["runs", lazy(() => import("./runs.js"), "runRuns")],
+  ["show-run", lazy(() => import("./show-run.js"), "runShowRun")],
+  ["run", lazy(() => import("./run.js"), "runRun")],
+  ["deps", lazy(() => import("./deps.js"), "runDeps")],
+  ["snapshot", lazy(() => import("./snapshot.js"), "runSnapshot")],
+  ["timeline", lazy(() => import("./timeline.js"), "runTimeline")],
+  ["change-risk", lazy(() => import("./change-risk.js"), "runChangeRisk")],
+  ["risk", lazy(() => import("./risk.js"), "runRisk")],
+  ["impact", lazy(() => import("./impact.js"), "runImpact")],
+  ["search", lazy(() => import("./search.js"), "runSearch")],
+  ["dashboard", lazy(() => import("./dashboard.js"), "runDashboard")],
+  ["verify", lazy(() => import("./verify.js"), "runVerify")],
+  ["sandbox-profiles", lazy(() => import("./sandbox-profiles.js"), "runSandboxProfiles")],
+  ["sandbox-cleanup-history", lazy(() => import("./sandbox-cleanup-history.js"), "runSandboxCleanupHistory")],
+  ["sandbox-cleanup", lazy(() => import("./sandbox-cleanup.js"), "runSandboxCleanup")],
+  ["sandbox-policy-check", lazy(() => import("./sandbox-policy-check.js"), "runSandboxPolicyCheck")],
+  ["sandbox-compliance", lazy(() => import("./sandbox-compliance.js"), "runSandboxCompliance")],
+  ["sandbox-status", lazy(() => import("./sandbox-status.js"), "runSandboxStatus")],
+  ["patch-verify", lazy(() => import("./patch-verify.js"), "runPatchVerify")],
+  ["verify-history", lazy(() => import("./verify-history.js"), "runVerifyHistory")],
+  ["review", lazy(() => import("./review.js"), "runReview")],
+  ["review-history", lazy(() => import("./review-history.js"), "runReviewHistory")],
+  ["review-show", lazy(() => import("./review-show.js"), "runReviewShow")],
+  ["review-compare", lazy(() => import("./review-compare.js"), "runReviewCompare")],
+  ["regression", lazy(() => import("./regression.js"), "runRegression")],
+  ["patch-review", lazy(() => import("./patch-review.js"), "runPatchReview")],
+  ["patch-stage", lazy(() => import("./patch-stage.js"), "runPatchStage")],
+  ["patch-approve", lazy(() => import("./patch-approve.js"), "runPatchApprove")],
+  ["patch-approval-check", lazy(() => import("./patch-approval-check.js"), "runPatchApprovalCheck")],
+  ["patch-check", lazy(() => import("./patch-check.js"), "runPatchCheck")],
+  ["git", lazy(() => import("./git.js"), "runGit")],
+  ["deep", lazy(() => import("./deep.js"), "runDeep")],
+  ["remediate", lazy(() => import("./remediate.js"), "runRemediate")],
+  ["health", lazy(() => import("./health.js"), "runHealth")],
+  ["clean", lazy(() => import("./clean.js"), "runClean")],
+  ["fix", lazy(() => import("./clean.js"), "runClean")],
+  ["undo", lazy(() => import("./undo.js"), "runUndo")],
+  ["quality", lazy(() => import("./quality.js"), "runQuality")],
+  ["inspect", lazy(() => import("./inspect.js"), "runInspect")],
+  ["map", lazy(() => import("./inspect.js"), "runInspect")],
+  ["doctor", lazy(() => import("./doctor.js"), "runDoctor")],
 ]);
