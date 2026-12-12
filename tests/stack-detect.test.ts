@@ -102,7 +102,7 @@ describe("detectProjectStack", () => {
     try {
       await writeFile(path.join(outside, "Dockerfile"), "FROM x\n");
       const dir = await project({ "node_modules/pkg/Dockerfile": "FROM x\n", "vendor/x/main.tf": "" });
-      await symlink(outside, path.join(dir, "linked"), "dir");
+      await symlink(outside, path.join(dir, "linked"), process.platform === "win32" ? "junction" : "dir");
       expect(await detectProjectStack(dir)).toEqual([]);
     } finally {
       await rm(outside, { recursive: true, force: true });
