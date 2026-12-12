@@ -75,6 +75,25 @@ By default, the Policy-as-Code gate (`anvil gate`) sets `quality.minConfidence =
   - `Low`: Mention inside documentation or mock fixtures.
 - **Recommendation:** Ensure content is trusted or sanitized immediately before rendering.
 
+
+## Language rules (Python, Go, Java, Kotlin, C#, Ruby, PHP; SQL and TLS also for JS/TS)
+
+These rules match only the **unsafe shape**: a SQL statement or shell command built by concatenation, interpolation or formatting, evaluation of a non-literal string, a known-unsafe deserializer, or TLS verification switched off. The safe form (query parameters, an argument list, a literal) does not match. They skip test files, fixtures and examples, comment lines, Ruby/PHP heredocs and Python docstrings. Source: `src/core/review-rules.ts`.
+
+| Rule | Severity | What it matches | Languages |
+|---|---|---|---|
+| `ANVIL-R007` | High | SQL with values built into the string, inside the execute/query call (`cur.execute(f"... WHERE id = {x}")`, `db.Query("..." + id)`, `User.where("name = '#{n}'")`) | Python, Go, Java, Kotlin, C#, Ruby, PHP, JS/TS |
+| `ANVIL-R007` | Medium | The same SQL text built on its own line and executed later (`q = "SELECT ... '$id'"`). Advisory: it does not block by default. | all of the above |
+| `ANVIL-R008` | High | Shell command built from values (`os.system("rm " + p)`, `subprocess.run(f"...", shell=True)`, `exec.Command("sh", "-c", "ls "+d)`, `Runtime.exec("ping " + h)`, Ruby backticks with `#{}`, PHP `shell_exec('ping ' . $h)`) | Python, Go, Java, Kotlin, C#, Ruby, PHP |
+| `ANVIL-R009` | High | `eval` / `exec` of a non-literal string | Python, PHP |
+| `ANVIL-R010` | High | `BinaryFormatter`-style serializers; `unserialize($_GET…)`; `pickle.loads(request…)` | C#, PHP, Python |
+| `ANVIL-R010` | Medium | `yaml.load(..., Loader=yaml.Loader)` / `yaml.unsafe_load` | Python |
+| `ANVIL-R011` | High | TLS verification off (`verify=False`, `InsecureSkipVerify: true`, `rejectUnauthorized: false`, accept-any certificate callbacks) | Python, Go, JS/TS, C# |
+
+Suppress a reviewed line with `# anvil-disable-next-line ANVIL-R008 -- reason` (or `//` in C-style languages).
+
+**Measured precision (December 2026).** On 18 real open-source repositories (ky, click, cobra, ripgrep, gson, okio, AutoFixture, rubocop, bat, urfave/cli, express, fastapi, flask, gin, prettier, requests, tokio, vite), the language rules report **0 high findings** and 2 medium ones (`yaml.unsafe_load` in a FastAPI docs script, which is what the rule describes). On five deliberately vulnerable apps they report: DVWA 11 high / 31 medium, RailsGoat 2 high, PyGoat 1 high / 2 medium, WebGoat 8 medium, NodeGoat 0 (its flaws are `eval` and NoSQL injection; `eval` is ANVIL-R001). Line-based patterns miss a value that flows through several variables; use `--import-sarif` with Semgrep or CodeQL for full data-flow analysis.
+
 ---
 
 ## Security Scanner Secret Patterns

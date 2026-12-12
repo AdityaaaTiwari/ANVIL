@@ -1,0 +1,119 @@
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { reviewProject } from "../src/core/code-review.js";
+import { blankQuotedStrings, isTestOrExamplePath, multilineStringLines } from "../src/core/review-rules.js";
+
+let root: string | undefined;
+afterEach(async () => {
+  if (root) await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  root = undefined;
+});
+
+/** Review one file and return "RULE severity" for each finding on each line. */
+async function review(file: string, source: string): Promise<string[]> {
+  root = await realpath(await mkdtemp(path.join(os.tmpdir(), "anvil-rules-")));
+  await mkdir(path.dirname(path.join(root, file)), { recursive: true });
+  await writeFile(path.join(root, file), source);
+  const report = await reviewProject(root, { all: true });
+  await rm(root, { recursive: true, force: true });
+  root = undefined;
+  return report.findings.map((finding) => `${finding.line} ${finding.ruleId} ${finding.severity}`);
+}
+
+describe("language rules: unsafe shapes are found", () => {
+  const cases: Array<[string, string, string[]]> = [
+    ["app.py", 'cur.execute(f"SELECT * FROM users WHERE id = {uid}")\n', ["1 ANVIL-R007 high"]],
+    ["app.py", "cur.execute(\"SELECT * FROM t WHERE name = '%s'\" % name)\n", ["1 ANVIL-R007 high"]],
+    ["app.py", "q = f\"SELECT * FROM users WHERE name='{name}'\"\n", ["1 ANVIL-R007 medium"]],
+    ["app.py", 'subprocess.run(f"ls {path}", shell=True)\n', ["1 ANVIL-R008 high"]],
+    ["app.py", 'os.system("rm -rf " + folder)\n', ["1 ANVIL-R008 high"]],
+    ["app.py", "result = eval(request.args['expr'])\n", ["1 ANVIL-R009 high"]],
+    ["app.py", "requests.get(url, verify=False)\n", ["1 ANVIL-R011 high"]],
+    ["app.py", "data = yaml.load(text, Loader=yaml.Loader)\n", ["1 ANVIL-R010 medium"]],
+    ["main.go", 'rows, _ := db.Query("SELECT * FROM t WHERE id = " + id)\n', ["1 ANVIL-R007 high"]],
+    ["main.go", 'exec.Command("sh", "-c", "ls "+dir).Run()\n', ["1 ANVIL-R008 high"]],
+    ["main.go", "cfg := &tls.Config{InsecureSkipVerify: true}\n", ["1 ANVIL-R011 high"]],
+    ["App.java", 'st.executeQuery("SELECT * FROM t WHERE id = " + id);\n', ["1 ANVIL-R007 high"]],
+    ["App.java", 'Runtime.getRuntime().exec("ping " + host);\n', ["1 ANVIL-R008 high"]],
+    ["Repo.kt", 'st.executeQuery("SELECT * FROM t WHERE id = $id")\n', ["1 ANVIL-R007 high"]],
+    ["Db.cs", 'var c = new SqlCommand("SELECT * FROM t WHERE id = " + id, conn);\n', ["1 ANVIL-R007 high"]],
+    ["Db.cs", "var f = new BinaryFormatter();\n", ["1 ANVIL-R010 high"]],
+    ["users.rb", "User.where(\"name = '#{params[:name]}'\")\n", ["1 ANVIL-R007 high"]],
+    ["run.rb", 'system("convert #{file} out.png")\n', ["1 ANVIL-R008 high"]],
+    ["run.rb", "out = `git log #{branch}`\n", ["1 ANVIL-R008 high"]],
+    ["q.php", '<?php $r = mysqli_query($c, "SELECT * FROM t WHERE id = $id");\n', ["1 ANVIL-R007 high"]],
+    ["q.php", "<?php shell_exec('ping ' . $host);\n", ["1 ANVIL-R008 high"]],
+    ["q.php", "<?php $o = unserialize($_COOKIE['cart']);\n", ["1 ANVIL-R010 high"]],
+    ["db.ts", "await db.query(`SELECT * FROM users WHERE id = ${id}`);\n", ["1 ANVIL-R007 high"]],
+    ["agent.js", "const agent = new https.Agent({ rejectUnauthorized: false });\n", ["1 ANVIL-R011 high"]],
+  ];
+  it.each(cases)("%s: %s", async (file, source, expected) => {
+    expect(await review(file, source)).toEqual(expected);
+  });
+});
+
+describe("language rules: safe forms and non-code are not flagged", () => {
+  const safe: Array<[string, string]> = [
+    ["app.py", 'cur.execute("SELECT * FROM users WHERE id = %s", (uid,))\n'],
+    ["app.py", 'subprocess.run(["ls", path])\n'],
+    ["app.py", 'subprocess.run(f"ls {path}", shell=False)\n'],
+    ["app.py", 'value = eval("1 + 1")\n'],
+    ["app.py", "data = yaml.load(text, Loader=yaml.SafeLoader)\n"],
+    ["app.py", '# cur.execute(f"SELECT * FROM t WHERE id = {x}")\n'],
+    [
+      "app.py",
+      'def f():\n    """\n    Example: cur.execute(f"SELECT * FROM t WHERE id = {x}")\n    """\n    return 1\n',
+    ],
+    ["app.py", 'log.info(f"Please select a file from {folder}")\n'],
+    ["main.go", 'rows, _ := db.Query("SELECT * FROM t WHERE id = $1", id)\n'],
+    ["main.go", 'exec.Command("git", "log", branch).Run()\n'],
+    ["App.java", 'PreparedStatement p = c.prepareStatement("SELECT * FROM t WHERE id = ?");\n'],
+    ["Db.cs", 'var c = new SqlCommand("SELECT * FROM t WHERE id = @id", conn);\n'],
+    ["users.rb", 'User.where("name = ?", params[:name])\n'],
+    ["msg.rb", 'warn "Run `bundle update #{name}` first."\n'],
+    ["msg.rb", "def message\n  <<~MSG\n    Try `bundle update #{name}`.\n  MSG\nend\n"],
+    ["q.php", '<?php $s = $pdo->prepare("SELECT * FROM t WHERE id = :id");\n'],
+    ["db.ts", "await db.query(sql`SELECT * FROM users WHERE id = ${id}`);\n"],
+    ["tests/test_app.py", 'cur.execute(f"SELECT * FROM t WHERE id = {x}")\n'],
+    ["src/app_test.go", "cfg := &tls.Config{InsecureSkipVerify: true}\n"],
+    ["examples/demo.rb", 'system("ls #{dir}")\n'],
+  ];
+  it.each(safe)("%s: %s", async (file, source) => {
+    expect(await review(file, source)).toEqual([]);
+  });
+
+  it("a # anvil-disable-next-line comment with a reason suppresses a Python finding", async () => {
+    const source =
+      '# anvil-disable-next-line ANVIL-R008 -- fixed command, value is an enum\nos.system("svc " + mode)\n';
+    expect(await review("ops.py", source)).toEqual([]);
+  });
+});
+
+describe("helpers", () => {
+  it("blankQuotedStrings keeps length and removes only literals", () => {
+    expect(blankQuotedStrings('warn "a `b`" + `c`')).toBe("warn         + `c`");
+  });
+
+  it("multilineStringLines finds heredocs and docstrings, not code after them", () => {
+    expect([...multilineStringLines(".rb", ["x = <<~EOS", "  body", "EOS", "code"])]).toEqual([1]);
+    expect([...multilineStringLines(".py", ['"""', "doc", '"""', "code", 'x = """inline"""'])]).toEqual([0, 1, 2]);
+    expect([...multilineStringLines(".php", ["$a = <<<EOT", "text", "EOT;", "code"])]).toEqual([1]);
+  });
+
+  it("isTestOrExamplePath covers common test layouts", () => {
+    for (const file of [
+      "tests/x.py",
+      "pkg/x_test.go",
+      "spec/a_spec.rb",
+      "src/FooTest.java",
+      "a.test.ts",
+      "examples/a.php",
+    ]) {
+      expect(isTestOrExamplePath(file)).toBe(true);
+    }
+    expect(isTestOrExamplePath("src/contest.py")).toBe(false);
+    expect(isTestOrExamplePath("app/latest.go")).toBe(false);
+  });
+});
