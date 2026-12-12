@@ -1,7 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
-import { analyzeCodebase } from "./code-intelligence.js";
 
 const execFileAsync = promisify(execFile);
 export interface GitChange {
@@ -34,7 +33,15 @@ function testSuggestion(file: string): { file: string; reason: string } | undefi
   if (![".ts", ".tsx", ".js", ".jsx"].includes(ext)) return;
   return { file: "tests/" + base + ".test.ts", reason: "Review or update tests for the changed module " + file + "." };
 }
-export async function analyzeGitChanges(inputPath: string, base = "HEAD"): Promise<GitIntelligenceReport> {
+/**
+ * `impact: false` skips the architecture impact map (it parses every source file with the TypeScript
+ * compiler). The gate only needs the list of changed files, so it turns this off.
+ */
+export async function analyzeGitChanges(
+  inputPath: string,
+  base = "HEAD",
+  options: { impact?: boolean } = {}
+): Promise<GitIntelligenceReport> {
   const root = path.resolve(inputPath);
   const warnings: string[] = [];
   const branch = (await git(root, ["branch", "--show-current"])).trim() || "(detached HEAD)";
@@ -61,17 +68,19 @@ export async function analyzeGitChanges(inputPath: string, base = "HEAD"): Promi
   for (const file of untracked) if (!known.has(file)) changes.push({ status: "?", file });
   changes.sort((a, b) => a.file.localeCompare(b.file));
   let impact: GitIntelligenceReport["impact"] = [];
-  try {
-    const architecture = await analyzeCodebase(root);
-    const byFile = new Map(architecture.impact.map((item) => [item.file, item.affected]));
-    impact = changes
-      .filter((c) => c.status !== "D")
-      .map((c) => ({ file: c.file, affected: byFile.get(c.file) ?? [] }))
-      .filter((item) => item.affected.length);
-    warnings.push(...architecture.warnings);
-  } catch {
-    warnings.push("Architecture impact could not be calculated for this working tree.");
-  }
+  if (options.impact !== false)
+    try {
+      const { analyzeCodebase } = await import("./code-intelligence.js");
+      const architecture = await analyzeCodebase(root);
+      const byFile = new Map(architecture.impact.map((item) => [item.file, item.affected]));
+      impact = changes
+        .filter((c) => c.status !== "D")
+        .map((c) => ({ file: c.file, affected: byFile.get(c.file) ?? [] }))
+        .filter((item) => item.affected.length);
+      warnings.push(...architecture.warnings);
+    } catch {
+      warnings.push("Architecture impact could not be calculated for this working tree.");
+    }
   const suggestedTests = changes
     .map((c) => testSuggestion(c.file))
     .filter((v): v is { file: string; reason: string } => Boolean(v));
