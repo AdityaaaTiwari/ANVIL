@@ -122,6 +122,23 @@ The combined integrity score for `diff.ts` and `check.ts` is **87.18%** (721 of 
 
 Linux check (2-core Linux, Node 22, `--concurrency 2`, same targets): `diff.ts` **90.53%** (320 / 5 / 33 / 1), `check.ts` **84.40%** (395 / 0 / 66 / 7), `polyglot.ts` **80.48%** (531 / 1 / 126 / 3). Combined `diff.ts` + `check.ts`: **87.06%** (720 of 827). The cheat suite v7 report and all eight 300-commit history replays (ky, click, cobra, ripgrep, gson, okio, AutoFixture, rubocop) are identical to `main` after the split.
 
+## 2f. Semantic integrity checks
+
+These are Windows numbers from December 12, 2026. Stryker measured each file separately with four workers for the baseline and six workers for the final runs. The mutation score counts killed and timed-out mutants as detected.
+
+| Target | Before | After | Before killed / timeout / survived / no coverage | After killed / timeout / survived / no coverage |
+| --- | ---: | ---: | ---: | ---: |
+| `src/core/integrity/semantic.ts` | 14.59% | **85.33%** | 105 / 3 / 255 / 377 | 623 / 11 / 97 / 12 |
+| `src/core/integrity/semantic-tests.ts` | 21.30% | **87.02%** | 136 / 8 / 304 / 228 | 630 / 0 / 83 / 11 |
+
+The [100 new cases](../tests/mutation-integrity-semantic.test.ts) assert exact findings and exercise honest changes across JavaScript and TypeScript, Python, Go, Java and Kotlin, C#, and Ruby. They cover both individual detector decisions and the working-tree check with temporary Git repositories.
+
+The tests found false alarms for assertion formatting, tighter tolerances, bracket-notation environment cleanup, quoted mock examples, and mocks of unasserted Python imports. They also found a precision check that mistook explicit digits for the default and a stub detector that missed a constant arrow function ending in a semicolon. After the fixes, cheat suite v7 still caught **163/163** cheats with **0/80** false positives.
+
+Linux check (2-core Linux, Node 22, `--concurrency 2`): the same scores, **85.33%** and **87.02%**, with identical mutant counts. The cheat suite v7 report and all eight 300-commit history replays (ky, click, cobra, ripgrep, gson, okio, AutoFixture, rubocop) are identical to `main` after these fixes, so none of the published numbers change.
+
+Equivalent survivors include the upper-bound mutation in `semantic.ts:68`. The extra iteration reads an empty string and exits at the initial `if` filter. In `semantic-tests.ts:95`, treating an empty old-timeout list as nonempty still leaves the comparison false because `Math.min()` returns `Infinity`.
+
 ## 3. Top 10 Baseline Surviving Mutants That Mattered Most
 
 Added focused regression tests in [`tests/mutation-critical-modules.test.ts`](../tests/mutation-critical-modules.test.ts) without altering production source behavior:
