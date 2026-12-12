@@ -1,6 +1,7 @@
 ---
 description: Embed DuckDB safely for fast analytics: Parquet/CSV scans, memory/thread bounds, read-only modes and concurrency
 profile: standard
+languages: duckdb
 tags: duckdb, analytics, parquet, data
 ---
 

@@ -1,6 +1,7 @@
 ---
 description: Build NestJS modules safely: DI scopes, DTO validation pipes, exception filters, guards and lifecycle hooks
 profile: standard
+languages: nestjs
 tags: nestjs, typescript, backend, api
 ---
 

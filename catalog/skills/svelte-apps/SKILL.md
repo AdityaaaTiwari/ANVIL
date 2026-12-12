@@ -1,6 +1,7 @@
 ---
 description: Build Svelte 5 and SvelteKit apps cleanly: runes state flow, server boundaries, form actions and SSR safety
 profile: standard
+languages: svelte
 tags: svelte, sveltekit, frontend, typescript
 ---
 

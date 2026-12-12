@@ -1,6 +1,7 @@
 ---
 description: Evaluate LLM features with datasets, graders and regression gates instead of spot checks
 profile: standard
+languages: llm
 tags: ai, llm, testing, quality
 ---
 

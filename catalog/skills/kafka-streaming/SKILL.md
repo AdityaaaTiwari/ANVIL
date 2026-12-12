@@ -1,6 +1,7 @@
 ---
 description: Build reliable Apache Kafka producers and consumers: partition keys, delivery semantics, schemas and DLQs
 profile: standard
+languages: kafka
 tags: streaming, kafka, messaging, backend
 ---
 

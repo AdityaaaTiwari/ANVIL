@@ -1,6 +1,7 @@
 ---
 description: Write idiomatic SolidJS components: fine-grained signals, no prop destructuring, resources and cleanup
 profile: standard
+languages: solidjs
 tags: solidjs, frontend, typescript, reactivity
 ---
 

@@ -1,7 +1,7 @@
 ---
 description: Change Laravel apps: Eloquent, migrations, validation, authorization policies, queues and tests
 profile: standard
-languages: php
+languages: laravel
 tags: php, laravel, backend
 ---
 

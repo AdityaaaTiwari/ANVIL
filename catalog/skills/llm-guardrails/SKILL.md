@@ -1,6 +1,7 @@
 ---
 description: Enforce input and output safety checks around LLM calls using schemas, PII scrubbing, policy checks, and graceful fallbacks
 profile: standard
+languages: llm
 tags: ai, llm, security, guardrails
 ---
 

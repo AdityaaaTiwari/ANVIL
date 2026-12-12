@@ -1,6 +1,7 @@
 ---
 description: Structure scalable dbt warehouse projects cleanly with layered models, incremental merges, data tests, and contracts
 profile: standard
+languages: dbt
 tags: data, sql, analytics, pipelines
 ---
 

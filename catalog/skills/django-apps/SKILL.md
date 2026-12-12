@@ -1,7 +1,7 @@
 ---
 description: Change Django apps safely: models and migrations, querysets, views, forms, permissions and tests
 profile: standard
-languages: python
+languages: django
 tags: python, django, backend
 ---
 

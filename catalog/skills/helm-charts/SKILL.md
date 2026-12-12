@@ -1,6 +1,7 @@
 ---
 description: Author maintainable Helm charts with clean helpers, schema validation, upgrade hooks, and template tests
 profile: standard
+languages: helm
 tags: helm, kubernetes, devops, deploy
 ---
 

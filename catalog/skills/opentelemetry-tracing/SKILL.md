@@ -1,6 +1,7 @@
 ---
 description: Instrument distributed services with OpenTelemetry spans, W3C trace propagation, sampling, and low-overhead exporters
 profile: standard
+languages: opentelemetry
 tags: observability, tracing, opentelemetry, backend
 ---
 

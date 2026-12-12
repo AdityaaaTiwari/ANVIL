@@ -1,7 +1,7 @@
 ---
 description: Build and change Kotlin Android apps: Jetpack Compose, coroutines, lifecycle-aware state and testing
 profile: full
-languages: kotlin
+languages: android
 tags: mobile, kotlin, android
 ---
 

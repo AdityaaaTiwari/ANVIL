@@ -1,6 +1,7 @@
 ---
 description: Build modular Symfony PHP applications using autowired services, Doctrine queries, Messenger queues, and voters
 profile: standard
+languages: symfony
 tags: php, symfony, backend, api
 ---
 

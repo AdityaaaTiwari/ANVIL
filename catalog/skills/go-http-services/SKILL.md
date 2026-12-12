@@ -1,6 +1,7 @@
 ---
 description: Build production Go HTTP servers using net/http, chi/mux middleware, explicit timeouts, and graceful shutdown
 profile: standard
+languages: golang
 tags: go, http, backend, api
 ---
 

@@ -1,6 +1,7 @@
 ---
 description: Build fault-tolerant Elixir and Phoenix web apps with Ecto changesets, LiveView sockets, and OTP supervision
 profile: standard
+languages: elixir
 tags: elixir, phoenix, backend, realtime
 ---
 

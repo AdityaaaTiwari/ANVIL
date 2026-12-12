@@ -1,6 +1,7 @@
 ---
 description: Write, index and migrate PostgreSQL safely: EXPLAIN ANALYZE, indexes, locks and zero-downtime schema changes
 profile: standard
+languages: postgres
 tags: database, postgres, performance
 ---
 

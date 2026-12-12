@@ -1,6 +1,7 @@
 ---
 description: Secure Electron desktop apps: context isolation, preload bridges, IPC validation, navigation guards and packaging
 profile: standard
+languages: electron
 tags: electron, desktop, security, typescript
 ---
 

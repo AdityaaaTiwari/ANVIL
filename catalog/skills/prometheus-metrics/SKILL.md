@@ -1,6 +1,7 @@
 ---
 description: Expose reliable Prometheus metrics using proper metric types, bounded label cardinality, and protected endpoints
 profile: standard
+languages: prometheus
 tags: observability, metrics, monitoring, backend
 ---
 

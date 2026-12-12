@@ -1,7 +1,7 @@
 ---
 description: Build and change React Native and Expo apps: navigation, lists, native modules, offline state and release
 profile: full
-languages: react
+languages: react-native
 tags: mobile, react, typescript
 ---
 

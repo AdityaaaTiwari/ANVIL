@@ -1,6 +1,7 @@
 ---
 description: Author clean Storybook stories: CSF3 args/play functions, state coverage, a11y checks and portable mocks
 profile: standard
+languages: storybook
 tags: storybook, frontend, ui, testing
 ---
 

@@ -1,6 +1,7 @@
 ---
 description: Design ASP.NET Core Web APIs with typed endpoints, ProblemDetails responses, validation, and integration tests
 profile: standard
+languages: csharp
 tags: csharp, dotnet, api, backend
 ---
 

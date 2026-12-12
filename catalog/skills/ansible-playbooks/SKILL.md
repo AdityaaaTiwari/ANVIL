@@ -1,6 +1,7 @@
 ---
 description: Author idempotent Ansible playbooks and roles with Vault secrets, check-mode safety, and lint verification
 profile: standard
+languages: ansible
 tags: ansible, automation, infrastructure, devops
 ---
 

@@ -1,6 +1,7 @@
 ---
 description: Build and ship an MCP server: tool design, schemas, transports, auth, errors and testing with real clients
 profile: standard
+languages: mcp
 tags: mcp, agents, api, ai
 ---
 

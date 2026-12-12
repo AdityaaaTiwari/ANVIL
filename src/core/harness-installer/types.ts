@@ -189,6 +189,10 @@ export interface InstallPlan {
   files: PlannedFile[];
   blocks: PlannedBlock[];
   itemCount: number;
+  /** Technologies detected for stack-specific skills (empty with --profile full). */
+  stack?: string[];
+  /** Catalog items of this profile left out because they target another language or stack. */
+  skippedForStack?: number;
   /** Extra items requested with --with. */
   extras: string[];
   /** True when `install --hooks` ran without selecting a catalog profile or extras. */
@@ -267,6 +271,8 @@ export interface InstallOptions {
   profile?: InstallProfile;
   /** Rule languages. Undefined = auto-detect from project markers. */
   languages?: string[];
+  /** Technologies (frameworks, databases, infrastructure). Undefined = auto-detect (see detectProjectStack). */
+  stack?: string[];
   dryRun?: boolean;
   force?: boolean;
   anvilVersion?: string;

@@ -1,6 +1,7 @@
 ---
 description: Design and query vector databases cleanly with aligned embeddings, metadata pre-filtering, HNSW tuning, and hybrid search
 profile: standard
+languages: llm
 tags: ai, rag, database, search
 ---
 

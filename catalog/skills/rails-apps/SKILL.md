@@ -1,7 +1,7 @@
 ---
 description: Change Ruby on Rails apps: migrations, Active Record queries, strong params, background jobs and tests
 profile: standard
-languages: ruby
+languages: rails
 tags: ruby, rails, backend
 ---
 

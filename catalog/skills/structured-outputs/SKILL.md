@@ -1,6 +1,7 @@
 ---
 description: Extract reliable typed JSON from LLMs using schema-constrained decoding, runtime validation, enums, and bounded retries
 profile: standard
+languages: llm
 tags: ai, llm, backend, validation
 ---
 

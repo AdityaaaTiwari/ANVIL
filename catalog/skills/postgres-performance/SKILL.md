@@ -1,6 +1,7 @@
 ---
 description: Tune PostgreSQL throughput and stability via pooling, vacuum tuning, partitioning, and pg_stat_statements
 profile: standard
+languages: postgres
 tags: database, postgres, performance, operations
 ---
 

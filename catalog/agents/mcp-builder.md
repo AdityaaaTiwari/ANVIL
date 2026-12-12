@@ -1,6 +1,7 @@
 ---
 description: Designs, builds and tests MCP servers: task-shaped tools, strict schemas, safe transports and auth
 profile: standard
+languages: mcp
 tools: Read, Grep, Glob, Edit, Write, Bash
 tags: mcp, agents, api
 ---

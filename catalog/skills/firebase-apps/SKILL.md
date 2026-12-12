@@ -1,6 +1,7 @@
 ---
 description: Build Firebase apps securely: Firestore/RTDB security rules, Admin SDK isolation, App Check and batch limits
 profile: standard
+languages: firebase
 tags: firebase, firestore, auth, backend
 ---
 

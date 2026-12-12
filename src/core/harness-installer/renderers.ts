@@ -1,4 +1,5 @@
 import path from "node:path";
+import { detectProjectStack } from "../stack-detect.js";
 import {
   detectProjectLanguages,
   loadHarnessCatalog,
@@ -455,7 +456,13 @@ export async function buildInstallPlan(options: InstallOptions): Promise<Install
   }
   const catalog = options.catalog ?? (await loadHarnessCatalog());
   const languages = options.languages ?? (profile === "full" ? undefined : await detectProjectLanguages(projectRoot));
-  const selected = selectCatalogItems(catalog, languages ? { profile, languages } : { profile });
+  // Framework, database and infrastructure skills are installed only for the stack this repo uses.
+  const stack = languages ? (options.stack ?? (await detectProjectStack(projectRoot))) : undefined;
+  const selected = selectCatalogItems(
+    catalog,
+    languages ? (stack ? { profile, languages, stack } : { profile, languages }) : { profile }
+  );
+  const skippedForStack = languages ? selectCatalogItems(catalog, { profile }).length - selected.length : 0;
   const extras = [...new Set(options.extras ?? [])].sort();
   const extraItems: CatalogItem[] = [];
   for (const extra of extras) {
@@ -513,6 +520,8 @@ export async function buildInstallPlan(options: InstallOptions): Promise<Install
     profile,
     targets,
     languages: resolvedLanguages,
+    ...(stack ? { stack } : {}),
+    skippedForStack,
     files: [...files.values()].sort((a, b) => a.path.localeCompare(b.path)),
     blocks: [...blocks.values()].sort((a, b) => a.path.localeCompare(b.path)),
     itemCount: items.length,

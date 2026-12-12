@@ -1,6 +1,7 @@
 ---
 description: Build Cloudflare Workers and edge APIs: isolate lifecycle, bindings (KV/D1/R2), waitUntil and streaming
 profile: standard
+languages: cloudflare
 tags: cloudflare, edge, serverless, backend
 ---
 

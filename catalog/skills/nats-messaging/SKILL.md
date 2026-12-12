@@ -1,6 +1,7 @@
 ---
 description: Build NATS Core and JetStream systems: subject design, stream retention, Pull consumers, ack waits and KV
 profile: standard
+languages: nats
 tags: nats, jetstream, messaging, backend
 ---
 

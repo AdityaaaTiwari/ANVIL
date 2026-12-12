@@ -1,6 +1,7 @@
 ---
 description: Instrument mobile apps with symbolicated crash reporting, privacy-safe breadcrumbs, and release health gating
 profile: standard
+languages: android, swift, dart, react
 tags: mobile, observability, ios, android
 ---
 

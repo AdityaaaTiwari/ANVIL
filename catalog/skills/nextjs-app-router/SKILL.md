@@ -1,7 +1,7 @@
 ---
 description: Build and debug Next.js App Router features: server/client components, data fetching, caching and route handlers
 profile: standard
-languages: typescript, react
+languages: nextjs
 tags: nextjs, react, frontend
 ---
 

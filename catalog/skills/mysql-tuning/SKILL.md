@@ -1,6 +1,7 @@
 ---
 description: Tune MySQL/InnoDB performance through composite index design, EXPLAIN plans, lock reduction, and safe online DDL
 profile: standard
+languages: mysql
 tags: database, mysql, performance, sql
 ---
 

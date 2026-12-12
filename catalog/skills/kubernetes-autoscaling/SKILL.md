@@ -1,6 +1,7 @@
 ---
 description: Right-size Kubernetes workloads and autoscaling safely using VPA profiles, HPA/KEDA signals, node consolidation, and PDBs
 profile: standard
+languages: kubernetes
 tags: kubernetes, finops, cost, performance
 ---
 

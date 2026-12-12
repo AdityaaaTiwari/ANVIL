@@ -1,6 +1,7 @@
 ---
 description: Build server-driven UI with htmx safely: fragments, swap targets, CSRF headers, OOB updates and errors
 profile: standard
+languages: htmx
 tags: htmx, html, frontend, backend
 ---
 

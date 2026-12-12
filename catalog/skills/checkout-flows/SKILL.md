@@ -1,6 +1,7 @@
 ---
 description: Build tamper-proof checkout flows with server-calculated pricing, SCA/3DS handling, and async order fulfillment
 profile: standard
+languages: payments
 tags: payments, api, security, backend
 ---
 

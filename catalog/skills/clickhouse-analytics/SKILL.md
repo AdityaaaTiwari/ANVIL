@@ -1,6 +1,7 @@
 ---
 description: Design and query ClickHouse schemas fast: MergeTree ordering keys, partitioning, batch inserts and materialized views
 profile: standard
+languages: clickhouse
 tags: clickhouse, analytics, database, performance
 ---
 

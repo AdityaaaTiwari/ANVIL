@@ -1,6 +1,7 @@
 ---
 description: Build Remix and React Router framework routes: loaders, actions, error boundaries and streaming defer
 profile: standard
+languages: remix
 tags: remix, react, frontend, fullstack
 ---
 

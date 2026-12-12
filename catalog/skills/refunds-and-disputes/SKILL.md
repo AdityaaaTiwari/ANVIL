@@ -1,6 +1,7 @@
 ---
 description: Handle payment refunds, partial credits, chargeback disputes, and entitlement revocation accurately without duplicate payouts
 profile: standard
+languages: payments
 tags: payments, operations, security, backend
 ---
 

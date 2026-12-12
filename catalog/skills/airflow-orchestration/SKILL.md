@@ -1,6 +1,7 @@
 ---
 description: Build idempotent Airflow DAGs with logical date partitioning, bounded sensors, safe backfills, and clean dependency isolation
 profile: standard
+languages: airflow
 tags: data, python, pipelines, airflow
 ---
 

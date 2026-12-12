@@ -1,6 +1,7 @@
 ---
 description: Build fast Astro sites: zero-JS defaults, selective islands, content collections schemas and SSR adapters
 profile: standard
+languages: astro
 tags: astro, frontend, performance, content
 ---
 

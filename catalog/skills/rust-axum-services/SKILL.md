@@ -1,6 +1,7 @@
 ---
 description: Build fast, safe Rust web APIs with Axum routers, typed extractors, Tower middleware, and shared state
 profile: standard
+languages: axum
 tags: rust, axum, backend, api
 ---
 

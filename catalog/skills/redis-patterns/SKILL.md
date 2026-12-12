@@ -1,6 +1,7 @@
 ---
 description: Use Redis correctly for caching, rate limits, locks, queues and sessions, with expiry and failure handling
 profile: standard
+languages: redis
 tags: database, backend, performance, caching
 ---
 
