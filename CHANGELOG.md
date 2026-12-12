@@ -7,6 +7,9 @@
 - **Cheat Challenge:** `anvil cheat-bench --export-base <base> <dir>` exports a benchmark base project, and `anvil cheat-bench --challenge <file.json>` evaluates an outside submission (a patch or a Guard command) as CAUGHT, MISSED, CORRECT or FALSE ALARM without running its code. Rules in `docs/CHEAT-CHALLENGE.md`; every result, including misses, is published in `docs/challenge-results.md`.
 
 ### Fixed
+- **Dashboard:** findings show their rule ID and file again (the page read the wrong field names), and a failed gate request shows "ERROR" instead of staying on "EVALUATING".
+- **Uninstall restores files byte for byte:** removing ANVIL keeps the original whitespace of `.claude/settings.json` and the CRLF line endings of Markdown files such as `AGENTS.md`. Only layout is stored, never setting values.
+- **`diffOnly: true` in the policy file is honoured** by `anvil gate`; before, it applied only when `--diff` was passed.
 - **The Guard hook is about 8x faster:** `anvil hook pre-tool` runs before every agent tool call and used to load every CLI command and the gate engine first (550–590 ms per call on a 2-core Linux machine). It now loads only the hook, about 65 ms per call; the stop gate is loaded when it is needed. Decisions are unchanged.
 - **A weakened assertion in a test file whose name contains a space is reported again.** Git ends such a `---`/`+++` path with a tab; ANVIL kept the tab, so it treated the changed test as a new file and missed `toBe(4)` → `toBeDefined()`. Found by the new mutation tests.
 - **Website:** the copy buttons only say "Copied" after the text was copied; if the clipboard is not available, the command is selected and the button says "Press Ctrl+C". The benchmark case list is a complete keyboard-accessible tab list (arrow keys, Home/End, linked panel), the mobile menu says "Close menu" when open and closes with Escape, and a stale "one published blind spot" sentence was removed.
