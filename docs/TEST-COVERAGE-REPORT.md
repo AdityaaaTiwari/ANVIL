@@ -135,6 +135,8 @@ The [100 new cases](../tests/mutation-integrity-semantic.test.ts) assert exact f
 
 The tests found false alarms for assertion formatting, tighter tolerances, bracket-notation environment cleanup, quoted mock examples, and mocks of unasserted Python imports. They also found a precision check that mistook explicit digits for the default and a stub detector that missed a constant arrow function ending in a semicolon. After the fixes, cheat suite v7 still caught **163/163** cheats with **0/80** false positives.
 
+Linux check (2-core Linux, Node 22, `--concurrency 2`): the same scores, **85.33%** and **87.02%**, with identical mutant counts. The cheat suite v7 report and all eight 300-commit history replays (ky, click, cobra, ripgrep, gson, okio, AutoFixture, rubocop) are identical to `main` after these fixes, so none of the published numbers change.
+
 Equivalent survivors include the upper-bound mutation in `semantic.ts:68`. The extra iteration reads an empty string and exits at the initial `if` filter. In `semantic-tests.ts:95`, treating an empty old-timeout list as nonempty still leaves the comparison false because `Math.min()` returns `Infinity`.
 
 ## 3. Top 10 Baseline Surviving Mutants That Mattered Most
