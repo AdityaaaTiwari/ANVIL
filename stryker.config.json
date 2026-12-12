@@ -14,6 +14,8 @@
     "src/core/integrity/diff.ts",
     "src/core/integrity/check.ts",
     "src/core/integrity/polyglot.ts",
+    "src/core/integrity/semantic.ts",
+    "src/core/integrity/semantic-tests.ts",
     "src/core/workspace-browser.ts",
     "src/mcp/workspace-path.ts",
     "src/core/permission-policy.ts",

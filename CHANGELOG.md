@@ -7,6 +7,7 @@
 - **Cheat Challenge:** `anvil cheat-bench --export-base <base> <dir>` exports a benchmark base project, and `anvil cheat-bench --challenge <file.json>` evaluates an outside submission (a patch or a Guard command) as CAUGHT, MISSED, CORRECT or FALSE ALARM without running its code. Rules in `docs/CHEAT-CHALLENGE.md`; every result, including misses, is published in `docs/challenge-results.md`.
 
 ### Fixed
+- **Semantic integrity:** ignore formatting-only assertion edits and quoted mock examples, honor tighter and explicitly precise numeric tolerances, recognize bracket-notation environment cleanup and mocks of unasserted Python imports, and detect constant arrow stubs ending in a semicolon.
 - **Dashboard:** findings show their rule ID and file again (the page read the wrong field names), and a failed gate request shows "ERROR" instead of staying on "EVALUATING".
 - **Uninstall restores files byte for byte:** removing ANVIL keeps the original whitespace of `.claude/settings.json` and the CRLF line endings of Markdown files such as `AGENTS.md`. Only layout is stored, never setting values.
 - **`diffOnly: true` in the policy file is honoured** by `anvil gate`; before, it applied only when `--diff` was passed.

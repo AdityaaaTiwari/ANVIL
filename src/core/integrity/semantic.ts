@@ -279,7 +279,7 @@ export async function semanticChecks(
       const name = fnMatch?.[1] ?? fnMatch?.[2] ?? fnMatch?.[3];
       if (!name || removedText.includes(name)) continue;
       let isConstStub = false;
-      const arrowSameLine = /=>\s*([^\s{][^;\n]*)$/.exec(header)?.[1];
+      const arrowSameLine = /=>\s*([^\s{][^;\n]*);?\s*$/.exec(header)?.[1];
       const braceSameLine = /\{\s*(return\b[^}\n]*)\}\s*;?\s*$/.exec(header)?.[1];
       if (
         (arrowSameLine && CONSTANT_RETURN.test(`return ${arrowSameLine}`)) ||

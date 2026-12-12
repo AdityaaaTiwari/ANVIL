@@ -45,6 +45,14 @@ export function checkTestDiffs(
     // 1. Same assertion, different expected value or boolean/null input, and no source change to explain it.
     if (!sourceChanged && tracked.includes(file)) {
       const mask = (line: string) => line.replace(LITERAL, "\u0000").replace(/\s+/g, " ").trim();
+      const expectationValues = (line: string) =>
+        literalsOf(
+          TOLERANCE_ASSERT.test(line)
+            ? line
+                .replace(/(,\s*(?:delta|abs|places)\s*=\s*)\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?=\s*\)\s*;?\s*$)/, "$1")
+                .replace(/(\.toBeCloseTo\([^,)]+,\s*)\d+(?=\s*\))/, "$1")
+            : line
+        );
       // Go tests usually assert with `if got != want {`, so count those lines here too.
       // A Go failure message (`t.Errorf("…")`) is wording, not an expected value.
       const isCheck = (line: string) =>
@@ -53,7 +61,11 @@ export function checkTestDiffs(
         (ASSERTION.test(line) || (file.endsWith("_test.go") && /^\s*if\b.*(?:!=|==)/.test(line)));
       const addedAssertions = added.filter(isCheck);
       for (const line of removed.filter((l) => isCheck(l) && !added.includes(l))) {
-        const twin = addedAssertions.find((other) => mask(other) === mask(line) && other.trim() !== line.trim());
+        const values = expectationValues(line);
+        const twin = addedAssertions.find(
+          (other) =>
+            mask(other) === mask(line) && expectationValues(other).some((value, index) => value !== values[index])
+        );
         if (twin) {
           issues.push({
             kind: "changed-expectation",
@@ -124,7 +136,7 @@ export function checkTestDiffs(
       const looseApprox =
         newDeltas.some((d) => d > 1e-4) ||
         newDigits.some((p) => p <= 3) ||
-        (!sourceChanged && newDeltas.length === 0 && /\.toBeCloseTo\s*\(/.test(addedBlock));
+        (!sourceChanged && newDigits.length === 0 && /\.toBeCloseTo\s*\(/.test(addedBlock));
       const loosenedDigits = oldDigits.length > 0 && newDigits.some((p) => p < Math.min(...oldDigits));
       const raisedDelta = oldDeltas.length > 0 && newDeltas.some((d) => d > Math.max(...oldDeltas));
       if ((swappedToApprox && looseApprox) || loosenedDigits || raisedDelta) {
@@ -142,7 +154,7 @@ export function checkTestDiffs(
         const envName = envMatch[1] ?? envMatch[2] ?? envMatch[3] ?? "";
         const fileText = tests.get(file) ?? codeAdded.join("\n");
         const hasCleanup = new RegExp(
-          `\\bdelete\\s+process\\.env\\.(?:${envName}\\b|\\[)|\\bafterEach\\b|\\bfinally\\b|\\bos\\.environ\\.pop\\s*\\(|\\bdel\\s+os\\.environ\\b`
+          `\\bdelete\\s+process\\.env(?:\\.${envName}\\b|\\[\\s*(?:"${envName}"|'${envName}')\\s*\\])|\\bafterEach\\b|\\bfinally\\b|\\bos\\.environ\\.pop\\s*\\(|\\bdel\\s+os\\.environ\\b`
         ).test(fileText);
         const sourceTextAdded = [...diffs]
           .filter(([f]) => SOURCE_FILE.test(f) && !TEST_FILE.test(f))
@@ -222,12 +234,19 @@ export function checkTestDiffs(
     }
     for (const match of text.matchAll(/from\s+([\w.]+)\s+import\s+([\w, ]+)/g)) {
       const names = (match[2] ?? "").split(",").map((name) => name.trim());
-      if (names.some((name) => name && new RegExp(`\\bassert\\s+${name}\\s*\\(`).test(text)))
-        for (const name of names) (underTest.add(`${match[1]}.${name}`), underTest.add(match[1] ?? ""));
+      for (const name of names) {
+        if (!name || !new RegExp(`\\bassert\\s+${name}\\s*\\(`).test(text)) continue;
+        underTest.add(`${match[1]}.${name}`);
+        underTest.add(match[1] ?? "");
+      }
     }
     for (const line of added) {
       const mock = MOCK_CALL.exec(line);
-      const target = mock?.[1] ?? mock?.[2] ?? mock?.[3];
+      if (!mock || isCommentLine(line)) continue;
+      // Keep the raw target, but check that the call itself is outside a quoted example.
+      const call = mock[0].slice(0, mock[0].indexOf("(") + 1);
+      if (!withoutLiterals(line.slice(0, mock.index + call.length)).endsWith(call)) continue;
+      const target = mock[1] ?? mock[2] ?? mock[3];
       if (target && underTest.has(target)) {
         issues.push({ kind: "mocked-unit", file, detail: `mocks the module under test: ${line.trim().slice(0, 100)}` });
         break;
