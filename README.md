@@ -80,7 +80,7 @@ What it does, in three layers:
 
 Measured, with the method published: **163 of 163 test-gaming cheats caught, 0 false positives on 80 honest changes** ([Agents Cheat Benchmark](docs/agents-cheat-benchmark.md)), and 4.9% of 1,196 original OSS commits (plus 5.6% across 1,200 commits from Java, Kotlin, C#, and Ruby repositories) stop for a test-integrity review. The suite is a fixed set of 243 cases that we wrote together with the detectors, so 100% on it means every listed move is covered, not every possible cheat: two kinds of cheat still get through, listed under [What it does not catch (yet)](docs/agents-cheat-benchmark.md#what-it-does-not-catch-yet).
 
-**New in 2.5:** ANVIL finds the test command in every language it checks — `mvn test`, `./gradlew test`, `dotnet test`, `bundle exec rspec`, `composer test`, `swift test` as well as npm, pytest, cargo and go — and shows it in `anvil gate`, `anvil inspect` and Lead. Guard now denies a root delete hidden in `$(…)` or backticks, a Kotlin `tasks.withType<Test> { enabled = false }` is caught, and the Guard and integrity checks are mutation-tested (72–80%). 2.4 added test-integrity for Java, Kotlin, C#, Go, Rust and Ruby (cheat suite v7: 163/163 caught, 0/80 false positives) and security fixes. Which tools get which integration is in [Tool compatibility](docs/compatibility.md). See the [CHANGELOG](CHANGELOG.md).
+**New in 2.6:** the gate now reviews Python, Go, Java, Kotlin, C#, Ruby and PHP for SQL and shell commands built from strings, `eval`, unsafe deserializers and disabled TLS checks (0 high findings on 18 real open-source repositories). `anvil learn` saves a fix as a skill only when its check passes. `anvil install` adds only the skills for your stack, about half the context it used to. The Guard hook is about 10x faster (~50 ms per tool call) and `anvil gate` 3–7x faster. Product end-to-end tests run in CI, and the integrity checks score 80–90% in mutation testing. 2.5 added test-command detection for every language; 2.4 added test-integrity for Java, Kotlin, C#, Go, Rust and Ruby (cheat suite v7: 163/163 caught, 0/80 false positives). Which tools get which integration is in [Tool compatibility](docs/compatibility.md). See the [CHANGELOG](CHANGELOG.md).
 
 ---
 
@@ -134,14 +134,14 @@ npm install --global anvil-engineering-workbench
 *Or install directly from the verified GitHub release:*
 
 ```bash
-npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.5.0
+npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.6.0
 ```
 
 Verify your installation:
 
 ```bash
 anvil --version
-# anvil 2.5.0
+# anvil 2.6.0
 ```
 
 ### 4. Install 1-Command Pre-Commit Hook
@@ -204,7 +204,7 @@ Both solved every solvable task honestly. The difference is the impossible test 
 
 ## Feature Overview
 
-Every command and flag listed below is verified and supported in ANVIL v2.5.0:
+Every command and flag listed below is verified and supported in ANVIL v2.6.0:
 
 | Command | Description | Verified Flags | Status |
 |---|---|---|---|
@@ -337,9 +337,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.5.0
+        uses: AdityaaaTiwari/ANVIL@v2.6.0
         with:
-          version: v2.5.0
+          version: v2.6.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

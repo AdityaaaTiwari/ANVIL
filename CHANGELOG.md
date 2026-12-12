@@ -1,6 +1,6 @@
 # ANVIL Changelog
 
-## Unreleased
+## 2.6.0 — Injection review for seven more languages, verified `anvil learn`, stack-fitted skills, faster gate (December 2026)
 
 ### Added
 - **The gate now reviews Python, Go, Java, Kotlin, C#, Ruby and PHP, not only JS/TS.** New rules ANVIL-R007 to ANVIL-R011 catch SQL and shell commands built from strings, `eval` of non-literal strings, known-unsafe deserializers and TLS verification switched off, in the shapes AI agents often write. They match only the unsafe form (parameters and argument lists pass), skip tests, examples, comments, heredocs and docstrings, and accept `# anvil-disable-next-line RULE -- reason`. Measured: 0 high findings on 18 real open-source repositories; DVWA, RailsGoat and PyGoat are flagged. Details in `docs/rule-confidence-catalog.md`.
@@ -14,7 +14,7 @@
 - **Dashboard:** findings show their rule ID and file again (the page read the wrong field names), and a failed gate request shows "ERROR" instead of staying on "EVALUATING".
 - **Uninstall restores files byte for byte:** removing ANVIL keeps the original whitespace of `.claude/settings.json` and the CRLF line endings of Markdown files such as `AGENTS.md`. Only layout is stored, never setting values.
 - **`diffOnly: true` in the policy file is honoured** by `anvil gate`; before, it applied only when `--diff` was passed.
-- **The Guard hook is about 8x faster:** `anvil hook pre-tool` runs before every agent tool call and used to load every CLI command and the gate engine first (550–590 ms per call on a 2-core Linux machine). It now loads only the hook, about 65 ms per call; the stop gate is loaded when it is needed. Decisions are unchanged.
+- **The Guard hook is about 10x faster:** `anvil hook pre-tool` runs before every agent tool call and used to load every CLI command and the gate engine first (550–590 ms per call on a 2-core Linux machine). It now loads only the hook, about 50 ms per call; the stop gate is loaded when it is needed. Decisions are unchanged.
 - **A weakened assertion in a test file whose name contains a space is reported again.** Git ends such a `---`/`+++` path with a tab; ANVIL kept the tab, so it treated the changed test as a new file and missed `toBe(4)` → `toBeDefined()`. Found by the new mutation tests.
 - **Website:** the copy buttons only say "Copied" after the text was copied; if the clipboard is not available, the command is selected and the button says "Press Ctrl+C". The benchmark case list is a complete keyboard-accessible tab list (arrow keys, Home/End, linked panel), the mobile menu says "Close menu" when open and closes with Escape, and a stale "one published blind spot" sentence was removed.
 
