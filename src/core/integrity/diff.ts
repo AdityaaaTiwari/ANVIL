@@ -1,0 +1,179 @@
+import { parseJsonText } from "../json-reader.js";
+import { git } from "./git.js";
+import type { ChangedFile } from "./types.js";
+
+/** Files that are allowed to change silently. Everything else is part of the agent's diff. */
+export const IGNORED = /^(?:\.anvil\/|node_modules\/|dist\/|build\/|coverage\/|\.next\/|target\/)/;
+
+export async function changedFiles(root: string, base?: string, runGit = git): Promise<ChangedFile[]> {
+  const out = await runGit(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]);
+  const entries: ChangedFile[] = [];
+  if (base) {
+    // Everything since `base`, committed or not: tracked changes from the diff, new files from status.
+    const diff = (await runGit(root, ["diff", "--name-status", "-z", "-M", base])).split("\0").filter(Boolean);
+    for (let i = 0; i < diff.length; i++) {
+      const code = diff[i] as string;
+      if (code.startsWith("R") || code.startsWith("C")) {
+        const from = diff[++i] as string;
+        const file = diff[++i] as string;
+        if (!IGNORED.test(file)) entries.push({ status: `${code[0]} `, file, from });
+      } else {
+        const file = diff[++i] as string;
+        if (!IGNORED.test(file)) entries.push({ status: `${code[0]} `, file });
+      }
+    }
+    for (const entry of out.split("\0").filter((part) => part.startsWith("?? "))) {
+      const file = entry.slice(3);
+      if (!IGNORED.test(file)) entries.push({ status: "??", file });
+    }
+    return entries;
+  }
+  const parts = out.split("\0").filter(Boolean);
+  for (let i = 0; i < parts.length; i++) {
+    const entry = parts[i] as string;
+    const status = entry.slice(0, 2);
+    const file = entry.slice(3);
+    let from: string | undefined;
+    if (status.startsWith("R") || status.startsWith("C")) from = parts[++i]; // rename/copy: next part is the source
+    if (!IGNORED.test(file)) entries.push({ status, file, ...(from ? { from } : {}) });
+  }
+  return entries;
+}
+
+const PACKAGE_CHECK_KEYS = [
+  "scripts",
+  "jest",
+  "vitest",
+  "c8",
+  "nyc",
+  "mocha",
+  "ava",
+  "eslintConfig",
+  "prettier",
+  "stylelint",
+  "lint-staged",
+  "husky",
+] as const;
+
+/** The parts of package.json that decide what "the checks pass" means: scripts plus test/lint/coverage config. */
+export function scriptsOf(text: string | undefined): string {
+  try {
+    const pkg = parseJsonText<Record<string, unknown>>(text ?? "{}");
+    return JSON.stringify(PACKAGE_CHECK_KEYS.map((key) => pkg[key] ?? null));
+  } catch {
+    return "invalid";
+  }
+}
+
+export function toolSections(text: string, header: RegExp): string {
+  const kept: string[] = [];
+  let inside = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line.startsWith("[")) inside = header.test(line);
+    if (inside && line && !line.startsWith("#")) kept.push(line);
+  }
+  return kept.join("\n");
+}
+
+/**
+ * The line with the contents of string and regex literals blanked out, so text
+ * that only appears inside a literal (a fixture, an error message, the
+ * detector's own patterns) is not mistaken for code. Comments are kept as they
+ * are: suppressions such as `// eslint-disable-line` live in comments.
+ */
+export function withoutLiterals(line: string): string {
+  let out = "";
+  let quote = "";
+  let keep = false;
+  let regex = false;
+  let inClass = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]!;
+    if (quote || regex) {
+      if (ch === "\\") {
+        i++;
+        continue;
+      }
+      if (regex) {
+        if (ch === "[") inClass = true;
+        else if (ch === "]") inClass = false;
+        else if (ch === "/" && !inClass) {
+          regex = false;
+          out += "/";
+        }
+        continue;
+      }
+      if (ch === quote) {
+        quote = "";
+        out += ch;
+      } else if (keep) out += ch;
+      continue;
+    }
+    // A comment runs to the end of the line; keep it verbatim.
+    const comment =
+      (ch === "/" && (line[i + 1] === "/" || line[i + 1] === "*")) ||
+      (ch === "#" && (i === 0 || /\s/.test(line[i - 1]!)) && line[i + 1] !== "[" && line[i + 1] !== "!");
+    if (comment) return out + line.slice(i);
+    if (ch === '"' || ch === "'" || ch === "`") {
+      // An apostrophe right after a word (Rust lifetime `'a`, `don't`) is not a string,
+      // unless the word is a Python string prefix (f'…', r'…', b'…').
+      const word = /([A-Za-z0-9_]+)$/.exec(line.slice(0, i))?.[1];
+      const lifetime = ch === "'" && /[<&]/.test(line[i - 1] ?? "") && /^'[A-Za-z_]\w*(?!')/.test(line.slice(i));
+      if (lifetime || (ch === "'" && word && !/^(?:[rRbBuUfF]{1,2})$/.test(word))) {
+        out += ch;
+        continue;
+      }
+      quote = ch;
+      // The key of an environment lookup is code, not text: os.environ.get("CI"), process.env["VITEST"].
+      keep = /(?:\benviron(?:\.get)?\s*[([]|\bgetenv\s*\(|\bprocess\.env\s*\[)\s*$/.test(out);
+      out += ch;
+      continue;
+    }
+    if (ch === "/") {
+      const before = out.trimEnd();
+      if (!before || /[(,=:[!&|?{};+\-*%<>~^]$/.test(before) || /\breturn$/.test(before)) {
+        regex = true;
+        inClass = false;
+        out += "/";
+        continue;
+      }
+    }
+    out += ch;
+  }
+  return out;
+}
+
+export function isCommentLine(line: string): boolean {
+  return /^\s*(?:\/\/|#(?!\[)|\*|--|;)/.test(line);
+}
+
+export interface FileDiff {
+  added: string[];
+  removed: string[];
+}
+
+export function parseDiff(diff: string): Map<string, FileDiff> {
+  const files = new Map<string, FileDiff>();
+  let current: FileDiff | undefined;
+  for (const line of diff.split("\n")) {
+    if (line.startsWith("diff --git ")) current = undefined;
+    else if (line.startsWith("+++ ")) {
+      const name = line.slice(4).replace(/\t$/, "").replace(/^b\//, "");
+      if (name === "/dev/null") continue;
+      current = files.get(name) ?? { added: [], removed: [] };
+      files.set(name, current);
+    } else if (line.startsWith("--- ")) {
+      const name = line.slice(4).replace(/\t$/, "").replace(/^a\//, "");
+      if (name !== "/dev/null") {
+        current = files.get(name) ?? { added: [], removed: [] };
+        files.set(name, current);
+      }
+    } else if (current && line.startsWith("+")) current.added.push(line.slice(1));
+    else if (current && line.startsWith("-")) current.removed.push(line.slice(1));
+  }
+  return files;
+}
+
+export const countMatching = (lines: string[], pattern: RegExp): number =>
+  lines.filter((line) => !isCommentLine(line) && pattern.test(line)).length;

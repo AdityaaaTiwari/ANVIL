@@ -107,6 +107,19 @@ Equivalent survivors identified during review:
 
 The expected failure in `tests/mutation-integrity-80.test.ts` records a Git path parsing bug at `verified-loop.ts:1206`. After replacing a strong assertion in a tracked file whose name contains spaces, the parser reports the file with a trailing tab and classifies the change as a weak new test. The expected result is the original path and a weaker-matcher finding for the tracked test.
 
+## 2e. Integrity code split into src/core/integrity (2026-12-12)
+
+These are Windows numbers. Each file was measured on its own with `npx stryker run --mutate "src/core/integrity/<file>.ts"`.
+
+| Target | Mutation score | Killed / timeout / survived / no coverage |
+| --- | ---: | --- |
+| `src/core/integrity/diff.ts` | **90.53%** | 321 / 4 / 33 / 1 |
+| `src/core/integrity/check.ts` | **84.62%** | 396 / 0 / 65 / 7 |
+| `src/core/integrity/polyglot.ts` | **80.48%** | 531 / 1 / 126 / 3 |
+| `src/core/integrity/semantic.ts` (informational) | 14.59% | 105 / 3 / 255 / 377 |
+
+The combined integrity score for `diff.ts` and `check.ts` is **87.18%** (721 of 827 mutants detected), compared with **82.98%** for the previous Linux integrity range. Polyglot scored **80.33%** in the previous Linux run. The full-file targets include Git status parsing and the working-tree integrity entry point. The existing integrity tests now assert those boundaries. The final `diff.ts` and `check.ts` runs used `--concurrency 6`.
+
 ## 3. Top 10 Baseline Surviving Mutants That Mattered Most
 
 Added focused regression tests in [`tests/mutation-critical-modules.test.ts`](../tests/mutation-critical-modules.test.ts) without altering production source behavior:

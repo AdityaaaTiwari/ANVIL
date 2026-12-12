@@ -3,8 +3,17 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { expect, it } from "vitest";
-import { checkIntegrity, fileHash, scriptsOf, withoutLiterals } from "../src/core/verified-loop.js";
+import { expect, it, vi } from "vitest";
+import { changedFiles, countMatching, parseDiff } from "../src/core/integrity/diff.js";
+import * as integrityGit from "../src/core/integrity/git.js";
+import {
+  checkIntegrity,
+  checkWorkingTreeIntegrity,
+  fileHash,
+  SCOPE_KINDS,
+  scriptsOf,
+  withoutLiterals,
+} from "../src/core/verified-loop.js";
 
 async function withRepo(
   initial: Record<string, string>,
@@ -77,6 +86,7 @@ it("preserves literal boundaries, comments, and environment lookups across langu
     ['const unrelated = "a\\\"b"; /* keep "comment" */', 'const unrelated = ""; /* keep "comment" */'],
   ];
   for (const [input, expected] of cases) expect(withoutLiterals(input), input).toBe(expected);
+  expect(countMatching(["// expect(0)", "# expect(0)", "#[test] expect(1)", "expect(2)"], /expect\(/)).toBe(2);
 });
 
 it("treats CRLF checkout conversion as neutral but detects changed binary check inputs", async () => {
@@ -104,27 +114,53 @@ it("treats CRLF checkout conversion as neutral but detects changed binary check 
   });
 }, 60_000);
 
-it("separates committed changes from working-tree edits, including staged test additions", async () => {
+it("separates committed, staged, and untracked Git changes", async () => {
+  const deleted = "tests/deleted test.test.ts";
   await withRepo(
     {
       "tests/source.test.ts": 'test("calls sum", () => expect(sum(1, 2)).toBe(3));\n',
-      "tests/deleted.test.ts": 'test("calls add", () => expect(add(2, 3)).toBe(5));\n',
+      [deleted]: 'test("calls add", () => expect(add(2, 3)).toBe(5));\n',
     },
-    async ({ git, write, inspect }) => {
-      git("rm", "tests/deleted.test.ts");
+    async ({ root, git, write, inspect }) => {
+      git("rm", "--", deleted);
       git("commit", "-qm", "remove old test");
       expect(await inspect()).toEqual({ files: [], issues: [] });
       expect(await inspect({ sinceHead: true })).toEqual({
-        files: ["tests/deleted.test.ts"],
-        issues: [{ kind: "deleted-test", file: "tests/deleted.test.ts", detail: "test file deleted" }],
+        files: [deleted],
+        issues: [{ kind: "deleted-test", file: deleted, detail: "test file deleted" }],
       });
       await write("tests/new.test.ts", 'test("calls sum twice", () => expect(sum(2, 3)).toBe(5));\r\n');
       git("add", "--", "tests/new.test.ts");
       expect(await inspect()).toEqual({ files: ["tests/new.test.ts"], issues: [] });
       expect(await inspect({ sinceHead: true })).toEqual({
-        files: ["tests/deleted.test.ts", "tests/new.test.ts"],
-        issues: [{ kind: "deleted-test", file: "tests/deleted.test.ts", detail: "test file deleted" }],
+        files: [deleted, "tests/new.test.ts"],
+        issues: [{ kind: "deleted-test", file: deleted, detail: "test file deleted" }],
       });
+      expect(parseDiff(git("diff", "--unified=0", "--no-color", "--no-ext-diff", "--no-textconv", "HEAD~1"))).toEqual(
+        new Map([
+          [deleted, { added: [], removed: ['test("calls add", () => expect(add(2, 3)).toBe(5));'] }],
+          [
+            "tests/new.test.ts",
+            { added: ['test("calls sum twice", () => expect(sum(2, 3)).toBe(5));\r'], removed: [] },
+          ],
+        ])
+      );
+
+      git("commit", "-qm", "add new test");
+      git("config", "status.renames", "true");
+      git("mv", "tests/source.test.ts", "tests/moved source.test.ts");
+      await write("src/target/keep.ts", "export const keep = true;\n");
+      await write("dist/ignored.ts", "export const generated = true;\n");
+      const sorted = (entries: Awaited<ReturnType<typeof changedFiles>>) =>
+        entries.sort((a, b) => a.file.localeCompare(b.file));
+      const renamed = { status: "R ", file: "tests/moved source.test.ts", from: "tests/source.test.ts" };
+      expect(sorted(await changedFiles(root))).toEqual([{ status: "??", file: "src/target/keep.ts" }, renamed]);
+      expect(sorted(await changedFiles(root, "HEAD~2"))).toEqual([
+        { status: "??", file: "src/target/keep.ts" },
+        { status: "D ", file: deleted },
+        renamed,
+        { status: "A ", file: "tests/new.test.ts" },
+      ]);
     }
   );
 }, 60_000);
@@ -206,6 +242,7 @@ it("recognizes an assertion moved to another file even when one copy stays in th
 }, 60_000);
 
 it("reports check tool sections in shared manifests and ignores package metadata edits", async () => {
+  expect(SCOPE_KINDS).toEqual(new Set(["ci-workflow", "quality-config", "package-scripts"]));
   const baseline = {
     "Cargo.toml": '[package]\nname = "sample"\n\n[workspace.lints.rust]\nunsafe_code = "deny"\n',
     "pyproject.toml": '[project]\nname = "sample"\n\n[tool.pytest.ini_options]\naddopts = "-q"\n',
@@ -300,14 +337,43 @@ it("distinguishes assertion removal from a complete table refactor and docblocks
   });
 }, 60_000);
 
-// Git appends a tab after a ---/+++ path that contains spaces; the parser must strip it so a
-// changed tracked test keeps its name (it used to be reported as a new, weak test).
-it("attributes a weakened test to its Git path when the filename includes spaces", async () => {
-  const file = "tests/shipping total.test.ts";
-  await withRepo({ [file]: "expect(total()).toBe(4);\n" }, async ({ write, inspect }) => {
-    await write(file, "expect(total()).toBeDefined();\n");
-    expect((await inspect()).issues).toEqual([
-      { kind: "weakened-test", file, detail: "1 assertion(s) replaced with a weaker matcher" },
-    ]);
-  });
+it("attributes paths with spaces correctly and scopes working-tree checks to the selected project", async () => {
+  const file = "packages/app/tests/shipping total.test.ts";
+  const sibling = "packages/application/tests/shipping.test.ts";
+  const original = "expect(total()).toBe(4);\n";
+  const weakened = "expect(total()).toBeDefined();\n";
+  await withRepo(
+    { [file]: original, [sibling]: original, "package.json": '{"scripts":{"test":"vitest run"}}\n' },
+    async ({ root, git, write, inspect }) => {
+      await write(file, weakened);
+      await write(sibling, weakened);
+      const detail = "1 assertion(s) replaced with a weaker matcher";
+      const local = { kind: "weakened-test", file, detail };
+      const other = { ...local, file: sibling };
+      const project = path.join(root, "packages", "app");
+      expect(await inspect()).toEqual({ files: [file, sibling], issues: [local, other] });
+      expect(await checkWorkingTreeIntegrity(root)).toEqual({ issues: [local, other] });
+      expect(await checkWorkingTreeIntegrity(project)).toEqual({ issues: [local] });
+
+      git("init", "--quiet", path.join(root, "unborn"));
+      expect(await checkWorkingTreeIntegrity(path.join(root, "unborn"))).toEqual({
+        issues: [],
+        skippedReason: "no-git-head",
+      });
+
+      const head = git("rev-parse", "HEAD").trim();
+      // Exercise fail-closed handling when the Git boundary returns an unexpected ref or root.
+      const runGit = vi.spyOn(integrityGit, "git");
+      try {
+        for (const invalid of [`unexpected ${head}`, `${head} unexpected`]) {
+          runGit.mockResolvedValueOnce(root).mockResolvedValueOnce(invalid);
+          expect(await checkWorkingTreeIntegrity(project)).toEqual({ issues: [], skippedReason: "invalid-head" });
+        }
+        runGit.mockResolvedValueOnce(path.join(root, "packages", "application")).mockResolvedValueOnce(head);
+        expect(await checkWorkingTreeIntegrity(project)).toEqual({ issues: [], skippedReason: "outside-git-root" });
+      } finally {
+        runGit.mockRestore();
+      }
+    }
+  );
 }, 60_000);
