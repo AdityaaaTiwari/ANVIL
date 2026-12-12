@@ -1,6 +1,7 @@
 ---
 description: Change Kubernetes manifests and Helm charts safely: probes, resources, rollouts, security context and dry runs
 profile: standard
+languages: kubernetes
 tags: kubernetes, devops, deploy
 ---
 

@@ -1,6 +1,7 @@
 ---
 description: Integrate payments safely: idempotency keys, webhooks with signature checks, state machines and reconciliation
 profile: standard
+languages: payments
 tags: backend, security, payments, api
 ---
 

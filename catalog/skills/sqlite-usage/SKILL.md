@@ -1,6 +1,7 @@
 ---
 description: Use SQLite safely in production apps: WAL concurrency, pragmas, transactions, schema migrations and backups
 profile: standard
+languages: sqlite
 tags: database, sqlite, backend, performance
 ---
 

@@ -1,6 +1,7 @@
 ---
 description: Use Prisma ORM safely in production: client singleton, migrations, lean selects, transactions and pooling
 profile: standard
+languages: prisma
 tags: prisma, database, orm, typescript
 ---
 

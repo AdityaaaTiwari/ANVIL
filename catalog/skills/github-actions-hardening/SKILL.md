@@ -1,6 +1,7 @@
 ---
 description: Harden GitHub Actions: least-privilege tokens, pinned actions, safe triggers, OIDC and secret handling
 profile: standard
+languages: github-actions
 tags: ci, security, devops, supply-chain
 ---
 

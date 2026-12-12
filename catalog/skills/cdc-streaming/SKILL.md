@@ -1,6 +1,7 @@
 ---
 description: Stream database changes reliably using transactional outbox tables, Debezium CDC, schema evolution, and idempotent sinks
 profile: standard
+languages: kafka
 tags: data, kafka, database, distributed-systems
 ---
 

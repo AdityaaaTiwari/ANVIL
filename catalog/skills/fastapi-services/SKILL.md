@@ -1,7 +1,7 @@
 ---
 description: Build FastAPI endpoints with pydantic models, dependencies, async correctness and tests
 profile: standard
-languages: python
+languages: fastapi
 tags: python, fastapi, api, backend
 ---
 

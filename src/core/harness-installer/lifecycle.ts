@@ -798,7 +798,15 @@ export function formatInstallResult(result: InstallResult): string {
       : [
           `  profile   ${result.plan.profile}`,
           `  languages ${result.plan.languages.length ? result.plan.languages.join(", ") : "common only"}`,
+          ...(result.plan.stack
+            ? [`  stack     ${result.plan.stack.length ? result.plan.stack.join(", ") : "nothing specific detected"}`]
+            : []),
           `  items     ${result.plan.itemCount} catalog items → ${result.plan.files.length} files, ${result.plan.blocks.length} managed blocks`,
+          ...(result.plan.skippedForStack
+            ? [
+                `  skipped   ${result.plan.skippedForStack} items for other languages or stacks, to keep agent context small (add one with --with skill:ID, or all with --profile full)`,
+              ]
+            : []),
         ]),
     `  targets   ${result.plan.targets.join(", ")}`,
     `  changes   ${[...counts].map(([action, count]) => `${action} ${count}`).join(" · ") || "none"}`,

@@ -1,6 +1,7 @@
 ---
 description: Configure Nginx reverse proxies, upstream keepalives, TLS termination, timeouts, headers, and rate limits safely
 profile: standard
+languages: nginx
 tags: nginx, proxy, performance, security
 ---
 

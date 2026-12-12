@@ -1,6 +1,7 @@
 ---
 description: Write fast, migration-safe Entity Framework Core code with tracking control, indexes, and split queries
 profile: standard
+languages: efcore
 tags: csharp, dotnet, database, orm
 ---
 

@@ -1,6 +1,7 @@
 ---
 description: Implement accurate double-entry financial ledgers using integer minor units, immutable entries, and atomic transfers
 profile: standard
+languages: payments
 tags: payments, architecture, database, fintech
 ---
 

@@ -1,6 +1,7 @@
 ---
 description: Use RabbitMQ reliably: durable exchanges, explicit acks, prefetch limits, dead-letter queues and confirms
 profile: standard
+languages: rabbitmq
 tags: rabbitmq, amqp, messaging, backend
 ---
 

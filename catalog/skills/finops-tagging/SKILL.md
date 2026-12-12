@@ -1,6 +1,7 @@
 ---
 description: Control cloud spend systematically using mandatory cost-allocation tags, anomaly budgets, TTL cleanup, and dev/staging schedules
 profile: standard
+languages: aws, terraform, pulumi, kubernetes
 tags: cloud, finops, cost, devops
 ---
 

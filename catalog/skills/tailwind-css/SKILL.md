@@ -1,6 +1,7 @@
 ---
 description: Write maintainable Tailwind CSS: design tokens, static class names, variants, responsiveness and accessibility
 profile: standard
+languages: tailwind
 tags: css, tailwind, frontend, design-system
 ---
 

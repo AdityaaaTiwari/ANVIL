@@ -1,6 +1,7 @@
 ---
 description: Build secure Supabase apps: Row-Level Security policies, auth client separation, migrations and edge functions
 profile: standard
+languages: supabase
 tags: supabase, postgres, auth, backend
 ---
 

@@ -1,6 +1,7 @@
 ---
 description: Write clean Caddyfile configurations for automatic TLS, reverse proxies, compression, and HTTP security headers
 profile: standard
+languages: caddy
 tags: caddy, proxy, tls, web
 ---
 

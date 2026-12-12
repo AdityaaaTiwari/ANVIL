@@ -1,6 +1,7 @@
 ---
 description: Design and query Elasticsearch or OpenSearch indexes reliably: mappings, aliases, bulk indexing and pagination
 profile: standard
+languages: elasticsearch
 tags: search, elasticsearch, database, backend
 ---
 

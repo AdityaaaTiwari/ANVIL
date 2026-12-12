@@ -1,6 +1,7 @@
 ---
 description: Design and change GraphQL schemas and resolvers: nullability, pagination, N+1 with DataLoader, auth and limits
 profile: standard
+languages: graphql
 tags: graphql, api
 ---
 

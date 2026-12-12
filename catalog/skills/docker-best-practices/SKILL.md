@@ -1,6 +1,7 @@
 ---
 description: Build small, secure, fast and reproducible container images with multi-stage builds, cache mounts and non-root runtimes
 profile: standard
+languages: docker
 tags: docker, containers, devops, build
 ---
 

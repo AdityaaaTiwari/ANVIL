@@ -1,7 +1,7 @@
 ---
 description: Train and evaluate ML models reproducibly: data splits, baselines, experiment tracking, leakage checks and model cards
 profile: full
-languages: python
+languages: ml
 tags: ai, ml, data, python
 ---
 

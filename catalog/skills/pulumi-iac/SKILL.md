@@ -1,6 +1,7 @@
 ---
 description: Build maintainable Pulumi IaC stacks using strongly typed ComponentResources, encrypted secrets, and stack policies
 profile: standard
+languages: pulumi
 tags: pulumi, iac, infrastructure, cloud
 ---
 

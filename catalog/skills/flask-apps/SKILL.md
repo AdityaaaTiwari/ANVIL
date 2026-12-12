@@ -1,6 +1,7 @@
 ---
 description: Structure Flask web apps cleanly with application factories, blueprints, validated config, and test clients
 profile: standard
+languages: flask
 tags: python, flask, backend, api
 ---
 

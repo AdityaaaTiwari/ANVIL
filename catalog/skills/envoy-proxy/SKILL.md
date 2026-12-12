@@ -1,6 +1,7 @@
 ---
 description: Configure Envoy proxy listeners, clusters, timeouts, retries, circuit breakers, and health checks reliably
 profile: standard
+languages: envoy
 tags: envoy, proxy, networking, devops
 ---
 

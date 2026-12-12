@@ -1,6 +1,7 @@
 ---
 description: Ship safe Android Google Play releases with AAB signing, R8 mapping uploads, testing tracks, and staged rollouts
 profile: standard
+languages: android
 tags: mobile, android, kotlin, release
 ---
 

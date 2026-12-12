@@ -1,6 +1,7 @@
 ---
 description: Harden MCP servers against SSRF, path traversal, prompt injection, excessive capabilities, and missing audit logs
 profile: standard
+languages: mcp
 tags: mcp, security, agents, ai
 ---
 

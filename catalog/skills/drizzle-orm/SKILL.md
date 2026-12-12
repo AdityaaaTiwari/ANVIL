@@ -1,6 +1,7 @@
 ---
 description: Use Drizzle ORM cleanly: typed schema tables, SQL migration inspection, prepared queries and serverless drivers
 profile: standard
+languages: drizzle
 tags: drizzle, database, orm, typescript
 ---
 

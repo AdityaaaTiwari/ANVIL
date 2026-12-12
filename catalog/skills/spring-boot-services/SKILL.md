@@ -1,7 +1,7 @@
 ---
 description: Build Spring Boot services: layering, transactions, JPA pitfalls, validation, security and tests
 profile: standard
-languages: java
+languages: spring
 tags: java, spring, backend
 ---
 

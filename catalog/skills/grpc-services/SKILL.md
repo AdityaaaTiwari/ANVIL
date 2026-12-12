@@ -1,6 +1,7 @@
 ---
 description: Design and evolve gRPC and Protobuf services safely: schema compatibility, deadlines, errors and streaming
 profile: standard
+languages: grpc
 tags: grpc, protobuf, api, backend
 ---
 
