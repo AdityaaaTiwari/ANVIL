@@ -20,9 +20,9 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-On a Linux host that lacks Chromium's system libraries, use `npx playwright install --with-deps chromium`. The regular Vitest run leaves out `tests/e2e/`. The E2E runner packs the current build, installs the tarball with npm in a temporary project, and invokes the installed entry point. Package installation may use the npm registry. Projects and homes are temporary, and the Playwright tests use local HTTP servers.
+On a Linux host that lacks Chromium's system libraries, use `npx playwright install --with-deps chromium`. To use a Chrome or Chromium that is already installed instead, set `ANVIL_E2E_CHROMIUM=/path/to/chrome`. The regular Vitest run leaves out `tests/e2e/`. The E2E runner packs the current build, installs the tarball with npm in a temporary project, and invokes the installed entry point. Package installation may use the npm registry. Projects and homes are temporary, and the Playwright tests use local HTTP servers.
 
-The **ANVIL Action E2E** [workflow draft](../tests/fixtures/e2e/workflow-drafts/e2e-action.yml) copies independent Git fixtures, exercises the local composite action, and checks the honest outcome, the blocked skip, and the corresponding SARIF files. It is configured to run on pull requests and by manual dispatch once installed in GitHub Actions.
+The **ANVIL Action E2E** [workflow](../.github/workflows/e2e-action.yml) copies independent Git fixtures, exercises the local composite action, and checks the honest outcome, the blocked skip, and the corresponding SARIF files. It runs on pull requests and by manual dispatch.
 
 ## What still needs manual verification
 

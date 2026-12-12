@@ -19,7 +19,9 @@ let url: string;
 let page: Page | undefined;
 
 beforeAll(async () => {
-  browser = await chromium.launch();
+  browser = await chromium.launch(
+    process.env.ANVIL_E2E_CHROMIUM ? { executablePath: process.env.ANVIL_E2E_CHROMIUM } : {}
+  );
 });
 
 afterAll(async () => {

@@ -43,7 +43,9 @@ beforeAll(async () => {
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("Site fixture has no bound TCP port");
   origin = `http://127.0.0.1:${address.port}`;
-  browser = await chromium.launch();
+  browser = await chromium.launch(
+    process.env.ANVIL_E2E_CHROMIUM ? { executablePath: process.env.ANVIL_E2E_CHROMIUM } : {}
+  );
 });
 
 beforeEach(async () => {
