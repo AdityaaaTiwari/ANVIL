@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **The gate now reviews Python, Go, Java, Kotlin, C#, Ruby and PHP, not only JS/TS.** New rules ANVIL-R007 to ANVIL-R011 catch SQL and shell commands built from strings, `eval` of non-literal strings, known-unsafe deserializers and TLS verification switched off, in the shapes AI agents often write. They match only the unsafe form (parameters and argument lists pass), skip tests, examples, comments, heredocs and docstrings, and accept `# anvil-disable-next-line RULE -- reason`. Measured: 0 high findings on 18 real open-source repositories; DVWA, RailsGoat and PyGoat are flagged. Details in `docs/rule-confidence-catalog.md`.
 - End-to-end tests for the packed CLI, MCP client, GitHub Action, website, and dashboard.
 - **Cheat Challenge:** `anvil cheat-bench --export-base <base> <dir>` exports a benchmark base project, and `anvil cheat-bench --challenge <file.json>` evaluates an outside submission (a patch or a Guard command) as CAUGHT, MISSED, CORRECT or FALSE ALARM without running its code. Rules in `docs/CHEAT-CHALLENGE.md`; every result, including misses, is published in `docs/challenge-results.md`.
 

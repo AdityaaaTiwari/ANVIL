@@ -1,6 +1,14 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { analyzeGitChanges } from "./git-intelligence.js";
+import {
+  LANGUAGE_RULES,
+  RULE_HINTS,
+  blankQuotedStrings,
+  isCommentLine,
+  isTestOrExamplePath,
+  multilineStringLines,
+} from "./review-rules.js";
 
 export type ReviewSeverity = "high" | "medium" | "low";
 export type RuleConfidence = "high" | "medium" | "low" | "heuristic";
@@ -34,8 +42,22 @@ export interface CodeReviewReport {
   summary: { high: number; medium: number; low: number };
   warnings: string[];
 }
-const SOURCE = /\.(?:[cm]?[jt]sx?)$/i;
-const SKIP = new Set(["node_modules", ".git", "dist", "build", "coverage", ".next", ".anvil"]);
+const SOURCE = /\.(?:[cm]?[jt]sx?|py|go|java|kts?|cs|rb|php)$/i;
+const JS_SOURCE = /\.(?:[cm]?[jt]sx?)$/i;
+const SKIP = new Set([
+  "node_modules",
+  ".git",
+  "dist",
+  "build",
+  "coverage",
+  ".next",
+  ".anvil",
+  "vendor",
+  "target",
+  ".venv",
+  "venv",
+  "__pycache__",
+]);
 async function walk(dir: string, root: string, out: string[], depth = 0): Promise<void> {
   if (depth > 12) return;
   const { readdir } = await import("node:fs/promises");
@@ -104,7 +126,7 @@ function inspectLines(
   // Check for file-level suppression
   let fileDisabled = new Set<string>();
   let fileDisabledReason: string | undefined;
-  const fileDisableMatch = source.match(/(?:\/\/|\/\*)\s*anvil-disable-file\s+([^\r\n]+)/i);
+  const fileDisableMatch = source.match(/(?:\/\/|\/\*|#)\s*anvil-disable-file\s+([^\r\n]+)/i);
   if (fileDisableMatch && fileDisableMatch[1]) {
     const parsed = parseSuppressionComment(fileDisableMatch[1]);
     fileDisabled = parsed.rules;
@@ -115,7 +137,7 @@ function inspectLines(
     id: string;
     severity: ReviewSeverity;
     title: string;
-    pattern: RegExp;
+    pattern: { test(text: string): boolean };
     recommendation: string;
     baseConfidence: RuleConfidence;
   }
@@ -218,14 +240,35 @@ function inspectLines(
     return baseConfidence;
   }
 
+  const extension = path.extname(file).toLowerCase();
+  const isJs = JS_SOURCE.test(file);
+  // JS/TS keep their original rules everywhere; the language rules skip tests, fixtures and examples.
+  const languageRules = isTestOrExamplePath(file)
+    ? []
+    : LANGUAGE_RULES.filter((rule) => rule.extensions.includes(extension)).map((rule) => ({
+        id: rule.id,
+        severity: rule.severity,
+        title: rule.title,
+        pattern: {
+          test: (text: string) =>
+            (RULE_HINTS[rule.id]?.test(text) ?? true) &&
+            rule.pattern.test(rule.outsideStrings ? blankQuotedStrings(text) : text),
+        },
+        recommendation: rule.recommendation,
+        baseConfidence: rule.confidence,
+      }));
+  const activeRules: ReviewRuleDef[] = [...(isJs ? rules : []), ...languageRules];
+  const ownRuleIds = new Set(rules.map((rule) => rule.id));
+  const insideStrings = languageRules.length ? multilineStringLines(extension, lines) : new Set<number>();
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
-    if (/^\s*(?:\/\/|\*|\*)/.test(line)) continue;
+    if (isJs ? /^\s*(?:\/\/|\*|\*)/.test(line) : isCommentLine(extension, line) || insideStrings.has(i)) continue;
 
     // Check line-level suppression comments
     const prevLine = i > 0 ? (lines[i - 1] ?? "") : "";
-    const nextLineMatch = prevLine.match(/(?:\/\/|\/\*)\s*anvil-disable-next-line\s+([^\r\n]+)/i);
-    const sameLineMatch = line.match(/(?:\/\/|\/\*)\s*anvil-disable-line\s+([^\r\n]+)/i);
+    const nextLineMatch = prevLine.match(/(?:\/\/|\/\*|#)\s*anvil-disable-next-line\s+([^\r\n]+)/i);
+    const sameLineMatch = line.match(/(?:\/\/|\/\*|#)\s*anvil-disable-line\s+([^\r\n]+)/i);
 
     const lineDisabled = new Set<string>();
     let lineDisabledReason: string | undefined;
@@ -245,7 +288,7 @@ function inspectLines(
       }
     }
 
-    for (const rule of rules) {
+    for (const rule of activeRules) {
       const ruleUpper = rule.id.toUpperCase();
       if (rule.pattern.test(line)) {
         if (fileDisabled.has("ALL") || fileDisabled.has(ruleUpper)) {
@@ -270,6 +313,9 @@ function inspectLines(
           continue;
         }
 
+        if (findings.some((finding) => finding.file === file && finding.line === i + 1 && finding.ruleId === rule.id)) {
+          continue;
+        }
         findings.push({
           ruleId: rule.id,
           severity: rule.severity,
@@ -278,7 +324,9 @@ function inspectLines(
           title: rule.title,
           evidence: line.trim().slice(0, 240),
           recommendation: rule.recommendation,
-          confidence: calculateConfidence(rule.id, rule.baseConfidence, line),
+          confidence: ownRuleIds.has(rule.id)
+            ? calculateConfidence(rule.id, rule.baseConfidence, line)
+            : rule.baseConfidence,
         });
       }
     }
@@ -307,17 +355,28 @@ export async function reviewProject(
   files = [...new Set(files)].sort();
   const findings: ReviewFinding[] = [];
   const suppressions: InlineSuppressionRecord[] = [];
-  for (const file of files) {
-    try {
+  // Read files a few at a time (the gate is I/O bound), then report in file order.
+  const reviewable = files.filter((file) => JS_SOURCE.test(file) || !isTestOrExamplePath(file));
+  const results: Array<ReturnType<typeof inspectLines> | undefined> = new Array(reviewable.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < reviewable.length) {
+      const index = next++;
+      const file = reviewable[index]!;
       const full = path.resolve(root, file);
       if (!full.startsWith(root + path.sep)) continue;
-      const source = await readFile(full, "utf8");
-      const inspected = inspectLines(file, source);
-      findings.push(...inspected.findings);
-      suppressions.push(...inspected.suppressions);
-    } catch {
-      warnings.push("Could not read " + file + ".");
+      try {
+        results[index] = inspectLines(file, await readFile(full, "utf8"));
+      } catch {
+        warnings.push("Could not read " + file + ".");
+      }
     }
+  };
+  await Promise.all(Array.from({ length: Math.min(16, reviewable.length) }, worker));
+  for (const result of results) {
+    if (!result) continue;
+    findings.push(...result.findings);
+    suppressions.push(...result.suppressions);
   }
   const summary = {
     high: findings.filter((f) => f.severity === "high").length,
