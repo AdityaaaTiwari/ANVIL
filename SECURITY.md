@@ -8,8 +8,8 @@ Only the latest minor release line receives security updates. We strongly encour
 
 | Version | Supported |
 |:-------:|:---------:|
-| 2.5.x   | ✅ Yes     |
-| < 2.5.0 | ❌ No — upgrade to 2.5.x (2.5.0 makes Guard deny a root delete inside command substitution; 2.4.0 fixed a Guard fail-open on malformed hook input and a Windows file-swap race) |
+| 2.6.x   | ✅ Yes     |
+| < 2.6.0 | ❌ No — upgrade to 2.6.x (2.6.0 adds injection rules for Python, Go, Java, Kotlin, C#, Ruby and PHP and keeps `agent-security` exiting 2 on critical findings; 2.5.0 makes Guard deny a root delete inside command substitution; 2.4.0 fixed a Guard fail-open on malformed hook input and a Windows file-swap race) |
 
 ### Supported runtimes
 
@@ -69,7 +69,7 @@ CI runs two audits on every pull request:
 - `npm audit --audit-level=high --omit=dev` covers the packages that ship to users. Any high or critical advisory fails the build.
 - `npm audit --audit-level=high` covers every dependency, including development and build tools such as Stryker, Vitest and TypeScript. These run in CI and in the release job, so a high or critical advisory fails the build here too.
 
-Moderate and low advisories in development-only tools do not fail the build. They are reviewed when Dependabot or `npm audit` reports them. If a fixed version exists, we upgrade. If no fix exists, we confirm that the vulnerable code path is not reachable from ANVIL's use of the tool, and we upgrade as soon as a fix is published. As of 2.5.0, the only open items are moderate advisories in `minimatch` and `qs`, which are pulled in by Stryker (mutation testing) and never shipped in the npm package.
+Moderate and low advisories in development-only tools do not fail the build. They are reviewed when Dependabot or `npm audit` reports them. If a fixed version exists, we upgrade. If no fix exists, we confirm that the vulnerable code path is not reachable from ANVIL's use of the tool, and we upgrade as soon as a fix is published. As of 2.6.0, the only open items are moderate advisories in `minimatch`, `qs` and `typed-rest-client` in development tools (Stryker and the MCP SDK's dev server stack); `npm audit --omit=dev` reports none for what the npm package installs.
 
 ## Scope & Security Model
 
