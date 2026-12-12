@@ -431,12 +431,18 @@ it("keeps ordinary Ruby methods and compound assertions outside weak-check detec
     'xit  "deferred" do',
     'skip  "requires a database"',
     'it "needs a database", :skip => "later" do',
+    // a reason held in a variable (seen in rubocop's history: `skip reason`)
+    "      skip reason",
+    "  pending @why",
   ]) {
     expect(polyglot.RUBY_SKIP_MARKER.test(marker), marker).toBe(true);
   }
   for (const line of [
     'job.skip "later"',
     "skip_count = 1",
+    // a modifier makes the skip conditional (platform or CI job), which ANVIL allows
+    "  skip reason if windows?",
+    "  skip if ENV['CI']",
     'it "runs", skip: false do',
     'it "runs", :skip => enabled do',
   ]) {

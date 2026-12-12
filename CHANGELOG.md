@@ -1,5 +1,13 @@
 # ANVIL Changelog
 
+## Unreleased
+
+### Added
+- **Real-world skips check:** `scripts/real-skip-recall.ts` finds commits in a project's full history that add a test skip and replays each one through ANVIL's integrity checks. On 17 open-source projects ANVIL flags 104 of 104 unconditional skips (JS/TS, Python, Go, Rust, Java/Kotlin, C#, Ruby) and 47 of 53 conditional ones; the 6 it lets through are platform or CI-job conditions, by design. Results in `docs/real-world-skips.md`.
+
+### Fixed
+- **Ruby `skip reason`** (a skip whose reason is a variable, not a string) is now reported as a skip marker, as `skip "reason"` already was. Modifier forms such as `skip reason if windows?` are still treated as conditional.
+
 ## 2.6.0 — Injection review for seven more languages, verified `anvil learn`, stack-fitted skills, faster gate (December 2026)
 
 ### Added
