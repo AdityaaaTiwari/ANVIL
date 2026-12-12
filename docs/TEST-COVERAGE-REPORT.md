@@ -120,6 +120,8 @@ These are Windows numbers. Each file was measured on its own with `npx stryker r
 
 The combined integrity score for `diff.ts` and `check.ts` is **87.18%** (721 of 827 mutants detected), compared with **82.98%** for the previous Linux integrity range. Polyglot scored **80.33%** in the previous Linux run. The full-file targets include Git status parsing and the working-tree integrity entry point. The existing integrity tests now assert those boundaries. The final `diff.ts` and `check.ts` runs used `--concurrency 6`.
 
+Linux check (2-core Linux, Node 22, `--concurrency 2`, same targets): `diff.ts` **90.53%** (320 / 5 / 33 / 1), `check.ts` **84.40%** (395 / 0 / 66 / 7), `polyglot.ts` **80.48%** (531 / 1 / 126 / 3). Combined `diff.ts` + `check.ts`: **87.06%** (720 of 827). The cheat suite v7 report and all eight 300-commit history replays (ky, click, cobra, ripgrep, gson, okio, AutoFixture, rubocop) are identical to `main` after the split.
+
 ## 3. Top 10 Baseline Surviving Mutants That Mattered Most
 
 Added focused regression tests in [`tests/mutation-critical-modules.test.ts`](../tests/mutation-critical-modules.test.ts) without altering production source behavior:
