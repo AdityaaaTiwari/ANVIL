@@ -112,6 +112,11 @@ const SECRET_PATTERNS: Array<{
   },
 ];
 
+/** Check free-form text without returning or logging matched credentials. */
+export function containsKnownSecret(text: string): boolean {
+  return SECRET_PATTERNS.some(({ regex }) => regex.test(text));
+}
+
 const DANGEROUS_SCRIPT_PATTERNS: Array<{
   rule: string;
   regex: RegExp;

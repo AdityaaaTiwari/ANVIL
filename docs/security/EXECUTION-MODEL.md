@@ -9,7 +9,7 @@ Short version:
 - **Read-only (never runs project code):** `anvil gate`, the Guard pre-tool hook, the stop hook (unless you
   add `verifyOnStop` scripts), the MCP server tools, the dashboard, the GitHub App, `anvil cheat-bench`
   (it runs its own fixtures only).
-- **Runs project code on your host, as your user:** `anvil loop`, `anvil lead`, `anvil verify SCRIPT`,
+- **Runs project code on your host, as your user:** `anvil loop`, `anvil lead`, `anvil verify SCRIPT`, `anvil learn`,
   `verifyOnStop` scripts in the stop hook, `anvil fix --verify`, the `anvil race` setup command, and
   `anvil patch-verify` without `--sandbox-image`.
 - **Runs project code in an isolated container:** only `anvil patch-verify ... --sandbox-image IMAGE@sha256:...`.
@@ -29,6 +29,7 @@ do not point a host-executing mode at it either.
 | `anvil loop` with no `--check` | `npm test` (Node projects only, printed before it runs) | host | yes | Other ecosystems must pass `--check`. |
 | `anvil lead` | each task's `checks` | host | **yes** | Same runner as `loop`. |
 | `anvil race` | your setup command, then each agent | host, one Git worktree per agent | **yes** for the setup command | Worktrees separate files, not processes. |
+| `anvil learn --verify "CMD"` / `--recheck` | `CMD`; on `--recheck`, the `verify:` command stored in each learned skill file | host | **yes** | `--recheck` prints each stored command before it runs. A skill file in the repo is trusted input, like a `package.json` script; review new ones before rechecking. |
 | `anvil fix --verify` | your test command after repairs | host | no (Windows `.cmd`/`.bat` via `cmd`) | Rolls the repair back if tests fail. |
 | `anvil patch-verify ID SCRIPT` | one npm script against an approved patch | host, in a temporary copy of the project | no | Optional `--install-dependencies` runs `npm ci --ignore-scripts` with empty npm config files. Can reach the network. |
 | `anvil patch-verify ... --sandbox-image IMAGE@sha256:D` | the same script | **Docker container** | no | `--network=none`, `--read-only`, `--cap-drop=ALL`, `no-new-privileges`, process and memory limits, non-root user. Image must be pinned by digest. `--require-rootless` refuses to run on a rootful daemon. |
