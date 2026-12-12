@@ -2,7 +2,6 @@
 
 import { reportCommandError } from "./commands/arg-parse.js";
 import { readFileSync } from "node:fs";
-import { COMMANDS } from "./commands/index.js";
 
 const NO_CUSTOM_HELP = new Set([
   "init",
@@ -241,7 +240,11 @@ export async function runCli(args: string[]): Promise<void> {
       process.stdout.write(`anvil ${VERSION}\n`);
       return;
   }
-  const handler = COMMANDS.get(command);
+  // `anvil hook ...` runs before every agent tool call, so it skips loading the other ~100 commands.
+  const handler =
+    command === "hook" || command === "hooks"
+      ? (await import("./commands/hook.js")).runHook
+      : (await import("./commands/index.js")).COMMANDS.get(command);
   if (!handler) {
     process.stderr.write(`Unknown command: ${command}\nRun "anvil help" to see available commands.\n`);
     process.exitCode = 1;
