@@ -1,6 +1,7 @@
 ---
 description: Build features on LLM APIs: prompts as code, structured output, evals, cost and latency budgets, and prompt-injection defenses
 profile: standard
+languages: llm
 tags: ai, llm, backend
 ---
 

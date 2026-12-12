@@ -1,6 +1,7 @@
 ---
 description: Design fast, reliable GitHub Actions workflows with caching, concurrency groups, matrix jobs, and path filters
 profile: standard
+languages: github-actions
 tags: ci, github-actions, devops, automation
 ---
 

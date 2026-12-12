@@ -268,6 +268,8 @@ Options:
                      plus any other tool the project already uses (for example .qwen/ or .kiro/).
                      "all" covers every tool except claude-desktop.
   --profile LEVEL    Install catalog harness pack: minimal | standard | full
+                     minimal and standard add framework, database and infrastructure
+                     skills only for the stack detected in the project; full adds all.
   --with LIST        Also install catalog extras (e.g. skill:e2e-testing,agent:architect)
   --server MODE      How tools start ANVIL:
                        npx     npx -y anvil-engineering-workbench mcp start (default, nothing to install)
@@ -328,6 +330,8 @@ Options:
                      plus any other tool the project already uses (for example .qwen/ or .kiro/).
                      "all" covers every tool except claude-desktop.
   --profile LEVEL    Install catalog harness pack: minimal | standard | full
+                     minimal and standard add framework, database and infrastructure
+                     skills only for the stack detected in the project; full adds all.
   --with LIST        Also install catalog extras (e.g. skill:e2e-testing,agent:architect)
   --server MODE      How tools start ANVIL:
                        npx     npx -y anvil-engineering-workbench mcp start (default, nothing to install)
@@ -388,6 +392,8 @@ Options:
                      plus any other tool the project already uses (for example .qwen/ or .kiro/).
                      "all" covers every tool except claude-desktop.
   --profile LEVEL    Install catalog harness pack: minimal | standard | full
+                     minimal and standard add framework, database and infrastructure
+                     skills only for the stack detected in the project; full adds all.
   --with LIST        Also install catalog extras (e.g. skill:e2e-testing,agent:architect)
   --server MODE      How tools start ANVIL:
                        npx     npx -y anvil-engineering-workbench mcp start (default, nothing to install)

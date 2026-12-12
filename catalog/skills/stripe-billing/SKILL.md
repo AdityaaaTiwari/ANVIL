@@ -1,6 +1,7 @@
 ---
 description: Implement Stripe Checkout, Subscriptions, and Customer Portal reliably: signed webhooks, entitlements and idempotency
 profile: standard
+languages: stripe
 tags: stripe, billing, payments, webhooks
 ---
 

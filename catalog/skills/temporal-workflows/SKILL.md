@@ -1,6 +1,7 @@
 ---
 description: Author durable Temporal workflows safely: determinism constraints, idempotent activities, versioning and retries
 profile: standard
+languages: temporal
 tags: temporal, workflows, backend, distributed-systems
 ---
 

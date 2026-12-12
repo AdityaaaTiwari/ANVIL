@@ -1,6 +1,7 @@
 ---
 description: Build Manifest V3 Chrome extensions securely: service workers, minimal permissions, messaging and storage
 profile: standard
+languages: chrome-extension
 tags: chrome, extension, browser, security
 ---
 

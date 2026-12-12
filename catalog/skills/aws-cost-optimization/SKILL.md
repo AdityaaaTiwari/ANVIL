@@ -1,6 +1,7 @@
 ---
 description: Cut AWS infrastructure bills safely across EC2/ECS/EKS, RDS, S3 storage classes, VPC NAT gateways, and data egress
 profile: standard
+languages: aws
 tags: aws, cloud, finops, cost
 ---
 

@@ -1,6 +1,7 @@
 ---
 description: Write declarative Android UIs in Jetpack Compose with unidirectional state flow, stable keys, and UI tests
 profile: standard
+languages: android
 tags: kotlin, android, mobile, ui
 ---
 

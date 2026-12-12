@@ -215,16 +215,22 @@ export interface CatalogSelection {
   profile: InstallProfile;
   /** Rule languages to include besides "common". Undefined = all languages. */
   languages?: string[];
+  /**
+   * Technologies detected in the project (see detectProjectStack). A skill, agent or command that
+   * lists stacks is installed when one of them is in `languages` or `stack`.
+   */
+  stack?: string[];
   kinds?: CatalogKind[];
 }
 
 export function selectCatalogItems(catalog: HarnessCatalog, selection: CatalogSelection): CatalogItem[] {
   const languages = selection.languages ? new Set(["common", ...selection.languages]) : undefined;
+  const applies = languages ? new Set([...languages, ...(selection.stack ?? [])]) : undefined;
   return catalog.items.filter((item) => {
     if (PROFILE_RANK[item.profile] > PROFILE_RANK[selection.profile]) return false;
     if (selection.kinds && !selection.kinds.includes(item.kind)) return false;
     if (item.kind === "rule" && languages && !languages.has(item.language ?? "common")) return false;
-    if (item.languages && languages && !item.languages.some((language) => languages.has(language))) return false;
+    if (item.languages && applies && !item.languages.some((language) => applies.has(language))) return false;
     return true;
   });
 }

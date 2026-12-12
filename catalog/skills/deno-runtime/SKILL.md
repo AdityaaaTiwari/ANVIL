@@ -1,6 +1,7 @@
 ---
 description: Write secure Deno services: least-privilege permissions, deno.json tasks, JSR/npm specifiers and strict checks
 profile: standard
+languages: deno
 tags: deno, typescript, runtime, security
 ---
 

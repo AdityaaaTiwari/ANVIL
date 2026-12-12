@@ -1,6 +1,7 @@
 ---
 description: Plan and review Terraform/OpenTofu changes safely: state, plans, modules, drift and destructive changes
 profile: standard
+languages: terraform
 tags: terraform, infrastructure, devops
 ---
 

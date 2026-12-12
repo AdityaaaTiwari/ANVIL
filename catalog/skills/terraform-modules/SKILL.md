@@ -1,6 +1,7 @@
 ---
 description: Design reusable Terraform modules with strict input/output contracts, version constraints, and native tests
 profile: standard
+languages: terraform
 tags: terraform, iac, infrastructure, modules
 ---
 

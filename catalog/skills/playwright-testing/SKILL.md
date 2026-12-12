@@ -1,6 +1,7 @@
 ---
 description: Write reliable, fast Playwright tests: user-facing locators, web-first assertions, auth storageState and tracing
 profile: standard
+languages: playwright
 tags: playwright, testing, e2e, frontend
 ---
 

@@ -1,6 +1,7 @@
 ---
 description: Build and run TypeScript apps with Bun safely: lockfiles, native APIs, Node compatibility and bun test
 profile: standard
+languages: bun
 tags: bun, typescript, runtime, tooling
 ---
 

@@ -1,6 +1,7 @@
 ---
 description: Automate reliable iOS App Store releases covering code signing, PrivacyInfo manifests, TestFlight beta, and phased rollouts
 profile: standard
+languages: swift
 tags: mobile, ios, swift, release
 ---
 

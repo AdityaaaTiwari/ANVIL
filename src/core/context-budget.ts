@@ -212,7 +212,7 @@ export async function analyzeContext(projectPath: string): Promise<ContextReport
         id: "CTX-SKILL-SPRAWL",
         file: ".claude/skills",
         message: `${skills.items.length} skills are indexed in every session.`,
-        fix: "Remove skills for stacks this repo does not use (`anvil install` only installs detected stacks).",
+        fix: "Reinstall with `anvil install --profile standard`, which adds only the skills for the stack this repo uses, or remove the ones you do not need.",
         savings: Math.round(skills.items.reduce((s, i) => s + i.tokens, 0) / 2),
       });
     const servers = Object.keys(mcpServers(jsonOf(await readText(path.join(root, ".mcp.json")))));

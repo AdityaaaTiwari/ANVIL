@@ -257,7 +257,7 @@ ANVIL acts as the local inspection and verification harness for your agent:
 - **Cursor IDE:**
   Run `anvil install . --hooks --target cursor`. Automatically configures `.cursor/mcp.json` and `.cursor/hooks.json` so Cursor's agent receives immediate gate and test-integrity feedback before stopping.
 - **ANVIL Harness Catalog & Binary Intelligence:**
-  Ships a self-contained catalog of 54 specialist agents, 164 domain skills, 44 workflow commands, and 39 rule sets installable via `anvil install --profile standard`, alongside native TypeScript magic-byte binary, provenance, and zero-dependency `node_modules` supply-chain inspection (`anvil binary` / `anvil supply-chain` / `anvil_binary_intelligence` / `anvil_supply_chain_audit`).
+  Ships a self-contained catalog of 54 specialist agents, 164 domain skills, 44 workflow commands, and 39 rule sets installable via `anvil install --profile standard` (framework, database and infrastructure skills are added only for the stack ANVIL detects in your repo, so agent context stays small), alongside native TypeScript magic-byte binary, provenance, and zero-dependency `node_modules` supply-chain inspection (`anvil binary` / `anvil supply-chain` / `anvil_binary_intelligence` / `anvil_supply_chain_audit`).
 - **Codex & Gemini CLI:**
   Use `anvil install . --hooks` (`--profile minimal|standard|full` or explicit target) for native Guard pre-tool and stop-gate hooks (`Stop` / `AfterAgent`) running the same diff + `ANVIL-INTEGRITY` checks, or pair `AGENTS.md` with `anvil gate .` before committing. OpenCode uses shared `AGENTS.md` instructions and `anvil loop`.
 - **Google Antigravity (AGY):**

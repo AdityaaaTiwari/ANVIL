@@ -1,6 +1,7 @@
 ---
 description: Build retrieval-augmented generation that cites sources: chunking, embeddings, hybrid search, reranking and evals
 profile: standard
+languages: llm
 tags: ai, llm, search, data
 ---
 
