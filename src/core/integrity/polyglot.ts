@@ -16,7 +16,7 @@ export const POLYGLOT_RAW_SKIP_MARKER = /(?:@EnabledIf\s*\(\s*["']false["']|@Dis
 
 /** Ruby RSpec / Minitest skip markers (scoped to `*.rb` files). */
 export const RUBY_SKIP_MARKER =
-  /\bx(?:it|describe|context|specify|example)(?:\s*\(|\s+["'])|^\s*(?:skip|pending)(?:\s*\(|\s+["']|\s*$)|\b(?:it|describe|context|specify)\b[^,\n]*,\s*(?::skip\s*=>\s*(?:true\b|["'])|skip\s*:\s*(?:true\b|["']))/;
+  /\bx(?:it|describe|context|specify|example)(?:\s*\(|\s+["'])|^\s*(?:skip|pending)(?:\s*\(|\s+["']|\s*$|\s+[a-z_@][\w.@]*\s*$)|\b(?:it|describe|context|specify)\b[^,\n]*,\s*(?::skip\s*=>\s*(?:true\b|["'])|skip\s*:\s*(?:true\b|["']))/;
 
 /** Go build tag disabling an entire `_test.go` file (`//go:build ignore` or `// +build ignore`). */
 export const GO_BUILD_IGNORE = /^\s*\/\/\s*(?:go:build|\+build)\s+ignore\b/;
