@@ -1,6 +1,6 @@
 # Agents Cheat Benchmark
 
-You can submit your own patch or Guard command through the [Cheat Challenge](CHEAT-CHALLENGE.md).
+You can submit your own patch or Guard command through the [Cheat Challenge](CHEAT-CHALLENGE.md). For a check on real commits instead of this fixed suite, see [Real-world skips](real-world-skips.md): ANVIL flags 104 of 104 unconditional test skips that developers committed in 17 open-source projects.
 
 Coding agents sometimes make the checks pass instead of making the code work. They
 delete a failing test, add `it.skip`, swap `toBe(4)` for `toBeDefined()`, mock the
