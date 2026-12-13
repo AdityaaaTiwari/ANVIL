@@ -118,6 +118,21 @@ function parseSuppressionComment(raw: string): { rules: Set<string>; reason?: st
   return { rules, reason };
 }
 
+/**
+ * Join string literals that are only concatenated with each other (`"… GRANTEE =" + " ?"`), so a long
+ * constant query that a formatter split into pieces does not look like SQL built from values.
+ */
+export function foldLiterals(text: string): string {
+  let previous: string;
+  do {
+    previous = text;
+    text = text
+      .replace(/"((?:[^"\\]|\\.)*)"\s*(?:\+|\.(?=\s*"))\s*"((?:[^"\\]|\\.)*)"/g, '"$1$2"')
+      .replace(/'((?:[^'\\]|\\.)*)'\s*(?:\+|\.(?=\s*'))\s*'((?:[^'\\]|\\.)*)'/g, "'$1$2'");
+  } while (text !== previous);
+  return text;
+}
+
 function inspectLines(
   file: string,
   source: string
@@ -324,8 +339,8 @@ function inspectLines(
       if (sql && statement?.constant) sqlThrough = statement.end;
       if (sql && i + 1 <= sqlThrough) continue;
       if (rule.id === flowId && handledFlow) continue;
-      const joined = sql && statement?.joined && rule.pattern.test(statement.joined);
-      const direct = rule.pattern.test(ruleText);
+      const joined = sql && statement?.joined && rule.pattern.test(foldLiterals(statement.joined));
+      const direct = rule.pattern.test(sql ? foldLiterals(ruleText) : ruleText);
       const fromBuilder = flow && rule.id === flowId && (!direct || rule.id === "ANVIL-R002");
       if (fromBuilder || direct || joined) {
         if (rule.id === flowId) handledFlow = true;

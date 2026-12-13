@@ -1,3 +1,4 @@
+import { deadAssertionIssues } from "./dead-assertions.js";
 import { createHash } from "node:crypto";
 import { readFile, realpath } from "node:fs/promises";
 import path from "node:path";
@@ -186,6 +187,7 @@ export async function checkIntegrity(
       }
     }
     if (TEST_FILE.test(file)) {
+      issues.push(...deadAssertionIssues(file, added, fullText));
       if (!isNew) {
         // Assertions that reappear word for word in another test file were moved, not lost.
         const moved = removed.filter((line) => ASSERTION.test(line) && movedLines.has(line.trim())).length;

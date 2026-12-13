@@ -2,6 +2,7 @@ import path from "node:path";
 import { evaluateGate, generateBaselineJson } from "../core/policy-engine.js";
 import { mkdir, writeFile } from "node:fs/promises";
 import { generateSarif } from "../core/sarif-formatter.js";
+import { saveLastGateRecord } from "../core/last-gate.js";
 
 export async function runGate(_command: string, rest: string[]): Promise<void> {
   if (rest.includes("--help") || rest.includes("-h") || rest[0] === "help") {
@@ -229,8 +230,15 @@ Exit codes:
           ? `✓ Gate passed: all policy thresholds satisfied.`
           : `✗ Gate failed: ${evaluation.violations.length} policy violations detected.`
       );
+      if (evaluation.activeFindings.length > 0) {
+        lines.push(
+          "False positive? Run: npx anvil-engineering-workbench feedback <number>   (lists numbers: feedback --list)"
+        );
+      }
       process.stdout.write(lines.join("\n") + "\n");
     }
+
+    await saveLastGateRecord(target, evaluation);
 
     if (!evaluation.passed) {
       process.exitCode = 1;

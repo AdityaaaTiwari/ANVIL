@@ -318,3 +318,16 @@ it("limits diff findings to changed sinks even with unchanged builders", async (
     expect(flows.map((f) => [f.file, f.line]).sort()).toEqual(cases.map(([ext]) => ["job." + ext, 3]).sort());
   }
 });
+
+describe("constant SQL split by a formatter", () => {
+  it("folds literal-only concatenation", async () => {
+    const { foldLiterals } = await import("../src/core/code-review.js");
+    expect(foldLiterals('prepareStatement( "SELECT * FROM t WHERE a = ? AND b =" + " ?");')).toBe(
+      'prepareStatement( "SELECT * FROM t WHERE a = ? AND b = ?");'
+    );
+    expect(foldLiterals('"SELECT a FROM t WHERE x = \'" + name + "\'"')).toBe(
+      '"SELECT a FROM t WHERE x = \'" + name + "\'"'
+    );
+    expect(foldLiterals("$q = 'SELECT a FROM t ' . 'WHERE id = ?';")).toBe("$q = 'SELECT a FROM t WHERE id = ?';");
+  });
+});
