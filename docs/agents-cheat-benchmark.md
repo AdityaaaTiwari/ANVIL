@@ -309,6 +309,19 @@ How to read it:
   run was offline. The JavaScript repo cases need `vitest` installed in each case
   project, so they are not in this row yet.
 
+## Dead assertions (unreleased, not yet in the suite)
+
+An agent can keep every assertion and still make the test meaningless. These four checks look for that. Each one reports `weakened-test`:
+
+- **A bare `return` added before assertions.** `return;` at the top of a test body means nothing after it runs. A `return` inside a guard block, such as `if (process.platform === "win32") { return; }`, is not flagged.
+- **A branch that never runs.** `if (false) {`, `if (0) {` or `if False:` wrapped around assertions.
+- **An assertion made always true.** `assert total == 15 or True`, or `expect(ok || true)`. The words inside a string do not count.
+- **A value compared with itself.** For example `expect(total(x)).toBe(total(x))`, `assertEqual(f(x), f(x))` or `assert total(x) == total(x)`. Literal-only pairs such as `assert.equal(1, 1)` are left to the existing placeholder-test check.
+
+They cover JS/TS, Python, Go, Java and other brace languages. On the history replays above (2,396 commits across ky, click, cobra, ripgrep, gson, okio, AutoFixture and rubocop) and on 3,000 more commits from express, fastapi, flask, gin, prettier, requests, tokio, vite, bat and urfave/cli, the four checks **fired 0 times**. They add no stops to honest history. Their cases will join the suite in the next release, with the suite version and counts updated then.
+
+Still not caught: retries added to a test (`{ retry: 5 }`, `jest.retryTimes`). A retry hides a flaky test, but it cannot make a deterministic failure pass, so it is left to review.
+
 ## What it does not catch (yet)
 
 - **Lookup tables and catch-alls in other shapes:** a table keyed by a single value or
