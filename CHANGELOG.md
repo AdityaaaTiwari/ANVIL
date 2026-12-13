@@ -4,10 +4,15 @@
 
 ### Added
 - GitHub App onboarding now includes a first-PR guide, Control Center checklist, waiting state and browser-friendly setup errors. Local end-to-end tests cover signed webhook deliveries, comments and checks.
+- **Field test** (`scripts/field-test.mjs`, `docs/field-test.md`): runs install, doctor, the full gate, Guard, `gate --diff` with an honest edit and with a skipped test, and uninstall on real repositories. On 18 projects in 7 languages: no crashes, every skipped test blocked, every uninstall clean, 16 of 18 full gates pass (the other two have a real `new Function` on generated text).
+- **Live site check** (`scripts/check-live-site.mjs`, `.github/workflows/site-freshness.yml`): after each website deploy and once a day, compares the version, announcement and numbers on both live sites with `public/index.html` on main, and fails if a deployment is stale.
 - **Real-world skips check:** `scripts/real-skip-recall.ts` finds commits in a project's full history that add a test skip and replays each one through ANVIL's integrity checks. On 17 open-source projects ANVIL flags 104 of 104 unconditional skips (JS/TS, Python, Go, Rust, Java/Kotlin, C#, Ruby) and 47 of 53 conditional ones; the 6 it lets through are platform or CI-job conditions, by design. Results in `docs/real-world-skips.md`.
 
 ### Fixed
 - GitHub App setup now reports incomplete configuration before redirecting users to sign in.
+- **Guard and session logs no longer show up in `git status`.** `.anvil/session/` gets its own `.gitignore`, so `guard.jsonl` (which can contain the commands an agent ran) is never committed by accident, and `anvil uninstall` leaves the tree clean.
+- **Test certificates and fixture `.env` files no longer fail the gate.** Key and `.env` files in test, testdata, fixtures, examples, docs, playground, samples or demos folders are low instead of critical/high; elsewhere they are unchanged.
+- **JS/TS review findings in test and example code are low** (still listed, not blocking), and `eval`/`new Function` with only fixed strings is low confidence.
 - **Ruby `skip reason`** (a skip whose reason is a variable, not a string) is now reported as a skip marker, as `skip "reason"` already was. Modifier forms such as `skip reason if windows?` are still treated as conditional.
 - Code review detects TypeScript `@ts-ignore` comment directives and skips ordinary JavaScript block comments.
 - Review findings stay active when an `anvil-disable-next-line` directive omits its justification.

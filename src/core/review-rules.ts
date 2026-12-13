@@ -387,7 +387,9 @@ export function isCommentLine(extension: string, line: string): boolean {
 /** Tests, fixtures and examples: the language rules are about code that ships. */
 export function isTestOrExamplePath(file: string): boolean {
   return (
-    /(?:^|\/)(?:tests?|spec|specs|__tests__|testdata|test-data|fixtures?|examples?|docs?|benchmarks?)\//i.test(file) ||
+    /(?:^|\/)(?:tests?|spec|specs|__tests__|testdata|test-data|fixtures?|examples?|docs?|benchmarks?|playgrounds?|samples?|demos?)\//i.test(
+      file
+    ) ||
     /(?:^|\/)(?:test_[^/]*\.py|[^/]*_test\.(?:py|go|rb)|[^/]*_spec\.rb|[^/]*Tests?\.(?:java|kt|cs)|[^/]*\.(?:test|spec)\.[cm]?[jt]sx?|conftest\.py)$/i.test(
       file
     )

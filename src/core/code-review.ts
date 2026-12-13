@@ -209,6 +209,15 @@ function inspectLines(
     }
 
     if (ruleId === "ANVIL-R001") {
+      // eval("1 + 1") or new Function("a", "return a") evaluate fixed text, not generated strings.
+      // One literal, then ", literal" pairs: no nested quantifier, so no catastrophic backtracking.
+      const literal = String.raw`(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\x60[^\x60$]*\x60)`;
+      const fixedText = new RegExp(
+        String.raw`(?:^|[^\w$.])(?:eval|new\s+Function)\s*\(\s*${literal}(?:\s*,\s*${literal})*\s*\)`
+      );
+      if (fixedText.test(trimmed)) {
+        return "low";
+      }
       if (/(?:^|[^\w$.])(?:eval\s*\([^)]*|new\s+Function\s*\()/.test(trimmed)) {
         return "high";
       }
@@ -244,7 +253,8 @@ function inspectLines(
   const extension = path.extname(file).toLowerCase();
   const isJs = JS_SOURCE.test(file);
   // JS/TS keep their original rules everywhere; the language rules skip tests, fixtures and examples.
-  const languageRules = isTestOrExamplePath(file)
+  const testOrExample = isTestOrExamplePath(file);
+  const languageRules = testOrExample
     ? []
     : LANGUAGE_RULES.filter((rule) => rule.extensions.includes(extension)).map((rule) => ({
         id: rule.id,
@@ -328,10 +338,11 @@ function inspectLines(
         }
         findings.push({
           ruleId: rule.id,
-          severity: rule.severity,
+          // JS/TS rules still run on tests, fixtures and examples, but there they inform and do not block.
+          severity: isJs && testOrExample ? "low" : rule.severity,
           file,
           line: i + 1,
-          title: rule.title,
+          title: isJs && testOrExample ? `${rule.title} (test or example code)` : rule.title,
           evidence: line.trim().slice(0, 240),
           recommendation: rule.recommendation,
           confidence: ownRuleIds.has(rule.id)

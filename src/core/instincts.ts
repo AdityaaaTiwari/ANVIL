@@ -4,6 +4,7 @@ import { appendFile, lstat, mkdir, readFile, rename, rm, writeFile } from "node:
 import path from "node:path";
 import { promisify } from "node:util";
 import { globalMemoryRoot } from "./project-memory.js";
+import { ensureLogDirectory } from "./session-dir.js";
 
 /**
  * Instincts: small, evidence-backed behaviours ANVIL learns from a project.
@@ -167,7 +168,7 @@ export type Observation =
 export async function recordObservation(root: string, observation: Observation): Promise<void> {
   try {
     const file = path.join(root, OBSERVATIONS_PATH);
-    await mkdir(path.dirname(file), { recursive: true });
+    await ensureLogDirectory(path.dirname(file));
     try {
       if ((await lstat(file)).size > 4 * 1024 * 1024) return;
     } catch {
