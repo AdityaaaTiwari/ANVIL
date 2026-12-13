@@ -1,5 +1,10 @@
 # ANVIL Changelog
 
+## Unreleased
+
+### Added
+- Code review now checks multi-line SQL statements and follows SQL and shell strings through one local variable for up to 40 lines.
+
 ## 2.6.1 — Tested on real code: real-world skips, field test on 18 repositories, GitHub App onboarding (December 2026)
 
 ### Added
