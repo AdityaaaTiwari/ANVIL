@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { trackDataflow } from "./review-dataflow.js";
 import { analyzeGitChanges } from "./git-intelligence.js";
 import {
   LANGUAGE_RULES,
@@ -20,6 +21,7 @@ export interface ReviewFinding {
   line: number;
   title: string;
   evidence: string;
+  builderLine?: number;
   recommendation: string;
   confidence: RuleConfidence;
 }
@@ -114,6 +116,48 @@ function parseSuppressionComment(raw: string): { rules: Set<string>; reason?: st
     }
   }
   return { rules, reason };
+}
+
+/**
+ * Join string literals that are only concatenated with each other (`"… GRANTEE =" + " ?"`), so a long
+ * constant query that a formatter split into pieces does not look like SQL built from values.
+ */
+export function foldLiterals(text: string): string {
+  // A single linear scan (no backtracking regex): copy text through, and when a closing quote is
+  // followed only by spaces, `+` (or PHP `.`) and the same opening quote, drop that join.
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const quote = text[i]!;
+    if (quote !== '"' && quote !== "'") {
+      out += quote;
+      i++;
+      continue;
+    }
+    out += quote;
+    i++;
+    for (;;) {
+      while (i < text.length && text[i] !== quote) {
+        if (text[i] === "\\" && i + 1 < text.length) out += text[i++];
+        out += text[i++];
+      }
+      if (i >= text.length) return out;
+      let j = i + 1;
+      while (text[j] === " " || text[j] === "\t") j++;
+      if (text[j] === "+" || text[j] === ".") {
+        j++;
+        while (text[j] === " " || text[j] === "\t") j++;
+        if (text[j] === quote) {
+          i = j + 1;
+          continue;
+        }
+      }
+      out += quote;
+      i++;
+      break;
+    }
+  }
+  return out;
 }
 
 function inspectLines(
@@ -271,9 +315,15 @@ function inspectLines(
   const activeRules: ReviewRuleDef[] = [...(isJs ? rules : []), ...languageRules];
   const ownRuleIds = new Set(rules.map((rule) => rule.id));
   const insideStrings = languageRules.length ? multilineStringLines(extension, lines) : new Set<number>();
+  const track = testOrExample ? undefined : trackDataflow(extension, lines);
+  const reported = new Set<number>();
+  let sqlThrough = 0;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
+    const statement = insideStrings.has(i) ? undefined : track?.(line, i + 1);
+    const flow = statement?.flow && !reported.has(statement.flow.line) ? statement.flow : undefined;
+    const flowId = flow ? (flow.kind === "sql" ? "ANVIL-R007" : isJs ? "ANVIL-R002" : "ANVIL-R008") : undefined;
     let code = line;
     if (isJs && isCommentLine(extension, line)) {
       const end = line.trimStart().startsWith("//") ? -1 : line.indexOf("*/");
@@ -307,10 +357,23 @@ function inspectLines(
       }
     }
 
+    let handledFlow = false;
+    const start = findings.length;
     for (const rule of activeRules) {
       const ruleUpper = rule.id.toUpperCase();
       const ruleText = rule.id === "ANVIL-R004" ? line : code;
-      if (rule.pattern.test(ruleText)) {
+      const sql = rule.id === "ANVIL-R007";
+      if (sql && statement?.constant) sqlThrough = statement.end;
+      if (sql && i + 1 <= sqlThrough) continue;
+      if (rule.id === flowId && handledFlow) continue;
+      const joined = sql && statement?.joined && rule.pattern.test(foldLiterals(statement.joined));
+      const direct = rule.pattern.test(sql ? foldLiterals(ruleText) : ruleText);
+      const fromBuilder = flow && rule.id === flowId && (!direct || rule.id === "ANVIL-R002");
+      if (fromBuilder || direct || joined) {
+        if (rule.id === flowId) handledFlow = true;
+        // A suppression also consumes the match so it cannot resurface at the sink.
+        if (sql || rule.id === "ANVIL-R008") reported.add(i + 1);
+        if (sql && statement?.joined) sqlThrough = statement.end;
         if (fileDisabled.has("ALL") || fileDisabled.has(ruleUpper)) {
           suppressions.push({
             file,
@@ -333,21 +396,31 @@ function inspectLines(
           continue;
         }
 
-        if (findings.some((finding) => finding.file === file && finding.line === i + 1 && finding.ruleId === rule.id)) {
+        if (findings.length > start && findings.slice(start).some((f) => f.ruleId === rule.id)) {
           continue;
         }
         findings.push({
           ruleId: rule.id,
           // JS/TS rules still run on tests, fixtures and examples, but there they inform and do not block.
-          severity: isJs && testOrExample ? "low" : rule.severity,
+          severity: fromBuilder ? "high" : isJs && testOrExample ? "low" : rule.severity,
           file,
           line: i + 1,
           title: isJs && testOrExample ? `${rule.title} (test or example code)` : rule.title,
-          evidence: line.trim().slice(0, 240),
+          evidence: fromBuilder
+            ? `${line.trim()} — '${flow.variable}' built from values on line ${flow.line}`
+            : (joined ? statement.joined! : line).trim().slice(0, 240),
+          ...(fromBuilder
+            ? { builderLine: flow.line }
+            : joined || (sql && statement?.sqlBuilder)
+              ? { builderLine: i + 1 }
+              : {}),
           recommendation: rule.recommendation,
-          confidence: ownRuleIds.has(rule.id)
-            ? calculateConfidence(rule.id, rule.baseConfidence, ruleText)
-            : rule.baseConfidence,
+          confidence:
+            fromBuilder || joined
+              ? "medium"
+              : ownRuleIds.has(rule.id)
+                ? calculateConfidence(rule.id, rule.baseConfidence, ruleText)
+                : rule.baseConfidence,
         });
       }
     }

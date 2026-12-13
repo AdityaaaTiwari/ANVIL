@@ -32,29 +32,35 @@ Run it yourself:
 npx tsx scripts/vuln-app-recall.ts <that folder>
 ```
 
-## Results (ANVIL main, 428bfdd)
+## Results
 
-Caught: **33 of 48 flaws**, including **33 of the 37 line-local ones** (inline, inline-multiline and one-hop).
+| | Caught | Line-local (inline, inline-multiline, one-hop) |
+|---|---|---|
+| ANVIL 2.6.1 (main 428bfdd) | 33 / 48 | 33 / 37 |
+| With multi-line statements and one-hop data flow (unreleased) | **37 / 48** | **37 / 37** |
 
-| Category | Caught |
-|---|---|
-| inline | 12 / 12 |
-| one-hop | 21 / 24 |
-| inline-multiline | 0 / 1 |
-| orm-fragment | 0 / 1 |
-| cross-function | 0 / 4 |
-| raw-query | 0 / 4 |
-| nosql | 0 / 2 |
+| Category | 2.6.1 | Unreleased |
+|---|---|---|
+| inline | 12 / 12 | 12 / 12 |
+| one-hop | 21 / 24 | 24 / 24 |
+| inline-multiline | 0 / 1 | 1 / 1 |
+| orm-fragment | 0 / 1 | 0 / 1 |
+| cross-function | 0 / 4 | 0 / 4 |
+| raw-query | 0 / 4 | 0 / 4 |
+| nosql | 0 / 2 | 0 / 2 |
 
-Most one-hop SQL flaws are caught because the line that builds the query already matches ANVIL-R007. The four line-local misses are these:
+In 2.6.1, most one-hop SQL flaws were already caught, because the line that builds the query matches ANVIL-R007. Four were not:
+- two WebGoat queries that a formatter split across lines (`String query =` / `"SELECT … '"` / `+ name`);
+- WebGoat challenge 5, where `prepareStatement(` has the concatenation on the next lines;
+- PyGoat's `command = f"nslookup {domain}"`, run two lines later by `subprocess.Popen(command, shell=True)`.
 
-- **Two WebGoat SQL builders a formatter split across lines** (`String query =` / `"SELECT … '"` / `+ name`). Neither line on its own looks like built SQL.
-- **WebGoat challenge 5.** `prepareStatement(` has the concatenation on the following lines.
-- **PyGoat's command lab.** `command = f"nslookup {domain}"` is passed to `subprocess.Popen(command, shell=True)` two lines later.
+The unreleased review joins statements that span lines and follows a string through one local variable to the SQL or shell call. It catches all four. On WebGoat it also reports two flaws outside the labelled lessons: the JWT `kid` header lookup (`"… WHERE id = '" + kid + "'"`) and the `ORDER BY` column in the SQL-mitigation lesson. Both are real injection points.
 
-The other 11 misses are out of reach for line-based rules: cross-function flow, raw queries from the request, NoSQL, and one ORM fragment. For those, import Semgrep or CodeQL results with `anvil gate --import-sarif`.
+Measuring this also found a false positive in the new code. A constant query that a formatter split into `"… GRANTEE =" + " ?"` looked like a built string. Literal-only concatenation is now joined before the SQL rules run.
 
-The apps also produce other high or medium findings: DVWA 32, PyGoat 7, RailsGoat 15, NodeGoat 1, WebGoat 14. They are not judged here, because these apps are full of deliberate flaws of other kinds. Precision is measured on real projects instead; see [field-test.md](field-test.md) and [rule-confidence-catalog.md](rule-confidence-catalog.md).
+The 11 flaws still missed need flow across functions, taint tracking from the request, or rules ANVIL does not have yet (NoSQL, ORM fragments). Semgrep or CodeQL results can be imported for those with `anvil gate --import-sarif`.
+
+Other high or medium findings in these apps are not judged (DVWA 32, PyGoat 7, RailsGoat 15, NodeGoat 1, WebGoat 15), because the apps are full of deliberate flaws of other kinds. Precision is measured on real projects instead. On 18 real repositories (bat, urfave/cli, express, fastapi, flask, gin, prettier, requests, tokio, vite, AutoFixture, click, cobra, gson, ky, okio, ripgrep and rubocop), the new data-flow checks add **0 high findings**. See also [field-test.md](field-test.md) and [rule-confidence-catalog.md](rule-confidence-catalog.md).
 
 ## Limits
 

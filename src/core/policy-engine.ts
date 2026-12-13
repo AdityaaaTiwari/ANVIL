@@ -505,6 +505,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
     });
   }
 
+  const flowFindings = new Set<NormalizedFinding>();
   for (const r of reviewReport.findings) {
     const normFile = r.file.replace(/\\/g, "/");
     const snippet = r.evidence;
@@ -512,7 +513,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
     const fp = computeFindingFingerprint("review", r.ruleId, normFile, r.line, snippet);
     const legacyFp = `review:${r.ruleId}:${normFile}:${r.line}`;
 
-    allFindings.push({
+    const finding: NormalizedFinding = {
       id: r.ruleId,
       source: "review",
       severity: r.severity,
@@ -524,7 +525,9 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
       snippetHash,
       fingerprint: fp,
       legacyFingerprint: legacyFp,
-    });
+    };
+    allFindings.push(finding);
+    if (r.builderLine) flowFindings.add(finding);
   }
 
   // AI-agent configuration: instruction files, Claude settings and hooks, MCP server configs.
@@ -622,6 +625,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   const suppressedFindings: NormalizedFinding[] = [];
   let suppressedByDiffCount = 0;
   let outsideChangedLines = 0;
+  let flowLines = changedLines;
   const resolvedTarget = path.resolve(targetPath);
 
   for (const f of allFindings) {
@@ -636,6 +640,14 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
       if (!changedFilesSet.has(relFile) && !changedFilesSet.has(normFile)) {
         suppressedByDiffCount++;
         continue;
+      }
+      // Variable flows always require a changed sink, even in a file-scoped diff.
+      if (!changedLines && diffBase && flowFindings.has(f)) {
+        flowLines ??= await changedLinesSince(targetPath, diffBase);
+        if (!isChangedLine(flowLines, relFile, f.line)) {
+          suppressedByDiffCount++;
+          continue;
+        }
       }
       // Line-level scope: a finding the change did not add (an untouched line of a changed file) does not count.
       // Findings about the whole file (supply chain) have no line of their own and always count.

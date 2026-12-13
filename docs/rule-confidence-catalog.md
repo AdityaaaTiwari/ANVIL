@@ -92,7 +92,15 @@ These rules match only the **unsafe shape**: a SQL statement or shell command bu
 
 Suppress a reviewed line with `# anvil-disable-next-line ANVIL-R008 -- reason` (or `//` in C-style languages).
 
-**Measured precision (December 2026).** On 18 real open-source repositories (ky, click, cobra, ripgrep, gson, okio, AutoFixture, rubocop, bat, urfave/cli, express, fastapi, flask, gin, prettier, requests, tokio, vite), the language rules report **0 high findings** and 2 medium ones (`yaml.unsafe_load` in a FastAPI docs script, which is what the rule describes). On five deliberately vulnerable apps they report: DVWA 11 high / 31 medium, RailsGoat 2 high, PyGoat 1 high / 2 medium, WebGoat 8 medium, NodeGoat 0 (its flaws are `eval` and NoSQL injection; `eval` is ANVIL-R001). Line-based patterns miss a value that flows through several variables; use `--import-sarif` with Semgrep or CodeQL for full data-flow analysis.
+**Measured precision (December 2026).** On 18 real open-source repositories (ky, click, cobra, ripgrep, gson, okio, AutoFixture, rubocop, bat, urfave/cli, express, fastapi, flask, gin, prettier, requests, tokio, vite), the language rules report **0 high findings** and 2 medium ones (`yaml.unsafe_load` in a FastAPI docs script, which is what the rule describes). On five deliberately vulnerable apps they report: DVWA 11 high / 31 medium, RailsGoat 2 high, PyGoat 1 high / 2 medium, WebGoat 8 medium, NodeGoat 0 (its flaws are `eval` and NoSQL injection; `eval` is ANVIL-R001). These measurements predate the multi-line checks below.
+
+### Multi-line statements and one-hop data flow
+
+ANVIL joins up to 15 physical lines of a statement. It recognizes formatted SQL assignments and calls with inline SQL split across lines. R007 reports the line where the SQL call starts, or the first line of a standalone SQL assignment. If an assignment already has a finding, passing that variable to a query method does not produce another one.
+
+For other SQL builders and for shell commands, ANVIL follows one plain variable to a matching call in the same file and function, up to **40 lines** later. For example, a Python f-string passed through a variable to `subprocess.Popen` with `shell=True` is reported at the call, with the assignment line in the evidence. In `--diff`, the reported line must have changed. Put a justified suppression on that line or immediately above it.
+
+The latest assignment wins. Function keywords, method signatures and closing braces reset tracking, so nested blocks can end it early. Numeric literals and all-caps names are treated as constants. These heuristics do not follow multiple variables, object fields or flows across functions or files, and do not establish request-to-sink taint. For deeper analysis, import Semgrep or CodeQL results with `--import-sarif`.
 
 ---
 

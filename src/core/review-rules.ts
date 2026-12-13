@@ -32,7 +32,16 @@ const PHP = [".php"];
 const JS = [".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"];
 
 /** A SQL keyword that starts or clearly belongs to a statement. */
-const SQL = String.raw`(?:SELECT\s[^"'\x60]*\bFROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|\bWHERE\b|\bORDER\s+BY\b)`;
+export const SQL = String.raw`(?:SELECT\s[^"'\x60]*\bFROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|\bWHERE\b|\bORDER\s+BY\b)`;
+
+/** Shared method names for literal and plain-variable SQL arguments. */
+export const SQL_METHODS = {
+  js: String.raw`query|execute|raw|unsafe|\$queryRawUnsafe|\$executeRawUnsafe`,
+  jvm: String.raw`executeQuery|executeUpdate|executeLargeUpdate|execute|addBatch|prepareStatement|createQuery|createNativeQuery`,
+  ruby: String.raw`where|having|order|group|joins|find_by_sql|exec_query|execute|select_all|select_value`,
+  php: String.raw`query|exec|prepare`,
+  python: String.raw`execute|executemany|executescript|raw|text`,
+};
 /** A complete "..." or '...' literal that contains `inner`. */
 const quoted = (inner: string) => String.raw`(?:"[^"]*${inner}[^"]*"|'[^']*${inner}[^']*')`;
 /** A Python f-string that contains `inner` and then a {placeholder}. */
@@ -40,9 +49,17 @@ const fString = (inner: string) => String.raw`f(?:"[^"]*${inner}[^"]*\{|'[^']*${
 /** A Python string built from values: an f-string, or a literal followed by %, + or .format(. */
 const PY_BUILT = String.raw`(?:f["']|(?:"[^"]*"|'[^']*')\s*(?:%|\+|\.format\s*\())`;
 /** Two SQL keywords that belong together, so an English sentence rarely matches. */
-const SQL_PAIR = String.raw`(?:\bSELECT\s[^"'\x60]*?\bFROM\s+[\w."\x60\[]|\bINSERT\s+INTO\s+[\w."\x60\[]|\bUPDATE\s+[\w."\x60\[]+\s+SET\s|\bDELETE\s+FROM\s+[\w."\x60\[])`;
+export const SQL_PAIR = String.raw`(?:\bSELECT\s[^"'\x60]*?\bFROM\s+[\w."\x60\[]|\bINSERT\s+INTO\s+[\w."\x60\[]|\bUPDATE\s+[\w."\x60\[]+\s+SET\s|\bDELETE\s+FROM\s+[\w."\x60\[])`;
 const SQL_RECOMMENDATION =
   "Pass values as query parameters (placeholders such as ?, $1, %s or @name) instead of building the SQL string from them.";
+export const SHELL_CALLS = {
+  python: String.raw`run|call|check_call|check_output|Popen`,
+  go: String.raw`\bexec\.Command(?:Context)?\s*\(\s*(?:\w+\s*,\s*)?"(?:sh|bash|zsh|cmd(?:\.exe)?|powershell(?:\.exe)?|pwsh)"\s*,\s*"(?:-c|\/c|\/C|-Command)"\s*,`,
+  jvm: String.raw`\bRuntime\.getRuntime\(\)\.exec\s*\(`,
+  cs: String.raw`\bProcess\.Start\s*\(\s*"(?:cmd(?:\.exe)?|bash|sh|powershell(?:\.exe)?|pwsh)"\s*,`,
+  ruby: String.raw`Open3\.(?:capture2e?|capture3|popen2e?|popen3)`,
+  php: String.raw`shell_exec|exec|system|passthru|popen|proc_open`,
+};
 const SHELL_RECOMMENDATION =
   "Run the program directly with an argument list and no shell, or validate the value against an allow-list first.";
 
@@ -55,7 +72,7 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     title: "SQL statement built from a string with values in it",
     extensions: PY,
     pattern: new RegExp(
-      String.raw`\.(?:execute|executemany|executescript|raw|text)\s*\(\s*(?:${fString(SQL)}|${quoted(SQL)}\s*(?:%\s*[\w(]|\+\s*\w|\.format\s*\())`,
+      String.raw`\.(?:${SQL_METHODS.python})\s*\(\s*(?:${fString(SQL)}|${quoted(SQL)}\s*(?:%\s*[\w(]|\+\s*\w|\.format\s*\())`,
       "i"
     ),
     recommendation: SQL_RECOMMENDATION,
@@ -78,10 +95,7 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     confidence: "high",
     title: "SQL statement built from a string with values in it",
     extensions: JVM,
-    pattern: new RegExp(
-      String.raw`\.(?:executeQuery|executeUpdate|executeLargeUpdate|execute|addBatch|prepareStatement|createQuery|createNativeQuery)\s*\(\s*"[^"]*${SQL}[^"]*(?:"\s*\+|\$\{?\w)`,
-      "i"
-    ),
+    pattern: new RegExp(String.raw`\.(?:${SQL_METHODS.jvm})\s*\(\s*"[^"]*${SQL}[^"]*(?:"\s*\+|\$\{?\w)`, "i"),
     recommendation: SQL_RECOMMENDATION,
   },
   {
@@ -102,10 +116,7 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     confidence: "high",
     title: "SQL statement built from a string with values in it",
     extensions: RB,
-    pattern: new RegExp(
-      String.raw`(?:\.(?:where|having|order|group|joins|find_by_sql|exec_query|execute|select_all|select_value)|\bconnection\.execute)\s*\(?\s*"[^"]*#\{`,
-      "i"
-    ),
+    pattern: new RegExp(String.raw`(?:\.(?:${SQL_METHODS.ruby})|\bconnection\.execute)\s*\(?\s*"[^"]*#\{`, "i"),
     recommendation: 'Use placeholders (where("name = ?", name)) or a hash condition instead of interpolating values.',
   },
   {
@@ -115,7 +126,7 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     title: "SQL statement built from a string with values in it",
     extensions: PHP,
     pattern: new RegExp(
-      String.raw`(?:\bmysqli?_query\s*\(\s*\$\w+\s*,|->(?:query|exec|prepare)\s*\()\s*(?:"[^"]*${SQL}[^"]*\$\w|${quoted(SQL)}\s*\.\s*\$)`,
+      String.raw`(?:\bmysqli?_query\s*\(\s*\$\w+\s*,|->(?:${SQL_METHODS.php})\s*\()\s*(?:"[^"]*${SQL}[^"]*\$\w|${quoted(SQL)}\s*\.\s*\$)`,
       "i"
     ),
     recommendation: SQL_RECOMMENDATION,
@@ -127,7 +138,7 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     title: "SQL statement built from a string with values in it",
     extensions: JS,
     pattern: new RegExp(
-      String.raw`\.(?:query|execute|raw|unsafe|\$queryRawUnsafe|\$executeRawUnsafe)\s*\(\s*(?:\x60[^\x60]*${SQL}[^\x60]*\$\{|${quoted(SQL)}\s*\+)`,
+      String.raw`\.(?:${SQL_METHODS.js})\s*\(\s*(?:\x60[^\x60]*${SQL}[^\x60]*\$\{|${quoted(SQL)}\s*\+)`,
       "i"
     ),
     recommendation: SQL_RECOMMENDATION,
@@ -195,7 +206,7 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     title: "Shell command built from a string with values in it",
     extensions: PY,
     pattern: new RegExp(
-      String.raw`\bos\.(?:system|popen)\s*\(\s*${PY_BUILT}|\bsubprocess\.(?:getoutput|getstatusoutput)\s*\(\s*${PY_BUILT}|\bsubprocess\.(?:run|call|check_call|check_output|Popen)\s*\(\s*${PY_BUILT}.*\bshell\s*=\s*True\b`
+      String.raw`\bos\.(?:system|popen)\s*\(\s*${PY_BUILT}|\bsubprocess\.(?:getoutput|getstatusoutput)\s*\(\s*${PY_BUILT}|\bsubprocess\.(?:${SHELL_CALLS.python})\s*\(\s*${PY_BUILT}.*\bshell\s*=\s*True\b`
     ),
     recommendation: SHELL_RECOMMENDATION,
   },
@@ -206,8 +217,7 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     confidence: "high",
     title: "Shell command built from a string with values in it",
     extensions: GO,
-    pattern:
-      /\bexec\.Command(?:Context)?\s*\(\s*(?:\w+\s*,\s*)?"(?:sh|bash|zsh|cmd(?:\.exe)?|powershell(?:\.exe)?|pwsh)"\s*,\s*"(?:-c|\/c|\/C|-Command)"\s*,\s*(?:fmt\.Sprintf\s*\(|"[^"]*"\s*\+|\w+\s*\+)/,
+    pattern: new RegExp(String.raw`${SHELL_CALLS.go}\s*(?:fmt\.Sprintf\s*\(|"[^"]*"\s*\+|\w+\s*\+)`),
     recommendation: SHELL_RECOMMENDATION,
   },
   {
@@ -216,7 +226,7 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     confidence: "high",
     title: "Shell command built from a string with values in it",
     extensions: JVM,
-    pattern: /\bRuntime\.getRuntime\(\)\.exec\s*\(\s*(?:"[^"]*(?:"\s*\+|\$\{?\w)|\w+\s*\+)/,
+    pattern: new RegExp(String.raw`${SHELL_CALLS.jvm}\s*(?:"[^"]*(?:"\s*\+|\$\{?\w)|\w+\s*\+)`),
     recommendation: SHELL_RECOMMENDATION,
   },
   {
@@ -225,8 +235,7 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     confidence: "high",
     title: "Shell command built from a string with values in it",
     extensions: CS,
-    pattern:
-      /\bProcess\.Start\s*\(\s*"(?:cmd(?:\.exe)?|bash|sh|powershell(?:\.exe)?|pwsh)"\s*,\s*(?:\$@?"[^"]*\{|"[^"]*"\s*\+)/i,
+    pattern: new RegExp(String.raw`${SHELL_CALLS.cs}\s*(?:\$@?"[^"]*\{|"[^"]*"\s*\+)`, "i"),
     recommendation: SHELL_RECOMMENDATION,
   },
   {
@@ -235,8 +244,9 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     confidence: "high",
     title: "Shell command built from a string with values in it",
     extensions: RB,
-    pattern:
-      /\b(?:system|exec|spawn)\s*\(?\s*"[^"]*#\{|\b(?:IO\.popen|Open3\.(?:capture2e?|capture3|popen2e?|popen3))\s*\(\s*"[^"]*#\{/,
+    pattern: new RegExp(
+      String.raw`\b(?:system|exec|spawn)\s*\(?\s*"[^"]*#\{|\b(?:IO\.popen|${SHELL_CALLS.ruby})\s*\(\s*"[^"]*#\{`
+    ),
     recommendation: SHELL_RECOMMENDATION,
   },
   {
@@ -257,8 +267,9 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     confidence: "high",
     title: "Shell command built from a string with values in it",
     extensions: PHP,
-    pattern:
-      /\b(?:shell_exec|exec|system|passthru|popen|proc_open)\s*\(\s*(?:"[^"]*\$\w|(?:"[^"]*"|'[^']*')\s*\.\s*\$|\$\w+\s*\.)/,
+    pattern: new RegExp(
+      String.raw`\b(?:${SHELL_CALLS.php})\s*\(\s*(?:"[^"]*\$\w|(?:"[^"]*"|'[^']*')\s*\.\s*\$|\$\w+\s*\.)`
+    ),
     recommendation: SHELL_RECOMMENDATION,
   },
 

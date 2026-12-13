@@ -48,6 +48,8 @@ function trackedFiles(repo) {
 }
 
 const nodeBaseline = stats(Array.from({ length: runs }, () => time(() => spawnSync(process.execPath, ["-e", ""]))));
+// Measure full source review, including variable tracking, without writing review snapshots.
+const { reviewProject } = await import("../dist/core/code-review.js");
 const results = [];
 for (const repo of repos) {
   const root = path.resolve(repo);
@@ -68,7 +70,14 @@ for (const repo of repos) {
   }
   const fullRuns = Math.max(3, Math.min(runs, 5));
   const gate = stats(Array.from({ length: fullRuns }, () => time(() => node(["gate", "."], root))));
+  const reviewTimes = [];
+  for (let i = 0; i < fullRuns; i++) {
+    const start = process.hrtime.bigint();
+    await reviewProject(root, { all: true });
+    reviewTimes.push(Number(process.hrtime.bigint() - start) / 1e6);
+  }
   results.push({
+    review: stats(reviewTimes),
     repo: path.basename(root),
     trackedFiles: files.length,
     guardPreTool: guard,
@@ -88,9 +97,9 @@ if (json) {
 } else {
   console.log(`Machine: ${machine.os}, ${machine.cpu} x${machine.cores}, Node ${machine.node}`);
   console.log(`Node start-up alone: median ${nodeBaseline.median} ms`);
-  console.log("repo | files | Guard pre-tool median/p95 | gate --diff median/p95 | full gate median/p95 (ms)");
+  console.log("repo | files | Guard pre-tool median/p95 | gate --diff median/p95 | full gate median/p95 | review median/p95 (ms)");
   for (const r of results)
     console.log(
-      `${r.repo} | ${r.trackedFiles} | ${r.guardPreTool.median}/${r.guardPreTool.p95} | ${r.gateDiff ? `${r.gateDiff.median}/${r.gateDiff.p95}` : "n/a"} | ${r.gateFull.median}/${r.gateFull.p95}`
+      `${r.repo} | ${r.trackedFiles} | ${r.guardPreTool.median}/${r.guardPreTool.p95} | ${r.gateDiff ? `${r.gateDiff.median}/${r.gateDiff.p95}` : "n/a"} | ${r.gateFull.median}/${r.gateFull.p95} | ${r.review.median}/${r.review.p95}`
     );
 }
