@@ -1,6 +1,6 @@
 # ANVIL Changelog
 
-## Unreleased
+## 2.6.1 — Tested on real code: real-world skips, field test on 18 repositories, GitHub App onboarding (December 2026)
 
 ### Added
 - GitHub App onboarding now includes a first-PR guide, Control Center checklist, waiting state and browser-friendly setup errors. Local end-to-end tests cover signed webhook deliveries, comments and checks.
