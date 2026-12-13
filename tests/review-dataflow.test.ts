@@ -224,6 +224,31 @@ it("joins at most fifteen physical lines", async () => {
     expect((await reviewProject(root, { all: true })).findings.map((f) => f.line)).toEqual(size === 15 ? [1] : []);
   }
 });
+it("reports the prepareStatement call on line 44 and honors suppressions there", async () => {
+  const file = path.join(root, "Assignment5.java");
+  async function inspect(assignment: string, call: string) {
+    await writeFile(
+      file,
+      ["\n".repeat(42) + assignment, call, '"select password from users where userid = \'"', '+ user + "\'");'].join(
+        "\n"
+      )
+    );
+    return reviewProject(root, { all: true });
+  }
+  const assignment = "PreparedStatement statement =";
+  const call = "    connection.prepareStatement(";
+  expect((await inspect(assignment, call)).findings).toMatchObject([
+    { ruleId: "ANVIL-R007", line: 44, confidence: "medium" },
+  ]);
+  for (const [first, second] of [
+    [assignment, call + " // anvil-disable-line ANVIL-R007 -- reviewed"],
+    [assignment + " // anvil-disable-next-line ANVIL-R007 -- reviewed", call],
+  ] as const) {
+    const report = await inspect(first, second);
+    expect(report.findings).toEqual([]);
+    expect(report.inlineSuppressions).toMatchObject([{ ruleId: "ANVIL-R007", line: 44, reason: "reviewed" }]);
+  }
+});
 it("joins formatted SQL and reports the first line exactly once", async () => {
   for (const [file, lines] of [
     [

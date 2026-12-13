@@ -96,7 +96,7 @@ Suppress a reviewed line with `# anvil-disable-next-line ANVIL-R008 -- reason` (
 
 ### Multi-line statements and one-hop data flow
 
-ANVIL joins up to 15 physical lines of a statement. It recognizes formatted SQL assignments and calls with inline SQL split across lines. R007 reports the first line of the statement. If an assignment already has a finding, passing that variable to a query method does not produce another one.
+ANVIL joins up to 15 physical lines of a statement. It recognizes formatted SQL assignments and calls with inline SQL split across lines. R007 reports the line where the SQL call starts, or the first line of a standalone SQL assignment. If an assignment already has a finding, passing that variable to a query method does not produce another one.
 
 For other SQL builders and for shell commands, ANVIL follows one plain variable to a matching call in the same file and function, up to **40 lines** later. For example, a Python f-string passed through a variable to `subprocess.Popen` with `shell=True` is reported at the call, with the assignment line in the evidence. In `--diff`, the reported line must have changed. Put a justified suppression on that line or immediately above it.
 

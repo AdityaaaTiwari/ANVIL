@@ -4,6 +4,7 @@
 
 ### Added
 - Code review now checks multi-line SQL statements and follows SQL and shell strings through one local variable for up to 40 lines.
+- **Injection recall on vulnerable apps** (`scripts/vuln-app-recall.ts`, `benchmarks/vuln-apps/ground-truth.json`, `docs/vuln-app-recall.md`): 48 hand-labelled SQL, command and code injection flaws in DVWA, PyGoat, RailsGoat, NodeGoat and WebGoat. ANVIL catches 33 of 48, and 33 of the 37 that line-based rules can see; every miss is listed.
 
 ## 2.6.1 — Tested on real code: real-world skips, field test on 18 repositories, GitHub App onboarding (December 2026)
 

@@ -89,7 +89,8 @@ function call(pattern: RegExp, ext: string) {
 
 // Limit lookahead to a single short statement. Ignore punctuation in literals and
 // comments, and never consume an enclosing function body as part of the call.
-function statement(lines: readonly string[], start: number, language: string) {
+function statement(lines: readonly string[], start: number, language: string, sqlCall: RegExp) {
+  let sinkLine: number | undefined;
   let text = "";
   let depth = 0;
   const python = language === ".py";
@@ -98,6 +99,7 @@ function statement(lines: readonly string[], start: number, language: string) {
     const mask = blankQuotedStrings(raw).replace(/\x60[^\x60]*\x60/g, (s) => " ".repeat(s.length));
     const comment = mask.search(python || language === ".rb" ? /#/ : language === ".php" ? /\/\/|#|\/\*/ : /\/\/|\/\*/);
     const code = comment < 0 ? mask : mask.slice(0, comment);
+    if (sinkLine === undefined && sqlCall.test(code)) sinkLine = index + 1;
     const part = raw.slice(0, code.length).trimEnd();
     text += (text ? " " : "") + (python ? part.replace(/\\$/, "") : part);
     for (const char of code) {
@@ -108,7 +110,8 @@ function statement(lines: readonly string[], start: number, language: string) {
     const more = python
       ? part.endsWith("\\")
       : /(?:[+=.%&|?:,-]|\\)$/.test(part) || /^\s*(?:[+.&|%?]|-(?!>))/.test(next);
-    if (part.endsWith(";") || (depth <= 0 && !more) || index + 1 >= lines.length) return { text, end: index + 1 };
+    if (part.endsWith(";") || (depth <= 0 && !more) || index + 1 >= lines.length)
+      return { text, end: index + 1, sinkLine };
   }
   return { text: lines[start]!, end: start + 1 };
 }
@@ -133,7 +136,14 @@ export function trackDataflow(language: string, lines: readonly string[]) {
   let block = false;
   let inTemplate = false;
   let through = 0;
+  let pending: { line: number; statement: TrackedStatement } | undefined;
   return (source: string, line: number): TrackedStatement | undefined => {
+    // Deliver joined SQL at the call so normal suppression and diff handling use its physical line.
+    if (pending?.line === line) {
+      const result = pending.statement;
+      pending = undefined;
+      return result;
+    }
     if (line <= through) return;
     while (expiry.length && line - expiry[0]!.line > 40) {
       const old = expiry.shift()!;
@@ -169,7 +179,7 @@ export function trackDataflow(language: string, lines: readonly string[]) {
     if (/[{;]\s*$/.test(source) && !source.includes("=") && !variables.size) return;
     const joined =
       /(?:[=(,+.%\\]|["'\x60])\s*$/.test(source) || /\([^)]*$/.test(source) || /^\s*[+.]/.test(lines[line] ?? "")
-        ? statement(lines, line - 1, language)
+        ? statement(lines, line - 1, language, patterns.sql)
         : { text: source, end: line };
     through = joined.end;
     source = joined.text;
@@ -205,6 +215,10 @@ export function trackDataflow(language: string, lines: readonly string[]) {
       }
     }
     if (found) result.flow = found;
+    if (joined.sinkLine && joined.sinkLine > line) {
+      pending = { line: joined.sinkLine, statement: result };
+      return;
+    }
     return result;
   };
 }
