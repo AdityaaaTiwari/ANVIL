@@ -4,10 +4,6 @@
 
 ### Added
 - **Dead assertions** (`src/core/integrity/dead-assertions.ts`): the integrity check now reports tests that keep their assertions but can no longer fail. That covers a bare `return` added before them, an `if (false)` / `if False:` around them, `or True` / `|| true` added to an assertion, and a value compared with itself (`expect(f(x)).toBe(f(x))`). On 5,396 honest commits from 18 projects these checks fired 0 times.
-
-## Unreleased
-
-### Added
 - **Injection recall on vulnerable apps** (`scripts/vuln-app-recall.ts`, `benchmarks/vuln-apps/ground-truth.json`, `docs/vuln-app-recall.md`): 48 hand-labelled SQL, command and code injection flaws in DVWA, PyGoat, RailsGoat, NodeGoat and WebGoat. ANVIL catches 33 of 48, and 33 of the 37 that line-based rules can see; every miss is listed.
 
 ## 2.6.1 — Tested on real code: real-world skips, field test on 18 repositories, GitHub App onboarding (December 2026)
