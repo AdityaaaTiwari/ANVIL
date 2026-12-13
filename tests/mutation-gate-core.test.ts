@@ -1478,10 +1478,11 @@ describe("language rule patterns", () => {
       ["package/example.py", 6, "ANVIL-R009", "high", "high"],
       ["package/helper.php", 8, "ANVIL-R009", "high", "high"],
       ["package/task.rb", 6, "ANVIL-R008", "high", "high"],
-      ["src/db.spec.ts", 2, "ANVIL-R001", "high", "high"],
+      // JS/TS rules still report in test files, but as low (informational) findings.
+      ["src/db.spec.ts", 2, "ANVIL-R001", "low", "high"],
       ["src/db.ts", 2, "ANVIL-R007", "high", "high"],
     ]);
-    expect(report.summary).toEqual({ high: 6, medium: 0, low: 0 });
+    expect(report.summary).toEqual({ high: 5, medium: 0, low: 1 });
   });
 
   it("uses a distinct hint for each rule family", async () => {

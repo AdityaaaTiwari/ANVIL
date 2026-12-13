@@ -9,6 +9,7 @@ import { addProjectMemory, buildProjectMemoryContext, listProjectMemory } from "
 import { parseJsonText } from "./json-reader.js";
 import { parseRates, recordSessionCost, type ModelRate } from "./session-cost.js";
 import { runVerification } from "./verification.js";
+import { ensureLogDirectory } from "./session-dir.js";
 
 /**
  * Runtime hooks for agent harnesses (Claude Code hook protocol).
@@ -864,7 +865,7 @@ export async function resolveStopHookOnError(root: string): Promise<"allow" | "b
 }
 
 async function writeJson(file: string, value: unknown): Promise<void> {
-  await mkdir(path.dirname(file), { recursive: true });
+  await ensureLogDirectory(path.dirname(file));
   const temporary = `${file}.${randomBytes(6).toString("hex")}.tmp`;
   await writeFile(temporary, JSON.stringify(value, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
   try {
@@ -903,7 +904,7 @@ const REDACT =
 async function logGuard(root: string, entry: Record<string, unknown>): Promise<void> {
   try {
     const directory = path.join(root, SESSION_DIR);
-    await mkdir(directory, { recursive: true });
+    await ensureLogDirectory(directory);
     await appendFile(path.join(directory, "guard.jsonl"), JSON.stringify(entry) + "\n", "utf8");
   } catch {
     // Logging must never break the hook.

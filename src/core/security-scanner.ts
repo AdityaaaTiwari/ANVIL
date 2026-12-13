@@ -1,6 +1,7 @@
 import { readdir, readFile, stat, appendFile } from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { isTestOrExamplePath } from "./review-rules.js";
 
 export type SecuritySeverity = "critical" | "high" | "medium" | "low";
 export type SecurityCategory = "secret" | "script" | "dependency" | "file";
@@ -213,13 +214,15 @@ export async function scanProjectSecurity(
           (entry.name.startsWith(".env.") && !entry.name.endsWith(".example") && !entry.name.endsWith(".sample"))
         ) {
           if (!isGitignored(entry.name)) {
+            const fixture = isTestOrExamplePath(relativePath.split(path.sep).join("/"));
             findings.push({
               id: `sec-file-${relativePath}`,
-              severity: "high",
+              // A .env inside tests/, fixtures/, examples/ or playground/ is usually test data; keep it visible but non-blocking.
+              severity: fixture ? "low" : "high",
               category: "file",
               file: relativePath,
               rule: "exposed-env-file",
-              description: `Environment configuration file "${entry.name}" is present but not excluded in .gitignore.`,
+              description: `Environment configuration file "${entry.name}" is present but not excluded in .gitignore${fixture ? " (in a test or example folder; check it holds no real secret)" : ""}.`,
               remediation: "Add .env and .env.* to your .gitignore to prevent secret leakage in version control.",
             });
           }
@@ -227,13 +230,15 @@ export async function scanProjectSecurity(
 
         if (/\.(pem|key|p12|pfx)$/i.test(entry.name)) {
           if (!isGitignored(entry.name)) {
+            const fixture = isTestOrExamplePath(relativePath.split(path.sep).join("/"));
             findings.push({
               id: `sec-file-${relativePath}`,
-              severity: "critical",
+              // Test certificates (testdata/cert.pem) are common; real keys outside test folders stay critical.
+              severity: fixture ? "low" : "critical",
               category: "file",
               file: relativePath,
               rule: "exposed-key-file",
-              description: `Cryptographic key / certificate file "${entry.name}" found in repository.`,
+              description: `Cryptographic key / certificate file "${entry.name}" found in repository${fixture ? " (in a test or example folder; check it is not a real key)" : ""}.`,
               remediation: "Store private keys in a secure secret manager, not in the project working tree.",
             });
           }
