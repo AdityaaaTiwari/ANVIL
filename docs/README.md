@@ -17,7 +17,8 @@ Welcome to the ANVIL documentation. ANVIL is the deterministic **verification la
 ## 🔌 Agent Integrations
 - [Claude Code Integration](integrations/claude-code.md) — Using ANVIL MCP tools with Claude Code and proposal-only provider adapter.
 - [Antigravity Integration](integrations/antigravity.md) — MCP configuration, exact config file paths, and workflow guide for Google Antigravity.
-- [GitHub App Integration](integrations/github-app.md) — GitHub App setup, webhooks, and repository access.
+- [GitHub App quickstart](github-app.md) — Install the app, verify your first PR and troubleshoot missing results.
+- [GitHub App Integration](integrations/github-app.md) — Server configuration, webhooks and repository access.
 
 ---
 
