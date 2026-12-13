@@ -210,11 +210,12 @@ function inspectLines(
 
     if (ruleId === "ANVIL-R001") {
       // eval("1 + 1") or new Function("a", "return a") evaluate fixed text, not generated strings.
-      if (
-        /(?:^|[^\w$.])(?:eval|new\s+Function)\s*\(\s*(?:(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\x60[^\x60$]*\x60)\s*,?\s*)+\)/.test(
-          trimmed
-        )
-      ) {
+      // One literal, then ", literal" pairs: no nested quantifier, so no catastrophic backtracking.
+      const literal = String.raw`(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\x60[^\x60$]*\x60)`;
+      const fixedText = new RegExp(
+        String.raw`(?:^|[^\w$.])(?:eval|new\s+Function)\s*\(\s*${literal}(?:\s*,\s*${literal})*\s*\)`
+      );
+      if (fixedText.test(trimmed)) {
         return "low";
       }
       if (/(?:^|[^\w$.])(?:eval\s*\([^)]*|new\s+Function\s*\()/.test(trimmed)) {
