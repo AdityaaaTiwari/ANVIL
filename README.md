@@ -303,11 +303,13 @@ All ANVIL MCP tools are strictly read-only and enforce safety bounds:
 
 ## GitHub App
 
+[Install the app and verify your first pull request](docs/github-app.md) · Permissions, data handling, commands and troubleshooting.
+
 <a href="https://github.com/apps/anvil-workbench/installations/new"><img src="https://img.shields.io/badge/Install%20the%20ANVIL%20GitHub%20App-0d1117?style=for-the-badge&logo=github" alt="Install the ANVIL GitHub App" /></a>
 
 The **ANVIL GitHub App** (`anvil-workbench[bot]`) brings the same checks to every pull request without adding a workflow:
 
-- **Pull request verification:** comments on each PR with the gate result, change risk and the tests to run.
+- **Pull request verification:** posts a receipt with the Shield score, change risk and test-file signals, plus an ANVIL check on the head commit.
 - **Control Center:** readiness scorecard, Shield findings and PR risk for every repository you install it on, at [anvil-virid-sigma.vercel.app/app](https://anvil-virid-sigma.vercel.app/app/).
 - **Commands in comments:** `/anvil analyze`, `/anvil audit`, `/anvil risk`, `/anvil doctor`, `/anvil repair`.
 - **Reads metadata, not your code:** manifests, agent configuration and commit subjects. Source code is not stored, and you pick which repositories it can see.

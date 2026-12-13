@@ -1,16 +1,6 @@
 # ANVIL GitHub App
 
-## Website installation flow
-
-1. Open the [ANVIL website](https://github.com/AdityaaaTiwari/ANVIL) and select **Get App**.
-2. GitHub opens the ANVIL App installation page. Choose your personal account or organization.
-3. Choose **All repositories** or **Only select repositories**, then confirm **Install**.
-4. GitHub returns to the ANVIL setup page. The installation webhook records the installation metadata.
-5. The website presents **Get App** as the installation entry point.
-
-## What works after installation
-
-The current release establishes the GitHub App installation and webhook verification foundation.
+See the [GitHub App quickstart](../github-app.md) for installation, first PR checks and comment commands.
 
 For project inspection and engineering workflows, use the local ANVIL CLI/dashboard:
 
@@ -30,7 +20,7 @@ Open the local URL printed by `anvil dashboard`. The dashboard operates on the w
 - `GET /api/github/login` starts GitHub App user authorization using one-time state and PKCE.
 - `GET /api/github/callback` exchanges the authorization code, verifies the GitHub user, and records only installations that GitHub confirms the user can access.
 - `GET /api/github/setup?installation_id=...` checks the signed-in user's installation access before completing setup.
-- `GET /api/github/me` returns the signed-in user's public login and verified installation metadata only.
+- `GET /api/github/me` returns the signed-in user's ID, login, verified installations, accessible repositories and sign-in refresh status.
 - `POST /api/github/logout` revokes the local server-side session.
 - `GET /api/app?op=badge&name=owner/repo` returns a live public SVG verification badge (`Shield` + `Readiness`) for installed public repositories (private repositories never expose scores).
 - `POST /api/github/webhook` verifies GitHub's `X-Hub-Signature-256` header, persists installation metadata, posts/updates sticky PR verification receipts (and Check Runs when permitted) on `pull_request` events, and runs `/anvil` comment commands on `issue_comment` events.
@@ -57,5 +47,5 @@ The Redis token must have write access. The read-only token is not sufficient.
 - Webhook: `https://anvil-virid-sigma.vercel.app/api/github/webhook`
 - User authorization callback URL: `https://anvil-virid-sigma.vercel.app/api/github/callback`
 - Setup URL: `https://anvil-virid-sigma.vercel.app/api/github/setup`
-- Subscribe to `installation` and `installation_repositories` webhook events.
-- Keep permissions least-privilege: repository Metadata read-only and Contents read-only.
+- Enable pull request and issue comment events. The webhook also handles installation and installation repository events.
+- Grant Metadata read-only and Contents, Pull requests, Issues and Checks read and write for the full [app functionality](../github-app.md).

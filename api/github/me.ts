@@ -12,8 +12,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const session = await readSession(req);
     if (!session) return jsonError(res, 401, "Sign in with GitHub to continue");
     const installations = await getVerifiedInstallations(session.installationIds);
+    const active = new Set(installations.map((item) => item.installationId));
     return res.status(200).json({
       user: { id: session.userId, login: session.login },
+      repositories: (session.repositories ?? []).filter((repo) => active.has(repo.installationId)),
+      reauthRequired: session.repositories === undefined,
       installations: installations.map((item) => ({
         id: item.installationId,
         account: item.account,

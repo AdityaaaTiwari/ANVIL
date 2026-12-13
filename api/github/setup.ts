@@ -1,3 +1,4 @@
+import { configured, setupError } from "../_lib/github-setup.js";
 import type { VercelRequest, VercelResponse } from "../_lib/vercel-types.js";
 import { getQuery, readSession } from "../_lib/github-auth.js";
 import { isValidInstallationId } from "../_lib/github-app.js";
@@ -13,6 +14,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!isValidInstallationId(id)) {
     return res.status(400).json({ error: "Missing or invalid installation ID" });
   }
+  if (!configured()) return setupError(req, res, "GitHub App setup is incomplete");
   try {
     const session = await readSession(req);
     // A user may install the App after an earlier sign-in. Re-authorize so
@@ -22,6 +24,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     return res.redirect(302, "/app/?github=connected");
   } catch {
-    return res.status(503).json({ error: "Could not verify the GitHub installation" });
+    return setupError(req, res, "Could not verify the GitHub installation");
   }
 }

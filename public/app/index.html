@@ -60,6 +60,10 @@ main{padding:26px 30px 70px;max-width:1320px;width:100%;min-width:0}
 .shot p{text-align:center;color:var(--faint);font-size:12px;margin-top:10px}
 .empty h1{font-size:36px;line-height:1.12;margin:0 0 12px;letter-spacing:-.01em}
 .empty p{color:var(--muted)}
+.steps{text-align:left;line-height:1.65;padding-left:24px;margin:24px auto;max-width:440px}
+.steps li{margin:12px 0;padding-left:6px}
+.steps li::marker{color:var(--accent);font-weight:700}
+.steps a,.first-pr a{text-decoration:underline;text-underline-offset:3px}
 .empty .actions{display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap}
 .features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:34px;text-align:left}
 .features div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
@@ -374,6 +378,7 @@ function fleet() {
   ui.main.replaceChildren(
     h("div", { class: "head" }, h("div", {}, h("h1", {}, "Fleet"), h("div", { class: "meta" }, repos.length + " repositories · " + scanned.length + " scanned this session")), h("div", { class: "actions" }, scanButton)),
     h("p", { class: "section-intro" }, "One view across every repository with the ANVIL app. Scores come from ANVIL's deterministic scorecard and Shield; open a repository for evidence and next actions."),
+    ...(scanned.length === repos.length && scanned.every(r => noPull(cache.get(r.fullName))) ? [waiting()] : []),
     h("div", { class: "kpis" },
       kpiNumber("Avg. readiness", readiness === undefined ? "—" : readiness + "%", "across scanned repositories", readiness, readiness === undefined ? undefined : tenColor(Math.round(readiness / 10))),
       kpiNumber("Avg. Shield", shieldAvg === undefined ? "—" : shieldAvg, "out of 100", shieldAvg),
@@ -575,6 +580,22 @@ function healthStrip(data) {
       uncovered.length ? "Uses " + uncovered.map(x => x.name).join(", ") + " without ANVIL" : installed.length ? "Every tool in use is covered" : "Open a setup PR"));
 }
 
+function firstPull(name) {
+  const repo = name ? "https://github.com/" + name : "";
+  return h("span", {},
+    h("a", { href: repo ? repo + "/compare" : "https://github.com/pulls" }, "Open a pull request"),
+    " or comment ", h("code", {}, "/anvil analyze"), " on ",
+    h("a", { href: repo ? repo + "/issues" : "https://github.com/issues" }, "an issue"),
+    " or PR to request a setup PR. Use ", h("code", {}, "/anvil help"), " to see all commands.");
+}
+function waiting(name) {
+  return h("section", { class: "card first-pr", "aria-labelledby": "waiting-title" },
+    h("h2", { id: "waiting-title" }, "Waiting for your first pull request"),
+    h("p", {}, firstPull(name)));
+}
+function noPull(data) {
+  return !data.pulls.length && !data.history.some(item => item.event === "pull_request");
+}
 function overviewTab(data) {
   const sc = data.scorecard;
   const handoff = data.memory.entries.find(e => e.kind === "handoff");
@@ -582,6 +603,7 @@ function overviewTab(data) {
   const candidates = data.instincts.items.filter(i => i.status === "candidate").length;
   const lastLoop = data.loops[0];
   return [
+    noPull(data) ? waiting(data.repository.fullName) : null,
     h("div", { class: "kpis" },
       sc ? kpiRing("Readiness", sc.percent, sc.grade, sc.total + "/" + sc.max + " across " + sc.categories.length + " categories", tenColor(Math.round(sc.percent / 10))) : kpiNumber("Readiness", "—", "not available"),
       kpiRing("Shield", data.shield.score, data.shield.grade, data.shield.summary.critical + " critical · " + data.shield.summary.high + " high · " + data.shield.summary.medium + " medium", scoreColor(data.shield.score)),
@@ -875,9 +897,17 @@ function route() {
   if (!path) {
     if (!repos.length) {
       setNav("fleet");
-      ui.main.replaceChildren(h("div", { class: "empty" }, h("h1", {}, "No repositories yet"),
-        h("p", {}, session.reauthRequired ? "Sign in again so ANVIL can load the repositories you can access." : "Install the ANVIL GitHub App on a repository, then sign in again to refresh this list."),
-        h("div", { class: "actions" }, h("a", { class: "btn primary", href: "/api/github/install" }, "Install the GitHub App"), h("a", { class: "btn", href: "/api/github/login" }, "Sign in again"))));
+      const choose = h("a", { href: "https://github.com/settings/installations" }, "Choose repositories");
+      const installed = session.installations.length > 0;
+      ui.main.replaceChildren(h("div", { class: "empty" },
+        installed ? waiting() : h("section", {},
+          h("h1", {}, "Get started with ANVIL"),
+          h("ol", { class: "steps" },
+            h("li", {}, h("a", { href: "/api/github/install" }, "Install the app"), " on your GitHub account or organization."),
+            h("li", {}, choose, " for ANVIL to review, then confirm access on GitHub."),
+            h("li", {}, firstPull()))),
+        h("p", {}, installed ? [choose, " and sign in again to load the ones you can access."] : "Already installed the app? Refresh your repository access."),
+        h("div", { class: "actions" }, h("a", { class: "btn primary", href: "/api/github/login" }, "Sign in again"))));
       return;
     }
     if (repos.length === 1) { location.replace("#/" + repos[0].fullName + "/overview"); return; }
@@ -892,10 +922,18 @@ function route() {
 
 async function start() {
   try {
-    session = await api("/api/app?op=session");
+    session = await api("/api/github/me");
+    if (!session?.user?.login || !Array.isArray(session.installations) || !Array.isArray(session.repositories)) {
+      throw new Error("ANVIL received an incomplete session. Please sign in again.");
+    }
   } catch (error) {
     if (error.status === 401) return signedOut();
-    root.replaceChildren(h("div", { class: "empty" }, h("h1", {}, "Dashboard unavailable"), h("p", {}, error.message)));
+    root.replaceChildren(h("main", { class: "empty", role: "alert" },
+      h("h1", {}, "Could not load your GitHub account"),
+      h("p", {}, error.message),
+      h("p", {}, "Check your connection and try again. If the problem continues, contact the ANVIL operator."),
+      h("div", { class: "actions" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Try again"),
+        h("a", { class: "btn", href: "/api/github/login" }, "Sign in again"))));
     return;
   }
   document.getElementById("who").textContent = "@" + session.user.login;

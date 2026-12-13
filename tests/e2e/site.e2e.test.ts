@@ -144,3 +144,32 @@ it("opens and closes the mobile navigation with an accessible label and Escape",
   expect(await menu.getAttribute("aria-expanded")).toBe("false");
   expect(await page.evaluate(() => document.activeElement?.id)).toBe("menuToggle");
 });
+
+it("guides first-time Control Center users and offers recovery for an incomplete session", async () => {
+  const user = { login: "dev" };
+  let session: object = { user, installations: [], repositories: [] };
+  await page.route("**/api/github/me", (route) => route.fulfill({ json: session }));
+  await page.goto(origin + "/app/index.html");
+  const steps = page.locator("ol.steps");
+  await steps.waitFor({ timeout: 5000 });
+  expect(await steps.getByRole("listitem").count()).toBe(3);
+  const install = steps.getByRole("link", { name: "Install the app" });
+  expect(await install.getAttribute("href")).toBe("/api/github/install");
+  await install.focus();
+  await page.keyboard.press("Tab");
+  expect(await page.locator(":focus").textContent()).toBe("Choose repositories");
+  expect(await steps.textContent()).toContain("/anvil analyze");
+
+  session = { user, installations: [{ id: 42 }], repositories: [] };
+  await page.reload();
+  await page.getByRole("heading", { name: "Waiting for your first pull request" }).waitFor({ timeout: 5000 });
+  expect(await page.locator(".first-pr").textContent()).toContain("/anvil analyze");
+
+  session = {};
+  await page.reload();
+  await page.getByRole("alert").waitFor({ timeout: 5000 });
+  expect(await page.getByRole("alert").textContent()).toContain("incomplete session");
+  session = { user, installations: [], repositories: [] };
+  await page.getByRole("button", { name: "Try again" }).click();
+  await steps.waitFor({ timeout: 5000 });
+});
