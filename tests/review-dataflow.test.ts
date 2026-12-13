@@ -331,3 +331,17 @@ describe("constant SQL split by a formatter", () => {
     expect(foldLiterals("$q = 'SELECT a FROM t ' . 'WHERE id = ?';")).toBe("$q = 'SELECT a FROM t WHERE id = ?';");
   });
 });
+
+describe("foldLiterals stays linear", () => {
+  it("handles long hostile input quickly", async () => {
+    const { foldLiterals } = await import("../src/core/code-review.js");
+    const hostile = '"' + '\\"!'.repeat(50_000);
+    const started = Date.now();
+    foldLiterals(hostile);
+    foldLiterals('"a" + '.repeat(20_000) + '"b"');
+    expect(Date.now() - started).toBeLessThan(500);
+    expect(foldLiterals('"a" + "b" + "c"')).toBe('"abc"');
+    expect(foldLiterals('"a" + x + "b" + "c"')).toBe('"a" + x + "bc"');
+    expect(foldLiterals('"a\\" + " still one string"')).toBe('"a\\" + " still one string"');
+  });
+});

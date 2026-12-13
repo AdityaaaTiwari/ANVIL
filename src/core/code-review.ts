@@ -123,14 +123,41 @@ function parseSuppressionComment(raw: string): { rules: Set<string>; reason?: st
  * constant query that a formatter split into pieces does not look like SQL built from values.
  */
 export function foldLiterals(text: string): string {
-  let previous: string;
-  do {
-    previous = text;
-    text = text
-      .replace(/"((?:[^"\\]|\\.)*)"\s*(?:\+|\.(?=\s*"))\s*"((?:[^"\\]|\\.)*)"/g, '"$1$2"')
-      .replace(/'((?:[^'\\]|\\.)*)'\s*(?:\+|\.(?=\s*'))\s*'((?:[^'\\]|\\.)*)'/g, "'$1$2'");
-  } while (text !== previous);
-  return text;
+  // A single linear scan (no backtracking regex): copy text through, and when a closing quote is
+  // followed only by spaces, `+` (or PHP `.`) and the same opening quote, drop that join.
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const quote = text[i]!;
+    if (quote !== '"' && quote !== "'") {
+      out += quote;
+      i++;
+      continue;
+    }
+    out += quote;
+    i++;
+    for (;;) {
+      while (i < text.length && text[i] !== quote) {
+        if (text[i] === "\\" && i + 1 < text.length) out += text[i++];
+        out += text[i++];
+      }
+      if (i >= text.length) return out;
+      let j = i + 1;
+      while (text[j] === " " || text[j] === "\t") j++;
+      if (text[j] === "+" || text[j] === ".") {
+        j++;
+        while (text[j] === " " || text[j] === "\t") j++;
+        if (text[j] === quote) {
+          i = j + 1;
+          continue;
+        }
+      }
+      out += quote;
+      i++;
+      break;
+    }
+  }
+  return out;
 }
 
 function inspectLines(
