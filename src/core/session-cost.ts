@@ -1,5 +1,6 @@
 import { appendFile, lstat, mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { ensureLogDirectory } from "./session-dir.js";
 
 /**
  * Session cost tracking.
@@ -169,7 +170,7 @@ export async function recordSessionCost(
   };
   try {
     const file = path.join(root, COSTS_PATH);
-    await mkdir(path.dirname(file), { recursive: true });
+    await ensureLogDirectory(path.dirname(file));
     try {
       if ((await lstat(file)).size > 8 * 1024 * 1024) return row;
     } catch {
