@@ -154,6 +154,8 @@ as detected and excluded one runtime error in the post-change `review-rules.ts` 
 | `src/core/code-review.ts` | 0.00% | **77.37%** | 0 / 0 / 0 / 516 | 398 / 2 / 109 / 8 |
 | `src/core/review-rules.ts` | 0.00% | **89.19%** | 0 / 0 / 0 / 584 | 515 / 5 / 63 / 0 |
 
+Linux check (2-core Linux, Node 22, `--concurrency 2`, each file on its own): `policy-engine.ts` **81.11%** (614 / 0 / 91 / 52), `code-review.ts` **77.37%** (398 / 2 / 109 / 8), `review-rules.ts` **88.70%** (517 / 1 / 66 / 0). After the fixes, the language rules still report 0 high findings on the 18 open-source repositories and the same counts on DVWA, RailsGoat, PyGoat and WebGoat (`docs/rule-confidence-catalog.md`). The `@ts-ignore` fix makes ANVIL-R004 (low) see comment directives it used to skip, for example 11 more low findings on vite.
+
 The 51 gate core regression tests check exact policy decisions, finding counts, diff scopes,
 suppression and SARIF records. The language-rule fixtures exercise
 every R007–R011 entry with both a reported shape and an honest counterpart. The review tests
