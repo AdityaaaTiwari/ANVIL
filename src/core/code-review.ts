@@ -44,6 +44,7 @@ export interface CodeReviewReport {
 }
 const SOURCE = /\.(?:[cm]?[jt]sx?|py|go|java|kts?|cs|rb|php)$/i;
 const JS_SOURCE = /\.(?:[cm]?[jt]sx?)$/i;
+const TS_IGNORE_COMMENT = /^\s*(?:\/{2,3}|\/\*+|\*)\s*@ts-ignore\b/;
 const SKIP = new Set([
   "node_modules",
   ".git",
@@ -174,7 +175,7 @@ function inspectLines(
       id: "ANVIL-R004",
       severity: "low",
       title: "TypeScript error suppression",
-      pattern: /@ts-ignore\b/,
+      pattern: TS_IGNORE_COMMENT,
       recommendation: "Prefer @ts-expect-error with an explanation, or correct the underlying type mismatch.",
       baseConfidence: "high",
     },
@@ -263,7 +264,13 @@ function inspectLines(
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
-    if (isJs ? /^\s*(?:\/\/|\*|\*)/.test(line) : isCommentLine(extension, line) || insideStrings.has(i)) continue;
+    let code = line;
+    if (isJs && isCommentLine(extension, line)) {
+      const end = line.trimStart().startsWith("//") ? -1 : line.indexOf("*/");
+      code = end < 0 ? "" : line.slice(end + 2);
+      if (!code.trim() && !TS_IGNORE_COMMENT.test(line)) continue;
+    }
+    if (!isJs && (isCommentLine(extension, line) || insideStrings.has(i))) continue;
 
     // Check line-level suppression comments
     const prevLine = i > 0 ? (lines[i - 1] ?? "") : "";
@@ -274,10 +281,12 @@ function inspectLines(
     let lineDisabledReason: string | undefined;
     let suppressionType: "line" | "next-line" | undefined;
     if (nextLineMatch && nextLineMatch[1]) {
-      suppressionType = "next-line";
       const parsed = parseSuppressionComment(nextLineMatch[1]);
-      for (const r of parsed.rules) lineDisabled.add(r);
-      if (parsed.reason) lineDisabledReason = parsed.reason;
+      if (parsed.reason) {
+        suppressionType = "next-line";
+        for (const r of parsed.rules) lineDisabled.add(r);
+        lineDisabledReason = parsed.reason;
+      }
     }
     if (sameLineMatch && sameLineMatch[1]) {
       suppressionType = suppressionType ? "line" : "line";
@@ -290,7 +299,8 @@ function inspectLines(
 
     for (const rule of activeRules) {
       const ruleUpper = rule.id.toUpperCase();
-      if (rule.pattern.test(line)) {
+      const ruleText = rule.id === "ANVIL-R004" ? line : code;
+      if (rule.pattern.test(ruleText)) {
         if (fileDisabled.has("ALL") || fileDisabled.has(ruleUpper)) {
           suppressions.push({
             file,
@@ -325,7 +335,7 @@ function inspectLines(
           evidence: line.trim().slice(0, 240),
           recommendation: rule.recommendation,
           confidence: ownRuleIds.has(rule.id)
-            ? calculateConfidence(rule.id, rule.baseConfidence, line)
+            ? calculateConfidence(rule.id, rule.baseConfidence, ruleText)
             : rule.baseConfidence,
         });
       }

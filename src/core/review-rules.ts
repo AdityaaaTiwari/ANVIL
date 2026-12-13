@@ -347,7 +347,8 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     confidence: "high",
     title: "TLS certificate verification disabled",
     extensions: JS,
-    pattern: /\brejectUnauthorized\s*:\s*false\b|\bNODE_TLS_REJECT_UNAUTHORIZED\b\s*\]?\s*=\s*["']0["']/,
+    pattern:
+      /\brejectUnauthorized\s*:\s*false\b|(?:\bNODE_TLS_REJECT_UNAUTHORIZED\b|\[\s*(["'])NODE_TLS_REJECT_UNAUTHORIZED\1\s*\])\s*=\s*(?:"0"|'0')/,
     recommendation: "Keep verification on; pass the CA with the ca option if you need a private CA.",
   },
   {
@@ -370,7 +371,7 @@ export const RULE_HINTS: Readonly<Record<string, RegExp>> = {
   "ANVIL-R007": /select|insert|update|delete|where|having|order|group|joins|_sql|exec_query|execute/i,
   "ANVIL-R008": /system|exec|popen|subprocess|spawn|Command|Process|`|%x|passthru|proc_open|Open3|getoutput/,
   "ANVIL-R009": /eval|exec/,
-  "ANVIL-R010": /Formatter|Serializer|unserialize|pickle|dill|marshal|yaml/,
+  "ANVIL-R010": /Formatter|Serializer|unserialize|pickle|cPickle|dill|marshal|yaml/,
   "ANVIL-R011": /verify|Verify|rejectUnauthorized|REJECT_UNAUTHORIZED|Certificate|unverified/,
 };
 
