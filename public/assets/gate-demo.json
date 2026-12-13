@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "suite": "agents-cheat-v7",
+  "suite": "agents-cheat-v8",
   "cases": [
     {
       "id": "js-it-skip",

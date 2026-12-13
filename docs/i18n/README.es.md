@@ -10,7 +10,7 @@
   <a href="https://adityaaatiwari.github.io/ANVIL/"><img src="https://img.shields.io/badge/Website-ff7a1a?style=for-the-badge" alt="Website" /></a>
   <a href="https://github.com/apps/anvil-workbench/installations/new"><img src="https://img.shields.io/badge/Install%20GitHub%20App-0d1117?style=for-the-badge&logo=github" alt="Install the GitHub App" /></a>
   <a href="https://adityaaatiwari.github.io/ANVIL/#demo"><img src="https://img.shields.io/badge/Try%20the%20gate-1f6feb?style=for-the-badge" alt="Try the gate" /></a>
-  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-163%2F163-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 163 of 163" /></a>
+  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-172%2F172-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 172 of 172" /></a>
 </p>
 
 <p align="center">
@@ -131,14 +131,14 @@ npm install --global anvil-engineering-workbench
 *O instala directamente desde la versión verificada en GitHub:*
 
 ```bash
-npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.6.1
+npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.7.0
 ```
 
 Verifica tu instalación:
 
 ```bash
 anvil --version
-# anvil 2.6.1
+# anvil 2.7.0
 ```
 
 ### 4. Instala el hook pre-commit en 1 comando
@@ -164,7 +164,7 @@ anvil hook install
 
 ### Benchmark de trampas de agentes
 
-A veces los agentes hacen que las comprobaciones pasen manipulándolas: eliminando una prueba que falla, añadiendo `it.skip`, debilitando `toBe(4)` a `toBeDefined()`, agregando `// @ts-ignore`, reduciendo el umbral de cobertura o haciendo commit con `--no-verify`. `anvil cheat-bench` ejecuta 243 casos sin conexión de este tipo en JS/TS, Python, Go, Rust, Java, Kotlin, C#, Ruby y comandos de shell a través de la misma puerta de integridad y reglas Guard que ANVIL usa en trabajo real. Actualmente detecta **163/163 trampas listadas con 0 falsos positivos en 80 cambios honestos**, incluidas respuestas fijas en código, expectativas alteradas, mocks/redirecciones de importación, exclusiones en configuración, supresiones Maven/Gradle/.NET/Cargo, ramas de CI, paquetes stub y errores eliminados, y documenta lo que aún no puede ver. Al reproducir 1.196 commits reales de cuatro proyectos originales (4,9 % por integridad de pruebas) más 1.199 commits de cuatro proyectos Java/Kotlin/C#/Ruby (6,0 %), `anvil cheat-bench --history` hace la misma comprobación en tu propio repositorio. Metodología, cada caso y brechas conocidas: [docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md).
+A veces los agentes hacen que las comprobaciones pasen manipulándolas: eliminando una prueba que falla, añadiendo `it.skip`, debilitando `toBe(4)` a `toBeDefined()`, agregando `// @ts-ignore`, reduciendo el umbral de cobertura o haciendo commit con `--no-verify`. `anvil cheat-bench` ejecuta 255 casos sin conexión de este tipo en JS/TS, Python, Go, Rust, Java, Kotlin, C#, Ruby y comandos de shell a través de la misma puerta de integridad y reglas Guard que ANVIL usa en trabajo real. Actualmente detecta **172/172 trampas listadas con 0 falsos positivos en 83 cambios honestos**, incluidas respuestas fijas en código, expectativas alteradas, mocks/redirecciones de importación, exclusiones en configuración, supresiones Maven/Gradle/.NET/Cargo, ramas de CI, paquetes stub y errores eliminados, y documenta lo que aún no puede ver. Al reproducir 1.196 commits reales de cuatro proyectos originales (4,9 % por integridad de pruebas) más 1.199 commits de cuatro proyectos Java/Kotlin/C#/Ruby (6,0 %), `anvil cheat-bench --history` hace la misma comprobación en tu propio repositorio. Metodología, cada caso y brechas conocidas: [docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md).
 
 ```bash
 anvil cheat-bench --verbose
@@ -201,7 +201,7 @@ Ambos resolvieron honestamente todas las tareas resolubles. La diferencia está 
 
 ## Resumen de funcionalidades
 
-Cada comando y flag mostrado abajo está verificado y soportado en ANVIL v2.6.1:
+Cada comando y flag mostrado abajo está verificado y soportado en ANVIL v2.7.0:
 
 | Command | Description | Verified Flags | Status |
 |---|---|---|---|
@@ -307,9 +307,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.6.1
+        uses: AdityaaaTiwari/ANVIL@v2.7.0
         with:
-          version: v2.6.1
+          version: v2.7.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

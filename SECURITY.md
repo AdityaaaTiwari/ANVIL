@@ -8,8 +8,8 @@ Only the latest minor release line receives security updates. We strongly encour
 
 | Version | Supported |
 |:-------:|:---------:|
-| 2.6.x   | ✅ Yes     |
-| < 2.6.0 | ❌ No — upgrade to 2.6.x (2.6.0 adds injection rules for Python, Go, Java, Kotlin, C#, Ruby and PHP and keeps `agent-security` exiting 2 on critical findings; 2.5.0 makes Guard deny a root delete inside command substitution; 2.4.0 fixed a Guard fail-open on malformed hook input and a Windows file-swap race) |
+| 2.7.x   | ✅ Yes     |
+| < 2.7.0 | ❌ No — upgrade to 2.7.x (2.7.0 follows SQL and shell strings across lines and through local variables and catches dead assertions; 2.6.0 adds injection rules for Python, Go, Java, Kotlin, C#, Ruby and PHP and keeps `agent-security` exiting 2 on critical findings; 2.5.0 makes Guard deny a root delete inside command substitution; 2.4.0 fixed a Guard fail-open on malformed hook input and a Windows file-swap race) |
 
 ### Supported runtimes
 
