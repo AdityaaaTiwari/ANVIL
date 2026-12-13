@@ -1,0 +1,107 @@
+import { readFileSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import type { GateEvaluation } from "./policy-engine.js";
+import { ensureLogDirectory } from "./session-dir.js";
+
+export const LAST_GATE_SCHEMA = "anvil-last-gate/v1";
+
+export interface LastGateFinding {
+  index: number;
+  ruleId: string;
+  id?: string;
+  severity: string;
+  confidence: string;
+  file: string;
+  line: number;
+  message: string;
+  title?: string;
+}
+
+export interface LastGateRecord {
+  schema: string;
+  anvilVersion: string;
+  generatedAt: string;
+  passed: boolean;
+  findings: LastGateFinding[];
+}
+
+export function resolveAnvilVersion(): string {
+  try {
+    const pkgUrl = new URL("../../package.json", import.meta.url);
+    const raw = readFileSync(pkgUrl, "utf8");
+    const parsed = JSON.parse(raw) as { version?: unknown };
+    if (typeof parsed.version === "string" && parsed.version.trim()) {
+      return parsed.version.trim();
+    }
+  } catch {
+    // Fallback if package.json cannot be read
+  }
+  return "0.0.0";
+}
+
+export function lastGatePath(targetRoot: string): string {
+  return path.join(path.resolve(targetRoot), ".anvil", "session", "last-gate.json");
+}
+
+/**
+ * A finding message without the code it quotes. Integrity messages read `kind: detail: <source line>`
+ * and supply-chain ones `title: <detail>`, so only the descriptive part before the quoted text is kept.
+ */
+export function redactMessage(ruleId: string, message: string): string {
+  const parts = message.split(": ");
+  const kept = parts.slice(0, ruleId === "ANVIL-INTEGRITY" ? 2 : 1).join(": ");
+  return kept.length > 120 ? kept.slice(0, 119) + "…" : kept;
+}
+
+export function buildLastGateRecord(evaluation: GateEvaluation): LastGateRecord {
+  return {
+    schema: LAST_GATE_SCHEMA,
+    anvilVersion: resolveAnvilVersion(),
+    generatedAt: new Date().toISOString(),
+    passed: evaluation.passed,
+    findings: evaluation.activeFindings.map((finding, idx) => ({
+      index: idx + 1,
+      ruleId: finding.id,
+      severity: finding.severity,
+      confidence: finding.confidence ?? "medium",
+      file: finding.file,
+      line: finding.line,
+      message: redactMessage(finding.id, finding.message),
+    })),
+  };
+}
+
+/**
+ * Persists metadata-only summary of the latest `anvil gate` run under `.anvil/session/last-gate.json`.
+ * Never stores source lines or evidence, and never throws or fails the gate on write errors.
+ */
+export async function saveLastGateRecord(targetRoot: string, evaluation: GateEvaluation): Promise<void> {
+  try {
+    const filePath = lastGatePath(targetRoot);
+    await ensureLogDirectory(path.dirname(filePath));
+    const record = buildLastGateRecord(evaluation);
+    await writeFile(filePath, JSON.stringify(record, null, 2) + "\n", "utf8");
+  } catch {
+    // Never fail the gate if writing .anvil/session/last-gate.json fails
+  }
+}
+
+export async function readLastGateRecord(targetRoot: string): Promise<LastGateRecord | null> {
+  try {
+    const raw = await readFile(lastGatePath(targetRoot), "utf8");
+    const parsed = JSON.parse(raw) as Partial<LastGateRecord>;
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.findings)) {
+      return null;
+    }
+    return {
+      schema: typeof parsed.schema === "string" ? parsed.schema : LAST_GATE_SCHEMA,
+      anvilVersion: typeof parsed.anvilVersion === "string" ? parsed.anvilVersion : resolveAnvilVersion(),
+      generatedAt: typeof parsed.generatedAt === "string" ? parsed.generatedAt : "",
+      passed: Boolean(parsed.passed),
+      findings: parsed.findings,
+    };
+  } catch {
+    return null;
+  }
+}
