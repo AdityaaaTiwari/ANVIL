@@ -1,0 +1,410 @@
+{
+  "schema": "anvil-vuln-ground-truth/v1",
+  "description": "Injection flaws the authors of five deliberately vulnerable apps put in their SQL injection, command injection and code injection lessons, labelled by hand at the listed commits. sinkLine is the call that runs the query, command or code; builderLines are the lines that build the unsafe string. A finding on either counts as caught.",
+  "categories": {
+    "inline": "The unsafe string is built inside the sink call, on one line.",
+    "inline-multiline": "Built inside the sink call, but the call spans several lines.",
+    "one-hop": "Built into a variable in the same function, then passed to the sink.",
+    "orm-fragment": "A value interpolated into an ORM fragment with no SQL keyword in the string.",
+    "cross-function": "Built in a helper method or passed through another function; needs inter-procedural data flow.",
+    "raw-query": "The whole SQL statement comes from the request; needs taint tracking from the request parameter.",
+    "nosql": "MongoDB $where injection; ANVIL has no NoSQL rule."
+  },
+  "apps": {
+    "DVWA": { "repo": "https://github.com/digininja/DVWA", "commit": "5c41a21" },
+    "pygoat": { "repo": "https://github.com/adeyosemanputra/pygoat", "commit": "2aa4cc1" },
+    "railsgoat": { "repo": "https://github.com/OWASP/railsgoat", "commit": "f5951f1" },
+    "NodeGoat": { "repo": "https://github.com/OWASP/NodeGoat", "commit": "c5cb68a" },
+    "WebGoat": { "repo": "https://github.com/WebGoat/WebGoat", "commit": "7a31224" }
+  },
+  "flaws": [
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/sqli/source/low.php",
+      "sinkLine": 11,
+      "builderLines": [10],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/sqli/source/low.php",
+      "sinkLine": 34,
+      "builderLines": [31],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/sqli/source/medium.php",
+      "sinkLine": 12,
+      "builderLines": [11],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/sqli/source/medium.php",
+      "sinkLine": 30,
+      "builderLines": [27],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/sqli/source/high.php",
+      "sinkLine": 11,
+      "builderLines": [10],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/sqli/source/high.php",
+      "sinkLine": 31,
+      "builderLines": [28],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/sqli_blind/source/low.php",
+      "sinkLine": 13,
+      "builderLines": [11],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/sqli_blind/source/low.php",
+      "sinkLine": 34,
+      "builderLines": [32],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/sqli_blind/source/medium.php",
+      "sinkLine": 15,
+      "builderLines": [13],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/sqli_blind/source/medium.php",
+      "sinkLine": 36,
+      "builderLines": [34],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/sqli_blind/source/high.php",
+      "sinkLine": 13,
+      "builderLines": [11],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/sqli_blind/source/high.php",
+      "sinkLine": 35,
+      "builderLines": [33],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/brute/source/low.php",
+      "sinkLine": 13,
+      "builderLines": [12],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/exec/source/low.php",
+      "sinkLine": 10,
+      "builderLines": [],
+      "kind": "shell",
+      "category": "inline"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/exec/source/low.php",
+      "sinkLine": 14,
+      "builderLines": [],
+      "kind": "shell",
+      "category": "inline"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/exec/source/medium.php",
+      "sinkLine": 19,
+      "builderLines": [],
+      "kind": "shell",
+      "category": "inline"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/exec/source/medium.php",
+      "sinkLine": 23,
+      "builderLines": [],
+      "kind": "shell",
+      "category": "inline"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/exec/source/high.php",
+      "sinkLine": 26,
+      "builderLines": [],
+      "kind": "shell",
+      "category": "inline"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/exec/source/high.php",
+      "sinkLine": 30,
+      "builderLines": [],
+      "kind": "shell",
+      "category": "inline"
+    },
+
+    {
+      "app": "pygoat",
+      "file": "dockerized_labs/sql_injection_lab/app.py",
+      "sinkLine": 57,
+      "builderLines": [50, 51],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "pygoat",
+      "file": "dockerized_labs/command_injection_lab/app.py",
+      "sinkLine": 29,
+      "builderLines": [23, 25],
+      "kind": "shell",
+      "category": "one-hop"
+    },
+    {
+      "app": "pygoat",
+      "file": "dockerized_labs/command_injection_lab/app.py",
+      "sinkLine": 49,
+      "builderLines": [],
+      "kind": "eval",
+      "category": "inline"
+    },
+
+    {
+      "app": "railsgoat",
+      "file": "app/controllers/users_controller.rb",
+      "sinkLine": 29,
+      "builderLines": [],
+      "kind": "sql",
+      "category": "inline"
+    },
+    {
+      "app": "railsgoat",
+      "file": "app/models/analytics.rb",
+      "sinkLine": 3,
+      "builderLines": [],
+      "kind": "sql",
+      "category": "orm-fragment"
+    },
+    {
+      "app": "railsgoat",
+      "file": "app/models/benefits.rb",
+      "sinkLine": 15,
+      "builderLines": [],
+      "kind": "shell",
+      "category": "inline"
+    },
+
+    {
+      "app": "NodeGoat",
+      "file": "app/routes/contributions.js",
+      "sinkLine": 32,
+      "builderLines": [],
+      "kind": "eval",
+      "category": "inline"
+    },
+    {
+      "app": "NodeGoat",
+      "file": "app/routes/contributions.js",
+      "sinkLine": 33,
+      "builderLines": [],
+      "kind": "eval",
+      "category": "inline"
+    },
+    {
+      "app": "NodeGoat",
+      "file": "app/routes/contributions.js",
+      "sinkLine": 34,
+      "builderLines": [],
+      "kind": "eval",
+      "category": "inline"
+    },
+    {
+      "app": "NodeGoat",
+      "file": "app/data/allocations-dao.js",
+      "sinkLine": 73,
+      "builderLines": [],
+      "kind": "nosql",
+      "category": "nosql"
+    },
+    {
+      "app": "NodeGoat",
+      "file": "app/data/allocations-dao.js",
+      "sinkLine": 78,
+      "builderLines": [],
+      "kind": "nosql",
+      "category": "nosql"
+    },
+
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/advanced/SqlInjectionAdvancedBlindArticle.java",
+      "sinkLine": 35,
+      "builderLines": [32],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/advanced/SqlInjectionChallenge.java",
+      "sinkLine": 61,
+      "builderLines": [58, 59],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/advanced/SqlInjectionLesson6a.java",
+      "sinkLine": 72,
+      "builderLines": [54],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson10.java",
+      "sinkLine": 56,
+      "builderLines": [49],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson5a.java",
+      "sinkLine": 52,
+      "builderLines": [47, 48],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson5b.java",
+      "sinkLine": 48,
+      "builderLines": [45],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson8.java",
+      "sinkLine": 62,
+      "builderLines": [49, 50],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson8.java",
+      "sinkLine": 142,
+      "builderLines": [137, 138],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson9.java",
+      "sinkLine": 65,
+      "builderLines": [49, 50],
+      "kind": "sql",
+      "category": "one-hop"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/challenges/challenge5/Assignment5.java",
+      "sinkLine": 44,
+      "builderLines": [45],
+      "kind": "sql",
+      "category": "inline-multiline"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson2.java",
+      "sinkLine": 49,
+      "builderLines": [],
+      "kind": "sql",
+      "category": "raw-query"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson3.java",
+      "sinkLine": 47,
+      "builderLines": [],
+      "kind": "sql",
+      "category": "raw-query"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson4.java",
+      "sinkLine": 46,
+      "builderLines": [],
+      "kind": "sql",
+      "category": "raw-query"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson5.java",
+      "sinkLine": 65,
+      "builderLines": [],
+      "kind": "sql",
+      "category": "raw-query"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/commandinjection/CommandInjectionTask2.java",
+      "sinkLine": 55,
+      "builderLines": [53],
+      "kind": "shell",
+      "category": "cross-function"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/commandinjection/CommandInjectionTask3Service.java",
+      "sinkLine": 45,
+      "builderLines": [43],
+      "kind": "shell",
+      "category": "cross-function"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/commandinjection/CommandInjectionTask4Service.java",
+      "sinkLine": 47,
+      "builderLines": [45],
+      "kind": "shell",
+      "category": "cross-function"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/commandinjection/CommandInjectionTask5Service.java",
+      "sinkLine": 60,
+      "builderLines": [50],
+      "kind": "shell",
+      "category": "cross-function"
+    }
+  ]
+}
