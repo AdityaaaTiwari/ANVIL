@@ -68,6 +68,7 @@
 | `anvil agent-security` | [`agent-security`](#anvil-agent-security) |
 | `anvil security` | [`security`](#anvil-security) |
 | `anvil gate` | [`gate`](#anvil-gate) |
+| `anvil feedback` | [`feedback`](#anvil-feedback) |
 | `anvil plan` | [`plan`](#anvil-plan) |
 | `anvil run` | [`run`](#anvil-run) |
 | `anvil runs` | [`runs`](#anvil-runs) |
@@ -179,6 +180,7 @@ Commands:
   agent-security [path] Audit agent instructions, skills, hooks, and permissions
   security [path]  Audit repository for hardcoded secrets, keys, and script vulnerabilities
   gate [path]      Deterministic CI quality & security gate with SARIF and policy enforcement
+  feedback [N] [path]  Prefill a false-positive GitHub issue from the last gate run (--list, --why)
   plan --goal TEXT Create and save a reviewable draft plan
   run --goal TEXT  Run the plan using a configured AI provider
   runs [path]      List locally saved run history (add --json for versioned JSON)
@@ -915,6 +917,22 @@ Options:
 Exit codes:
   0  Gate passed: all policy thresholds and security checks satisfied.
   1  Gate failed: critical/high vulnerabilities or policy violations detected.
+```
+
+### `anvil feedback`
+
+```text
+Usage: anvil feedback [--list] [<number>] [path] [options]
+
+Build a prefilled GitHub false-positive issue link from the last `anvil gate` run.
+Nothing is sent automatically and no network calls are made.
+
+Options:
+  --list            List numbered findings from the latest gate run
+  --why TEXT        Explain why the finding is a false positive
+  --include-path    Include the repository-relative file path (default sends extension + depth only)
+  --json            Output { url, fields } as JSON
+  --help            Show this help message
 ```
 
 ### `anvil plan`

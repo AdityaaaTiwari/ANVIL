@@ -141,6 +141,7 @@ Commands:
   agent-security [path] Audit agent instructions, skills, hooks, and permissions
   security [path]  Audit repository for hardcoded secrets, keys, and script vulnerabilities
   gate [path]      Deterministic CI quality & security gate with SARIF and policy enforcement
+  feedback [N] [path]  Prefill a false-positive GitHub issue from the last gate run (--list, --why)
   plan --goal TEXT Create and save a reviewable draft plan
   run --goal TEXT  Run the plan using a configured AI provider
   runs [path]      List locally saved run history (add --json for versioned JSON)

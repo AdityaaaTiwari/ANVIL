@@ -1,5 +1,10 @@
 # ANVIL Changelog
 
+## Unreleased
+
+### Added
+- **One-command false-positive reporting (`anvil feedback`):** `anvil gate` now writes metadata-only findings to `.anvil/session/last-gate.json` and prints a footer hint when findings are present, and `anvil feedback [--list | <n> --why "..."]` builds a prefilled GitHub issue URL using `.github/ISSUE_TEMPLATE/false-positive.yml` without sending source lines or file paths by default.
+
 ## 2.6.1 — Tested on real code: real-world skips, field test on 18 repositories, GitHub App onboarding (December 2026)
 
 ### Added
