@@ -13,7 +13,7 @@ The search uses its own small set of patterns per language (`scripts/real-skip-r
 
 A commit counts once, for the first test file where it adds a skip. A skip is **conditional** when its line or the three lines before it depend on a platform, environment variable or flag (`if`, `unless`, `skipif`, `runtime.GOOS`, `ENV[…]`, `testing.Short()`, …). A skip that replaces a removed skip, such as a reworded reason or `@Ignore` → `@Disabled`, is an **edit** and is reported separately.
 
-## Results (ANVIL 2.6.0 + the Ruby fix below, December 2026)
+## Results (ANVIL 2.6.1, December 2026)
 
 At most 40 matching commits per project, newest first. Projects (HEAD): AutoFixture `7f5cc7e7`, click `656c391b`, cobra `27be4143`, bat `ec4c0d4d`, cli/cli `402901da`, express `43fca52d`, fastapi `a11076c7`, flask `49943b5a`, gin `eb4d4b52`, prettier `acd7b3e2`, requests `76dfda3d`, tokio `33148bdf`, vite `b021d811`, gson `b222bd63`, okio `f0e3f479`, ripgrep `3e85c6c1`, rubocop `46475fff`. ky has no matching commit.
 
