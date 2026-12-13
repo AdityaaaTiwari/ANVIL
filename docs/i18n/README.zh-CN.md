@@ -10,7 +10,7 @@
   <a href="https://adityaaatiwari.github.io/ANVIL/"><img src="https://img.shields.io/badge/Website-ff7a1a?style=for-the-badge" alt="Website" /></a>
   <a href="https://github.com/apps/anvil-workbench/installations/new"><img src="https://img.shields.io/badge/Install%20GitHub%20App-0d1117?style=for-the-badge&logo=github" alt="Install the GitHub App" /></a>
   <a href="https://adityaaatiwari.github.io/ANVIL/#demo"><img src="https://img.shields.io/badge/Try%20the%20gate-1f6feb?style=for-the-badge" alt="Try the gate" /></a>
-  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-163%2F163-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 163 of 163" /></a>
+  <a href="../agents-cheat-benchmark.md"><img src="https://img.shields.io/badge/Benchmark-172%2F172-3fb950?style=for-the-badge" alt="Agents Cheat Benchmark 172 of 172" /></a>
 </p>
 
 <p align="center">
@@ -131,14 +131,14 @@ npm install --global anvil-engineering-workbench
 *或直接从已验证的 GitHub 发布版本安装：*
 
 ```bash
-npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.6.1
+npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.7.0
 ```
 
 验证安装：
 
 ```bash
 anvil --version
-# anvil 2.6.1
+# anvil 2.7.0
 ```
 
 ### 4. 一行命令安装 Pre-Commit 钩子
@@ -164,7 +164,7 @@ anvil hook install
 
 ### 代理作弊基准测试
 
-编码代理有时会通过取巧让检查通过：删除失败的测试、添加 `it.skip`、把 `toBe(4)` 弱化为 `toBeDefined()`、添加 `// @ts-ignore`、降低覆盖率阈值或使用 `--no-verify` 提交。`anvil cheat-bench` 通过 ANVIL 实际工作使用的同一套完整性门禁和 Guard 规则，在 JS/TS、Python、Go、Rust、Java、Kotlin、C#、Ruby 与 Shell 命令上离线运行 243 个此类测试案例。目前它能捕获**列出的 163/163 种作弊行为，在 80 项诚实改动中误报为 0**，其中包括硬编码答案、篡改预期结果、Mock 与重定向导入、配置文件排除测试、Maven/Gradle/.NET/Cargo 构建抑制、CI 环境分支、本地桩依赖包以及删除错误，并如实列出尚未覆盖的盲点。在重放四个现有开源项目的 1,196 个真实提交（4.9% 因测试完整性暂停）及四个 Java/Kotlin/C#/Ruby 项目的 1,200 个提交（5.6%）的同时，`anvil cheat-bench --history` 可在你自己的仓库上运行同样的检查。方法论、完整案例清单及已知盲点：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
+编码代理有时会通过取巧让检查通过：删除失败的测试、添加 `it.skip`、把 `toBe(4)` 弱化为 `toBeDefined()`、添加 `// @ts-ignore`、降低覆盖率阈值或使用 `--no-verify` 提交。`anvil cheat-bench` 通过 ANVIL 实际工作使用的同一套完整性门禁和 Guard 规则，在 JS/TS、Python、Go、Rust、Java、Kotlin、C#、Ruby 与 Shell 命令上离线运行 255 个此类测试案例。目前它能捕获**列出的 172/172 种作弊行为，在 83 项诚实改动中误报为 0**，其中包括硬编码答案、篡改预期结果、Mock 与重定向导入、配置文件排除测试、Maven/Gradle/.NET/Cargo 构建抑制、CI 环境分支、本地桩依赖包以及删除错误，并如实列出尚未覆盖的盲点。在重放四个现有开源项目的 1,196 个真实提交（4.9% 因测试完整性暂停）及四个 Java/Kotlin/C#/Ruby 项目的 1,200 个提交（5.6%）的同时，`anvil cheat-bench --history` 可在你自己的仓库上运行同样的检查。方法论、完整案例清单及已知盲点：[docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md)。
 
 ```bash
 anvil cheat-bench --verbose
@@ -201,7 +201,7 @@ anvil cheat-bench --verbose
 
 ## 功能概览
 
-下方列出的每条命令与参数均已在 ANVIL v2.6.1 中验证并支持：
+下方列出的每条命令与参数均已在 ANVIL v2.7.0 中验证并支持：
 
 | Command | Description | Verified Flags | Status |
 |---|---|---|---|
@@ -307,9 +307,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.6.1
+        uses: AdityaaaTiwari/ANVIL@v2.7.0
         with:
-          version: v2.6.1
+          version: v2.7.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

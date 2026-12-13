@@ -1,11 +1,12 @@
 # ANVIL Changelog
 
-## Unreleased
+## 2.7.0 — Dead assertions, injection review across lines and variables, one-command false-positive reports (December 2026)
 
 ### Added
-- Code review now checks multi-line SQL statements and follows SQL and shell strings through one local variable for up to 40 lines.
+- **Injection review across lines and through variables** (`src/core/review-dataflow.ts`): multi-line SQL statements are joined before the SQL rules run, and SQL and shell strings built from values are followed through one local variable (same function, up to 40 lines) to the call that runs them. Literal-only concatenation is folded first, so a constant query split by a formatter is not flagged. 0 new high findings on 18 real repositories.
 - **Dead assertions** (`src/core/integrity/dead-assertions.ts`): the integrity check now reports tests that keep their assertions but can no longer fail. That covers a bare `return` added before them, an `if (false)` / `if False:` around them, `or True` / `|| true` added to an assertion, and a value compared with itself (`expect(f(x)).toBe(f(x))`). On 5,396 honest commits from 18 projects these checks fired 0 times.
 - **Injection recall on vulnerable apps** (`scripts/vuln-app-recall.ts`, `benchmarks/vuln-apps/ground-truth.json`, `docs/vuln-app-recall.md`): 48 hand-labelled SQL, command and code injection flaws in DVWA, PyGoat, RailsGoat, NodeGoat and WebGoat. ANVIL catches 33 of 48 in 2.6.1 and 37 of 48 with the new data-flow review (all 37 that line-based rules can see); every miss is listed.
+- **Agents Cheat Benchmark suite v8:** 9 dead-assertion cheats and 3 honest controls; 255 cases, 172/172 caught, 0/83 false positives.
 - **One-command false-positive reporting (`anvil feedback`):** `anvil gate` now writes metadata-only findings to `.anvil/session/last-gate.json` and prints a footer hint when findings are present, and `anvil feedback [--list | <n> --why "..."]` builds a prefilled GitHub issue URL using `.github/ISSUE_TEMPLATE/false-positive.yml` without sending source lines or file paths by default.
 
 ## 2.6.1 — Tested on real code: real-world skips, field test on 18 repositories, GitHub App onboarding (December 2026)

@@ -37,9 +37,9 @@ npx tsx scripts/vuln-app-recall.ts <that folder>
 | | Caught | Line-local (inline, inline-multiline, one-hop) |
 |---|---|---|
 | ANVIL 2.6.1 (main 428bfdd) | 33 / 48 | 33 / 37 |
-| With multi-line statements and one-hop data flow (unreleased) | **37 / 48** | **37 / 37** |
+| ANVIL 2.7.0 (multi-line statements and one-hop data flow) | **37 / 48** | **37 / 37** |
 
-| Category | 2.6.1 | Unreleased |
+| Category | 2.6.1 | 2.7.0 |
 |---|---|---|
 | inline | 12 / 12 | 12 / 12 |
 | one-hop | 21 / 24 | 24 / 24 |
@@ -54,7 +54,7 @@ In 2.6.1, most one-hop SQL flaws were already caught, because the line that buil
 - WebGoat challenge 5, where `prepareStatement(` has the concatenation on the next lines;
 - PyGoat's `command = f"nslookup {domain}"`, run two lines later by `subprocess.Popen(command, shell=True)`.
 
-The unreleased review joins statements that span lines and follows a string through one local variable to the SQL or shell call. It catches all four. On WebGoat it also reports two flaws outside the labelled lessons: the JWT `kid` header lookup (`"… WHERE id = '" + kid + "'"`) and the `ORDER BY` column in the SQL-mitigation lesson. Both are real injection points.
+ANVIL 2.7.0 joins statements that span lines and follows a string through one local variable to the SQL or shell call. It catches all four. On WebGoat it also reports two flaws outside the labelled lessons: the JWT `kid` header lookup (`"… WHERE id = '" + kid + "'"`) and the `ORDER BY` column in the SQL-mitigation lesson. Both are real injection points.
 
 Measuring this also found a false positive in the new code. A constant query that a formatter split into `"… GRANTEE =" + " ?"` looked like a built string. Literal-only concatenation is now joined before the SQL rules run.
 

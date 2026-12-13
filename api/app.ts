@@ -22,7 +22,7 @@ import {
 
 export const config = { api: { bodyParser: false } };
 
-const ANVIL_VERSION = "2.6.1";
+const ANVIL_VERSION = "2.7.0";
 
 function isOriginAllowed(origin: string | string[] | undefined, host: string | string[] | undefined): boolean {
   if (!origin) return true;
