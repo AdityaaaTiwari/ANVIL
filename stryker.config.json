@@ -19,7 +19,10 @@
     "src/core/workspace-browser.ts",
     "src/mcp/workspace-path.ts",
     "src/core/permission-policy.ts",
-    "src/core/workspace-tool-broker.ts"
+    "src/core/workspace-tool-broker.ts",
+    "src/core/policy-engine.ts",
+    "src/core/code-review.ts",
+    "src/core/review-rules.ts"
   ],
   "ignorePatterns": [".anvil", "coverage", "reports", ".git", ".stryker-tmp"],
   "reporters": ["clear-text", "progress", "json"],

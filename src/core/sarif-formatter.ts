@@ -77,6 +77,7 @@ function mapSecuritySeverity(severity: string): "error" | "warning" | "note" {
 
 function mapReviewSeverity(severity: string): "error" | "warning" | "note" {
   switch (severity) {
+    case "critical":
     case "high":
       return "error";
     case "medium":

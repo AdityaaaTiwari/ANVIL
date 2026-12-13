@@ -139,6 +139,34 @@ Linux check (2-core Linux, Node 22, `--concurrency 2`): the same scores, **85.33
 
 Equivalent survivors include the upper-bound mutation in `semantic.ts:68`. The extra iteration reads an empty string and exits at the initial `if` filter. In `semantic-tests.ts:95`, treating an empty old-timeout list as nonempty still leaves the comparison false because `Math.min()` returns `Infinity`.
 
+## 2g. Gate core
+
+Windows measurements on December 13, 2026 used Node 24 and four Stryker workers. The baseline
+ran each file separately against the 293 tests selected at `5dcfd38`. A temporary Stryker setup
+recorded empty coverage when those tests loaded none of the three modules. This let Stryker
+classify those mutants as uncovered. The post-change run measured all three files together and
+exercised language-rule initialization from inside the tests. Stryker counts timed-out mutants
+as detected and excluded one runtime error in the post-change `review-rules.ts` run.
+
+| Target | Before | After | Before killed / timeout / survived / no coverage | After killed / timeout / survived / no coverage |
+| --- | ---: | ---: | ---: | ---: |
+| `src/core/policy-engine.ts` | 0.00% | **81.11%** | 0 / 0 / 0 / 811 | 614 / 0 / 91 / 52 |
+| `src/core/code-review.ts` | 0.00% | **77.37%** | 0 / 0 / 0 / 516 | 398 / 2 / 109 / 8 |
+| `src/core/review-rules.ts` | 0.00% | **89.19%** | 0 / 0 / 0 / 584 | 515 / 5 / 63 / 0 |
+
+Linux check (2-core Linux, Node 22, `--concurrency 2`, each file on its own): `policy-engine.ts` **81.11%** (614 / 0 / 91 / 52), `code-review.ts` **77.37%** (398 / 2 / 109 / 8), `review-rules.ts` **88.70%** (517 / 1 / 66 / 0). After the fixes, the language rules still report 0 high findings on the 18 open-source repositories and the same counts on DVWA, RailsGoat, PyGoat and WebGoat (`docs/rule-confidence-catalog.md`). The `@ts-ignore` fix makes ANVIL-R004 (low) see comment directives it used to skip, for example 11 more low findings on vite.
+
+The 51 gate core regression tests check exact policy decisions, finding counts, diff scopes,
+suppression and SARIF records. The language-rule fixtures exercise
+every R007–R011 entry with both a reported shape and an honest counterpart. The review tests
+also verify R001–R006 and distinguish source code from comments, quoted text and documentation.
+[Test source](../tests/mutation-gate-core.test.ts)
+
+The tests exposed missed TypeScript directives, findings reported inside JavaScript block
+comments, reasonless next-line suppressions, and critical SARIF findings exported as notes.
+They also exposed two missed language-rule cases in JavaScript TLS settings and Python's legacy
+`cPickle`. The fixes are recorded under Unreleased in the [changelog](../CHANGELOG.md).
+
 ## 3. Top 10 Baseline Surviving Mutants That Mattered Most
 
 Added focused regression tests in [`tests/mutation-critical-modules.test.ts`](../tests/mutation-critical-modules.test.ts) without altering production source behavior:

@@ -7,6 +7,10 @@
 
 ### Fixed
 - **Ruby `skip reason`** (a skip whose reason is a variable, not a string) is now reported as a skip marker, as `skip "reason"` already was. Modifier forms such as `skip reason if windows?` are still treated as conditional.
+- Code review detects TypeScript `@ts-ignore` comment directives and skips ordinary JavaScript block comments.
+- Review findings stay active when an `anvil-disable-next-line` directive omits its justification.
+- Gate SARIF export preserves critical imported findings as errors.
+- Review detects bracket-notation TLS verification disables in JavaScript and checks request data passed to Python's legacy `cPickle`.
 
 ## 2.6.0 — Injection review for seven more languages, verified `anvil learn`, stack-fitted skills, faster gate (December 2026)
 
