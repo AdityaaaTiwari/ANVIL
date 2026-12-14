@@ -158,3 +158,13 @@ describe("auditHistory", () => {
     expect(worktrees.trim().split("\n")).toHaveLength(1);
   });
 });
+
+describe("markdownCell", () => {
+  it("escapes backslashes before pipes and flattens newlines", async () => {
+    const { markdownCell } = await import("../src/core/history-audit.js");
+    expect(markdownCell("a|b")).toBe("a\\|b");
+    expect(markdownCell("a\\|b")).toBe("a\\\\\\|b");
+    expect(markdownCell("C:\\tests\\x.test.ts")).toBe("C:\\\\tests\\\\x.test.ts");
+    expect(markdownCell("one\ntwo")).toBe("one two");
+  });
+});

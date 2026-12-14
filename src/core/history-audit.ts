@@ -296,6 +296,11 @@ export function formatHistoryAudit(audit: HistoryAudit, options: { verbose?: boo
   return lines.join("\n");
 }
 
+/** Text for a Markdown table cell: backslashes first, then pipes, so neither can break the table. */
+export function markdownCell(text: string): string {
+  return text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+}
+
 export function historyAuditMarkdown(audit: HistoryAudit): string {
   const lines = [
     `## ANVIL history · ${audit.repo} @ \`${audit.head.slice(0, 8)}\``,
@@ -318,7 +323,7 @@ export function historyAuditMarkdown(audit: HistoryAudit): string {
         .map((reason) => `\`${reason.kind}\` ${reason.file}`)
         .join("<br>");
       lines.push(
-        `| \`${finding.commit.slice(0, 8)}\` | ${finding.date.slice(0, 10)} | ${(finding.agent ?? "no AI mark").replace(/\|/g, "\\|")} | ${reasons.replace(/\|/g, "\\|")} |`
+        `| \`${finding.commit.slice(0, 8)}\` | ${finding.date.slice(0, 10)} | ${markdownCell(finding.agent ?? "no AI mark")} | ${markdownCell(reasons)} |`
       );
     }
   } else {
