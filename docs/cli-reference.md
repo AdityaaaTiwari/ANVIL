@@ -69,6 +69,7 @@
 | `anvil security` | [`security`](#anvil-security) |
 | `anvil gate` | [`gate`](#anvil-gate) |
 | `anvil feedback` | [`feedback`](#anvil-feedback) |
+| `anvil history` | [`history`](#anvil-history) |
 | `anvil plan` | [`plan`](#anvil-plan) |
 | `anvil run` | [`run`](#anvil-run) |
 | `anvil runs` | [`runs`](#anvil-runs) |
@@ -181,6 +182,7 @@ Commands:
   security [path]  Audit repository for hardcoded secrets, keys, and script vulnerabilities
   gate [path]      Deterministic CI quality & security gate with SARIF and policy enforcement
   feedback [N] [path]  Prefill a false-positive GitHub issue from the last gate run (--list, --why)
+  history [path]   Audit past commits for test-gaming and see which ones AI agents wrote
   plan --goal TEXT Create and save a reviewable draft plan
   run --goal TEXT  Run the plan using a configured AI provider
   runs [path]      List locally saved run history (add --json for versioned JSON)
@@ -935,6 +937,38 @@ Options:
   --help            Show this help message
 ```
 
+### `anvil history`
+
+```text
+Usage: anvil history [path] [--commits N] [--since DATE] [--ai-only]
+                     [--json | --markdown] [--out FILE] [--verbose] [--all]
+                     [--fail-on-findings]
+
+Audit a repository's own commits for test-gaming, and see which ones an AI coding
+agent wrote.
+
+Each commit is replayed through the same integrity checks as `anvil gate` (new
+skips, removed or weakened assertions, assertions that can no longer fail,
+suppressions, mocked code under test…) in a temporary worktree. Your repository
+is not modified and nothing leaves your machine.
+
+Commits are attributed to an AI agent (Claude Code, Codex, GitHub Copilot, Cursor,
+Gemini/Jules, Devin, Aider, Amp, OpenHands, Factory, Windsurf) from the marks the
+agents leave: co-author trailers, "Generated with" footers and bot accounts. A
+commit without such a mark is reported as "no AI mark", not as human.
+
+  --commits N           Look at the last N non-merge commits (default 200)
+  --since DATE          Only commits after DATE (anything git log --since accepts)
+  --ai-only             Only replay AI-marked commits (faster on large histories)
+  --json                Print the full report as JSON
+  --markdown            Print a Markdown summary (for a PR comment or a README)
+  --out FILE            Also write the report (JSON, or Markdown with --markdown)
+  --verbose             List flagged commits without an AI mark too
+  --all                 Also show commits whose only change is to CI, lint or
+                        package-script configuration
+  --fail-on-findings    Exit 1 when an AI-marked commit weakened or skipped tests
+```
+
 ### `anvil plan`
 
 ```text
@@ -1103,7 +1137,7 @@ Usage: anvil cheat-bench [--json | --markdown] [--verbose] [--case ID] [--out FI
        anvil cheat-bench --export-base BASE DIR
        anvil cheat-bench --challenge FILE [--json]
 
-Run the Agents Cheat Benchmark: 255 offline cases. Most are ways a coding
+Run the Agents Cheat Benchmark: 257 offline cases. Most are ways a coding
 agent games its checks (deletes or skips tests, weakens assertions, adds
 suppressions, loosens configs, bypasses hooks); the rest are honest changes that
 must not be flagged.

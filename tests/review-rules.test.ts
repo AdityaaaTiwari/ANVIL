@@ -3,7 +3,12 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { reviewProject } from "../src/core/code-review.js";
-import { blankQuotedStrings, isTestOrExamplePath, multilineStringLines } from "../src/core/review-rules.js";
+import {
+  blankQuotedStrings,
+  isTestOrExamplePath,
+  LANGUAGE_RULES,
+  multilineStringLines,
+} from "../src/core/review-rules.js";
 
 let root: string | undefined;
 afterEach(async () => {
@@ -115,5 +120,42 @@ describe("helpers", () => {
     }
     expect(isTestOrExamplePath("src/contest.py")).toBe(false);
     expect(isTestOrExamplePath("app/latest.go")).toBe(false);
+  });
+});
+
+describe("ANVIL-R012 NoSQL $where built from values", () => {
+  const r012 = (ext: string, line: string) =>
+    LANGUAGE_RULES.some((rule) => rule.id === "ANVIL-R012" && rule.extensions.includes(ext) && rule.pattern.test(line));
+  it("flags $where and $function JavaScript built from values", () => {
+    expect(r012(".js", "    $where: `this.userId == ${parsedUserId} && this.stocks > '${threshold}'`")).toBe(true);
+    expect(r012(".ts", '  const q = { $where: "this.owner == \'" + user + "\'" };')).toBe(true);
+    expect(r012(".js", "  db.find({ $function: { body: `function() { return this.x > ${n} }` } })")).toBe(true);
+    expect(r012(".py", '    db.users.find({"$where": f"this.age > {age}"})')).toBe(true);
+    expect(r012(".py", '    db.users.find({"$where": "this.age > %s" % age})')).toBe(true);
+    expect(r012(".php", "  $c->find(['$where' => \"this.name == '$name'\"]);")).toBe(true);
+  });
+  it("leaves constant $where and normal query operators alone", () => {
+    expect(r012(".js", '  { $where: "this.a > this.b" }')).toBe(false);
+    expect(r012(".js", "  { stocks: { $gt: threshold } }")).toBe(false);
+    expect(r012(".py", '    db.users.find({"age": {"$gt": age}})')).toBe(false);
+    expect(r012(".py", '    db.users.find({"$where": "this.a > this.b"})')).toBe(false);
+  });
+});
+
+describe("blockCommentLines", () => {
+  it("marks lines inside /* */ blocks but not code around them", async () => {
+    const { blockCommentLines } = await import("../src/core/review-rules.js");
+    const lines = [
+      "const a = 1; /* start",
+      "  return { $where: `x == ${y}` };",
+      "end */ const b = 2;",
+      "/*",
+      " old code",
+      " */",
+      'const glob = "src/**/*.ts";',
+      "run(glob);",
+    ];
+    expect([...blockCommentLines(".js", lines)]).toEqual([1, 4, 5]);
+    expect(blockCommentLines(".py", lines).size).toBe(0);
   });
 });

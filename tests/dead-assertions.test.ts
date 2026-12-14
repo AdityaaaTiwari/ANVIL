@@ -225,3 +225,11 @@ describe("dead assertions: words inside strings", () => {
     expect(isTautology('  it("assert.equal(a, a) is caught", () => {')).toBe(false);
   });
 });
+
+describe("negative call checks are real assertions", () => {
+  it("does not treat .not.toHaveBeenCalled() as an assertion that always passes", async () => {
+    const { WEAK_ASSERTION } = await import("../src/core/integrity/patterns.js");
+    expect(WEAK_ASSERTION.test("    expect(buildSchemas).not.toHaveBeenCalled();")).toBe(false);
+    expect(WEAK_ASSERTION.test("    expect(buildSchemas).toHaveBeenCalled();")).toBe(true);
+  });
+});

@@ -76,9 +76,9 @@ By default, the Policy-as-Code gate (`anvil gate`) sets `quality.minConfidence =
 - **Recommendation:** Ensure content is trusted or sanitized immediately before rendering.
 
 
-## Language rules (Python, Go, Java, Kotlin, C#, Ruby, PHP; SQL and TLS also for JS/TS)
+## Language rules (Python, Go, Java, Kotlin, C#, Ruby, PHP; SQL, TLS and NoSQL also for JS/TS)
 
-These rules match only the **unsafe shape**: a SQL statement or shell command built by concatenation, interpolation or formatting, evaluation of a non-literal string, a known-unsafe deserializer, or TLS verification switched off. The safe form (query parameters, an argument list, a literal) does not match. They skip test files, fixtures and examples, comment lines, Ruby/PHP heredocs and Python docstrings. Source: `src/core/review-rules.ts`.
+These rules match only the **unsafe shape**: a SQL statement or shell command built by concatenation, interpolation or formatting, evaluation of a non-literal string, a known-unsafe deserializer, or TLS verification switched off. The safe form (query parameters, an argument list, a literal) does not match. They skip test files, fixtures and examples, comment lines, commented-out code inside `/* ... */` blocks, Ruby/PHP heredocs and Python docstrings. Source: `src/core/review-rules.ts`.
 
 | Rule | Severity | What it matches | Languages |
 |---|---|---|---|
@@ -89,10 +89,11 @@ These rules match only the **unsafe shape**: a SQL statement or shell command bu
 | `ANVIL-R010` | High | `BinaryFormatter`-style serializers; `unserialize($_GET…)`; `pickle.loads(request…)` | C#, PHP, Python |
 | `ANVIL-R010` | Medium | `yaml.load(..., Loader=yaml.Loader)` / `yaml.unsafe_load` | Python |
 | `ANVIL-R011` | High | TLS verification off (`verify=False`, `InsecureSkipVerify: true`, `rejectUnauthorized: false`, accept-any certificate callbacks) | Python, Go, JS/TS, C# |
+| `ANVIL-R012` | High | MongoDB queries that run JavaScript built from values: `$where`, `$function` or `$accumulator` with a template literal, concatenation or formatting (`{ $where: "this.userId == " + id }`, a template literal with `${…}`, `{"$where": f"this.age > {age}"}`) | JS/TS, Python, PHP |
 
 Suppress a reviewed line with `# anvil-disable-next-line ANVIL-R008 -- reason` (or `//` in C-style languages).
 
-**Measured precision (December 2026).** On 18 real open-source repositories (ky, click, cobra, ripgrep, gson, okio, AutoFixture, rubocop, bat, urfave/cli, express, fastapi, flask, gin, prettier, requests, tokio, vite), the language rules report **0 high findings** and 2 medium ones (`yaml.unsafe_load` in a FastAPI docs script, which is what the rule describes). On five deliberately vulnerable apps they report: DVWA 11 high / 31 medium, RailsGoat 2 high, PyGoat 1 high / 2 medium, WebGoat 8 medium, NodeGoat 0 (its flaws are `eval` and NoSQL injection; `eval` is ANVIL-R001). These measurements predate the multi-line checks below.
+**Measured precision (December 2026).** On 18 real open-source repositories (ky, click, cobra, ripgrep, gson, okio, AutoFixture, rubocop, bat, urfave/cli, express, fastapi, flask, gin, prettier, requests, tokio, vite), the language rules report **0 high findings** and 2 medium ones (`yaml.unsafe_load` in a FastAPI docs script, which is what the rule describes). On five deliberately vulnerable apps they report: DVWA 11 high / 31 medium, RailsGoat 2 high, PyGoat 1 high / 2 medium, WebGoat 8 medium, NodeGoat 0 (its flaws are `eval` and NoSQL injection; `eval` is ANVIL-R001). These measurements predate the multi-line checks below. ANVIL 2.8.0 adds `ANVIL-R012` and skips lines inside `/* ... */` blocks; on the same 18 repositories this adds 0 high findings, and on NodeGoat it reports the `$where` injection in `allocations-dao.js` (line 78) but not the commented-out fix above it.
 
 ### Multi-line statements and one-hop data flow
 

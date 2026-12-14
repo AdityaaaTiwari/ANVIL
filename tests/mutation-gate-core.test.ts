@@ -1350,6 +1350,34 @@ const otherPatterns: PatternCase[] = [
   },
 ];
 
+const nosqlTitle = "NoSQL query runs JavaScript built from values";
+const nosqlPatterns: PatternCase[] = [
+  {
+    extensions: js,
+    yes: [
+      "{ $where: `this.userId == ${id}` }",
+      '{ "$where": "this.owner == \'" + user + "\'" }',
+      "{ $function: { body: `function() { return this.x > ${n} }` } }",
+      '{ $where: prefix + "x" }',
+    ],
+    no: ['{ $where: "this.a > this.b" }', "{ stocks: { $gt: threshold } }", "{ where: `x ${y}` }"],
+  },
+  {
+    extensions: py,
+    yes: [
+      '{"$where": f"this.age > {age}"}',
+      '{"$where": "this.age > %s" % age}',
+      '{"$where": "this.a > {}".format(a)}',
+    ],
+    no: ['{"$where": "this.a > this.b"}', '{"age": {"$gt": age}}', "{$where: f'x'}"],
+  },
+  {
+    extensions: php,
+    yes: ["['$where' => \"this.name == '$name'\"]", "['$where' => 'this.x > ' . $x]"],
+    no: ["['$where' => 'this.a > this.b']", "['age' => ['$gt' => $age]]"],
+  },
+];
+
 describe("language rule patterns", () => {
   const entries = [
     ...directSql.map((item) => ({ ...item, id: "ANVIL-R007", severity: "high", title: directSqlTitle })),
@@ -1380,6 +1408,7 @@ describe("language rule patterns", () => {
         ...Array<string>(4).fill("TLS certificate verification disabled"),
       ][index],
     })),
+    ...nosqlPatterns.map((item) => ({ ...item, id: "ANVIL-R012", severity: "high", title: nosqlTitle })),
   ];
 
   it("initializes every language rule and distinguishes unsafe examples from safe ones", async () => {
@@ -1450,7 +1479,7 @@ describe("language rule patterns", () => {
         "$text = <<< 'MSG'",
         "eval($inside)",
         "MSG;",
-        "  /* eval($ignored);",
+        "  /* eval($ignored); */",
         "# eval($ignored);",
         "// eval($ignored);",
         " * eval($ignored);",
@@ -1527,6 +1556,7 @@ describe("language rule patterns", () => {
       ["ANVIL-R009", ["eval", "exec"]],
       ["ANVIL-R010", ["Formatter", "Serializer", "unserialize", "pickle", "cPickle", "dill", "marshal", "yaml"]],
       ["ANVIL-R011", ["verify", "Verify", "rejectUnauthorized", "REJECT_UNAUTHORIZED", "Certificate", "unverified"]],
+      ["ANVIL-R012", ["$where", "mapReduce", "$function", "$accumulator"]],
     ] as const;
     expect(Object.keys(RULE_HINTS)).toEqual(hints.map(([rule]) => rule));
     for (const [id, words] of hints) {

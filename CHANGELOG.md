@@ -1,5 +1,19 @@
 # ANVIL Changelog
 
+## 2.8.0 — `anvil history`, the AI-commit study, NoSQL injection rule, fewer false positives (December 2026)
+
+### Added
+- **`anvil history`** (`src/core/history-audit.ts`, `src/commands/history.ts`) replays a repository's past commits through the integrity checks in a temporary worktree, and attributes commits to AI coding agents from their own marks: co-author trailers, "Generated with" footers and bot accounts for Claude Code, Codex, GitHub Copilot, Cursor, Gemini/Jules, Devin, Aider, Amp, OpenHands, Factory and Windsurf. It reports AI-marked and unmarked commits separately. Options: `--commits`, `--since`, `--ai-only`, `--json`, `--markdown`, `--out`, `--verbose`, `--all`, `--fail-on-findings`. Guide: `docs/guides/history.md`.
+- **AI-commit study** (`docs/ai-commit-study.md`, `scripts/ai-commit-study.mjs`). We ran `anvil history` on `modelcontextprotocol/servers`, `typescript-sdk` and `python-sdk`. Among commits that touched tests, AI-marked ones were flagged less often than unmarked ones. A random sample of 20 flags was read by hand and categorised.
+- **`ANVIL-R012`**: MongoDB `$where` / `$function` / `$accumulator` JavaScript built from values, for JS/TS, Python and PHP.
+- **Agents Cheat Benchmark suite v9**: 2 new honest controls (`ok-rewrite-stronger`, `ok-new-test-not-called`); 257 cases, 172/172, 0/85.
+
+### Fixed
+- "Assertion replaced with a weaker matcher" no longer fires when a rewrite adds at least as many strong assertions as it removes. On `modelcontextprotocol/servers` this removed 21 of 95 flags on AI-marked commits.
+- `expect(fn).not.toHaveBeenCalled()` now counts as a real assertion, not as one that always passes.
+- The language review rules skip commented-out code inside `/* ... */` blocks.
+- The vulnerable-app ground truth no longer lists NodeGoat `allocations-dao.js:73`, which is commented-out code. The list now has 47 flaws, and ANVIL 2.8.0 catches 38 of them.
+
 ## 2.7.0 — Dead assertions, injection review across lines and variables, one-command false-positive reports (December 2026)
 
 ### Added
