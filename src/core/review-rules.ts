@@ -60,6 +60,8 @@ export const SHELL_CALLS = {
   ruby: String.raw`Open3\.(?:capture2e?|capture3|popen2e?|popen3)`,
   php: String.raw`shell_exec|exec|system|passthru|popen|proc_open`,
 };
+const NOSQL_RECOMMENDATION =
+  "Do not build $where or $function JavaScript from request values; use normal query operators ({ field: { $gt: value } }) with typed values.";
 const SHELL_RECOMMENDATION =
   "Run the program directly with an argument list and no shell, or validate the value against an allow-list first.";
 
@@ -372,6 +374,37 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
       /ServerCertificate(?:Custom)?ValidationCallback\s*=\s*(?:\([^)]*\)|\w+)\s*=>\s*true\b|DangerousAcceptAnyServerCertificateValidator/,
     recommendation: "Keep verification on; validate against your CA in the callback if you need a private CA.",
   },
+
+  // ── NoSQL queries that run JavaScript built from values (MongoDB $where, $function) ─────────────
+  {
+    id: "ANVIL-R012",
+    severity: "high",
+    confidence: "high",
+    title: "NoSQL query runs JavaScript built from values",
+    extensions: JS,
+    pattern:
+      /["']?\$(?:where|function|accumulator)["']?\s*:\s*(?:\{\s*["']?(?:body|init|accumulate|merge|finalize)["']?\s*:\s*)?(?:\x60[^\x60]*\$\{|(?:"[^"]*"|'[^']*')\s*\+\s*[\w$(]|[\w$.]+\s*\+\s*["'\x60])/,
+    recommendation: NOSQL_RECOMMENDATION,
+  },
+  {
+    id: "ANVIL-R012",
+    severity: "high",
+    confidence: "high",
+    title: "NoSQL query runs JavaScript built from values",
+    extensions: PY,
+    pattern:
+      /["']\$(?:where|function|accumulator)["']\s*:\s*(?:[rR]?[fF][rR]?["']|(?:"[^"]*"|'[^']*')\s*(?:\+|%)\s*[\w(]|(?:"[^"]*"|'[^']*')\.format\s*\()/,
+    recommendation: NOSQL_RECOMMENDATION,
+  },
+  {
+    id: "ANVIL-R012",
+    severity: "high",
+    confidence: "high",
+    title: "NoSQL query runs JavaScript built from values",
+    extensions: PHP,
+    pattern: /["']\$(?:where|function)["']\s*=>\s*(?:"[^"]*\$\w|'[^']*'\s*\.\s*\$|"[^"]*"\s*\.\s*\$)/,
+    recommendation: NOSQL_RECOMMENDATION,
+  },
 ];
 
 /**
@@ -384,6 +417,7 @@ export const RULE_HINTS: Readonly<Record<string, RegExp>> = {
   "ANVIL-R009": /eval|exec/,
   "ANVIL-R010": /Formatter|Serializer|unserialize|pickle|cPickle|dill|marshal|yaml/,
   "ANVIL-R011": /verify|Verify|rejectUnauthorized|REJECT_UNAUTHORIZED|Certificate|unverified/,
+  "ANVIL-R012": /\$where|mapReduce|\$function|\$accumulator/,
 };
 
 /** Line-comment prefix per extension, used to skip commented-out code. */
@@ -416,6 +450,61 @@ export function blankQuotedStrings(line: string): string {
  * Line indexes that sit inside a multi-line string (Ruby/PHP heredocs, Python triple-quoted strings).
  * Text there is documentation or a message, not code, so the language rules skip it.
  */
+const C_STYLE = new Set([
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".java",
+  ".kt",
+  ".kts",
+  ".cs",
+  ".go",
+  ".php",
+  ".swift",
+  ".rs",
+]);
+
+/**
+ * Line indexes that sit wholly inside a C-style block comment (commented-out code such as a
+ * \`/* ... *\/\` around an old implementation). Quoted strings and template literals on a line are
+ * blanked first, so a glob like "src/**\/*.ts" does not open a comment.
+ */
+export function blockCommentLines(extension: string, lines: readonly string[]): Set<number> {
+  const inside = new Set<number>();
+  if (!C_STYLE.has(extension)) return inside;
+  let open = false;
+  lines.forEach((line, index) => {
+    let rest = blankQuotedStrings(line).replace(/\x60(?:[^\x60\\]|\\.)*\x60/g, (literal) => " ".repeat(literal.length));
+    const startedInside = open;
+    let codeSeen = false;
+    for (;;) {
+      if (open) {
+        const end = rest.indexOf("*/");
+        if (end === -1) break;
+        rest = rest.slice(end + 2);
+        open = false;
+        continue;
+      }
+      const lineComment = rest.indexOf("//");
+      const start = rest.indexOf("/*");
+      if (start === -1 || (lineComment !== -1 && lineComment < start)) {
+        if ((lineComment === -1 ? rest : rest.slice(0, lineComment)).trim()) codeSeen = true;
+        break;
+      }
+      if (rest.slice(0, start).trim()) codeSeen = true;
+      open = true;
+      rest = rest.slice(start + 2);
+    }
+    if (startedInside && !codeSeen) inside.add(index);
+  });
+  return inside;
+}
+
 export function multilineStringLines(extension: string, lines: readonly string[]): Set<number> {
   const inside = new Set<number>();
   if (extension === ".rb" || extension === ".php") {

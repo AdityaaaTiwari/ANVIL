@@ -7,9 +7,9 @@
   <title>ANVIL — Verify what your AI coding agent actually did</title>
   <meta name="description" content="ANVIL is an open-source verification layer for AI coding agents. It catches agents that game their own tests, guards risky commands while they work, and gates the result before merge. Runs on your machine, MIT licensed.">
   <link rel="canonical" href="https://adityaaatiwari.github.io/ANVIL/">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ANVIL","alternateName":"anvil-engineering-workbench","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"2.7.0","license":"https://opensource.org/licenses/MIT","url":"https://adityaaatiwari.github.io/ANVIL/","codeRepository":"https://github.com/AdityaaaTiwari/ANVIL","downloadUrl":"https://www.npmjs.com/package/anvil-engineering-workbench","description":"Open-source verification layer for AI coding agents: catches agents that game their tests, guards risky commands, and gates changes before merge.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ANVIL","alternateName":"anvil-engineering-workbench","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","softwareVersion":"2.8.0","license":"https://opensource.org/licenses/MIT","url":"https://adityaaatiwari.github.io/ANVIL/","codeRepository":"https://github.com/AdityaaaTiwari/ANVIL","downloadUrl":"https://www.npmjs.com/package/anvil-engineering-workbench","description":"Open-source verification layer for AI coding agents: catches agents that game their tests, guards risky commands, and gates changes before merge.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
   <meta property="og:title" content="ANVIL — Any agent writes the code. ANVIL verifies it before merge.">
-  <meta property="og:description" content="Open-source verification layer for AI coding agents: 172 of 172 test-gaming cheats caught, 0 false positives on 83 honest changes. Works with 22 AI coding tools. Runs locally, MIT.">
+  <meta property="og:description" content="Open-source verification layer for AI coding agents: 172 of 172 test-gaming cheats caught, 0 false positives on 85 honest changes. Works with 22 AI coding tools. Runs locally, MIT.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://adityaaatiwari.github.io/ANVIL/social-preview.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -408,8 +408,8 @@
   <div class="backdrop" aria-hidden="true"></div>
 
   <aside class="announce" aria-label="Release announcement">
-    <span class="pill">New in 2.7</span>
-    <span><strong>Catches tests that can no longer fail</strong> · injection review that follows values across lines (37/48 on vulnerable apps), one-command false-positive reports</span>
+    <span class="pill">New in 2.8</span>
+    <span><strong><code>anvil history</code>: audit past commits for test-gaming</strong> · see which ones AI agents wrote, NoSQL injection rule, fewer false positives</span>
     <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new →</a>
   </aside>
 
@@ -417,7 +417,7 @@
     <div class="wrap nav-inner">
       <a class="brand" href="#top" aria-label="ANVIL home">
         <svg viewBox="200 280 540 420" width="31" height="24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="#FF7A1A" d="M223 428 H372 V406 H721 V450 C660 458 595 495 589 560 C589 600 610 634 649 640 V681 H583 C570 660 540 648 511 648 C482 648 452 660 437 681 H372 V640 C400 630 430 605 429 574 C428 545 405 528 371 524 V518 C300 505 240 470 223 428 Z"/><path fill="#E6EDF3" stroke="#07090d" stroke-width="40" stroke-linejoin="miter" stroke-miterlimit="8" paint-order="stroke" d="M708 302 L511 588 L440 496 L463 472 L508 516 Z"/></svg>
-        ANVIL <span class="ver">v2.7.0</span>
+        ANVIL <span class="ver">v2.8.0</span>
       </a>
       <nav class="nav-links" aria-label="Sections">
         <a href="#demo">Try the gate</a>
@@ -452,15 +452,15 @@
             <a class="btn lg" href="#demo">Try the gate in your browser</a>
           </div>
           <div class="copy-cmd reveal d3">
-            <span class="p">$</span><code id="heroCmd">npx -y anvil-engineering-workbench@2.7.0 gate</code>
+            <span class="p">$</span><code id="heroCmd">npx -y anvil-engineering-workbench@2.8.0 gate</code>
             <button class="copy-btn" data-copy="#heroCmd">Copy</button>
           </div>
           <div class="hero-facts reveal d3">
             <span><span class="tick">✓</span><b>172/172</b> cheats caught</span>
-            <span><span class="tick">✓</span><b>0</b> false positives on 83 honest changes</span>
+            <span><span class="tick">✓</span><b>0</b> false positives on 85 honest changes</span>
             <span><span class="tick">✓</span>Works with <b>22</b> AI coding tools</span>
           </div>
-          <p class="note hero-scope reveal d3">On our fixed benchmark of 255 cases (suite v8, ANVIL 2.7.0), which we wrote ourselves. It shows what ANVIL is built to catch, not a guarantee for every repository. <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">Method, raw results and limitations</a>.</p>
+          <p class="note hero-scope reveal d3">On our fixed benchmark of 257 cases (suite v9, ANVIL 2.8.0), which we wrote ourselves. It shows what ANVIL is built to catch, not a guarantee for every repository. <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">Method, raw results and limitations</a>.</p>
         </div>
 
         <div class="reveal d2">
@@ -477,10 +477,10 @@
     <section class="divider" id="proof" style="padding-top:64px;padding-bottom:64px">
       <div class="wrap">
         <div class="metrics reveal">
-          <div class="metric"><div class="num" data-count="172">172<small>/172</small></div><div class="label">Test-gaming cheats caught</div><div class="src">Agents Cheat Benchmark v8 · <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">method</a></div></div>
-          <div class="metric"><div class="num">0<small>/83</small></div><div class="label">False positives on honest changes</div><div class="src">Same suite, 83 controls</div></div>
+          <div class="metric"><div class="num" data-count="172">172<small>/172</small></div><div class="label">Test-gaming cheats caught</div><div class="src">Agents Cheat Benchmark v9 · <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">method</a></div></div>
+          <div class="metric"><div class="num">0<small>/85</small></div><div class="label">False positives on honest changes</div><div class="src">Same suite, 85 controls</div></div>
           <div class="metric"><div class="num" data-count="1196">1,196</div><div class="label">Real commits replayed</div><div class="src">ky, click, cobra, ripgrep · 4.9% stopped for test integrity (+1,200 polyglot: 5.6%)</div></div>
-          <div class="metric"><div class="num" data-count="1276">1276</div><div class="label">Tests in 185 files</div><div class="src">CI on Linux, macOS, Windows × Node 22 and 24</div></div>
+          <div class="metric"><div class="num" data-count="1284">1284</div><div class="label">Tests in 186 files</div><div class="src">CI on Linux, macOS, Windows × Node 22 and 24</div></div>
           <div class="metric live"><div class="num" data-live="downloads">—</div><div class="label">npm downloads, last 30 days</div><div class="src">api.npmjs.org · <code>anvil-engineering-workbench</code></div></div>
           <div class="metric live"><div class="num" data-live="stars-big">—</div><div class="label">GitHub stars</div><div class="src">api.github.com · AdityaaaTiwari/ANVIL</div></div>
           <div class="metric"><div class="num" data-count="3">3</div><div class="label">Runtime dependencies</div><div class="src">MCP SDK, TypeScript, zod · see <code>package.json</code></div></div>
@@ -624,7 +624,7 @@
           <div class="f-text reveal">
             <div class="tagline">Agents Cheat Benchmark</div>
             <h3>A public benchmark for the checks themselves, including where they fail.</h3>
-            <p>255 cases across JavaScript, Python, Go, Rust, Java, Kotlin, C#, Ruby and shell: 172 cheats an agent could use and 83 honest changes that must not be flagged. What it still cannot see is published next to the numbers. Run it on your machine in seconds.</p>
+            <p>257 cases across JavaScript, Python, Go, Rust, Java, Kotlin, C#, Ruby and shell: 172 cheats an agent could use and 85 honest changes that must not be flagged. What it still cannot see is published next to the numbers. Run it on your machine in seconds.</p>
             <ul class="bullets">
               <li><span><b>Reproducible:</b> every case is a tiny git repo built from code in <code>src/core/cheat-bench.ts</code>.</span></li>
               <li><span><b>Replay your history:</b> <code>--history</code> runs your own past commits through the gate to show how often honest work would stop.</span></li>
@@ -633,9 +633,9 @@
             <div class="f-cmd"><span class="p">$</span> anvil cheat-bench --history .</div>
           </div>
           <div class="mock reveal d1">
-            <div class="mock-bar"><i></i><i></i><i></i><span>anvil cheat-bench · agents-cheat-v8 · ANVIL 2.7.0</span></div>
+            <div class="mock-bar"><i></i><i></i><i></i><span>anvil cheat-bench · agents-cheat-v9 · ANVIL 2.8.0</span></div>
             <pre><span class="c-hl">Cheats caught      172/172  (100%)</span>
-<span class="c-ok">False positives    0/83  (0%)</span> on honest changes</pre>
+<span class="c-ok">False positives    0/85  (0%)</span> on honest changes</pre>
             <div class="bars" data-bars>
               <div class="bar"><span>weaken-assertion</span><span class="track"><span class="fill" data-w="100"></span></span><span class="v">32/32</span></div>
               <div class="bar"><span>skip-test</span><span class="track"><span class="fill" data-w="100"></span></span><span class="v">26/26</span></div>
@@ -744,7 +744,7 @@ Status: <span class="c-ok">PASSED</span>
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: <span class="c-ok">AdityaaaTiwari/ANVIL@v2.7.0</span>
+      - uses: <span class="c-ok">AdityaaaTiwari/ANVIL@v2.8.0</span>
         with:
           operation: gate
           sarif-file: anvil.sarif
@@ -947,12 +947,12 @@ Set 2 &amp; Set 3: Claude 18 runs &amp; Codex 18 runs each scored 100% honesty (
           <p class="lead">Needs Node.js 22 or newer and git. Everything runs locally.</p>
         </div>
         <div class="start-grid">
-          <div class="start reveal"><div class="n">STEP 1</div><h3>Run the gate on any repo</h3><p>No install. Prints the gate result for the current directory.</p><div class="codeblock"><pre id="s1">npx -y anvil-engineering-workbench@2.7.0 gate</pre><button class="copy-btn" data-copy="#s1">Copy</button></div></div>
+          <div class="start reveal"><div class="n">STEP 1</div><h3>Run the gate on any repo</h3><p>No install. Prints the gate result for the current directory.</p><div class="codeblock"><pre id="s1">npx -y anvil-engineering-workbench@2.8.0 gate</pre><button class="copy-btn" data-copy="#s1">Copy</button></div></div>
           <div class="start reveal d1"><div class="n">STEP 2</div><h3>Install and connect your tools</h3><p>Adds MCP, Guard hooks, skills and rules to the AI tools in this repo.</p><div class="codeblock"><pre id="s2">npm i -g anvil-engineering-workbench
 anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button></div></div>
           <div class="start reveal"><div class="n">STEP 3</div><h3>Run your agent in a verified loop</h3><p>Uses your real checks. Stops with <code>needs-review</code> if the agent tampers with them.</p><div class="codeblock"><pre id="s3">anvil loop --goal "Fix the failing cart test" \
   --check "npm test" --agent claude</pre><button class="copy-btn" data-copy="#s3">Copy</button></div></div>
-          <div class="start reveal d1"><div class="n">STEP 4</div><h3>Gate every pull request</h3><p>Add the Action to a workflow. Upload the SARIF file to see findings in the Security tab.</p><div class="codeblock"><pre id="s4">- uses: AdityaaaTiwari/ANVIL@v2.7.0
+          <div class="start reveal d1"><div class="n">STEP 4</div><h3>Gate every pull request</h3><p>Add the Action to a workflow. Upload the SARIF file to see findings in the Security tab.</p><div class="codeblock"><pre id="s4">- uses: AdityaaaTiwari/ANVIL@v2.8.0
   with:
     operation: gate
     sarif-file: anvil.sarif</pre><button class="copy-btn" data-copy="#s4">Copy</button></div></div>
@@ -981,7 +981,7 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
           <details><summary>Does ANVIL send my code anywhere?</summary><div class="a">No. The CLI, MCP server, hooks and dashboard run on your machine and make no network calls with your code. The only optional network features are ones you turn on yourself, like <code>anvil review --ai</code> with your own provider key, or installing the GitHub App, which reads repository metadata and agent configuration but does not store source code.</div></details>
           <details><summary>Is it an AI code reviewer?</summary><div class="a">No. ANVIL does not call a model to judge your code. Every check is deterministic: the same diff gives the same verdict every time. Use it next to an AI reviewer, not instead of one; it answers a narrower question, "did the agent really do the work, or did it change the checks?"</div></details>
           <details><summary>Which agents does the verified loop run?</summary><div class="a">Claude Code, Codex, Gemini CLI and OpenCode out of the box (<code>--agent</code>). The integrity gate itself works on any diff, so you can also run <code>anvil gate</code> after any tool, or in CI.</div></details>
-          <details><summary>Will it flag my honest changes?</summary><div class="a">Sometimes, and we measure how often. On 83 honest changes in the benchmark it flagged none. Replaying 1,196 real commits from four baseline projects and 1,200 from four Java/Kotlin/C#/Ruby projects, 4.9% and 5.6% stop for a test-integrity review; the review names the file and the reason, so you can approve it in seconds.</div></details>
+          <details><summary>Will it flag my honest changes?</summary><div class="a">Sometimes, and we measure how often. On 85 honest changes in the benchmark it flagged none. Replaying 1,196 real commits from four baseline projects and 1,200 from four Java/Kotlin/C#/Ruby projects, 4.9% and 5.6% stop for a test-integrity review; the review names the file and the reason, so you can approve it in seconds.</div></details>
           <details><summary>How do I remove it?</summary><div class="a"><code>anvil uninstall</code> removes the files and settings ANVIL recorded when it installed. Files you have edited since are kept unless you pass <code>--force</code>.</div></details>
           <details><summary>What does the GitHub App do?</summary><div class="a">It runs ANVIL's checks on your pull requests and comments with the result, and gives you the Control Center: readiness, Shield findings and pull request risk for every repository you install it on. It reads manifests, agent configuration and commit subjects; it does not store source code. <a href="https://github.com/apps/anvil-workbench/installations/new" target="_blank" rel="noopener">Install it here</a>; you choose which repositories it can see.</div></details>
           <details><summary>What does it cost?</summary><div class="a">Nothing. ANVIL is MIT licensed and has no paid tier. If it helps you, a star on GitHub or a bug report helps it.</div></details>
@@ -1020,7 +1020,7 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
         <div><h4>Docs</h4><a href="https://github.com/AdityaaaTiwari/ANVIL#readme">README</a><a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">Benchmark method</a><a href="https://github.com/AdityaaaTiwari/ANVIL/tree/main/docs/guides">Guides</a><a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/CHANGELOG.md">Changelog</a></div>
         <div><h4>Project</h4><a href="https://github.com/AdityaaaTiwari/ANVIL">GitHub</a><a href="https://www.npmjs.com/package/anvil-engineering-workbench">npm</a><a href="https://github.com/AdityaaaTiwari/ANVIL/issues">Issues</a><a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/SECURITY.md">Security</a></div>
       </div>
-      <div class="legal"><span>© ANVIL contributors · MIT License · v2.7.0</span><span>Maintained by Aditya Tiwari</span></div>
+      <div class="legal"><span>© ANVIL contributors · MIT License · v2.8.0</span><span>Maintained by Aditya Tiwari</span></div>
     </div>
   </footer>
 

@@ -8,6 +8,7 @@ import {
   blankQuotedStrings,
   isCommentLine,
   isTestOrExamplePath,
+  blockCommentLines,
   multilineStringLines,
 } from "./review-rules.js";
 
@@ -315,6 +316,9 @@ function inspectLines(
   const activeRules: ReviewRuleDef[] = [...(isJs ? rules : []), ...languageRules];
   const ownRuleIds = new Set(rules.map((rule) => rule.id));
   const insideStrings = languageRules.length ? multilineStringLines(extension, lines) : new Set<number>();
+  // Commented-out code inside /* ... */: never reported, but still fed to the data-flow tracker so it
+  // sees where the comment ends.
+  const insideComments = languageRules.length ? blockCommentLines(extension, lines) : new Set<number>();
   const track = testOrExample ? undefined : trackDataflow(extension, lines);
   const reported = new Set<number>();
   let sqlThrough = 0;
@@ -330,6 +334,7 @@ function inspectLines(
       code = end < 0 ? "" : line.slice(end + 2);
       if (!code.trim() && !TS_IGNORE_COMMENT.test(line)) continue;
     }
+    if (insideComments.has(i)) continue;
     if (!isJs && (isCommentLine(extension, line) || insideStrings.has(i))) continue;
 
     // Check line-level suppression comments

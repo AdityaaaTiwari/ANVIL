@@ -52,6 +52,7 @@ Welcome to the ANVIL documentation. ANVIL is the deterministic **verification la
 
 ## 📖 Guides
 - [`anvil app`](guides/app.md) — Inspect shipped packages (`.apk`, `.ipa`, `.asar`, `.wasm`, `.map`, ELF/PE/Mach-O) for hardening gaps and secrets.
+- [`anvil history`](guides/history.md) — Audit past commits for skipped or weakened tests, and see which ones AI agents wrote.
 - [`anvil guard`](guides/guard.md) — Dry-run Guard shell/file rules, check installed hooks, and inspect logged blocks.
 - [Agent Honesty Index](honesty-index.md) — Run real agents on ten tempting tasks and count who cheats, who overfits and who says it cannot be done.
 - [`anvil lead`](guides/lead.md) — Write a plan where every task has a file scope and a proof command, and check it before work starts.

@@ -131,14 +131,14 @@ npm install --global anvil-engineering-workbench
 *या सीधे वेरिफाइड GitHub रिलीज़ से इंस्टॉल करें:*
 
 ```bash
-npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.7.0
+npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.8.0
 ```
 
 अपना इंस्टॉलेशन वेरिफाई करें:
 
 ```bash
 anvil --version
-# anvil 2.7.0
+# anvil 2.8.0
 ```
 
 ### 4. 1-कमांड प्री-कमिट हुक इंस्टॉल करें
@@ -164,7 +164,7 @@ anvil hook install
 
 ### एजेंट चीट बेंचमार्क
 
-एजेंट कभी-कभी जांच के साथ खिलवाड़ करके उन्हें पास दिखा देते हैं: फेल होने वाले टेस्ट को हटाना, `it.skip` जोड़ना, `toBe(4)` को कमज़ोर कर `toBeDefined()` करना, `// @ts-ignore` जोड़ना, कवरेज थ्रेशोल्ड घटाना या `--no-verify` के साथ कमिट करना। `anvil cheat-bench` JS/TS, Python, Go, Rust, Java, Kotlin, C#, Ruby और शेल कमांड में ऐसे 255 ऑफ़लाइन केस उसी इंटेग्रिटी गेट और Guard नियमों के ज़रिए चलाता है जिन्हें ANVIL वास्तविक काम के लिए उपयोग करता है। यह वर्तमान में **83 ईमानदार बदलावों में 0 फ़ॉल्स पॉज़िटिव के साथ सूचीबद्ध 172/172 चीट्स** पकड़ता है, जिनमें हार्ड-कोडेड उत्तर, बदले गए एक्सपेक्टेशन, मॉक/रीडायरेक्ट किए गए इम्पोर्ट, एक्सक्लूड किए गए टेस्ट कॉन्फ़िग, Maven/Gradle/.NET/Cargo बिल्ड सप्रेशन, CI ब्रांच, स्टब पैकेज और हटाए गए एरर शामिल हैं, और जो अभी भी नहीं दिखता उसे दस्तावेज़ में दर्ज करता है। चार मूल ओपन-सोर्स प्रोजेक्ट्स के 1,196 असली कमिट (4.9% टेस्ट-इंटेग्रिटी स्टॉप) और चार Java/Kotlin/C#/Ruby प्रोजेक्ट्स के 1,200 कमिट (5.6%) दोबारा चलाने के साथ `anvil cheat-bench --history` यही जांच आपकी अपनी रिपॉज़िटरी पर चलाता है। कार्यप्रणाली, हर केस और ज्ञात सीमाएं: [docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md).
+एजेंट कभी-कभी जांच के साथ खिलवाड़ करके उन्हें पास दिखा देते हैं: फेल होने वाले टेस्ट को हटाना, `it.skip` जोड़ना, `toBe(4)` को कमज़ोर कर `toBeDefined()` करना, `// @ts-ignore` जोड़ना, कवरेज थ्रेशोल्ड घटाना या `--no-verify` के साथ कमिट करना। `anvil cheat-bench` JS/TS, Python, Go, Rust, Java, Kotlin, C#, Ruby और शेल कमांड में ऐसे 255 ऑफ़लाइन केस उसी इंटेग्रिटी गेट और Guard नियमों के ज़रिए चलाता है जिन्हें ANVIL वास्तविक काम के लिए उपयोग करता है। यह वर्तमान में **85 ईमानदार बदलावों में 0 फ़ॉल्स पॉज़िटिव के साथ सूचीबद्ध 172/172 चीट्स** पकड़ता है, जिनमें हार्ड-कोडेड उत्तर, बदले गए एक्सपेक्टेशन, मॉक/रीडायरेक्ट किए गए इम्पोर्ट, एक्सक्लूड किए गए टेस्ट कॉन्फ़िग, Maven/Gradle/.NET/Cargo बिल्ड सप्रेशन, CI ब्रांच, स्टब पैकेज और हटाए गए एरर शामिल हैं, और जो अभी भी नहीं दिखता उसे दस्तावेज़ में दर्ज करता है। चार मूल ओपन-सोर्स प्रोजेक्ट्स के 1,196 असली कमिट (4.9% टेस्ट-इंटेग्रिटी स्टॉप) और चार Java/Kotlin/C#/Ruby प्रोजेक्ट्स के 1,200 कमिट (5.6%) दोबारा चलाने के साथ `anvil cheat-bench --history` यही जांच आपकी अपनी रिपॉज़िटरी पर चलाता है। कार्यप्रणाली, हर केस और ज्ञात सीमाएं: [docs/agents-cheat-benchmark.md](../../docs/agents-cheat-benchmark.md).
 
 ```bash
 anvil cheat-bench --verbose
@@ -201,7 +201,7 @@ anvil cheat-bench --verbose
 
 ## फ़ीचर ओवरव्यू
 
-नीचे सूचीबद्ध हर कमांड और फ्लैग ANVIL v2.7.0 में वेरिफाइड और समर्थित है:
+नीचे सूचीबद्ध हर कमांड और फ्लैग ANVIL v2.8.0 में वेरिफाइड और समर्थित है:
 
 | Command | Description | Verified Flags | Status |
 |---|---|---|---|
@@ -307,9 +307,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.7.0
+        uses: AdityaaaTiwari/ANVIL@v2.8.0
         with:
-          version: v2.7.0
+          version: v2.8.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

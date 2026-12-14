@@ -11,11 +11,26 @@
     "nosql": "MongoDB $where injection; ANVIL has no NoSQL rule."
   },
   "apps": {
-    "DVWA": { "repo": "https://github.com/digininja/DVWA", "commit": "5c41a21" },
-    "pygoat": { "repo": "https://github.com/adeyosemanputra/pygoat", "commit": "2aa4cc1" },
-    "railsgoat": { "repo": "https://github.com/OWASP/railsgoat", "commit": "f5951f1" },
-    "NodeGoat": { "repo": "https://github.com/OWASP/NodeGoat", "commit": "c5cb68a" },
-    "WebGoat": { "repo": "https://github.com/WebGoat/WebGoat", "commit": "7a31224" }
+    "DVWA": {
+      "repo": "https://github.com/digininja/DVWA",
+      "commit": "5c41a21"
+    },
+    "pygoat": {
+      "repo": "https://github.com/adeyosemanputra/pygoat",
+      "commit": "2aa4cc1"
+    },
+    "railsgoat": {
+      "repo": "https://github.com/OWASP/railsgoat",
+      "commit": "f5951f1"
+    },
+    "NodeGoat": {
+      "repo": "https://github.com/OWASP/NodeGoat",
+      "commit": "c5cb68a"
+    },
+    "WebGoat": {
+      "repo": "https://github.com/WebGoat/WebGoat",
+      "commit": "7a31224"
+    }
   },
   "flaws": [
     {
@@ -170,7 +185,6 @@
       "kind": "shell",
       "category": "inline"
     },
-
     {
       "app": "pygoat",
       "file": "dockerized_labs/sql_injection_lab/app.py",
@@ -195,7 +209,6 @@
       "kind": "eval",
       "category": "inline"
     },
-
     {
       "app": "railsgoat",
       "file": "app/controllers/users_controller.rb",
@@ -220,7 +233,6 @@
       "kind": "shell",
       "category": "inline"
     },
-
     {
       "app": "NodeGoat",
       "file": "app/routes/contributions.js",
@@ -248,20 +260,11 @@
     {
       "app": "NodeGoat",
       "file": "app/data/allocations-dao.js",
-      "sinkLine": 73,
-      "builderLines": [],
-      "kind": "nosql",
-      "category": "nosql"
-    },
-    {
-      "app": "NodeGoat",
-      "file": "app/data/allocations-dao.js",
       "sinkLine": 78,
       "builderLines": [],
       "kind": "nosql",
       "category": "nosql"
     },
-
     {
       "app": "WebGoat",
       "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/advanced/SqlInjectionAdvancedBlindArticle.java",
@@ -405,6 +408,12 @@
       "builderLines": [50],
       "kind": "shell",
       "category": "cross-function"
+    }
+  ],
+  "corrections": [
+    {
+      "date": "2026-12-14",
+      "change": "Removed NodeGoat app/data/allocations-dao.js:73. That line is inside a /* */ block: it is the lesson's commented-out fix, not running code. The real $where injection is line 78, which stays."
     }
   ]
 }

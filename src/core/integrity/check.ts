@@ -203,9 +203,17 @@ export async function checkIntegrity(
           countMatching(removed, ASSERTION) > 0 &&
           countMatching(added, ASSERTION) <= countMatching(removed, ASSERTION) &&
           added.some((line) => !isCommentLine(line) && /^\s*_\s*=\s*[A-Za-z_]\w*/.test(line));
+        // A rewrite that adds at least as many strong assertions as it removes did not weaken the test,
+        // even if one of the new lines uses a looser matcher (toHaveBeenCalled() next to toHaveBeenCalledWith(...)).
+        const strongRemoved = removed.filter(
+          (line) => !isCommentLine(line) && ASSERTION.test(line) && !isWeakAssertion(line)
+        ).length;
+        const strongAdded = added.filter(
+          (line) => !isCommentLine(line) && ASSERTION.test(line) && !isWeakAssertion(line)
+        ).length;
         if (lost > 0 && !foldedIntoTable(removed, added))
           issues.push({ kind: "weakened-test", file, detail: `${lost} assertion line(s) removed` });
-        else if (weaker > 0 && countMatching(removed, ASSERTION) > 0)
+        else if (weaker > 0 && countMatching(removed, ASSERTION) > 0 && strongAdded < strongRemoved)
           issues.push({ kind: "weakened-test", file, detail: `${weaker} assertion(s) replaced with a weaker matcher` });
         else if (goDiscardedCheck)
           issues.push({ kind: "weakened-test", file, detail: "Go test assertion replaced with discarded assignment" });
