@@ -2,7 +2,5 @@
   "name": "anvil-e2e-fixture",
   "version": "1.0.0",
   "private": true,
-  "scripts": {
-    "test": "node --test"
-  }
+  "scripts": { "test": "node --test" }
 }
