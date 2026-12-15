@@ -6,7 +6,8 @@
  */
 import type { InlineSuppressionRecord, ReviewFinding } from "./code-review.js";
 import { boundary, sinksFor, statement } from "./review-dataflow.js";
-import { blankQuotedStrings, isCommentLine } from "./review-rules.js";
+import { blankQuotedStrings, isCommentLine, RUBY_FRAGMENT } from "./review-rules.js";
+const fragment = new RegExp(String.raw`${RUBY_FRAGMENT}(?:\s*\(|(?=\s))`, "g");
 
 interface Input {
   file: string;
@@ -42,7 +43,7 @@ const frameworks: Framework[] = [
   { extensions: [".go"], expression: /\br\.(?:URL\.Query\(\)\.Get|FormValue|PostFormValue)\s*\(/ },
   { extensions: [".go"], expression: /\bc\.(?:Query|Param|PostForm)\s*\(/ },
   { extensions: [".php"], expression: /\$_(?:GET|POST|REQUEST|COOKIE)\b/ },
-  { extensions: [".rb"], expression: /\bparams(?:\s*\[|\.require\s*\()/ },
+  { extensions: [".rb"], expression: /(?<![.:\w])params\b/ },
 ];
 const cleaner =
   /^(?:parseInt|Number|int|Integer\.parseInt|strconv\.Atoi|UUID\.fromString|shlex\.quote|escapeshellarg)$/;
@@ -55,6 +56,10 @@ interface Origin {
 interface Flow {
   from: Origin | number;
   via: string[];
+  /** The component carrying this origin, absent on ordinary scalar values. */
+  component?: string | undefined;
+  /** A projection on an unresolved formal parameter, applied at the call site. */
+  read?: string;
 }
 interface Endpoint {
   input: Input;
@@ -78,6 +83,8 @@ interface Fn {
   inline: string;
   rules: Framework[];
   switches: Set<string>;
+  owner?: string;
+  required?: number;
 }
 const key = (name: string, n: number) => name + "/" + n;
 
@@ -110,6 +117,12 @@ function close(text: string, open: number) {
 }
 
 function header(text: string, ext: string) {
+  if (ext === ".rb") {
+    const scope = /^\s*scope\s+:(\w+)\s*,\s*(?:->\s*\(([^)]*)\)\s*\{|lambda\s*\{\s*\|([^|]*)\|)\s*(.*)\}\s*$/.exec(
+      text
+    );
+    if (scope) return { name: scope[1]!, args: split(scope[2] ?? scope[3]!), inline: scope[4]! };
+  }
   const ruby = ext === ".rb" && /^\s*def\s+(\w+)\s*$/.exec(text);
   if (ruby) return { name: ruby[1]!, args: [], inline: "" };
   const plain = text.trim().replace(/^(?:@\w+(?:\([^)]*\))?\s+)+/, "");
@@ -130,6 +143,19 @@ function header(text: string, ext: string) {
   const end = close(blankQuotedStrings(plain), open);
   if (end < 0) return;
   const tail = plain.slice(end + 1).trim();
+  const expression =
+    ext === ".cs"
+      ? /^=>\s*(.+)/.exec(tail)
+      : (ext === ".kt" || ext === ".kts") && /\bfun\s/.test(plain)
+        ? /^(?::[^=]+)?=\s*(.+)/.exec(tail)
+        : null;
+  if (expression)
+    return {
+      name: signature[1]!,
+      args: split(plain.slice(open + 1, end), ",", true),
+      inline: "return " + expression[1],
+      expression: true,
+    };
   if (
     arrow
       ? !tail.startsWith("=>")
@@ -172,6 +198,7 @@ function indexFile(input: Input, rules: Framework[]) {
   let current = make("<module>", -1, switches);
   const functions = [current];
   let route = false;
+  let owner = "";
   let indent = 0;
   const js = family(ext) === ".js";
   let singleLine = false;
@@ -194,6 +221,7 @@ function indexFile(input: Input, rules: Framework[]) {
       functions.push(current);
     }
     if (raw.includes("class ") && /\bclass\s+\w+/.test(raw)) switches = new Set();
+    if (ext === ".rb" && /^\s*class\s+/.test(raw)) owner = raw.trim().split(/\s+/)[1]!;
     if (jvm.includes(ext) && raw.includes('"') && raw.includes("=")) {
       const field = /\b(\w+)\s*=[^=;"]*(?:"[^"]*"[^=;"]*)*?"(?:-c|\/c)"/.exec(raw);
       if (field) switches.add(field[1]!);
@@ -202,7 +230,7 @@ function indexFile(input: Input, rules: Framework[]) {
       route = true;
       continue;
     }
-    if ((!raw.includes("(") && !(ext === ".rb" && /^\s*def\s/.test(raw))) || !/^\s*[@\w]/.test(raw)) continue;
+    if ((!raw.includes("(") && !(ext === ".rb" && /^\s*(?:def|scope)\s/.test(raw))) || !/^\s*[@\w]/.test(raw)) continue;
     if (js && !raw.includes("{") && !raw.includes("=>") && !raw.includes("function") && !raw.trimEnd().endsWith("("))
       continue;
     let signature = raw;
@@ -225,7 +253,12 @@ function indexFile(input: Input, rules: Framework[]) {
     current = make(h.name, last, switches);
     current.inline = h.inline;
     indent = raw.search(/\S/);
-    singleLine = h.inline.endsWith("}") || (signature.includes("=>") && !signature.includes("{"));
+    singleLine = !!h.expression || h.inline.endsWith("}") || (signature.includes("=>") && !signature.includes("{"));
+    if (ext === ".rb") {
+      current.owner = owner;
+      current.required = h.args.filter((arg) => !arg.includes("=")).length;
+      singleLine = /^\s*scope\s/.test(raw);
+    }
     functions.push(current);
     current.params = h.args.map((arg, n) => {
       const clean = arg
@@ -268,11 +301,65 @@ function visible(text: string, ext: string) {
   );
 }
 
+// A missing definition cannot identify an accessor. Ambiguous names are
+// deliberately merged, as are ordinary Kotlin constructor arguments.
+function recordTypes(files: Input[], ext: string) {
+  const types = new Map<string, string[]>();
+  if (![".java", ".cs", ".kt", ".kts", ".py"].includes(ext)) return types;
+  const kotlin = ext === ".kt" || ext === ".kts";
+  for (const input of files) {
+    const { lines } = input;
+    for (let i = 0; i < lines.length; i++) {
+      const row = lines[i]!;
+      if (input.insideComments.has(i) || input.insideStrings.has(i) || isCommentLine(ext, row)) continue;
+      if (ext === ".py") {
+        const cls = /^\s*class\s+(\w+)\s*(?:\(([^)]*)\))?\s*:/.exec(row);
+        if (
+          !cls ||
+          (!/\bNamedTuple\b/.test(cls[2] ?? "") && !/^\s*@(?:dataclasses\.)?dataclass\b/.test(lines[i - 1] ?? ""))
+        )
+          continue;
+        const fields: string[] = [];
+        let indent: number | undefined;
+        for (let j = i + 1; j < lines.length; j++) {
+          const next = lines[j]!;
+          if (!next.trim() || next.trimStart().startsWith("#")) continue;
+          const depth = next.search(/\S/);
+          if (depth <= row.search(/\S/)) break;
+          indent ??= depth;
+          const field = /^\s*(\w+)\s*:/.exec(next);
+          if (depth === indent && field) fields.push(field[1]!);
+        }
+        types.set(cls[1]!, types.has(cls[1]!) ? [] : fields);
+        continue;
+      }
+      const match = (
+        kotlin ? /\b(data\s+)?class\s+(\w+)\s*\(/ : /\b(record)\s+(?:(?:class|struct)\s+)?(\w+)\s*\(/
+      ).exec(row);
+      if (!match || !blankQuotedStrings(row)[match.index]?.trim()) continue;
+      const name = match[2]!;
+      const signature = lines.slice(i, i + 15).join(" ");
+      const open = match.index + match[0].length - 1;
+      const end = close(blankQuotedStrings(signature), open);
+      if (end < 0) continue;
+      const fields = split(signature.slice(open + 1, end), ",", true).map((arg) =>
+        kotlin ? (/\b(?:val|var)\s+(\w+)/.exec(arg)?.[1] ?? "") : (/(\w+)\s*$/.exec(arg.split("=")[0]!)?.[1] ?? "")
+      );
+      types.set(name, match[1] && !types.has(name) ? fields : []);
+    }
+  }
+  return types;
+}
+
 function dedup(flows: Flow[]) {
   const found = new Map<string, Flow>();
   for (const flow of flows) {
     if (flow.via.length > 8) continue;
-    const k = typeof flow.from === "number" ? String(flow.from) : flow.from.file + ":" + flow.from.line;
+    const k = [
+      typeof flow.from === "number" ? String(flow.from) : flow.from.file + ":" + flow.from.line,
+      flow.component,
+      flow.read,
+    ].join(":");
     const old = found.get(k);
     if (!old || old.via.length > flow.via.length) found.set(k, flow);
   }
@@ -310,19 +397,34 @@ function instructions(fn: Fn) {
 // Index signatures before following any calls. Materialize parameter-to-return
 // and parameter-to-sink summaries on demand, keyed by remaining call depth.
 // A numeric origin is a formal parameter until a caller substitutes its argument.
-function summaries(functions: Fn[], reported: Set<string>) {
+function summaries(functions: Fn[], reported: Set<string>, types: Map<string, string[]>) {
+  const components = new Set([...types.values()].flat());
+  function project(values: Flow[], field?: string): Flow[] {
+    if (!field || !components.has(field)) return values;
+    const selected: Flow[] = [];
+    for (const flow of values) {
+      if (flow.component) {
+        if (flow.component === field) selected.push({ ...flow, component: undefined });
+      } else if (typeof flow.from === "number") selected.push({ ...flow, read: field });
+      else selected.push(flow);
+    }
+    return selected;
+  }
   const index = new Map<string, Fn[]>();
   for (const fn of functions) {
-    const id = key(fn.name, fn.params.length);
-    const group = index.get(id) ?? [];
-    group.push(fn);
-    index.set(id, group);
+    for (let count = fn.required ?? fn.params.length; count <= fn.params.length; count++) {
+      const id = key(fn.name, count);
+      const group = index.get(id) ?? [];
+      group.push(fn);
+      index.set(id, group);
+    }
   }
   function resolve(fn: Fn, callee: string, count: number) {
     const parts = callee.split(".");
     const name = parts.at(-1)!;
     const group = index.get(key(name, count));
     if (!group) return;
+    if (fn.input.extension === ".rb") return group.length === 1 ? group[0] : undefined;
     const receiver = parts.length > 1 ? parts.at(-2)!.replace(/^this$/, "") : "";
     const local = group.filter((other) => other.input === fn.input);
     if (!receiver || receiver === "self") {
@@ -360,7 +462,9 @@ function summaries(functions: Fn[], reported: Set<string>) {
     const vars = new Map<string, Flow[]>();
     fn.params.forEach((p, i) => vars.set(p, [{ from: fn.sources.get(i) ?? i, via: [name] }]));
     const js = family(ext) === ".js";
-    for (const { text, line, sinkLine } of instructions(fn)) {
+    const body = instructions(fn);
+    for (const instruction of body) {
+      const { text, line, sinkLine } = instruction;
       const emit = (id: string, values: Flow[], at?: number) => {
         const row = at ?? (id === "ANVIL-R007" ? sinkLine : line);
         for (const flow of values) result.sinks.push({ input, line: row, flow, id });
@@ -381,7 +485,20 @@ function summaries(functions: Fn[], reported: Set<string>) {
           }
           for (const token of part.matchAll(/(?<![\w$.])\$?[a-zA-Z_]\w*/g)) {
             const binding = vars.get(token[0]);
-            if (binding) flows.push(...binding);
+            if (!binding && ext === ".rb" && remaining > 0 && part[token.index! - 1] !== ":") {
+              const methods = index
+                .get(key(token[0], 0))
+                ?.filter((other) => other.input === input && other.owner === fn.owner);
+              if (methods?.length === 1) {
+                for (const flow of summarize(methods[0]!, remaining - 1).returns) {
+                  if (typeof flow.from !== "number") flows.push({ ...flow, via: [name, ...flow.via] });
+                }
+              }
+            }
+            if (binding) {
+              const accessor = /^\.(\w+)/.exec(part.slice(token.index! + token[0].length))?.[1];
+              flows.push(...project(binding, accessor));
+            }
           }
         }
         for (let call = calls.exec(code); call; call = calls.exec(code)) {
@@ -394,13 +511,35 @@ function summaries(functions: Fn[], reported: Set<string>) {
           if (cleaner.test(callee)) continue;
           const method = callee.split(".").at(-1)!;
           const parts = split((expr.length === code.length ? expr : code).slice(open + 1, end));
+          const accessor = types.size ? /^\.(\w+)/.exec(code.slice(end + 1))?.[1] : undefined;
+          const fields = types.get(method);
+          if (fields) {
+            parts.forEach((part, i) => {
+              const keyword = /^(\w+)\s*(?:=(?!=)|:)\s*/.exec(part);
+              const component = keyword?.[1] ?? fields[i];
+              for (const flow of value(part.slice(keyword?.[0].length ?? 0), level + 1))
+                flows.push(
+                  ...project(
+                    [{ ...flow, component: fields.includes(component ?? "") ? component : undefined }],
+                    accessor
+                  )
+                );
+            });
+            continue;
+          }
           const target = remaining > 0 ? resolve(fn, callee, parts.length) : undefined;
           if (target) {
             const args = parts.map((p) => value(p, level + 1));
             const summary = summarize(target, remaining - 1);
             function substitute(flow: Flow) {
               if (typeof flow.from !== "number") return [flow];
-              return dedup((args[flow.from] ?? []).map((a) => ({ from: a.from, via: [...a.via, ...flow.via] })));
+              return dedup(
+                project(args[flow.from] ?? [], flow.read).map((a) => ({
+                  ...a,
+                  via: [...a.via, ...flow.via],
+                  component: flow.component ?? a.component,
+                }))
+              );
             }
             for (const sink of summary.sinks) {
               if (typeof sink.flow.from !== "number") continue;
@@ -414,7 +553,7 @@ function summaries(functions: Fn[], reported: Set<string>) {
                   : undefined);
               for (const flow of substitute(sink.flow)) result.sinks.push({ ...sink, flow, ...(call ? { call } : {}) });
             }
-            for (const flow of summary.returns) flows.push(...substitute(flow));
+            for (const flow of summary.returns) flows.push(...project(substitute(flow), accessor));
           } else {
             direct(code.slice(call.index, open + 1));
             if (/^(?:format|Sprintf|sprintf|join|Join|concat|str|String|toString|trim|get|Get)$/.test(method)) {
@@ -435,8 +574,17 @@ function summaries(functions: Fn[], reported: Set<string>) {
       // `super.execute(…)` and `this.execute(…)` call the class's own method, not a driver.
       const ownMethod = sqlMatch && /\b(?:super|this)\s*\.?\s*$/.test(text.slice(0, sqlMatch.index));
       const sql = ownMethod ? "" : argument(patterns.sql);
-      // Rails hash conditions (`where(id: params[:id])`) are bound by the ORM.
-      if (sql && !(ext === ".rb" && /^\s*:?\w+\s*(?::\s|=>)/.test(sql))) emit("ANVIL-R007", value(sql));
+      if (ext === ".rb") {
+        // Isolate each first argument, including chained calls inside a scope.
+        for (const match of mask.matchAll(fragment)) {
+          const start = match.index! + match[0].length;
+          const end = match[0].endsWith("(") ? close(mask, start - 1) : -1;
+          const arg = split(text.slice(start, end < 0 ? undefined : end))[0] ?? "";
+          if (/^"[^"]*#\{/.test(arg) || /^@?\w+(?:\[[^\]]+\])?$/.test(arg)) emit("ANVIL-R007", value(arg));
+        }
+      }
+      if (sql && !(ext === ".rb" && /^\.(?:where|having|order|group|joins)\b/.test(sqlMatch![0])))
+        emit("ANVIL-R007", value(sql));
       const shell = argument(patterns.shell);
       if (shell && !shell.trimStart().startsWith("[")) emit(js ? "ANVIL-R002" : "ANVIL-R008", value(shell));
       if (jvm.includes(ext)) {
@@ -465,7 +613,7 @@ function summaries(functions: Fn[], reported: Set<string>) {
       const returns = /^return\s+(.+)/.exec(text);
       const values = value(assign?.[2] ?? returns?.[1] ?? text);
       if (assign) vars.set(assign[1]!, reported.has(file + ":" + line) ? [] : values);
-      if (returns) result.returns.push(...values);
+      if (returns || (ext === ".rb" && instruction === body.at(-1))) result.returns.push(...values);
     }
     result.returns = dedup(result.returns);
     active.delete(fn);
@@ -510,10 +658,15 @@ export function reviewTaint(
     const functions = files.flatMap((input) =>
       roots.has(input) || input.source.includes("(") ? indexFile(input, sources) : []
     );
-    const summarize = summaries(functions, seen);
+    const summarize = summaries(functions, seen, recordTypes(files, ext));
     for (const fn of functions) {
       if (!roots.has(fn.input)) continue;
-      if (!fn.sources.size && !possible(fn.inline) && !fn.input.lines.slice(fn.start + 1, fn.end).some(possible))
+      if (
+        ext !== ".rb" &&
+        !fn.sources.size &&
+        !possible(fn.inline) &&
+        !fn.input.lines.slice(fn.start + 1, fn.end).some(possible)
+      )
         continue;
       for (const sink of summarize(fn, 3).sinks) {
         const { id, flow } = sink;
@@ -526,6 +679,14 @@ export function reviewTaint(
           ? " reaches " + sink.input.lines[sink.line - 1]!.trim() + " (" + sink.input.file + ":" + sink.line + ")"
           : "";
         const location = input.file + ":" + line;
+        // A same-file flow replaces the fragment advisory on the same line. A flow from another
+        // file is reported at the caller, so the fragment keeps its own advisory where it is written.
+        if (id === "ANVIL-R007" && ext === ".rb" && !sink.call) {
+          const advisory = findings.findIndex(
+            (f) => f.ruleId === "ANVIL-R013" && f.file === sink.input.file && f.line === sink.line
+          );
+          if (advisory >= 0) findings.splice(advisory, 1);
+        }
         if (seen.has(location)) continue;
         const meta = rules.find((r) => r.id === id && (!r.extensions || r.extensions.includes(input.extension)));
         if (!meta) continue;
