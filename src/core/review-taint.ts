@@ -27,6 +27,8 @@ const jvm = [".java", ".kt", ".kts"];
 const frameworks: Framework[] = [
   { extensions: jvm, parameter: /@(?:RequestParam|PathVariable|RequestBody|RequestHeader|CookieValue)\b/ },
   { extensions: jvm, parameter: /@(?:QueryParam|PathParam|FormParam)\b/ },
+  // Spring binds plain String parameters of a handler method from the request.
+  { extensions: jvm, route: /@(?:Get|Post|Put|Patch|Delete|Request)Mapping\b/ },
   {
     extensions: [".cs"],
     parameter: /\[(?:FromQuery|FromBody|FromRoute|FromForm)\b/,
@@ -57,6 +59,8 @@ interface Flow {
 interface Endpoint {
   input: Input;
   line: number;
+  /** The call that hands the value to the file holding the sink: the place to fix. */
+  call?: { input: Input; line: number; text: string };
   id: string;
   flow: Flow;
 }
@@ -115,7 +119,13 @@ function header(text: string, ext: string) {
     /^(?:(?:export|default|public|private|internal|protected|static|async|final|override|suspend|open)\s+)*(?:(?:def|fun|function|func(?:\s*\([^)]*\))?)\s+|[\w.<>,?\[\]]+\s+)?(\w+)\s*\(/.exec(
       plain
     );
-  if (!signature || /^(?:if|for|return|switch|while|catch|new|except|throw)$/.test(signature[1]!)) return;
+  if (
+    !signature ||
+    /^(?:if|for|foreach|return|switch|while|catch|new|except|throw|try|using|lock|synchronized|with|elif|else|when|do|fixed|checked|unchecked)$/.test(
+      signature[1]!
+    )
+  )
+    return;
   const open = signature[0].length - 1;
   const end = close(blankQuotedStrings(plain), open);
   if (end < 0) return;
@@ -185,10 +195,10 @@ function indexFile(input: Input, rules: Framework[]) {
     }
     if (raw.includes("class ") && /\bclass\s+\w+/.test(raw)) switches = new Set();
     if (jvm.includes(ext) && raw.includes('"') && raw.includes("=")) {
-      const field = /\b(\w+)\s*=\s*"(?:-c|\/c)"/.exec(raw);
+      const field = /\b(\w+)\s*=[^=;"]*(?:"[^"]*"[^=;"]*)*?"(?:-c|\/c)"/.exec(raw);
       if (field) switches.add(field[1]!);
     }
-    if (ext === ".py" && rules.some((r) => r.route?.test(raw))) {
+    if ((ext === ".py" || jvm.includes(ext)) && rules.some((r) => r.route?.test(raw))) {
       route = true;
       continue;
     }
@@ -223,7 +233,8 @@ function indexFile(input: Input, rules: Framework[]) {
         .split(/[:=]/)[0]!
         .trim();
       const name = (ext === ".go" ? clean.split(/\s+/)[0] : clean.split(/\s+/).at(-1)) ?? "";
-      if (route || rules.some((r) => r.parameter?.test(arg))) {
+      const routed = route && (ext === ".py" || /^(?:final\s+)?String\s+\w+$/.test(clean));
+      if (routed || rules.some((r) => r.parameter?.test(arg))) {
         let row = i;
         while (row < last && !lines[row]!.includes(name)) row++;
         current.sources.set(n, { file, line: row + 1, name });
@@ -260,7 +271,7 @@ function visible(text: string, ext: string) {
 function dedup(flows: Flow[]) {
   const found = new Map<string, Flow>();
   for (const flow of flows) {
-    if (flow.via.length > 4) continue;
+    if (flow.via.length > 8) continue;
     const k = typeof flow.from === "number" ? String(flow.from) : flow.from.file + ":" + flow.from.line;
     const old = found.get(k);
     if (!old || old.via.length > flow.via.length) found.set(k, flow);
@@ -307,12 +318,33 @@ function summaries(functions: Fn[], reported: Set<string>) {
     group.push(fn);
     index.set(id, group);
   }
-  function resolve(fn: Fn, name: string, count: number) {
+  function resolve(fn: Fn, callee: string, count: number) {
+    const parts = callee.split(".");
+    const name = parts.at(-1)!;
     const group = index.get(key(name, count));
     if (!group) return;
+    const receiver = parts.length > 1 ? parts.at(-2)!.replace(/^this$/, "") : "";
     const local = group.filter((other) => other.input === fn.input);
-    if (local.length) return local.length === 1 ? local[0] : undefined;
-    return group.length === 1 ? group[0] : undefined;
+    if (!receiver || receiver === "self") {
+      if (local.length) return local.length === 1 ? local[0] : undefined;
+    }
+    if (group.length === 1) return group[0];
+    // A typed receiver (`private final OrderService service;`) picks the one class it names.
+    if (!receiver || !/^[a-z_]\w*$/.test(receiver)) return;
+    const declared = new RegExp("\\b([A-Z]\\w*)(?:<[^<>;]*>)?\\s+" + receiver + "\\s*[;=,)]").exec(
+      fn.input.source
+    )?.[1];
+    if (!declared) return;
+    const owner = new RegExp("\\b(?:class|object|record)\\s+" + declared + "\\b");
+    const typed = group.filter((other) => owner.test(other.input.source));
+    return typed.length === 1 ? typed[0] : undefined;
+  }
+  // The row of a multi-line statement that holds the call itself.
+  function locate(input: Input, line: number, needle: string) {
+    for (let row = line; row < Math.min(line + 15, input.lines.length + 1); row++) {
+      if (input.lines[row - 1]!.includes(needle)) return row;
+    }
+    return line;
   }
   const cache = new Map<Fn, Map<number, Summary>>();
   const active = new Set<Fn>();
@@ -329,8 +361,9 @@ function summaries(functions: Fn[], reported: Set<string>) {
     fn.params.forEach((p, i) => vars.set(p, [{ from: fn.sources.get(i) ?? i, via: [name] }]));
     const js = family(ext) === ".js";
     for (const { text, line, sinkLine } of instructions(fn)) {
-      const emit = (id: string, values: Flow[]) => {
-        for (const flow of values) result.sinks.push({ input, line: id === "ANVIL-R007" ? sinkLine : line, flow, id });
+      const emit = (id: string, values: Flow[], at?: number) => {
+        const row = at ?? (id === "ANVIL-R007" ? sinkLine : line);
+        for (const flow of values) result.sinks.push({ input, line: row, flow, id });
       };
       function value(expr: string, level = 0): Flow[] {
         if (level > 12 || !expr) return [];
@@ -361,7 +394,7 @@ function summaries(functions: Fn[], reported: Set<string>) {
           if (cleaner.test(callee)) continue;
           const method = callee.split(".").at(-1)!;
           const parts = split((expr.length === code.length ? expr : code).slice(open + 1, end));
-          const target = remaining > 0 ? resolve(fn, method, parts.length) : undefined;
+          const target = remaining > 0 ? resolve(fn, callee, parts.length) : undefined;
           if (target) {
             const args = parts.map((p) => value(p, level + 1));
             const summary = summarize(target, remaining - 1);
@@ -371,7 +404,15 @@ function summaries(functions: Fn[], reported: Set<string>) {
             }
             for (const sink of summary.sinks) {
               if (typeof sink.flow.from !== "number") continue;
-              for (const flow of substitute(sink.flow)) result.sinks.push({ ...sink, flow });
+              const call =
+                sink.call ??
+                (target.input !== input
+                  ? (() => {
+                      const row = locate(input, line, method + "(");
+                      return { input, line: row, text: input.lines[row - 1]!.trim() };
+                    })()
+                  : undefined);
+              for (const flow of substitute(sink.flow)) result.sinks.push({ ...sink, flow, ...(call ? { call } : {}) });
             }
             for (const flow of summary.returns) flows.push(...substitute(flow));
           } else {
@@ -400,11 +441,15 @@ function summaries(functions: Fn[], reported: Set<string>) {
           const open = builder.index + builder[0].length - 1;
           const args = split(text.slice(open + 1, close(mask, open)));
           const mode = args[1]?.replace(/^this\./, "");
-          if (mode && (/^"(?:-c|\/c)"$/.test(mode) || fn.switches.has(mode))) emit("ANVIL-R008", value(args[2] ?? ""));
+          if (mode && (/^"(?:-c|\/c)"$/.test(mode) || fn.switches.has(mode)))
+            emit("ANVIL-R008", value(args[2] ?? ""), locate(input, line, "ProcessBuilder"));
         }
       }
       if (js || ext === ".py" || ext === ".php") {
-        const evaluation = argument(ext === ".py" ? /\b(?:eval|exec)\s*\(/ : /\b(?:eval|new\s+Function)\s*\(/);
+        // A method such as SQLModel's `session.exec(…)` is not the builtin.
+        const evaluation = argument(
+          ext === ".py" ? /(?<![\w.])(?:eval|exec)\s*\(/ : /(?<![\w$.])eval\s*\(|\bnew\s+Function\s*\(/
+        );
         if (evaluation) emit(js ? "ANVIL-R001" : "ANVIL-R009", value(evaluation));
         const mongo =
           /["']?\$(?:where|function|accumulator)["']?\s*(?::|=>)\s*(?:\{\s*["']?(?:body|init|accumulate|merge|finalize)["']?\s*:\s*)?([^,}]+)/.exec(
@@ -466,9 +511,16 @@ export function reviewTaint(
       if (!roots.has(fn.input)) continue;
       if (!fn.sources.size && !possible(fn.inline) && !fn.input.lines.slice(fn.start + 1, fn.end).some(possible))
         continue;
-      for (const { input, id, line, flow } of summarize(fn, 3).sinks) {
+      for (const sink of summarize(fn, 3).sinks) {
+        const { id, flow } = sink;
         const from = flow.from;
         if (typeof from === "number") continue;
+        // A shared helper in another file is reported where this caller hands it the value.
+        const input = sink.call?.input ?? sink.input;
+        const line = sink.call?.line ?? sink.line;
+        const reaches = sink.call
+          ? " reaches " + sink.input.lines[sink.line - 1]!.trim() + " (" + sink.input.file + ":" + sink.line + ")"
+          : "";
         const location = input.file + ":" + line;
         if (seen.has(location)) continue;
         const meta = rules.find((r) => r.id === id && (!r.extensions || r.extensions.includes(input.extension)));
@@ -480,6 +532,7 @@ export function reviewTaint(
             suppressions.push(suppression);
           continue;
         }
+        // Existing line findings were already counted in `seen`; this only refreshes a replaced one.
         const existing = findings.find((f) => f.file === input.file && f.line === line && f.ruleId === id);
         const finding: ReviewFinding = {
           file: input.file,
@@ -490,6 +543,7 @@ export function reviewTaint(
           title: meta.title,
           recommendation: meta.recommendation,
           requestSource: { file: from.file, line: from.line },
+          ...(sink.call ? { requestSink: { file: sink.input.file, line: sink.line } } : {}),
           evidence:
             input.lines[line - 1]!.trim() +
             " — request value '" +
@@ -498,7 +552,9 @@ export function reviewTaint(
             from.file +
             ":" +
             from.line +
-            ") via " +
+            ")" +
+            reaches +
+            " via " +
             flow.via.map((n) => n + "()").join(" → "),
         };
         if (existing) Object.assign(existing, finding);

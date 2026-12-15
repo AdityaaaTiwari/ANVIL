@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- Code review follows request values through up to three helper calls to SQL, shell, evaluation and NoSQL operations, including unambiguous calls across files.
+- Code review follows request values through up to three helper calls to SQL, shell, evaluation and NoSQL operations, including calls across files when the target is unambiguous by name, argument count or the receiver's declared type. A flow into a shared helper in another file is reported where the caller passes the value. On the five vulnerable apps, recall rises from 38/47 to 44/47 with no new high findings on 21 real projects.
 
 ## 2.8.0 — `anvil history`, the AI-commit study, NoSQL injection rule, fewer false positives (December 2026)
 

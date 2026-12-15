@@ -135,10 +135,13 @@ it("follows a returned value to a unique cross-file call and resolves the class 
   const files = { "Page.java": controller, "Runner.java": service };
   expect(await review(files)).toMatchObject([
     {
-      file: "Runner.java",
+      file: "Page.java",
       line: 4,
       ruleId: "ANVIL-R008",
-      evidence: expect.stringContaining("'input' (Page.java:2) via show() → build() → execute()"),
+      requestSink: { file: "Runner.java", line: 4 },
+      evidence: expect.stringContaining(
+        "'input' (Page.java:2) reaches new ProcessBuilder(shell, mode, text); (Runner.java:4)"
+      ),
     },
   ]);
   expect(await review({ "Runner.java": service.replace("shell, mode", 'shell, "-c"') })).toHaveLength(1);
@@ -182,9 +185,10 @@ it("resolves a multiline parameter, reassignment and a returned string by arity"
   };
   expect(await review(files)).toMatchObject([
     {
-      file: "store.java",
-      line: 2,
+      file: "api.java",
+      line: 6,
       requestSource: { file: "api.java", line: 2 },
+      requestSink: { file: "store.java", line: 2 },
       evidence: expect.stringContaining("page() → formatLabel() → run()"),
     },
   ]);
@@ -291,4 +295,82 @@ it("includes either changed endpoint in a diff and skips unrelated changes", asy
       expect(gate.activeFindings.filter((f) => f.id === "ANVIL-R007")).toHaveLength(count);
     }
   }
+});
+
+it("treats block keywords as statements, not method headers", async () => {
+  const findings = await review({
+    "Lesson.java": `class Lesson {
+  public Result completed(@RequestParam String query) {
+    return injectableQuery(query);
+  }
+  protected Result injectableQuery(String query) {
+    try (var connection = dataSource.getConnection()) {
+      synchronized (lock) {
+        Statement statement = connection.createStatement();
+        ResultSet results = statement.executeQuery(query);
+      }
+    }
+    return null;
+  }
+}`,
+  });
+  expect(findings).toMatchObject([{ file: "Lesson.java", line: 9, ruleId: "ANVIL-R007" }]);
+});
+it("reads plain String parameters of a Spring handler, but not injected objects", async () => {
+  const lesson = (signature: string) => `class Lesson {
+  @PostMapping("/attack")
+  @ResponseBody
+  public Result completed(${signature}) {
+    return run(query);
+  }
+  private Result run(String query) { return stmt.executeQuery(query); }
+}`;
+  expect(await review({ "A.java": lesson("String query") })).toMatchObject([{ line: 7, ruleId: "ANVIL-R007" }]);
+  expect(await review({ "A.java": lesson("Query query") })).toEqual([]);
+  expect(await review({ "A.java": lesson("String query").replace(/@PostMapping.*\n/, "") })).toEqual([]);
+});
+it("picks the class a typed receiver names when several define the method", async () => {
+  const service = (name: string, body: string) => `class ${name} {
+  public String search(User user, String title) { ${body} }
+}`;
+  const files = {
+    "Search.java": `class Search {
+  private final OrderService service;
+  public String search(@CurrentUser User user, @RequestParam("title") String title) {
+    return service.search(user, title);
+  }
+}`,
+    "OrderService.java": service("OrderService", 'return stmt.executeQuery("q " + title);'),
+    "OtherService.java": service("OtherService", "return title;"),
+  };
+  expect(await review(files)).toMatchObject([
+    { file: "Search.java", line: 4, ruleId: "ANVIL-R007", requestSink: { file: "OrderService.java", line: 2 } },
+  ]);
+  expect(
+    await review({ ...files, "Search.java": files["Search.java"].replace("OrderService service", "Object service") })
+  ).toEqual([]);
+});
+it("resolves a switch argument chosen by a ternary and does not take a method named exec for the builtin", async () => {
+  expect(
+    await review({
+      "Shell.java": `class Shell {
+  public void run(@RequestParam String command) {
+    String shell = windows() ? "cmd.exe" : "/bin/sh";
+    String flag = windows() ? "/c" : "-c";
+    new ProcessBuilder(shell, flag, command).start();
+  }
+}`,
+    })
+  ).toMatchObject([{ line: 5, ruleId: "ANVIL-R008" }]);
+  expect(
+    (
+      await review({
+        "items.py": `@router.get("/")
+def read_items(session, limit: int = 100):
+    statement = select(Item).limit(limit)
+    return session.exec(statement).all()
+`,
+      })
+    ).filter((f) => f.file === "items.py")
+  ).toEqual([]);
 });

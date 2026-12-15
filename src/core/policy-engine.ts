@@ -506,7 +506,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   }
 
   const flowFindings = new Set<NormalizedFinding>();
-  const requestSources = new Map<NormalizedFinding, { file: string; line: number }>();
+  const requestSources = new Map<NormalizedFinding, { file: string; line: number }[]>();
   for (const r of reviewReport.findings) {
     const normFile = r.file.replace(/\\/g, "/");
     const snippet = r.evidence;
@@ -529,7 +529,8 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
     };
     allFindings.push(finding);
     if (r.builderLine) flowFindings.add(finding);
-    if (r.requestSource) requestSources.set(finding, r.requestSource);
+    if (r.requestSource)
+      requestSources.set(finding, r.requestSink ? [r.requestSource, r.requestSink] : [r.requestSource]);
   }
 
   // AI-agent configuration: instruction files, Claude settings and hooks, MCP server configs.
@@ -639,11 +640,13 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
       const relFile = path.isAbsolute(normFile)
         ? path.relative(resolvedTarget, normFile).replace(/\\/g, "/")
         : normFile;
+      // A request flow also counts when its source, or the helper line it reaches, changed.
       const source = requestSources.get(f);
       let changedSource = false;
       if (source && diffBase) {
         flowLines ??= await changedLinesSince(targetPath, diffBase);
-        changedSource = isChangedLine(flowLines, source.file, source.line);
+        const lines = flowLines;
+        changedSource = source.some((end) => isChangedLine(lines, end.file, end.line));
       }
       if (!changedSource && !changedFilesSet.has(relFile) && !changedFilesSet.has(normFile)) {
         suppressedByDiffCount++;

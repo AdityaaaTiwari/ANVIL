@@ -24,6 +24,8 @@ export interface ReviewFinding {
   evidence: string;
   builderLine?: number;
   requestSource?: { file: string; line: number };
+  /** For a flow reported at the call that hands a value to another file: where it is used. */
+  requestSink?: { file: string; line: number };
   recommendation: string;
   confidence: RuleConfidence;
 }

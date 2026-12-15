@@ -105,11 +105,11 @@ The latest assignment wins. Function keywords, method signatures and closing bra
 
 ### Request-to-sink tracking
 
-ANVIL also follows web request values through local assignments, interpolation, formatting and helper return values. A new finding points to the SQL, shell, evaluation or NoSQL call and names the request source, its file and line, and the functions on the path. New request findings have high severity and high confidence. Existing injection findings on the path take precedence. In a diff, changing either the request source or the call is enough. Put a justified suppression on the call or immediately above it.
+ANVIL also follows web request values through local assignments, interpolation, formatting and helper return values. A new finding points to the SQL, shell, evaluation or NoSQL call and names the request source, its file and line, and the functions on the path. When the call sits in a helper in another file, such as a shared command runner, the finding points to the line that hands the request value to that helper and names the call it reaches. That line is the place to fix, and each caller gets its own finding. New request findings have high severity and high confidence. Existing injection findings on the path take precedence. In a diff, changing the request source, the reported line or the helper call it reaches is enough. Put a justified suppression on the call or immediately above it.
 
 | Framework | Recognized inputs |
 | --- | --- |
-| Spring and JAX-RS | Annotated request parameters, paths, bodies, headers, cookies, query and form values |
+| Spring and JAX-RS | Annotated request parameters, paths, bodies, headers, cookies, query and form values, plus plain `String` parameters of a method with a Spring `@…Mapping` annotation |
 | Java servlets | Request parameters and headers |
 | ASP.NET | Query, body, route and form bindings, plus query and form collections |
 | Express | Query, body, path parameters and headers |
@@ -119,7 +119,7 @@ ANVIL also follows web request values through local assignments, interpolation, 
 
 A literal reassignment clears the previous value. The review also stops at explicit calls to `parseInt`, `Number`, `int`, `Integer.parseInt`, `strconv.Atoi`, `UUID.fromString`, `shlex.quote` and `escapeshellarg`. These are heuristic stopping points. Their suitability depends on the destination. Prefer bound SQL parameters and process argument arrays.
 
-The review follows at most three calls and stops at recursion. It matches local functions by name and argument count. A call can cross files only when exactly one matching definition exists in the reviewed language group. JavaScript and TypeScript share a group. The line-based analysis can miss aliases, dynamic dispatch, complex expressions and flows through stored object state. It does not model control flow or prove exploitability. Use `--import-sarif` with Semgrep or CodeQL for deeper analysis.
+The review follows at most three calls and stops at recursion. It matches local functions by name and argument count. A call can cross files only when exactly one matching definition exists in the reviewed language group, or when the receiver is a field or variable whose declared type names exactly one of the defining classes. JavaScript and TypeScript share a group. The line-based analysis can miss aliases, dynamic dispatch, complex expressions and flows through stored object state or record fields. It does not model control flow or prove exploitability. Use `--import-sarif` with Semgrep or CodeQL for deeper analysis.
 
 ---
 
