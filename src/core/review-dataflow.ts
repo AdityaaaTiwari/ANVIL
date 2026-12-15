@@ -10,7 +10,7 @@ interface Builder {
 const sqlText = new RegExp(SQL_PAIR + "|" + SQL, "i");
 const assignment =
   /^\s*(?:(?:const|let|var|val|String|string|final\s+String|auto)\s+)?(\$?[a-zA-Z_]\w*)\s*(?::\s*string\s*)?(:?=)(?!=|>)\s*(.+)$/;
-const boundary =
+export const boundary =
   /^\s*(?:(?:export|default|async|public|protected|private|internal|static|final|override|suspend)\s+)*(?:(?:def|func|function|fun|class)\s+|(?:\w+(?:<[^>]+>)?\s+)?(?!if\b|for\b|while\b|switch\b|catch\b)\w+\s*\([^;]*\)\s*\{|(?:const|let|var)\s+\w+\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>))/;
 const literal =
   /^(?:(fmt\.Sprintf|String\.format|sprintf)\s*\(\s*)?(f|\$@?|@\$)?("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\x60(?:[^\x60\\]|\\.)*\x60)(.*)$/i;
@@ -82,6 +82,10 @@ const sinks: Record<string, Sinks> = {
   },
 };
 
+export function sinksFor(extension: string) {
+  return sinks[extension] ?? js;
+}
+
 function call(pattern: RegExp, ext: string) {
   const end = ext === ".rb" ? String.raw`\s*(?:[,);]|\}\x60|$)` : String.raw`\s*[,)]`;
   return new RegExp("(?:" + pattern.source + ")\\s*(\\$?[a-zA-Z_]\\w*)(?=" + end + ")", pattern.flags + "g");
@@ -89,7 +93,7 @@ function call(pattern: RegExp, ext: string) {
 
 // Limit lookahead to a single short statement. Ignore punctuation in literals and
 // comments, and never consume an enclosing function body as part of the call.
-function statement(lines: readonly string[], start: number, language: string, sqlCall: RegExp) {
+export function statement(lines: readonly string[], start: number, language: string, sqlCall: RegExp) {
   let sinkLine: number | undefined;
   let text = "";
   let depth = 0;
@@ -127,7 +131,7 @@ interface TrackedStatement {
 /** One tracker per file. A new declaration replaces the binding, even for unknown RHS values.
  * A function signature or a closing brace ends the current approximation of scope. */
 export function trackDataflow(language: string, lines: readonly string[]) {
-  const patterns = sinks[language] ?? js;
+  const patterns = sinksFor(language);
   const sql = call(patterns.sql, language);
   const shell = call(patterns.shell, language);
   const variables = new Map<string, Builder>();

@@ -23,6 +23,9 @@ export interface ReviewFinding {
   title: string;
   evidence: string;
   builderLine?: number;
+  requestSource?: { file: string; line: number };
+  /** For a flow reported at the call that hands a value to another file: where it is used. */
+  requestSink?: { file: string; line: number };
   recommendation: string;
   confidence: RuleConfidence;
 }
@@ -124,6 +127,7 @@ function parseSuppressionComment(raw: string): { rules: Set<string>; reason?: st
  * constant query that a formatter split into pieces does not look like SQL built from values.
  */
 export function foldLiterals(text: string): string {
+  if (!/["'][ \t]*[+.][ \t]*["']/.test(text)) return text;
   // A single linear scan (no backtracking regex): copy text through, and when a closing quote is
   // followed only by spaces, `+` (or PHP `.`) and the same opening quote, drop that join.
   let out = "";
@@ -161,10 +165,97 @@ export function foldLiterals(text: string): string {
   return out;
 }
 
-function inspectLines(
-  file: string,
-  source: string
-): { findings: ReviewFinding[]; suppressions: InlineSuppressionRecord[] } {
+function lineSuppression(lines: readonly string[], i: number) {
+  const line = lines[i] ?? "";
+  const prevLine = i > 0 ? (lines[i - 1] ?? "") : "";
+  const nextLineMatch = prevLine.match(/(?:\/\/|\/\*|#)\s*anvil-disable-next-line\s+([^\r\n]+)/i);
+  const sameLineMatch = line.match(/(?:\/\/|\/\*|#)\s*anvil-disable-line\s+([^\r\n]+)/i);
+
+  const lineDisabled = new Set<string>();
+  let lineDisabledReason: string | undefined;
+  let suppressionType: "line" | "next-line" | undefined;
+  if (nextLineMatch && nextLineMatch[1]) {
+    const parsed = parseSuppressionComment(nextLineMatch[1]);
+    if (parsed.reason) {
+      suppressionType = "next-line";
+      for (const r of parsed.rules) lineDisabled.add(r);
+      lineDisabledReason = parsed.reason;
+    }
+  }
+  if (sameLineMatch && sameLineMatch[1]) {
+    suppressionType = suppressionType ? "line" : "line";
+    const parsed = parseSuppressionComment(sameLineMatch[1]);
+    for (const r of parsed.rules) lineDisabled.add(r);
+    if (parsed.reason) {
+      lineDisabledReason = lineDisabledReason ? `${lineDisabledReason}; ${parsed.reason}` : parsed.reason;
+    }
+  }
+  return { lineDisabled, suppressionType, lineDisabledReason };
+}
+interface ReviewRuleDef {
+  id: string;
+  severity: ReviewSeverity;
+  title: string;
+  pattern: { test(text: string): boolean };
+  recommendation: string;
+  baseConfidence: RuleConfidence;
+}
+
+const rules: ReviewRuleDef[] = [
+  {
+    id: "ANVIL-R001",
+    severity: "high",
+    title: "Dynamic code evaluation",
+    pattern: /\beval\s*\(|\bnew\s+Function\s*\(/,
+    recommendation: "Avoid evaluating generated strings. Prefer explicit parsers or allow-listed operations.",
+    baseConfidence: "high",
+  },
+  {
+    id: "ANVIL-R002",
+    severity: "medium",
+    title: "Shell execution API usage",
+    // `.exec(` alone is usually RegExp.prototype.exec, so only count it on child_process-like receivers.
+    pattern:
+      /(?:^|[^\w$])(?:execSync|execFile|execFileSync|spawn|spawnSync)\s*\(|(?:^|[^.\w$])exec\s*\(|\b(?:cp|child_process|childProcess|childprocess|shell|shelljs)\.exec\s*\(/,
+    recommendation:
+      "Review argument handling, executable allow-lists, and whether shell mode is enabled. Prefer argument arrays and avoid shell interpolation.",
+    baseConfidence: "medium",
+  },
+  {
+    id: "ANVIL-R003",
+    severity: "medium",
+    title: "HTML injection sink",
+    pattern: /\.(?:innerHTML|outerHTML)\s*=/,
+    recommendation: "Avoid assigning untrusted strings to HTML sinks. Use textContent or a vetted sanitizer.",
+    baseConfidence: "medium",
+  },
+  {
+    id: "ANVIL-R004",
+    severity: "low",
+    title: "TypeScript error suppression",
+    pattern: TS_IGNORE_COMMENT,
+    recommendation: "Prefer @ts-expect-error with an explanation, or correct the underlying type mismatch.",
+    baseConfidence: "high",
+  },
+  {
+    id: "ANVIL-R005",
+    severity: "low",
+    title: "Potentially empty catch block",
+    pattern: /catch\s*(?:\([^)]*\))?\s*\{\s*\}/,
+    recommendation: "Handle, report, or deliberately document the error instead of silently discarding it.",
+    baseConfidence: "medium",
+  },
+  {
+    id: "ANVIL-R006",
+    severity: "medium",
+    title: "Dangerously injected HTML property",
+    pattern: /dangerouslySetInnerHTML/, // anvil-disable-line ANVIL-R006 -- this is the rule definition itself
+    recommendation: "Ensure content is trusted or sanitized immediately before rendering.",
+    baseConfidence: "high",
+  },
+];
+
+function inspectLines(file: string, source: string) {
   const findings: ReviewFinding[] = [];
   const suppressions: InlineSuppressionRecord[] = [];
   const lines = source.split(/\r?\n/);
@@ -178,69 +269,6 @@ function inspectLines(
     fileDisabled = parsed.rules;
     fileDisabledReason = parsed.reason;
   }
-
-  interface ReviewRuleDef {
-    id: string;
-    severity: ReviewSeverity;
-    title: string;
-    pattern: { test(text: string): boolean };
-    recommendation: string;
-    baseConfidence: RuleConfidence;
-  }
-
-  const rules: ReviewRuleDef[] = [
-    {
-      id: "ANVIL-R001",
-      severity: "high",
-      title: "Dynamic code evaluation",
-      pattern: /\beval\s*\(|\bnew\s+Function\s*\(/,
-      recommendation: "Avoid evaluating generated strings. Prefer explicit parsers or allow-listed operations.",
-      baseConfidence: "high",
-    },
-    {
-      id: "ANVIL-R002",
-      severity: "medium",
-      title: "Shell execution API usage",
-      // `.exec(` alone is usually RegExp.prototype.exec, so only count it on child_process-like receivers.
-      pattern:
-        /(?:^|[^\w$])(?:execSync|execFile|execFileSync|spawn|spawnSync)\s*\(|(?:^|[^.\w$])exec\s*\(|\b(?:cp|child_process|childProcess|childprocess|shell|shelljs)\.exec\s*\(/,
-      recommendation:
-        "Review argument handling, executable allow-lists, and whether shell mode is enabled. Prefer argument arrays and avoid shell interpolation.",
-      baseConfidence: "medium",
-    },
-    {
-      id: "ANVIL-R003",
-      severity: "medium",
-      title: "HTML injection sink",
-      pattern: /\.(?:innerHTML|outerHTML)\s*=/,
-      recommendation: "Avoid assigning untrusted strings to HTML sinks. Use textContent or a vetted sanitizer.",
-      baseConfidence: "medium",
-    },
-    {
-      id: "ANVIL-R004",
-      severity: "low",
-      title: "TypeScript error suppression",
-      pattern: TS_IGNORE_COMMENT,
-      recommendation: "Prefer @ts-expect-error with an explanation, or correct the underlying type mismatch.",
-      baseConfidence: "high",
-    },
-    {
-      id: "ANVIL-R005",
-      severity: "low",
-      title: "Potentially empty catch block",
-      pattern: /catch\s*(?:\([^)]*\))?\s*\{\s*\}/,
-      recommendation: "Handle, report, or deliberately document the error instead of silently discarding it.",
-      baseConfidence: "medium",
-    },
-    {
-      id: "ANVIL-R006",
-      severity: "medium",
-      title: "Dangerously injected HTML property",
-      pattern: /dangerouslySetInnerHTML/, // anvil-disable-line ANVIL-R006 -- this is the rule definition itself
-      recommendation: "Ensure content is trusted or sanitized immediately before rendering.",
-      baseConfidence: "high",
-    },
-  ];
 
   function calculateConfidence(ruleId: string, baseConfidence: RuleConfidence, lineStr: string): RuleConfidence {
     const trimmed = lineStr.trim();
@@ -337,35 +365,9 @@ function inspectLines(
     if (insideComments.has(i)) continue;
     if (!isJs && (isCommentLine(extension, line) || insideStrings.has(i))) continue;
 
-    // Check line-level suppression comments
-    const prevLine = i > 0 ? (lines[i - 1] ?? "") : "";
-    const nextLineMatch = prevLine.match(/(?:\/\/|\/\*|#)\s*anvil-disable-next-line\s+([^\r\n]+)/i);
-    const sameLineMatch = line.match(/(?:\/\/|\/\*|#)\s*anvil-disable-line\s+([^\r\n]+)/i);
-
-    const lineDisabled = new Set<string>();
-    let lineDisabledReason: string | undefined;
-    let suppressionType: "line" | "next-line" | undefined;
-    if (nextLineMatch && nextLineMatch[1]) {
-      const parsed = parseSuppressionComment(nextLineMatch[1]);
-      if (parsed.reason) {
-        suppressionType = "next-line";
-        for (const r of parsed.rules) lineDisabled.add(r);
-        lineDisabledReason = parsed.reason;
-      }
-    }
-    if (sameLineMatch && sameLineMatch[1]) {
-      suppressionType = suppressionType ? "line" : "line";
-      const parsed = parseSuppressionComment(sameLineMatch[1]);
-      for (const r of parsed.rules) lineDisabled.add(r);
-      if (parsed.reason) {
-        lineDisabledReason = lineDisabledReason ? `${lineDisabledReason}; ${parsed.reason}` : parsed.reason;
-      }
-    }
-
     let handledFlow = false;
     const start = findings.length;
     for (const rule of activeRules) {
-      const ruleUpper = rule.id.toUpperCase();
       const ruleText = rule.id === "ANVIL-R004" ? line : code;
       const sql = rule.id === "ANVIL-R007";
       if (sql && statement?.constant) sqlThrough = statement.end;
@@ -375,6 +377,8 @@ function inspectLines(
       const direct = rule.pattern.test(sql ? foldLiterals(ruleText) : ruleText);
       const fromBuilder = flow && rule.id === flowId && (!direct || rule.id === "ANVIL-R002");
       if (fromBuilder || direct || joined) {
+        const ruleUpper = rule.id.toUpperCase();
+        const { lineDisabled, suppressionType, lineDisabledReason } = lineSuppression(lines, i);
         if (rule.id === flowId) handledFlow = true;
         // A suppression also consumes the match so it cannot resurface at the sink.
         if (sql || rule.id === "ANVIL-R008") reported.add(i + 1);
@@ -430,7 +434,27 @@ function inspectLines(
       }
     }
   }
-  return { findings, suppressions };
+  return {
+    findings,
+    suppressions,
+    input: testOrExample
+      ? undefined
+      : {
+          file,
+          extension,
+          source,
+          lines,
+          insideStrings,
+          insideComments,
+          suppression(ruleId: string, line: number): InlineSuppressionRecord | undefined {
+            if (fileDisabled.has("ALL") || fileDisabled.has(ruleId))
+              return { file, line, ruleId, type: "file", reason: fileDisabledReason };
+            const { lineDisabled, suppressionType, lineDisabledReason } = lineSuppression(lines, line - 1);
+            if (lineDisabled.has("ALL") || lineDisabled.has(ruleId))
+              return { file, line, ruleId, type: suppressionType ?? "line", reason: lineDisabledReason };
+          },
+        },
+  };
 }
 export async function reviewProject(
   inputPath: string,
@@ -476,6 +500,11 @@ export async function reviewProject(
     if (!result) continue;
     findings.push(...result.findings);
     suppressions.push(...result.suppressions);
+  }
+  const inputs = results.flatMap((result) => (result?.input ? [result.input] : []));
+  if (inputs.length) {
+    const { reviewTaint } = await import("./review-taint.js");
+    reviewTaint(inputs, findings, suppressions, [...rules, ...LANGUAGE_RULES]);
   }
   const summary = {
     high: findings.filter((f) => f.severity === "high").length,
