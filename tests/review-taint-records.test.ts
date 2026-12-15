@@ -237,7 +237,9 @@ const controller = `class AdminController
   end
 end`;
 it("connects an implicit private return to a defaulted scope across files", async () => {
+  // The caller gets the high finding; the fragment keeps its advisory where it is written.
   expect(await review({ "model.rb": "class Report\n  " + scope + "\nend", "page.rb": controller })).toMatchObject([
+    { ruleId: "ANVIL-R013", file: "model.rb", line: 2, severity: "medium" },
     { ...high, line: 4, requestSource: { line: 8 }, requestSink: { file: "model.rb", line: 2 } },
   ]);
 });

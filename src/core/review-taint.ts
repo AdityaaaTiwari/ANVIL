@@ -679,7 +679,9 @@ export function reviewTaint(
           ? " reaches " + sink.input.lines[sink.line - 1]!.trim() + " (" + sink.input.file + ":" + sink.line + ")"
           : "";
         const location = input.file + ":" + line;
-        if (id === "ANVIL-R007" && ext === ".rb") {
+        // A same-file flow replaces the fragment advisory on the same line. A flow from another
+        // file is reported at the caller, so the fragment keeps its own advisory where it is written.
+        if (id === "ANVIL-R007" && ext === ".rb" && !sink.call) {
           const advisory = findings.findIndex(
             (f) => f.ruleId === "ANVIL-R013" && f.file === sink.input.file && f.line === sink.line
           );
