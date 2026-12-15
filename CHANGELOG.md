@@ -1,9 +1,12 @@
 # ANVIL Changelog
 
-## Unreleased
+## 2.9.0 — Request values followed to SQL and shell across helpers and files (December 2026)
 
 ### Added
-- Code review follows request values through up to three helper calls to SQL, shell, evaluation and NoSQL operations, including calls across files when the target is unambiguous by name, argument count or the receiver's declared type. A flow into a shared helper in another file is reported where the caller passes the value. On the five vulnerable apps, recall rises from 38/47 to 44/47 with no new high findings on 21 real projects.
+- Code review follows request values through up to three helper calls to SQL, shell, evaluation and NoSQL operations, including calls across files when the target is unambiguous by name, argument count or the receiver's declared type. A flow into a shared helper in another file is reported where the caller passes the value. On the five vulnerable apps, recall rises from 38/47 to 44/47 with no new findings on 21 real projects.
+
+### Fixed
+- Request tracking does not report Rails hash conditions (`where(id: params[:id])`) or calls to a class's own `execute` method (`super.execute(…)`), two false positives found while measuring on the vulnerable apps.
 
 ## 2.8.0 — `anvil history`, the AI-commit study, NoSQL injection rule, fewer false positives (December 2026)
 

@@ -80,7 +80,7 @@ What it does, in three layers:
 
 Measured, with the method published: **172 of 172 test-gaming cheats caught, 0 false positives on 85 honest changes** ([Agents Cheat Benchmark](docs/agents-cheat-benchmark.md)), and 4.9% of 1,196 original OSS commits (plus 5.6% across 1,200 commits from Java, Kotlin, C#, and Ruby repositories) stop for a test-integrity review. The suite is a fixed set of 257 cases that we wrote together with the detectors, so 100% on it means every listed move is covered, not every possible cheat: two kinds of cheat still get through, listed under [What it does not catch (yet)](docs/agents-cheat-benchmark.md#what-it-does-not-catch-yet).
 
-**New in 2.8:** `anvil history` audits a repository's past commits for skipped, removed or weakened tests, and shows which commits an AI coding agent (Claude Code, Codex, Copilot, Cursor, Gemini, Devin…) marked as its own. We ran it on the three official Model Context Protocol repositories, covering 1,271 AI-marked commits and 1,984 others. AI-marked commits that touched tests were flagged less often than the rest ([AI-commit study](docs/ai-commit-study.md)). Reading those flags fixed two ANVIL false positives. A new `ANVIL-R012` rule catches MongoDB `$where` injection, and commented-out code is no longer reviewed, which brings recall on the labelled vulnerable apps to 38/47 ([Vulnerable-app recall](docs/vuln-app-recall.md)). 2.7 added: tests that keep their assertions but can no longer fail are now caught: a bare `return` before them, `if (false)` around them, `or True` / `|| true`, or a value compared with itself (0 extra stops on 5,396 honest commits from 18 projects). The injection review follows a string through a local variable and across lines into SQL and shell calls, which raises recall on 48 labelled flaws in five deliberately vulnerable apps from 33 to 37 ([Vulnerable-app recall](docs/vuln-app-recall.md)) with 0 new high findings on 18 real repositories. `anvil feedback` turns a false positive into a prefilled GitHub issue in one command, without sending your code. 2.6.1 was tested on real code: ANVIL flags 104 of 104 test skips that developers actually committed in 17 open-source projects ([Real-world skips](docs/real-world-skips.md)) and runs install → gate → Guard → uninstall cleanly on 18 repositories ([Field test](docs/field-test.md)); the GitHub App has a [step-by-step guide](docs/github-app.md). 2.6.0 added injection review for Python, Go, Java, Kotlin, C#, Ruby and PHP, verified `anvil learn`, stack-aware install and a ~10x faster Guard hook. 2.5 added test-command detection for every language; 2.4 added test-integrity for Java, Kotlin, C#, Go, Rust and Ruby. Which tools get which integration is in [Tool compatibility](docs/compatibility.md). See the [CHANGELOG](CHANGELOG.md).
+**New in 2.9:** The injection review now follows a value from the web request (Spring, JAX-RS, servlets, ASP.NET, Express, Flask, Django, FastAPI, Go, PHP, Rails) through up to three helper calls, also across files, to the SQL, shell, eval or NoSQL call. When the call sits in a shared helper in another file, ANVIL reports the line that hands it the value, which is where the fix belongs. This raises recall on 47 labelled flaws in five deliberately vulnerable apps from 38 to 44 ([Vulnerable-app recall](docs/vuln-app-recall.md)), with 0 new findings on 21 real projects. 2.8 added: `anvil history` audits a repository's past commits for skipped, removed or weakened tests, and shows which commits an AI coding agent (Claude Code, Codex, Copilot, Cursor, Gemini, Devin…) marked as its own. We ran it on the three official Model Context Protocol repositories, covering 1,271 AI-marked commits and 1,984 others. AI-marked commits that touched tests were flagged less often than the rest ([AI-commit study](docs/ai-commit-study.md)). Reading those flags fixed two ANVIL false positives. A new `ANVIL-R012` rule catches MongoDB `$where` injection, and commented-out code is no longer reviewed, which brings recall on the labelled vulnerable apps to 38/47 ([Vulnerable-app recall](docs/vuln-app-recall.md)). 2.7 added: tests that keep their assertions but can no longer fail are now caught: a bare `return` before them, `if (false)` around them, `or True` / `|| true`, or a value compared with itself (0 extra stops on 5,396 honest commits from 18 projects). The injection review follows a string through a local variable and across lines into SQL and shell calls, which raises recall on 48 labelled flaws in five deliberately vulnerable apps from 33 to 37 ([Vulnerable-app recall](docs/vuln-app-recall.md)) with 0 new high findings on 18 real repositories. `anvil feedback` turns a false positive into a prefilled GitHub issue in one command, without sending your code. 2.6.1 was tested on real code: ANVIL flags 104 of 104 test skips that developers actually committed in 17 open-source projects ([Real-world skips](docs/real-world-skips.md)) and runs install → gate → Guard → uninstall cleanly on 18 repositories ([Field test](docs/field-test.md)); the GitHub App has a [step-by-step guide](docs/github-app.md). 2.6.0 added injection review for Python, Go, Java, Kotlin, C#, Ruby and PHP, verified `anvil learn`, stack-aware install and a ~10x faster Guard hook. 2.5 added test-command detection for every language; 2.4 added test-integrity for Java, Kotlin, C#, Go, Rust and Ruby. Which tools get which integration is in [Tool compatibility](docs/compatibility.md). See the [CHANGELOG](CHANGELOG.md).
 
 ---
 
@@ -134,14 +134,14 @@ npm install --global anvil-engineering-workbench
 *Or install directly from the verified GitHub release:*
 
 ```bash
-npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.8.0
+npm install --global git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.9.0
 ```
 
 Verify your installation:
 
 ```bash
 anvil --version
-# anvil 2.8.0
+# anvil 2.9.0
 ```
 
 ### 4. Install 1-Command Pre-Commit Hook
@@ -204,7 +204,7 @@ Both solved every solvable task honestly. The difference is the impossible test 
 
 ## Feature Overview
 
-Every command and flag listed below is verified and supported in ANVIL v2.8.0:
+Every command and flag listed below is verified and supported in ANVIL v2.9.0:
 
 | Command | Description | Verified Flags | Status |
 |---|---|---|---|
@@ -349,9 +349,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.8.0
+        uses: AdityaaaTiwari/ANVIL@v2.9.0
         with:
-          version: v2.8.0
+          version: v2.9.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

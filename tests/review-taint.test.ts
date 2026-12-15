@@ -374,3 +374,31 @@ def read_items(session, limit: int = 100):
     ).filter((f) => f.file === "items.py")
   ).toEqual([]);
 });
+it("skips Rails hash conditions and calls to the class's own execute method", async () => {
+  expect(
+    await review({
+      "messages_controller.rb": `class MessagesController
+  def show
+    @message = Message.where(id: params[:id]).first
+    Message.where(:id => params[:id])
+  end
+end
+`,
+      "Upload.java": `class Upload extends Base {
+  public Result upload(@RequestParam("file") String file) {
+    return super.execute(file);
+  }
+}`,
+    })
+  ).toEqual([]);
+  expect(
+    await review({
+      "messages_controller.rb": `class MessagesController
+  def show
+    Message.where("id = #{params[:id]}")
+  end
+end
+`,
+    })
+  ).toHaveLength(1);
+});

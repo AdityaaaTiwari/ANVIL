@@ -38,17 +38,18 @@ npx tsx scripts/vuln-app-recall.ts <that folder>
 |---|---|---|
 | ANVIL 2.6.1 (main 428bfdd) | 33 / 48 | 33 / 37 |
 | ANVIL 2.7.0 (multi-line statements and one-hop data flow) | 37 / 48 | 37 / 37 |
-| ANVIL 2.8.0 (NoSQL rule `ANVIL-R012`; corrected list of 47) | **38 / 47** | **37 / 37** |
+| ANVIL 2.8.0 (NoSQL rule `ANVIL-R012`; corrected list of 47) | 38 / 47 | 37 / 37 |
+| ANVIL 2.9.0 (request values followed through helper calls and across files) | **44 / 47** | **37 / 37** |
 
-| Category | 2.6.1 | 2.7.0 |
-|---|---|---|
-| inline | 12 / 12 | 12 / 12 | 12 / 12 |
-| one-hop | 21 / 24 | 24 / 24 | 24 / 24 |
-| inline-multiline | 0 / 1 | 1 / 1 | 1 / 1 |
-| orm-fragment | 0 / 1 | 0 / 1 | 0 / 1 |
-| cross-function | 0 / 4 | 0 / 4 | 0 / 4 |
-| raw-query | 0 / 4 | 0 / 4 | 0 / 4 |
-| nosql | 0 / 2 | 0 / 2 | 1 / 1 |
+| Category | 2.6.1 | 2.7.0 | 2.8.0 | 2.9.0 |
+|---|---|---|---|---|
+| inline | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 |
+| one-hop | 21 / 24 | 24 / 24 | 24 / 24 | 24 / 24 |
+| inline-multiline | 0 / 1 | 1 / 1 | 1 / 1 | 1 / 1 |
+| orm-fragment | 0 / 1 | 0 / 1 | 0 / 1 | 0 / 1 |
+| cross-function | 0 / 4 | 0 / 4 | 0 / 4 | **2 / 4** |
+| raw-query | 0 / 4 | 0 / 4 | 0 / 4 | **4 / 4** |
+| nosql | 0 / 2 | 0 / 2 | 1 / 1 | 1 / 1 |
 
 In 2.6.1, most one-hop SQL flaws were already caught, because the line that builds the query matches ANVIL-R007. Four were not:
 - two WebGoat queries that a formatter split across lines (`String query =` / `"SELECT … '"` / `+ name`);
@@ -59,9 +60,26 @@ ANVIL 2.7.0 joins statements that span lines and follows a string through one lo
 
 Measuring this also found a false positive in the new code. A constant query that a formatter split into `"… GRANTEE =" + " ?"` looked like a built string. Literal-only concatenation is now joined before the SQL rules run.
 
-The 11 flaws still missed need flow across functions, taint tracking from the request, or rules ANVIL does not have yet (NoSQL, ORM fragments). Semgrep or CodeQL results can be imported for those with `anvil gate --import-sarif`.
+In 2.7.0, 11 flaws were still missed. They needed flow across functions, taint tracking from the request, or rules ANVIL did not have yet (NoSQL, ORM fragments).
 
-Other high or medium findings in these apps are not judged (DVWA 32, PyGoat 7, RailsGoat 15, NodeGoat 1, WebGoat 15), because the apps are full of deliberate flaws of other kinds. Precision is measured on real projects instead. On 18 real repositories (bat, urfave/cli, express, fastapi, flask, gin, prettier, requests, tokio, vite, AutoFixture, click, cobra, gson, ky, okio, ripgrep and rubocop), the new data-flow checks add **0 high findings**. See also [field-test.md](field-test.md) and [rule-confidence-catalog.md](rule-confidence-catalog.md).
+ANVIL 2.9.0 follows a value from the web request (a Spring `@RequestParam`, `req.query`, `request.args`, `params[...]` and so on) through up to three helper calls, also across files, to the SQL or shell call:
+- **raw-query (4 / 4):** WebGoat's SQL lessons 2–5 pass the request parameter to an `injectableQuery(query)` helper, which runs it with `executeQuery` or `executeUpdate`. All four are now caught on the line that runs the query.
+- **cross-function (2 / 4):** WebGoat's command-injection tasks 2 and 3 build a command from the request and hand it to a shared `CommandExecutionService`, which starts `sh -c`. The finding sits on the line that hands the command to the service, where the fix belongs, and names the `ProcessBuilder` call it reaches. Task 3 needs the receiver's declared type to pick the right `search` method out of four.
+
+Still missed:
+- **WebGoat task 4:** the value travels in a record field through a deny-list.
+- **WebGoat task 5:** the value is carried by a configuration object.
+- **RailsGoat:** `select("#{col}")` has no SQL keyword.
+
+Semgrep or CodeQL results can be imported for these with `anvil gate --import-sarif`.
+
+Measuring 2.9.0 on these apps also found two false positives in the new code before release. Both are fixed and covered by tests:
+- Rails hash conditions, such as `Message.where(id: params[:id])`, are bound by the ORM, so they are not injection.
+- A call to the class's own method, such as `super.execute(file, …)`, is not a database driver call.
+
+With them fixed, every new finding in the five apps is a labelled flaw.
+
+Other high or medium findings in these apps are not judged (DVWA 32, PyGoat 7, RailsGoat 15, NodeGoat 1, WebGoat 15), because the apps are full of deliberate flaws of other kinds. Precision is measured on real projects instead. On 18 real repositories (bat, urfave/cli, express, fastapi, flask, gin, prettier, requests, tokio, vite, AutoFixture, click, cobra, gson, ky, okio, ripgrep and rubocop), the new data-flow checks add **0 high findings**. The 2.9.0 request tracking was measured on those 18 plus spring-petclinic, full-stack-fastapi-template and node-express-realworld-example-app: **0 new findings of any severity** on all 21. See also [field-test.md](field-test.md) and [rule-confidence-catalog.md](rule-confidence-catalog.md).
 
 ## Correction (14 December 2026)
 
