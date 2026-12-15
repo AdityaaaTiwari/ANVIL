@@ -506,6 +506,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   }
 
   const flowFindings = new Set<NormalizedFinding>();
+  const requestSources = new Map<NormalizedFinding, { file: string; line: number }>();
   for (const r of reviewReport.findings) {
     const normFile = r.file.replace(/\\/g, "/");
     const snippet = r.evidence;
@@ -528,6 +529,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
     };
     allFindings.push(finding);
     if (r.builderLine) flowFindings.add(finding);
+    if (r.requestSource) requestSources.set(finding, r.requestSource);
   }
 
   // AI-agent configuration: instruction files, Claude settings and hooks, MCP server configs.
@@ -637,12 +639,18 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
       const relFile = path.isAbsolute(normFile)
         ? path.relative(resolvedTarget, normFile).replace(/\\/g, "/")
         : normFile;
-      if (!changedFilesSet.has(relFile) && !changedFilesSet.has(normFile)) {
+      const source = requestSources.get(f);
+      let changedSource = false;
+      if (source && diffBase) {
+        flowLines ??= await changedLinesSince(targetPath, diffBase);
+        changedSource = isChangedLine(flowLines, source.file, source.line);
+      }
+      if (!changedSource && !changedFilesSet.has(relFile) && !changedFilesSet.has(normFile)) {
         suppressedByDiffCount++;
         continue;
       }
       // Variable flows always require a changed sink, even in a file-scoped diff.
-      if (!changedLines && diffBase && flowFindings.has(f)) {
+      if (!changedSource && !changedLines && diffBase && (source || flowFindings.has(f))) {
         flowLines ??= await changedLinesSince(targetPath, diffBase);
         if (!isChangedLine(flowLines, relFile, f.line)) {
           suppressedByDiffCount++;
@@ -652,6 +660,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
       // Line-level scope: a finding the change did not add (an untouched line of a changed file) does not count.
       // Findings about the whole file (supply chain) have no line of their own and always count.
       if (
+        !changedSource &&
         changedLines &&
         f.category !== "supply-chain" &&
         f.category !== "binary-provenance" &&

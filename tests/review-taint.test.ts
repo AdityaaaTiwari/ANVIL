@@ -1,0 +1,294 @@
+import { execFileSync } from "node:child_process";
+import { mkdtemp, realpath, rm, writeFile, mkdir } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { reviewProject } from "../src/core/code-review.js";
+import { evaluateGate } from "../src/core/policy-engine.js";
+
+let root: string;
+beforeEach(async () => {
+  root = await realpath(await mkdtemp(path.join(os.tmpdir(), "anvil-taint-")));
+  vi.stubEnv("HOME", root);
+  vi.stubEnv("USERPROFILE", root);
+  vi.stubEnv("GIT_CONFIG_GLOBAL", path.join(root, "empty"));
+  vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1");
+});
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  await rm(root, { recursive: true, force: true, maxRetries: 5 });
+});
+async function review(files: Record<string, string>) {
+  for (const [file, text] of Object.entries(files)) {
+    const target = path.join(root, file);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, text);
+  }
+  return (await reviewProject(root, { all: true })).findings;
+}
+const fixtures = [
+  [
+    "Spring",
+    "java",
+    "void page(@RequestParam String input) {",
+    "input",
+    "void read(String value) {",
+    "stmt.executeQuery",
+    "}",
+  ],
+  [
+    "JAX-RS",
+    "java",
+    'void page(@QueryParam("text") String input) {',
+    "input",
+    "void read(String value) {",
+    "stmt.executeQuery",
+    "}",
+  ],
+  [
+    "Servlet",
+    "java",
+    "void page(Request request) {",
+    'request.getParameter("text")',
+    "void read(String value) {",
+    "stmt.executeQuery",
+    "}",
+  ],
+  [
+    "Kotlin",
+    "kt",
+    "fun page(@PathVariable input: String) {",
+    "input",
+    "fun read(value: String) {",
+    "stmt.executeQuery",
+    "}",
+  ],
+  ["ASP.NET", "cs", "void Page([FromQuery] string input) {", "input", "void read(string value) {", "db.Query", "}"],
+  ["Flask", "py", "def page():", "request.args.get('text')", "def read(value):", "cursor.execute", ""],
+  ["Django", "py", "def page(request):", "request.POST['text']", "def read(value):", "cursor.execute", ""],
+  ["FastAPI", "py", "@router.get('/page')\ndef page(input: str):", "input", "def read(value):", "cursor.execute", ""],
+  ["Express", "js", "function page(req) {", "req.query.text", "function read(value) {", "db.query", "}"],
+  [
+    "Express TS",
+    "ts",
+    "function page(req: Request) {",
+    "req.body.text",
+    "function read(value: string) {",
+    "db.query",
+    "}",
+  ],
+  [
+    "net/http",
+    "go",
+    "func page(r *http.Request) {",
+    'r.URL.Query().Get("text")',
+    "func read(value string) {",
+    "db.Exec",
+    "}",
+  ],
+  ["gin", "go", "func page(c *gin.Context) {", 'c.Param("text")', "func read(value string) {", "db.Query", "}"],
+  ["PHP", "php", "function page() {", "$_GET['text']", "function read($value) {", "$db->query", "}"],
+  ["Rails", "rb", "def page", "params[:text]", "def read(value)", "Book.find_by_sql", "end"],
+] as const;
+for (const [framework, ext, header, source, helper, sql, end] of fixtures) {
+  describe(framework, () => {
+    const value = ext === "php" ? "$value" : "value";
+    const run = (body: string) =>
+      review({ ["page." + ext]: [header, "  " + body, end, helper, "  " + sql + "(" + value + ")", end].join("\n") });
+    it("reports direct request data", async () => {
+      expect(await run(sql + "(" + source + ")")).toMatchObject([
+        {
+          ruleId: "ANVIL-R007",
+          severity: "high",
+          confidence: "high",
+          evidence: expect.stringContaining("request value"),
+        },
+      ]);
+    });
+    it("follows the helper parameter", async () => {
+      expect(await run("read(" + source + ")")).toMatchObject([
+        { line: framework === "FastAPI" ? 6 : 5, evidence: expect.stringMatching(/via \w+\(\) → read\(\)/) },
+      ]);
+    });
+    it("ignores bound values", async () => {
+      expect(await run(sql + '("SELECT item FROM items WHERE id=?", ' + source + ")")).toEqual([]);
+    });
+    it("ignores a logged value and a constant argument", async () => {
+      expect(await run("log(" + source + ')\n  read("fixed")')).toEqual([]);
+    });
+  });
+}
+const controller = `class Page {
+ void show(@RequestParam("label") String input) {
+  String label = build(input);
+  runner.execute(null, label, Map.of("key", "value"));
+ }
+ String build(String name) { return "print " + name; }
+}`;
+const service = `class Runner {
+ private String mode = "-c";
+ void execute(File dir, String text, Map<String,String> env) {
+  new ProcessBuilder(shell, mode, text);
+ }
+}`;
+it("follows a returned value to a unique cross-file call and resolves the class switch", async () => {
+  const files = { "Page.java": controller, "Runner.java": service };
+  expect(await review(files)).toMatchObject([
+    {
+      file: "Runner.java",
+      line: 4,
+      ruleId: "ANVIL-R008",
+      evidence: expect.stringContaining("'input' (Page.java:2) via show() → build() → execute()"),
+    },
+  ]);
+  expect(await review({ "Runner.java": service.replace("shell, mode", 'shell, "-c"') })).toHaveLength(1);
+  expect(await review({ "Other.java": service.replace("Runner", "Other") })).toEqual([]);
+});
+it("honors each explicit cleaner and resets a reassigned binding", async () => {
+  const files: Record<string, string> = {};
+  for (const [i, clean] of [
+    "parseInt",
+    "Number",
+    "int",
+    "Integer.parseInt",
+    "strconv.Atoi",
+    "UUID.fromString",
+    "shlex.quote",
+    "escapeshellarg",
+  ].entries()) {
+    files["clean" + i + ".js"] = [
+      "let item = req.body.item;",
+      "db.query(" + clean + "(item));",
+      "item = 'fixed';",
+      "db.query(item);",
+    ].join("\n");
+  }
+  expect(await review(files)).toEqual([]);
+});
+it("resolves a multiline parameter, reassignment and a returned string by arity", async () => {
+  const files = {
+    "api.java": `public String page(
+    @RequestParam("label") String input,
+    int limit) {
+   String label = "fixed";
+   label = input;
+   return run(formatLabel(label));
+ }
+ private String formatLabel(String word) { return String.join(" ", "prefix", word); }`,
+    "store.java": `class Store {
+  String run(String text) { return stmt.executeQuery(text); }
+  String run(String text, int extra) { return "constant"; }
+ }`,
+  };
+  expect(await review(files)).toMatchObject([
+    {
+      file: "store.java",
+      line: 2,
+      requestSource: { file: "api.java", line: 2 },
+      evidence: expect.stringContaining("page() → formatLabel() → run()"),
+    },
+  ]);
+});
+it("isolates methods from module-level code and quoted text", async () => {
+  expect(
+    await review({
+      "page.ts": `function show() {
+  const query = req.body.text;
+  log(query);
+}
+db.query(query);`,
+    })
+  ).toEqual([]);
+});
+it("bounds summaries to three calls and stops recursion", async () => {
+  const make = (last: string) => `function page(req) { a(req.body.q); }
+ function a(x) { b(x); }
+ function b(x) { c(x); }
+ function c(x) { ${last} }
+ function d(x) { db.query(x); }`;
+  expect(await review({ "page.js": make("db.query(x);") })).toHaveLength(1);
+  expect(await review({ "page.js": make("d(x);") })).toEqual([]);
+  expect(await review({ "page.js": make("a(x);") })).toEqual([]);
+});
+it("clears values and ignores comments, quoted examples, arrays and fixture paths", async () => {
+  expect(
+    await review({
+      "page.py": `def show():
+  x = request.form['item']
+  cursor.execute(int(x))
+  subprocess.run(["tool", x])
+  # cursor.execute(x)
+  print("cursor.execute(x)")
+  x = "fixed"
+  cursor.execute(x)`,
+      "examples/demo.js": "db.query(req.query.text)",
+      "fixtures/sample.ts": "db.query(req.body.text)",
+    })
+  ).toEqual([]);
+});
+it("deduplicates builders, promotes shell calls and honors justified suppression", async () => {
+  const files = {
+    "page.js": `const source = req.query.item;
+ const q = "SELECT item FROM items WHERE id=" + source;
+ db.query(q);
+ exec(source);
+ // anvil-disable-next-line ANVIL-R007 -- reviewed
+ db.query(source);`,
+  };
+  expect(await review(files)).toMatchObject([
+    { line: 2, ruleId: "ANVIL-R007" },
+    { line: 4, ruleId: "ANVIL-R002", severity: "high", confidence: "high" },
+  ]);
+});
+it("retains one-hop evidence when that pass already reported the same call", async () => {
+  const findings = await review({
+    "jobs.js": 'const label = req.body.name;\nconst command = "print " + label;\nexec(command);',
+  });
+  expect(findings).toMatchObject([
+    { ruleId: "ANVIL-R002", line: 3, builderLine: 2, evidence: expect.stringContaining("built from values on line 2") },
+  ]);
+});
+it("keeps source locations through interpolation, aliasing and a split SQL call", async () => {
+  const findings = await review({
+    "search.py": `def search():
+    field = request.values['field']
+    query = f"filter {field}"
+    copy = query
+    rows = (
+        cursor.execute(
+            copy
+        )
+    )`,
+  });
+  expect(findings).toMatchObject([{ line: 6, ruleId: "ANVIL-R007", requestSource: { file: "search.py", line: 2 } }]);
+});
+it("tracks eval and NoSQL values without duplicate line findings", async () => {
+  expect(
+    await review({ "page.js": "const input = req.body.filter;\neval(input);\ndb.find({$where: input});" })
+  ).toMatchObject([
+    { line: 2, ruleId: "ANVIL-R001" },
+    { line: 3, ruleId: "ANVIL-R012" },
+  ]);
+});
+it("includes either changed endpoint in a diff and skips unrelated changes", async () => {
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root });
+  git("init", "-q");
+  const files = {
+    "route.js": "function page(req) { read(req.query.text); }\n",
+    "store.js": "function read(value) { db.query(value); }\n",
+  };
+  await review(files);
+  git("add", ".");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "base");
+  for (const [file, change, count] of [
+    ["route.js", files["route.js"].replace("query", "body"), 1],
+    ["store.js", files["store.js"].replace("query", "execute"), 1],
+    ["route.js", files["route.js"] + "// note\n", 0],
+  ] as const) {
+    await review({ ...files, [file]: change });
+    for (const changedLinesOnly of [false, true]) {
+      const gate = await evaluateGate(root, { diffOnly: true, changedLinesOnly });
+      expect(gate.activeFindings.filter((f) => f.id === "ANVIL-R007")).toHaveLength(count);
+    }
+  }
+});

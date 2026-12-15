@@ -1,5 +1,10 @@
 # ANVIL Changelog
 
+## Unreleased
+
+### Added
+- Code review follows request values through up to three helper calls to SQL, shell, evaluation and NoSQL operations, including unambiguous calls across files.
+
 ## 2.8.0 — `anvil history`, the AI-commit study, NoSQL injection rule, fewer false positives (December 2026)
 
 ### Added

@@ -1,0 +1,509 @@
+/**
+ * Bounded request flow for code review. Cleaners are explicit: parseInt, Number,
+ * int, Integer.parseInt, strconv.Atoi, UUID.fromString, shlex.quote and
+ * escapeshellarg. These are conventions for this heuristic, not proof of safety.
+ * No code is executed. Summaries and bindings live for one review only.
+ */
+import type { InlineSuppressionRecord, ReviewFinding } from "./code-review.js";
+import { boundary, sinksFor, statement } from "./review-dataflow.js";
+import { blankQuotedStrings, isCommentLine } from "./review-rules.js";
+
+interface Input {
+  file: string;
+  extension: string;
+  source: string;
+  lines: string[];
+  insideStrings: Set<number>;
+  insideComments: Set<number>;
+  suppression(id: string, line: number): InlineSuppressionRecord | undefined;
+}
+interface Framework {
+  extensions: string[];
+  expression?: RegExp;
+  parameter?: RegExp;
+  route?: RegExp;
+}
+const jvm = [".java", ".kt", ".kts"];
+const frameworks: Framework[] = [
+  { extensions: jvm, parameter: /@(?:RequestParam|PathVariable|RequestBody|RequestHeader|CookieValue)\b/ },
+  { extensions: jvm, parameter: /@(?:QueryParam|PathParam|FormParam)\b/ },
+  {
+    extensions: [".cs"],
+    parameter: /\[(?:FromQuery|FromBody|FromRoute|FromForm)\b/,
+    expression: /\bRequest\.(?:Query|Form)\s*\[/,
+  },
+  { extensions: jvm, expression: /\brequest\.(?:getParameter|getHeader)\s*\(/ },
+  { extensions: [".js"], expression: /\b(?:req|request)\.(?:query|body|params|headers)\b/ },
+  { extensions: [".py"], expression: /\brequest\.(?:args|form|values|json|get_json)\b/ },
+  { extensions: [".py"], expression: /\brequest\.(?:GET|POST)\b/ },
+  { extensions: [".py"], route: /@(?:app|router)\.(?:get|post|patch|delete|put|options|head|api_route)\s*\(/ },
+  { extensions: [".go"], expression: /\br\.(?:URL\.Query\(\)\.Get|FormValue|PostFormValue)\s*\(/ },
+  { extensions: [".go"], expression: /\bc\.(?:Query|Param|PostForm)\s*\(/ },
+  { extensions: [".php"], expression: /\$_(?:GET|POST|REQUEST|COOKIE)\b/ },
+  { extensions: [".rb"], expression: /\bparams(?:\s*\[|\.require\s*\()/ },
+];
+const cleaner =
+  /^(?:parseInt|Number|int|Integer\.parseInt|strconv\.Atoi|UUID\.fromString|shlex\.quote|escapeshellarg)$/;
+const family = (ext: string) => (/^\.[cm]?[jt]sx?$/.test(ext) ? ".js" : ext);
+interface Origin {
+  file: string;
+  line: number;
+  name: string;
+}
+interface Flow {
+  from: Origin | number;
+  via: string[];
+}
+interface Endpoint {
+  input: Input;
+  line: number;
+  id: string;
+  flow: Flow;
+}
+interface Summary {
+  returns: Flow[];
+  sinks: Endpoint[];
+}
+interface Fn {
+  input: Input;
+  name: string;
+  params: string[];
+  sources: Map<number, Origin>;
+  start: number;
+  end: number;
+  inline: string;
+  rules: Framework[];
+  switches: Set<string>;
+}
+const key = (name: string, n: number) => name + "/" + n;
+
+// Commas in nested calls, generic types and string literals do not affect arity.
+function split(text: string, separator = ",", types = false) {
+  const masked = blankQuotedStrings(text).replace(/\x60[^\x60]*\x60/g, (m) => " ".repeat(m.length));
+  let depth = 0,
+    start = 0;
+  const parts: string[] = [];
+  for (let i = 0; i < masked.length; i++) {
+    const ch = masked[i]!;
+    if ("([{".includes(ch) || (types && ch === "<")) depth++;
+    else if (")]}".includes(ch) || (types && ch === ">")) depth = Math.max(0, depth - 1);
+    else if (!depth && ch === separator) {
+      parts.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  if (text.slice(start).trim()) parts.push(text.slice(start).trim());
+  return parts;
+}
+
+function close(text: string, open: number) {
+  let depth = 1;
+  for (let i = open + 1; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    if (text[i] === ")" && !--depth) return i;
+  }
+  return -1;
+}
+
+function header(text: string, ext: string) {
+  const ruby = ext === ".rb" && /^\s*def\s+(\w+)\s*$/.exec(text);
+  if (ruby) return { name: ruby[1]!, args: [], inline: "" };
+  const plain = text.trim().replace(/^(?:@\w+(?:\([^)]*\))?\s+)+/, "");
+  const arrow = /^(?:export\s+)?(?:const|let|var)\s+(\w+)\s*=\s*(?:async\s*)?\(/.exec(plain);
+  const signature =
+    arrow ??
+    /^(?:(?:export|default|public|private|internal|protected|static|async|final|override|suspend|open)\s+)*(?:(?:def|fun|function|func(?:\s*\([^)]*\))?)\s+|[\w.<>,?\[\]]+\s+)?(\w+)\s*\(/.exec(
+      plain
+    );
+  if (!signature || /^(?:if|for|return|switch|while|catch|new|except|throw)$/.test(signature[1]!)) return;
+  const open = signature[0].length - 1;
+  const end = close(blankQuotedStrings(plain), open);
+  if (end < 0) return;
+  const tail = plain.slice(end + 1).trim();
+  if (
+    arrow
+      ? !tail.startsWith("=>")
+      : !boundary.test(plain) && !/^func\s/.test(plain) && !/^(?::[^{}]+|throws\s+[\w., ]+)?\s*\{/.test(tail)
+  )
+    return;
+  if (
+    !arrow &&
+    ![".py", ".rb", ".kt", ".kts"].includes(ext) &&
+    !tail.includes("{") &&
+    !/^(?:public|private|protected|internal)\s/.test(plain)
+  )
+    return;
+  const inline = arrow
+    ? tail.slice(2).trim()
+    : tail.includes("{")
+      ? tail.slice(tail.indexOf("{"))
+      : tail.replace(/^.*?:/, "");
+  return {
+    name: signature[1]!,
+    args: split(plain.slice(open + 1, end), ",", true),
+    inline: arrow && !inline.startsWith("{") ? "return " + inline : inline.replace(/^\{/, "").trim(),
+  };
+}
+
+function indexFile(input: Input, rules: Framework[]) {
+  const { lines, extension: ext, file } = input;
+  const make = (name: string, start: number, switches: Set<string>): Fn => ({
+    input,
+    name,
+    start,
+    end: lines.length,
+    inline: "",
+    params: [],
+    sources: new Map(),
+    rules,
+    switches,
+  });
+  let switches = new Set<string>();
+  let current = make("<module>", -1, switches);
+  const functions = [current];
+  let route = false;
+  let indent = 0;
+  const js = family(ext) === ".js";
+  let singleLine = false;
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i]!;
+    // In JS only potential signatures and scope endings affect this index.
+    // Instructions still use every line when the function is analyzed.
+    if (js && !singleLine && !raw.includes("}") && !raw.includes("(")) continue;
+    if (input.insideComments.has(i) || input.insideStrings.has(i) || isCommentLine(ext, raw)) continue;
+    // A definition ends on a matching dedent/closing line. Do not carry local
+    // variables into the next method or into a following top-level statement.
+    if (
+      current.name !== "<module>" &&
+      raw.trim() &&
+      (singleLine ||
+        (raw.search(/\S/) <= indent && (ext === ".py" || (ext === ".rb" ? /^\s*end\b/ : /^\s*}/).test(raw))))
+    ) {
+      current.end = i;
+      current = make("<module>", i - 1, switches);
+      functions.push(current);
+    }
+    if (raw.includes("class ") && /\bclass\s+\w+/.test(raw)) switches = new Set();
+    if (jvm.includes(ext) && raw.includes('"') && raw.includes("=")) {
+      const field = /\b(\w+)\s*=\s*"(?:-c|\/c)"/.exec(raw);
+      if (field) switches.add(field[1]!);
+    }
+    if (ext === ".py" && rules.some((r) => r.route?.test(raw))) {
+      route = true;
+      continue;
+    }
+    if ((!raw.includes("(") && !(ext === ".rb" && /^\s*def\s/.test(raw))) || !/^\s*[@\w]/.test(raw)) continue;
+    if (js && !raw.includes("{") && !raw.includes("=>") && !raw.includes("function") && !raw.trimEnd().endsWith("("))
+      continue;
+    let signature = raw;
+    let last = i;
+    if (
+      raw.includes("(") &&
+      !raw.includes(")") &&
+      /(?:def|func|fun|function|public|private|protected|void|static)\s/.test(raw)
+    ) {
+      while (
+        last + 1 < lines.length &&
+        last - i < 14 &&
+        close(blankQuotedStrings(signature), signature.indexOf("(")) < 0
+      )
+        signature += " " + lines[++last]!.trim();
+    }
+    const h = header(signature, ext);
+    if (!h) continue;
+    current.end = i;
+    current = make(h.name, last, switches);
+    current.inline = h.inline;
+    indent = raw.search(/\S/);
+    singleLine = h.inline.endsWith("}") || (signature.includes("=>") && !signature.includes("{"));
+    functions.push(current);
+    current.params = h.args.map((arg, n) => {
+      const clean = arg
+        .replace(/@\w+(?:\([^)]*\))?|\[[^\]]+\]/g, "")
+        .split(/[:=]/)[0]!
+        .trim();
+      const name = (ext === ".go" ? clean.split(/\s+/)[0] : clean.split(/\s+/).at(-1)) ?? "";
+      if (route || rules.some((r) => r.parameter?.test(arg))) {
+        let row = i;
+        while (row < last && !lines[row]!.includes(name)) row++;
+        current.sources.set(n, { file, line: row + 1, name });
+      }
+      return name;
+    });
+    route = false;
+    i = last;
+  }
+  return functions;
+}
+
+// Keep expressions in interpolated strings but discard plain quoted text.
+function visible(text: string, ext: string) {
+  return text.replace(
+    /(?:\x60(?:\\.|[^\x60\\])*\x60|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g,
+    (s: string, index: number) => {
+      const prefix = text[index - 1];
+      const interpolate =
+        s.startsWith("\x60") ||
+        (ext === ".py" && prefix === "f") ||
+        (ext === ".cs" && prefix === "$") ||
+        (s.startsWith('"') && [".kt", ".kts", ".rb", ".php"].includes(ext));
+      if (!interpolate) return " ".repeat(s.length);
+      const values = Array.from(
+        s.matchAll(/(?<!\\)(?:[$#]?\{([^{}]*)\}|\$(\w+))/g),
+        (m) => m[1] ?? (ext === ".php" ? "$" : "") + m[2]
+      );
+      return values.length ? " " + values.join(" ") + " " : " ".repeat(s.length);
+    }
+  );
+}
+
+function dedup(flows: Flow[]) {
+  const found = new Map<string, Flow>();
+  for (const flow of flows) {
+    if (flow.via.length > 4) continue;
+    const k = typeof flow.from === "number" ? String(flow.from) : flow.from.file + ":" + flow.from.line;
+    const old = found.get(k);
+    if (!old || old.via.length > flow.via.length) found.set(k, flow);
+  }
+  return [...found.values()];
+}
+
+function instructions(fn: Fn) {
+  const { input, start, end, inline } = fn;
+  const { lines, extension: ext } = input;
+  const output: { text: string; line: number; sinkLine: number }[] = [];
+  const sql = sinksFor(ext).sql;
+  for (let i = Math.max(0, start); i < end; i++) {
+    const raw = i === start ? inline : lines[i]!;
+    if (!raw.trim() || input.insideStrings.has(i) || input.insideComments.has(i) || isCommentLine(ext, raw)) continue;
+
+    let text = raw.trim();
+    const line = i + 1;
+    let sinkLine = line;
+    if (i !== start && (/[(=,+\\]$/.test(text) || text.lastIndexOf("(") > text.lastIndexOf(")"))) {
+      const joined = statement(lines, i, ext, sql);
+      if (joined.end <= end) {
+        text = joined.text;
+        sinkLine = joined.sinkLine ?? line;
+        i = joined.end - 1;
+      }
+    }
+    const mask = blankQuotedStrings(text);
+    const comment = mask.search(ext === ".py" || ext === ".rb" ? /#/ : /\/\/|\/\*/);
+    if (comment >= 0) text = text.slice(0, comment);
+    for (const part of split(text, ";")) if (part) output.push({ text: part, line, sinkLine });
+  }
+  return output;
+}
+
+// Index signatures before following any calls. Materialize parameter-to-return
+// and parameter-to-sink summaries on demand, keyed by remaining call depth.
+// A numeric origin is a formal parameter until a caller substitutes its argument.
+function summaries(functions: Fn[], reported: Set<string>) {
+  const index = new Map<string, Fn[]>();
+  for (const fn of functions) {
+    const id = key(fn.name, fn.params.length);
+    const group = index.get(id) ?? [];
+    group.push(fn);
+    index.set(id, group);
+  }
+  function resolve(fn: Fn, name: string, count: number) {
+    const group = index.get(key(name, count));
+    if (!group) return;
+    const local = group.filter((other) => other.input === fn.input);
+    if (local.length) return local.length === 1 ? local[0] : undefined;
+    return group.length === 1 ? group[0] : undefined;
+  }
+  const cache = new Map<Fn, Map<number, Summary>>();
+  const active = new Set<Fn>();
+  function summarize(fn: Fn, remaining: number): Summary {
+    const result: Summary = { returns: [], sinks: [] };
+    if (active.has(fn)) return result;
+    const saved = cache.get(fn)?.get(remaining);
+    if (saved) return saved;
+    active.add(fn);
+    const { input, name } = fn;
+    const { file, extension: ext } = input;
+    const patterns = sinksFor(ext);
+    const vars = new Map<string, Flow[]>();
+    fn.params.forEach((p, i) => vars.set(p, [{ from: fn.sources.get(i) ?? i, via: [name] }]));
+    const js = family(ext) === ".js";
+    for (const { text, line, sinkLine } of instructions(fn)) {
+      const emit = (id: string, values: Flow[]) => {
+        for (const flow of values) result.sinks.push({ input, line: id === "ANVIL-R007" ? sinkLine : line, flow, id });
+      };
+      function value(expr: string, level = 0): Flow[] {
+        if (level > 12 || !expr) return [];
+        const code = visible(expr, ext);
+        const flows: Flow[] = [];
+        const calls = /\br\.URL\.Query\(\)\.Get\s*\(|[$\w]+(?:\.[$\w]+)*\s*\(/g;
+        let pos = 0;
+        function direct(part: string) {
+          for (const rule of fn.rules) {
+            const source = rule.expression?.exec(part);
+            if (source) {
+              const label = source[0].replace(/[([]$/, "").trim();
+              flows.push({ from: { file, line, name: label }, via: [name] });
+            }
+          }
+          for (const token of part.matchAll(/(?<![\w$.])\$?[a-zA-Z_]\w*/g)) {
+            const binding = vars.get(token[0]);
+            if (binding) flows.push(...binding);
+          }
+        }
+        for (let call = calls.exec(code); call; call = calls.exec(code)) {
+          const open = calls.lastIndex - 1;
+          const end = close(code, open);
+          if (end < 0) continue;
+          direct(code.slice(pos, call.index));
+          pos = calls.lastIndex = end + 1;
+          const callee = call[0].slice(0, -1).trim();
+          if (cleaner.test(callee)) continue;
+          const method = callee.split(".").at(-1)!;
+          const parts = split((expr.length === code.length ? expr : code).slice(open + 1, end));
+          const target = remaining > 0 ? resolve(fn, method, parts.length) : undefined;
+          if (target) {
+            const args = parts.map((p) => value(p, level + 1));
+            const summary = summarize(target, remaining - 1);
+            function substitute(flow: Flow) {
+              if (typeof flow.from !== "number") return [flow];
+              return dedup((args[flow.from] ?? []).map((a) => ({ from: a.from, via: [...a.via, ...flow.via] })));
+            }
+            for (const sink of summary.sinks) {
+              if (typeof sink.flow.from !== "number") continue;
+              for (const flow of substitute(sink.flow)) result.sinks.push({ ...sink, flow });
+            }
+            for (const flow of summary.returns) flows.push(...substitute(flow));
+          } else {
+            direct(code.slice(call.index, open + 1));
+            if (/^(?:format|Sprintf|sprintf|join|Join|concat|str|String|toString|trim|get|Get)$/.test(method)) {
+              for (const part of parts) flows.push(...value(part, level + 1));
+            }
+          }
+        }
+        direct(code.slice(pos));
+        return dedup(flows);
+      }
+      const mask = blankQuotedStrings(text);
+      function argument(pattern: RegExp) {
+        const match = pattern.exec(text);
+        if (!match || !mask[match.index]?.trim()) return "";
+        return split(text.slice(match.index + match[0].length))[0]?.replace(/\)\s*[;}]*$/, "") ?? "";
+      }
+      const sql = argument(patterns.sql);
+      if (sql) emit("ANVIL-R007", value(sql));
+      const shell = argument(patterns.shell);
+      if (shell && !shell.trimStart().startsWith("[")) emit(js ? "ANVIL-R002" : "ANVIL-R008", value(shell));
+      if (jvm.includes(ext)) {
+        const builder = /\bnew\s+ProcessBuilder\s*\(/.exec(mask);
+        if (builder) {
+          const open = builder.index + builder[0].length - 1;
+          const args = split(text.slice(open + 1, close(mask, open)));
+          const mode = args[1]?.replace(/^this\./, "");
+          if (mode && (/^"(?:-c|\/c)"$/.test(mode) || fn.switches.has(mode))) emit("ANVIL-R008", value(args[2] ?? ""));
+        }
+      }
+      if (js || ext === ".py" || ext === ".php") {
+        const evaluation = argument(ext === ".py" ? /\b(?:eval|exec)\s*\(/ : /\b(?:eval|new\s+Function)\s*\(/);
+        if (evaluation) emit(js ? "ANVIL-R001" : "ANVIL-R009", value(evaluation));
+        const mongo =
+          /["']?\$(?:where|function|accumulator)["']?\s*(?::|=>)\s*(?:\{\s*["']?(?:body|init|accumulate|merge|finalize)["']?\s*:\s*)?([^,}]+)/.exec(
+            text
+          );
+        if (mongo) emit("ANVIL-R012", value(mongo[1]!));
+      }
+      const assign = /^(?:[\w.<>?]+\s+)*(\$?\w+)\s*(?::\s*\w+\s*)?:?=(?!=|>)\s*(.*)$/.exec(text);
+      const returns = /^return\s+(.+)/.exec(text);
+      const values = value(assign?.[2] ?? returns?.[1] ?? text);
+      if (assign) vars.set(assign[1]!, reported.has(file + ":" + line) ? [] : values);
+      if (returns) result.returns.push(...values);
+    }
+    result.returns = dedup(result.returns);
+    active.delete(fn);
+    const entries = cache.get(fn) ?? new Map();
+    entries.set(remaining, result);
+    cache.set(fn, entries);
+    return result;
+  }
+  return summarize;
+}
+
+interface Rule {
+  id: string;
+  title: string;
+  recommendation: string;
+  extensions?: readonly string[];
+}
+export function reviewTaint(
+  inputs: Input[],
+  findings: ReviewFinding[],
+  suppressions: InlineSuppressionRecord[],
+  rules: Rule[]
+) {
+  const seen = new Set(
+    [...findings, ...suppressions]
+      .filter((f) => ("builderLine" in f && f.builderLine) || /^ANVIL-R0(?:07|08|09|12)$/.test(f.ruleId))
+      .map((f) => f.file + ":" + f.line)
+  );
+  const groups = new Map<string, Input[]>();
+  for (const input of inputs) {
+    const ext = family(input.extension);
+    const files = groups.get(ext) ?? [];
+    files.push(input);
+    groups.set(ext, files);
+  }
+  for (const [ext, files] of groups) {
+    const sources = frameworks.filter((r) => r.extensions.includes(ext));
+    const possible = (s: string) =>
+      sources.some((r) => r.expression?.test(s) || r.parameter?.test(s) || r.route?.test(s));
+    const roots = new Set(files.filter((input) => possible(input.source)));
+    if (!roots.size) continue;
+    const functions = files.flatMap((input) =>
+      roots.has(input) || input.source.includes("(") ? indexFile(input, sources) : []
+    );
+    const summarize = summaries(functions, seen);
+    for (const fn of functions) {
+      if (!roots.has(fn.input)) continue;
+      if (!fn.sources.size && !possible(fn.inline) && !fn.input.lines.slice(fn.start + 1, fn.end).some(possible))
+        continue;
+      for (const { input, id, line, flow } of summarize(fn, 3).sinks) {
+        const from = flow.from;
+        if (typeof from === "number") continue;
+        const location = input.file + ":" + line;
+        if (seen.has(location)) continue;
+        const meta = rules.find((r) => r.id === id && (!r.extensions || r.extensions.includes(input.extension)));
+        if (!meta) continue;
+        seen.add(location);
+        const suppression = input.suppression(id, line);
+        if (suppression) {
+          if (!suppressions.some((s) => s.file === input.file && s.line === line && s.ruleId === id))
+            suppressions.push(suppression);
+          continue;
+        }
+        const existing = findings.find((f) => f.file === input.file && f.line === line && f.ruleId === id);
+        const finding: ReviewFinding = {
+          file: input.file,
+          line,
+          ruleId: id,
+          severity: "high",
+          confidence: "high",
+          title: meta.title,
+          recommendation: meta.recommendation,
+          requestSource: { file: from.file, line: from.line },
+          evidence:
+            input.lines[line - 1]!.trim() +
+            " — request value '" +
+            from.name +
+            "' (" +
+            from.file +
+            ":" +
+            from.line +
+            ") via " +
+            flow.via.map((n) => n + "()").join(" → "),
+        };
+        if (existing) Object.assign(existing, finding);
+        else findings.push(finding);
+      }
+    }
+  }
+}

@@ -101,7 +101,25 @@ ANVIL joins up to 15 physical lines of a statement. It recognizes formatted SQL 
 
 For other SQL builders and for shell commands, ANVIL follows one plain variable to a matching call in the same file and function, up to **40 lines** later. For example, a Python f-string passed through a variable to `subprocess.Popen` with `shell=True` is reported at the call, with the assignment line in the evidence. In `--diff`, the reported line must have changed. Put a justified suppression on that line or immediately above it.
 
-The latest assignment wins. Function keywords, method signatures and closing braces reset tracking, so nested blocks can end it early. Numeric literals and all-caps names are treated as constants. These heuristics do not follow multiple variables, object fields or flows across functions or files, and do not establish request-to-sink taint. For deeper analysis, import Semgrep or CodeQL results with `--import-sarif`.
+The latest assignment wins. Function keywords, method signatures and closing braces reset tracking, so nested blocks can end it early. Numeric literals and all-caps names are treated as constants. This one-hop check works even when the origin of the value is unknown.
+
+### Request-to-sink tracking
+
+ANVIL also follows web request values through local assignments, interpolation, formatting and helper return values. A new finding points to the SQL, shell, evaluation or NoSQL call and names the request source, its file and line, and the functions on the path. New request findings have high severity and high confidence. Existing injection findings on the path take precedence. In a diff, changing either the request source or the call is enough. Put a justified suppression on the call or immediately above it.
+
+| Framework | Recognized inputs |
+| --- | --- |
+| Spring and JAX-RS | Annotated request parameters, paths, bodies, headers, cookies, query and form values |
+| Java servlets | Request parameters and headers |
+| ASP.NET | Query, body, route and form bindings, plus query and form collections |
+| Express | Query, body, path parameters and headers |
+| Flask, Django and FastAPI | Flask arguments, form, values and JSON, Django GET and POST, and parameters of decorated FastAPI routes |
+| Go net/http and gin | URL queries, form values, POST forms and route parameters |
+| PHP and Rails | PHP GET, POST, REQUEST and COOKIE superglobals, Rails params and required parameters |
+
+A literal reassignment clears the previous value. The review also stops at explicit calls to `parseInt`, `Number`, `int`, `Integer.parseInt`, `strconv.Atoi`, `UUID.fromString`, `shlex.quote` and `escapeshellarg`. These are heuristic stopping points. Their suitability depends on the destination. Prefer bound SQL parameters and process argument arrays.
+
+The review follows at most three calls and stops at recursion. It matches local functions by name and argument count. A call can cross files only when exactly one matching definition exists in the reviewed language group. JavaScript and TypeScript share a group. The line-based analysis can miss aliases, dynamic dispatch, complex expressions and flows through stored object state. It does not model control flow or prove exploitability. Use `--import-sarif` with Semgrep or CodeQL for deeper analysis.
 
 ---
 
