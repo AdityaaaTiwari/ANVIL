@@ -852,9 +852,7 @@ const directSql: PatternCase[] = [
     yes: [
       'Item.where("id = #{key}")',
       'Item.having "id = #{key}"',
-      'Item.order ("#{col} DESC")',
-      'Item.group("#{col}")',
-      'Item.joins("#{join}")',
+      'Item.where("title LIKE #{pattern}")',
       'Item.find_by_sql("#{query}")',
       'db.exec_query("#{query}")',
       'db.execute "#{query}"',
@@ -868,6 +866,8 @@ const directSql: PatternCase[] = [
       'Item.where("id = #key")',
       'Item.where("id"); "#{key}"',
       "Item.where({ id: key })",
+      'Item.group("#{col}")',
+      'Item.joins("#{join}")',
       'Item.format("#{label}")',
     ],
   },
@@ -1409,6 +1409,15 @@ describe("language rule patterns", () => {
       ][index],
     })),
     ...nosqlPatterns.map((item) => ({ ...item, id: "ANVIL-R012", severity: "high", title: nosqlTitle })),
+    {
+      id: "ANVIL-R013",
+      extensions: rb,
+      severity: "medium",
+      title: "Interpolated ActiveRecord query fragment",
+      outsideStrings: undefined,
+      yes: ['Item.order ("#{col} DESC")', 'Item.group("#{col}")', 'Item.joins("#{join}")'],
+      no: ["Item.select(:title)", "Item.select { |x| x.active }", 'Item.order("created_at")', "Item.pluck('#{x}')"],
+    },
   ];
 
   it("initializes every language rule and distinguishes unsafe examples from safe ones", async () => {
@@ -1428,7 +1437,7 @@ describe("language rule patterns", () => {
       entries.map(({ id, severity, extensions, title, outsideStrings }) => [
         id,
         severity,
-        severity,
+        id === "ANVIL-R013" ? "low" : severity,
         extensions,
         title,
         outsideStrings,
@@ -1557,6 +1566,7 @@ describe("language rule patterns", () => {
       ["ANVIL-R010", ["Formatter", "Serializer", "unserialize", "pickle", "cPickle", "dill", "marshal", "yaml"]],
       ["ANVIL-R011", ["verify", "Verify", "rejectUnauthorized", "REJECT_UNAUTHORIZED", "Certificate", "unverified"]],
       ["ANVIL-R012", ["$where", "mapReduce", "$function", "$accumulator"]],
+      ["ANVIL-R013", ["#{"]],
     ] as const;
     expect(Object.keys(RULE_HINTS)).toEqual(hints.map(([rule]) => rule));
     for (const [id, words] of hints) {

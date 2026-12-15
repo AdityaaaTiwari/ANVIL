@@ -42,6 +42,7 @@ export const SQL_METHODS = {
   php: String.raw`query|exec|prepare`,
   python: String.raw`execute|executemany|executescript|raw|text`,
 };
+export const RUBY_FRAGMENT = String.raw`\b(?:select|order|reorder|group|pluck|from|joins|having|where)\b`;
 /** A complete "..." or '...' literal that contains `inner`. */
 const quoted = (inner: string) => String.raw`(?:"[^"]*${inner}[^"]*"|'[^']*${inner}[^']*')`;
 /** A Python f-string that contains `inner` and then a {placeholder}. */
@@ -118,7 +119,11 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     confidence: "high",
     title: "SQL statement built from a string with values in it",
     extensions: RB,
-    pattern: new RegExp(String.raw`(?:\.(?:${SQL_METHODS.ruby})|\bconnection\.execute)\s*\(?\s*"[^"]*#\{`, "i"),
+    // A fragment without SQL syntax gets the advisory rule until request flow is known.
+    pattern: new RegExp(
+      String.raw`(?:\.(?:find_by_sql|exec_query|execute|select_all|select_value)|${RUBY_FRAGMENT}(?=\s*\(?\s*"[^"#]*(?:[=<>]|\b(?:SELECT|INSERT|UPDATE|DELETE|WHERE|FROM|LIKE|IN|JOIN|GROUP|ORDER|HAVING)\b)))\s*\(?\s*"[^"]*#\{`,
+      "i"
+    ),
     recommendation: 'Use placeholders (where("name = ?", name)) or a hash condition instead of interpolating values.',
   },
   {
@@ -405,6 +410,15 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     pattern: /["']\$(?:where|function)["']\s*=>\s*(?:"[^"]*\$\w|'[^']*'\s*\.\s*\$|"[^"]*"\s*\.\s*\$)/,
     recommendation: NOSQL_RECOMMENDATION,
   },
+  {
+    id: "ANVIL-R013",
+    severity: "medium",
+    confidence: "low",
+    extensions: RB,
+    title: "Interpolated ActiveRecord query fragment",
+    pattern: new RegExp(String.raw`${RUBY_FRAGMENT}\s*\(?\s*"[^"]*#\{`),
+    recommendation: "Allow-list column names and sort directions. Bind condition values with placeholders or hashes.",
+  },
 ];
 
 /**
@@ -418,6 +432,7 @@ export const RULE_HINTS: Readonly<Record<string, RegExp>> = {
   "ANVIL-R010": /Formatter|Serializer|unserialize|pickle|cPickle|dill|marshal|yaml/,
   "ANVIL-R011": /verify|Verify|rejectUnauthorized|REJECT_UNAUTHORIZED|Certificate|unverified/,
   "ANVIL-R012": /\$where|mapReduce|\$function|\$accumulator/,
+  "ANVIL-R013": /#\{/,
 };
 
 /** Line-comment prefix per extension, used to skip commented-out code. */

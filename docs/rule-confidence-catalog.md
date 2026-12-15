@@ -90,6 +90,7 @@ These rules match only the **unsafe shape**: a SQL statement or shell command bu
 | `ANVIL-R010` | Medium | `yaml.load(..., Loader=yaml.Loader)` / `yaml.unsafe_load` | Python |
 | `ANVIL-R011` | High | TLS verification off (`verify=False`, `InsecureSkipVerify: true`, `rejectUnauthorized: false`, accept-any certificate callbacks) | Python, Go, JS/TS, C# |
 | `ANVIL-R012` | High | MongoDB queries that run JavaScript built from values: `$where`, `$function` or `$accumulator` with a template literal, concatenation or formatting (`{ $where: "this.userId == " + id }`, a template literal with `${…}`, `{"$where": f"this.age > {age}"}`) | JS/TS, Python, PHP |
+| `ANVIL-R013` | Medium (low confidence) | Interpolation in a double-quoted ActiveRecord fragment passed to `select`, `order`, `reorder`, `group`, `pluck`, `from`, `joins`, `having` or `where`. A traced request value raises a single high-confidence `ANVIL-R007` finding. | Ruby |
 
 Suppress a reviewed line with `# anvil-disable-next-line ANVIL-R008 -- reason` (or `//` in C-style languages).
 
@@ -119,7 +120,11 @@ ANVIL also follows web request values through local assignments, interpolation, 
 
 A literal reassignment clears the previous value. The review also stops at explicit calls to `parseInt`, `Number`, `int`, `Integer.parseInt`, `strconv.Atoi`, `UUID.fromString`, `shlex.quote` and `escapeshellarg`. These are heuristic stopping points. Their suitability depends on the destination. Prefer bound SQL parameters and process argument arrays.
 
-The review follows at most three calls and stops at recursion. It matches local functions by name and argument count. A call can cross files only when exactly one matching definition exists in the reviewed language group, or when the receiver is a field or variable whose declared type names exactly one of the defining classes. JavaScript and TypeScript share a group. The line-based analysis can miss aliases, dynamic dispatch, complex expressions and flows through stored object state or record fields. It does not model control flow or prove exploitability. Use `--import-sarif` with Semgrep or CodeQL for deeper analysis.
+Java and C# records, Kotlin data classes, and Python dataclasses and NamedTuple classes keep each component separate through construction and helper returns. Reading a component follows its own input. Using a whole record as a string combines its inputs. A string replacement alone does not clear request data.
+
+Rails scope lambdas accept their declared argument counts, including omitted defaults. Ambiguous calls are skipped. A bare name can call a zero-argument method in the same class when no local variable shadows it. The last expression supplies the implicit return. For ActiveRecord fragments the reviewer checks the first argument, excluding symbols, arrays, hash conditions and Enumerable blocks. Use an allow-list for dynamic columns and bind condition values.
+
+The review follows at most three calls and stops at recursion. It matches local functions by name and argument count. A call can cross files only when exactly one matching definition exists in the reviewed language group, or when the receiver is a field or variable whose declared type names exactly one of the defining classes. JavaScript and TypeScript share a group. The line-based analysis can miss aliases, dynamic dispatch, complex expressions and flows through arbitrary object state. It does not model control flow or prove exploitability. Use `--import-sarif` with Semgrep or CodeQL for deeper analysis.
 
 ---
 

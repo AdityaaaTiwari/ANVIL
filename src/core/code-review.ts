@@ -372,6 +372,7 @@ function inspectLines(file: string, source: string) {
       const sql = rule.id === "ANVIL-R007";
       if (sql && statement?.constant) sqlThrough = statement.end;
       if (sql && i + 1 <= sqlThrough) continue;
+      if (rule.id === "ANVIL-R013" && reported.has(i + 1)) continue;
       if (rule.id === flowId && handledFlow) continue;
       const joined = sql && statement?.joined && rule.pattern.test(foldLiterals(statement.joined));
       const direct = rule.pattern.test(sql ? foldLiterals(ruleText) : ruleText);

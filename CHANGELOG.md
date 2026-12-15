@@ -1,5 +1,10 @@
 # ANVIL Changelog
 
+## Unreleased
+
+### Added
+- Code review follows request values through record fields and Rails scopes, and flags interpolated ActiveRecord fragments with a low-confidence advisory when the source is unknown.
+
 ## 2.9.0 — Request values followed to SQL and shell across helpers and files (December 2026)
 
 ### Added
