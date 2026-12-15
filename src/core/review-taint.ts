@@ -431,8 +431,12 @@ function summaries(functions: Fn[], reported: Set<string>) {
         if (!match || !mask[match.index]?.trim()) return "";
         return split(text.slice(match.index + match[0].length))[0]?.replace(/\)\s*[;}]*$/, "") ?? "";
       }
-      const sql = argument(patterns.sql);
-      if (sql) emit("ANVIL-R007", value(sql));
+      const sqlMatch = patterns.sql.exec(text);
+      // `super.execute(…)` and `this.execute(…)` call the class's own method, not a driver.
+      const ownMethod = sqlMatch && /\b(?:super|this)\s*\.?\s*$/.test(text.slice(0, sqlMatch.index));
+      const sql = ownMethod ? "" : argument(patterns.sql);
+      // Rails hash conditions (`where(id: params[:id])`) are bound by the ORM.
+      if (sql && !(ext === ".rb" && /^\s*:?\w+\s*(?::\s|=>)/.test(sql))) emit("ANVIL-R007", value(sql));
       const shell = argument(patterns.shell);
       if (shell && !shell.trimStart().startsWith("[")) emit(js ? "ANVIL-R002" : "ANVIL-R008", value(shell));
       if (jvm.includes(ext)) {
