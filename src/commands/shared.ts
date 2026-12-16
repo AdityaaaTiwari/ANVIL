@@ -13,7 +13,7 @@ export function resolvePackageVersion(): string {
   } catch {
     /* ignore and use fallback */
   }
-  return "2.9.0";
+  return "2.10.0";
 }
 
 export function findPositionalArgs(args: readonly string[], valueFlags: ReadonlySet<string> = new Set()): string[] {
