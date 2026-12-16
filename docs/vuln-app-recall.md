@@ -39,17 +39,18 @@ npx tsx scripts/vuln-app-recall.ts <that folder>
 | ANVIL 2.6.1 (main 428bfdd) | 33 / 48 | 33 / 37 |
 | ANVIL 2.7.0 (multi-line statements and one-hop data flow) | 37 / 48 | 37 / 37 |
 | ANVIL 2.8.0 (NoSQL rule `ANVIL-R012`; corrected list of 47) | 38 / 47 | 37 / 37 |
-| ANVIL 2.9.0 (request values followed through helper calls and across files) | **44 / 47** | **37 / 37** |
+| ANVIL 2.9.0 (request values followed through helper calls and across files) | 44 / 47 | 37 / 37 |
+| ANVIL 2.10.0 (records, data classes, Rails scopes, ORM fragment advisory) | **46 / 47** | **37 / 37** |
 
-| Category | 2.6.1 | 2.7.0 | 2.8.0 | 2.9.0 |
-|---|---|---|---|---|
-| inline | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 |
-| one-hop | 21 / 24 | 24 / 24 | 24 / 24 | 24 / 24 |
-| inline-multiline | 0 / 1 | 1 / 1 | 1 / 1 | 1 / 1 |
-| orm-fragment | 0 / 1 | 0 / 1 | 0 / 1 | 0 / 1 |
-| cross-function | 0 / 4 | 0 / 4 | 0 / 4 | **2 / 4** |
-| raw-query | 0 / 4 | 0 / 4 | 0 / 4 | **4 / 4** |
-| nosql | 0 / 2 | 0 / 2 | 1 / 1 | 1 / 1 |
+| Category | 2.6.1 | 2.7.0 | 2.8.0 | 2.9.0 | 2.10.0 |
+|---|---|---|---|---|---|
+| inline | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 |
+| one-hop | 21 / 24 | 24 / 24 | 24 / 24 | 24 / 24 | 24 / 24 |
+| inline-multiline | 0 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 |
+| orm-fragment | 0 / 1 | 0 / 1 | 0 / 1 | 0 / 1 | **1 / 1** |
+| cross-function | 0 / 4 | 0 / 4 | 0 / 4 | 2 / 4 | **3 / 4** |
+| raw-query | 0 / 4 | 0 / 4 | 0 / 4 | 4 / 4 | 4 / 4 |
+| nosql | 0 / 2 | 0 / 2 | 1 / 1 | 1 / 1 | 1 / 1 |
 
 In 2.6.1, most one-hop SQL flaws were already caught, because the line that builds the query matches ANVIL-R007. Four were not:
 - two WebGoat queries that a formatter split across lines (`String query =` / `"SELECT … '"` / `+ name`);
@@ -72,6 +73,12 @@ Still missed:
 - **RailsGoat:** `select("#{col}")` has no SQL keyword.
 
 Semgrep or CodeQL results can be imported for these with `anvil gate --import-sarif`.
+
+ANVIL 2.10.0 closes two of those three:
+- **WebGoat task 4:** the command is built from a record. A helper wraps the request value in `SanitizedPayload(title, …)`, and the caller reads it back with `payload.sanitizedTitle()`. ANVIL now tracks values per record component, for Java and C# records, Kotlin data classes, and Python dataclasses and `NamedTuple`. The helper's deny-list `replace` does not count as cleaning, so the value still counts as request input.
+- **RailsGoat:** the admin controller passes request fields to an `Analytics.hits_by_ip` scope lambda, which runs `select("#{col}")`. ANVIL now reads scope lambdas, implicit returns and bare zero-argument helpers. The fragment line gets the new `ANVIL-R013` advisory (medium, low confidence), and the controller line that passes the value gets the high finding.
+
+Still missed: WebGoat task 5, where the value travels inside a configuration object.
 
 Measuring 2.9.0 on these apps also found two false positives in the new code before release. Both are fixed and covered by tests:
 - Rails hash conditions, such as `Message.where(id: params[:id])`, are bound by the ORM, so they are not injection.
