@@ -5,6 +5,9 @@
 ### Added
 - Code review follows request values through record fields and Rails scopes, and flags interpolated ActiveRecord fragments with a low-confidence advisory (`ANVIL-R013`) when the source is unknown. When a request value reaches such a fragment from another file, the caller gets the high finding and the fragment keeps its advisory. On the five vulnerable apps, recall rises from 44/47 to 46/47 with no new medium or high findings on 21 real projects.
 
+### Changed
+- Request tracking is mutation-tested (score 81.23%).
+
 ## 2.9.0 — Request values followed to SQL and shell across helpers and files (December 2026)
 
 ### Added
