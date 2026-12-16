@@ -222,7 +222,7 @@ function indexFile(input: Input, rules: Framework[]) {
     }
     if (raw.includes("class ") && /\bclass\s+\w+/.test(raw)) switches = new Set();
     if (ext === ".rb" && /^\s*class\s+/.test(raw)) owner = raw.trim().split(/\s+/)[1]!;
-    if (jvm.includes(ext) && raw.includes('"') && raw.includes("=")) {
+    if (jvm.includes(ext)) {
       const field = /\b(\w+)\s*=[^=;"]*(?:"[^"]*"[^=;"]*)*?"(?:-c|\/c)"/.exec(raw);
       if (field) switches.add(field[1]!);
     }
@@ -265,7 +265,9 @@ function indexFile(input: Input, rules: Framework[]) {
         .replace(/@\w+(?:\([^)]*\))?|\[[^\]]+\]/g, "")
         .split(/[:=]/)[0]!
         .trim();
-      const name = (ext === ".go" ? clean.split(/\s+/)[0] : clean.split(/\s+/).at(-1)) ?? "";
+      // Splitting on whitespace always gives at least one element, even for an empty name.
+      const words = clean.split(/\s+/);
+      const name = words[ext === ".go" ? 0 : words.length - 1]!;
       const routed = route && (ext === ".py" || /^(?:final\s+)?String\s+\w+$/.test(clean));
       if (routed || rules.some((r) => r.parameter?.test(arg))) {
         let row = i;
