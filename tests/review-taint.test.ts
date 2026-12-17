@@ -402,3 +402,46 @@ end
     })
   ).toHaveLength(1);
 });
+it("reports a ProcessBuilder on the constructor line, not a declaration above it", async () => {
+  const findings = await review({
+    "Shell.java": `class Shell {
+  public void run(@RequestParam String cmd) throws Exception {
+    ProcessBuilder builder =
+        new ProcessBuilder("sh", "-c", cmd);
+    builder.start();
+  }
+}`,
+  });
+  expect(findings).toMatchObject([
+    {
+      file: "Shell.java",
+      line: 4,
+      ruleId: "ANVIL-R008",
+      evidence: expect.stringMatching(/^new ProcessBuilder\("sh", "-c", cmd\);/),
+    },
+  ]);
+});
+it("names only the ProcessBuilder call a cross-file flow reaches", async () => {
+  const findings = await review({
+    "Page.java": `class Page {
+  private final Runner runner;
+  public void show(@RequestParam String input) {
+    runner.go(input);
+  }
+}`,
+    "Runner.java": `class Runner {
+  public void go(String text) {
+    start(
+        text, new ProcessBuilder("sh", "-c", text), 5);
+  }
+}`,
+  });
+  expect(findings).toMatchObject([
+    {
+      file: "Page.java",
+      line: 4,
+      ruleId: "ANVIL-R008",
+      evidence: expect.stringContaining(`reaches new ProcessBuilder("sh", "-c", text) (Runner.java:4)`),
+    },
+  ]);
+});

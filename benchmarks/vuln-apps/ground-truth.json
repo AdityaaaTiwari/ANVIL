@@ -400,20 +400,16 @@
       "builderLines": [45],
       "kind": "shell",
       "category": "cross-function"
-    },
-    {
-      "app": "WebGoat",
-      "file": "src/main/java/org/owasp/webgoat/lessons/commandinjection/CommandInjectionTask5Service.java",
-      "sinkLine": 60,
-      "builderLines": [50],
-      "kind": "shell",
-      "category": "cross-function"
     }
   ],
   "corrections": [
     {
       "date": "2026-12-14",
       "change": "Removed NodeGoat app/data/allocations-dao.js:73. That line is inside a /* */ block: it is the lesson's commented-out fix, not running code. The real $where injection is line 78, which stays."
+    },
+    {
+      "date": "2026-12-17",
+      "change": "Removed WebGoat CommandInjectionTask5Service.java:60. No request value reaches that shell call: every command it runs is a constant chosen by the server (\"hostname\", \"whoami\", or the fixed probe built in injectionPayload()). The request only picks the execution mode and two booleans. The lesson grades the defensive configuration, not an injection from request input, so it is not a request-to-sink flaw."
     }
   ]
 }
