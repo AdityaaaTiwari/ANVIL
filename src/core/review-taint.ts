@@ -444,9 +444,10 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
     return typed.length === 1 ? typed[0] : undefined;
   }
   // The row of a multi-line statement that holds the call itself.
-  function locate(input: Input, line: number, needle: string) {
+  function locate(input: Input, line: number, needle: string | RegExp) {
     for (let row = line; row < Math.min(line + 15, input.lines.length + 1); row++) {
-      if (input.lines[row - 1]!.includes(needle)) return row;
+      const text = input.lines[row - 1]!;
+      if (typeof needle === "string" ? text.includes(needle) : needle.test(text)) return row;
     }
     return line;
   }
@@ -596,7 +597,7 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
           const args = split(text.slice(open + 1, close(mask, open)));
           const mode = args[1]?.replace(/^this\./, "");
           if (mode && (/^"(?:-c|\/c)"$/.test(mode) || fn.switches.has(mode)))
-            emit("ANVIL-R008", value(args[2] ?? ""), locate(input, line, "ProcessBuilder"));
+            emit("ANVIL-R008", value(args[2] ?? ""), locate(input, line, PROCESS_BUILDER));
         }
       }
       if (js || ext === ".py" || ext === ".php") {
@@ -633,6 +634,21 @@ interface Rule {
   recommendation: string;
   extensions?: readonly string[];
 }
+// The constructor call itself, not a `ProcessBuilder builder =` declaration on the line above.
+const PROCESS_BUILDER = /(?:\bnew\s+|^\s*|[=(,:]\s*)ProcessBuilder\s*\(/;
+// Evidence starts at the process call when it sits mid-way through a continued argument list.
+function sinkText(text: string) {
+  const call = /\bnew\s+ProcessBuilder\s*\(/.exec(text);
+  if (!call || !/^\s*[\w.]+\s*,/.test(text)) return text.trim();
+  // Keep the call up to its closing parenthesis, without the rest of the outer argument list.
+  let depth = 0;
+  for (let i = call.index; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    else if (text[i] === ")" && --depth === 0) return text.slice(call.index, i + 1);
+  }
+  return text.slice(call.index).trim();
+}
+
 export function reviewTaint(
   inputs: Input[],
   findings: ReviewFinding[],
@@ -678,7 +694,7 @@ export function reviewTaint(
         const input = sink.call?.input ?? sink.input;
         const line = sink.call?.line ?? sink.line;
         const reaches = sink.call
-          ? " reaches " + sink.input.lines[sink.line - 1]!.trim() + " (" + sink.input.file + ":" + sink.line + ")"
+          ? " reaches " + sinkText(sink.input.lines[sink.line - 1]!) + " (" + sink.input.file + ":" + sink.line + ")"
           : "";
         const location = input.file + ":" + line;
         // A same-file flow replaces the fragment advisory on the same line. A flow from another
@@ -712,7 +728,7 @@ export function reviewTaint(
           requestSource: { file: from.file, line: from.line },
           ...(sink.call ? { requestSink: { file: sink.input.file, line: sink.line } } : {}),
           evidence:
-            input.lines[line - 1]!.trim() +
+            sinkText(input.lines[line - 1]!) +
             " — request value '" +
             from.name +
             "' (" +

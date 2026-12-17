@@ -1,5 +1,12 @@
 # ANVIL Changelog
 
+## Unreleased
+
+### Fixed
+
+- Shell findings for `ProcessBuilder` point to the line with the constructor call, not a `ProcessBuilder builder =` declaration on the line above. A cross-file finding names only the `new ProcessBuilder(…)` call it reaches, not the rest of the outer argument list.
+- The vulnerable-app ground truth drops WebGoat `CommandInjectionTask5Service.java:60`: every command it runs is a server constant, and the request only picks the mode. The list now has 46 flaws, and ANVIL 2.10.0 catches all 46. The reasoning is in `docs/vuln-app-recall.md`.
+
 ## 2.10.0 — Request tracking through records, data classes and Rails scopes (December 2026)
 
 ### Added

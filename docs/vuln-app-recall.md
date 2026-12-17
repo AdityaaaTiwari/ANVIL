@@ -4,7 +4,7 @@ How many of the injection flaws that security trainers put in their apps on purp
 
 ## Method
 
-We used five apps that are vulnerable on purpose: DVWA, PyGoat, RailsGoat, NodeGoat and WebGoat. Between them they cover PHP, Python, Ruby, JavaScript and Java. For each app we labelled by hand every flaw in its SQL injection, command injection and code injection lessons. That gives 47 flaws (48 before the correction below), each with:
+We used five apps that are vulnerable on purpose: DVWA, PyGoat, RailsGoat, NodeGoat and WebGoat. Between them they cover PHP, Python, Ruby, JavaScript and Java. For each app we labelled by hand every flaw in its SQL injection, command injection and code injection lessons. That gives 46 flaws (48 before the two corrections below), each with:
 
 - the line that runs the query, command or code (the *sink*);
 - the lines that build the unsafe string.
@@ -40,7 +40,8 @@ npx tsx scripts/vuln-app-recall.ts <that folder>
 | ANVIL 2.7.0 (multi-line statements and one-hop data flow) | 37 / 48 | 37 / 37 |
 | ANVIL 2.8.0 (NoSQL rule `ANVIL-R012`; corrected list of 47) | 38 / 47 | 37 / 37 |
 | ANVIL 2.9.0 (request values followed through helper calls and across files) | 44 / 47 | 37 / 37 |
-| ANVIL 2.10.0 (records, data classes, Rails scopes, ORM fragment advisory) | **46 / 47** | **37 / 37** |
+| ANVIL 2.10.0 (records, data classes, Rails scopes, ORM fragment advisory) | 46 / 47 | 37 / 37 |
+| ANVIL 2.10.0 on the corrected list of 46 (17 December) | **46 / 46** | **37 / 37** |
 
 | Category | 2.6.1 | 2.7.0 | 2.8.0 | 2.9.0 | 2.10.0 |
 |---|---|---|---|---|---|
@@ -91,6 +92,16 @@ Other high or medium findings in these apps are not judged (DVWA 32, PyGoat 7, R
 ## Correction (14 December 2026)
 
 The original list had two NoSQL entries for NodeGoat's `app/data/allocations-dao.js`: lines 73 and 78. Line 73 sits inside a `/* ... */` block. It is the lesson's commented-out fix, not running code. We removed it, so the list now has 47 flaws, and the 2.6.1 and 2.7.0 rows above keep their original denominators. The real `$where` injection on line 78 stays in the list. ANVIL 2.8.0 catches it with the new `ANVIL-R012` rule, and it does not report the commented-out line, because 2.8.0 also skips code inside block comments.
+
+## Correction (17 December 2026)
+
+We also removed WebGoat `CommandInjectionTask5Service.java:60`, the last flaw 2.10.0 missed. While working on it we found that no request value reaches that shell call:
+- Every command it runs is a constant chosen by the server: `"hostname"`, `"whoami"`, or the fixed probe built in `injectionPayload()`.
+- The request only picks the execution mode and two true/false settings.
+
+The lesson grades whether the defensive configuration blocks a known payload. It is not an injection from request input, so it does not belong in a list of request-to-sink flaws. A tool that reported it as one would be reporting a false positive.
+
+The list now has 46 flaws. The rows above keep the denominators they were published with, and the last row shows 2.10.0 on the corrected list. Removing a label that a tool misses makes its score look better, so the reasoning is written here and in the `corrections` field of the ground-truth file. Anyone who disagrees can reopen it as an issue.
 
 ## Limits
 

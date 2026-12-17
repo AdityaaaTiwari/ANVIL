@@ -16,7 +16,7 @@ describe("vulnerable-app ground truth", () => {
     const truth = JSON.parse(
       await readFile(path.join(__dirname, "..", "benchmarks", "vuln-apps", "ground-truth.json"), "utf8")
     ) as { categories: Record<string, string>; apps: Record<string, { commit: string }>; flaws: Flaw[] };
-    expect(truth.flaws.length).toBe(47);
+    expect(truth.flaws.length).toBe(46);
     const seen = new Set<string>();
     for (const f of truth.flaws) {
       expect(truth.apps[f.app], f.app).toBeDefined();
