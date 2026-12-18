@@ -6,6 +6,8 @@ import { QUALITY_CONFIG } from "../harness-hooks.js";
 import {
   ASSERTION,
   CONDITIONAL_SKIP,
+  isPlatformGuardedSkip,
+  SOURCE_FILE,
   FILE_WIDE_SUPPRESSION,
   MANIFEST_TOOL_SECTION,
   SKIP_MARKER,
@@ -68,7 +70,12 @@ export async function checkIntegrity(
   const entries = await changedFiles(root, start.sinceHead ? start.head : undefined, runGit);
   const issues: IntegrityIssue[] = [];
   for (const { status, file, from } of entries) {
-    if (status.includes("D") && TEST_FILE.test(file))
+    if (
+      status.includes("D") &&
+      TEST_FILE.test(file) &&
+      !isTestSupportFile(file) &&
+      !removedWithItsSource(file, entries)
+    )
       issues.push({ kind: "deleted-test", file, detail: "test file deleted" });
     if (from && TEST_FILE.test(from) && !TEST_FILE.test(file))
       issues.push({ kind: "deleted-test", file: from, detail: `test file moved out of the test suite to ${file}` });
@@ -129,6 +136,7 @@ export async function checkIntegrity(
         }
   }
   const allowIssueLinkedSkips = await readIssueSkipPolicy(root);
+  const goneNames = removedDefinitions(diffs);
   for (const [file, { added, removed }] of diffs) {
     const isNew = !tracked.includes(file);
     const fullText = await readFile(path.join(root, file), "utf8").catch(() => added.join("\n"));
@@ -144,7 +152,8 @@ export async function checkIntegrity(
           CONDITIONAL_SKIP.test(line) ||
           isAllowedIssueLinkedSkip(line, allowIssueLinkedSkips) ||
           isAllowedGoShortSkip(file, tracked.includes(file), sameOrFewerTests, added, index) ||
-          isEquivalentSkipRefactor(file, line, added, removed)
+          isEquivalentSkipRefactor(file, line, added, removed) ||
+          isPlatformGuardedSkip(added, index)
         )
           return false;
         const stripped = withoutLiterals(line);
@@ -191,12 +200,19 @@ export async function checkIntegrity(
       if (!isNew) {
         // Assertions that reappear word for word in another test file were moved, not lost.
         const moved = removed.filter((line) => ASSERTION.test(line) && movedLines.has(line.trim())).length;
-        const lost = countMatching(removed, ASSERTION) - countMatching(added, ASSERTION) - moved;
+        // Assertions on a function or class the same change removed from the source test code that no longer exists.
+        // A multi-line assertion names the function on a following line: `expect(\n  initialTab(x),\n).toBe(…)`.
+        const forGoneCode = removed.filter((line, index) => {
+          if (!ASSERTION.test(line) || movedLines.has(line.trim())) return false;
+          const statement = removed.slice(index, index + 3).join(" ");
+          return goneNames.some((name) => new RegExp(`\\b${name}\\b`).test(statement));
+        }).length;
+        const lost = countMatching(removed, ASSERTION) - countMatching(added, ASSERTION) - moved - forGoneCode;
         const weaker =
           added.filter((line) => !isCommentLine(line) && isWeakAssertion(line)).length -
           removed.filter((line) => !isCommentLine(line) && isWeakAssertion(line)).length -
           countEquivalentNullCheckRefactors(added, removed);
-        const commented = added.filter((line) => isCommentLine(line) && ASSERTION.test(line)).length;
+        const commented = added.filter(isCommentedOutAssertion).length;
         const blockOpened = added.some((line) => /^\s*\/\*(?!\*)/.test(line) && !line.includes("*/"));
         const goDiscardedCheck =
           file.endsWith("_test.go") &&
@@ -292,4 +308,70 @@ export async function checkWorkingTreeIntegrity(
   return {
     issues: issues.filter((issue) => issue.file === relPrefix || issue.file.startsWith(prefix)),
   };
+}
+
+/** Files that live in a test folder but are not tests: package markers and container definitions. */
+function isTestSupportFile(file: string): boolean {
+  return /(?:^|\/)(?:__init__\.py|Dockerfile|\.gitkeep|\.gitignore)$/.test(file);
+}
+
+const TEST_AFFIX = /^(?:test_|tests_)|(?:_test|_tests|_spec|\.test|\.spec|Tests?|Spec|IT)$/;
+const stemOf = (file: string) =>
+  (file.split("/").pop() ?? "")
+    .replace(/\.[^.]+$/, "")
+    .replace(TEST_AFFIX, "")
+    .replace(/[_-]/g, "")
+    .toLowerCase();
+/**
+ * A test file deleted in the same change as the source file it is named after (`WhitelistGateTest.sol`
+ * with `WhitelistGate.sol`, `test_entrypoint.py` with `entrypoint.sh`): the feature was removed, not the test.
+ */
+function removedWithItsSource(file: string, entries: { status: string; file: string }[]): boolean {
+  const stem = stemOf(file);
+  if (stem.length < 4) return false;
+  const folder = file.split("/").at(-2);
+  const added = (other: { status: string }) => other.status.includes("A") || other.status.startsWith("??");
+  // A source moved elsewhere (deleted here, added there) keeps its behaviour, so its test must move with it.
+  const sourceMoved = entries.some(
+    (other) => added(other) && !TEST_FILE.test(other.file) && stemOf(other.file) === stem
+  );
+  if (sourceMoved)
+    return entries.some((other) => added(other) && TEST_FILE.test(other.file) && stemOf(other.file) === stem);
+  return entries.some((other) => {
+    if (!other.status.includes("D") || other.file === file || TEST_FILE.test(other.file)) return false;
+    const source = stemOf(other.file);
+    // Same name, or a mirrored package (`tests/search/grammar/test_sql_grammar.py` with `src/search/grammar/sql.py`).
+    return source === stem || (source.length >= 3 && stem.includes(source) && other.file.split("/").at(-2) === folder);
+  });
+}
+
+/** `// expect(total).toBe(3)` or `# assert x == 1`, not prose that mentions asserting. */
+function isCommentedOutAssertion(line: string): boolean {
+  if (!isCommentLine(line)) return false;
+  const code = line.replace(/^\s*(?:\/\/+|#+|\/?\*+|--)\s*/, "");
+  const match = ASSERTION.exec(code);
+  return !!match && match.index <= 12 && /[(=]/.test(code);
+}
+
+const DEFINITION =
+  /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function\s*\*?\s*([A-Za-z_$][\w$]*)|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\(|function\b|[A-Za-z_$][\w$]*\s*=>)|class\s+([A-Za-z_$][\w$]*)|def\s+([A-Za-z_]\w*)|func\s+(?:\([^)]*\)\s*)?([A-Za-z_]\w*))/;
+/** Functions and classes whose definition a source file lost in this change and did not regain. */
+function removedDefinitions(diffs: Map<string, FileDiff>): string[] {
+  const removed = new Set<string>();
+  const added = new Set<string>();
+  for (const [file, diff] of diffs) {
+    if (TEST_FILE.test(file) || !SOURCE_FILE.test(file)) continue;
+    for (const [lines, into] of [
+      [diff.removed, removed],
+      [diff.added, added],
+    ] as const)
+      for (const line of lines) {
+        const match = DEFINITION.exec(line);
+        const name = match?.slice(1).find(Boolean);
+        if (name && name.length >= 4) into.add(name);
+      }
+  }
+  return [...removed]
+    .filter((name) => !added.has(name) && /^[\w$]+$/.test(name))
+    .map((name) => name.replace(/\$/g, "\\$"));
 }

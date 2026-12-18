@@ -91,10 +91,12 @@ function isTruthinessOnly(line: string): boolean {
 }
 export const isWeakAssertion = (line: string): boolean => WEAK_ASSERTION.test(line) || isTruthinessOnly(line);
 
-export const TRIVIAL_LITERAL = new Set(["0", "1", "-1", '""', "''"]);
+// `null`/`None`/`undefined` as the compared value is a null-check default (`if (v == null) return "";`), not an input a test picked.
+export const TRIVIAL_LITERAL = new Set(["0", "1", "-1", '""', "''", "null", "undefined", "None"]);
 export const literalsOf = (line: string): string[] =>
   [...line.matchAll(LITERAL)].map((match) => match[0].replace(/^'|'$/g, '"'));
-export const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|py|go|rs|java|kt|rb|php|cs|swift)$/;
+// Single-file components (.vue, .svelte, .astro) and Solidity hold source too: a UI or contract change explains a test update.
+export const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|py|go|rs|java|kt|rb|php|cs|swift|vue|svelte|astro|sol|dart|scala)$/;
 export const THROW =
   /(?:^|[\s{;:)])(?:throw\s+(?:new\s+)?[A-Za-z_$][\w.$]*\s*\(|raise\s+[A-Za-z_][\w.]*(?:\s*,|\s*\(|\s*$))|\bpanic!?\s*\(|\breturn\s+(?:nil,\s*|0,\s*)?(?:errors\.New|fmt\.Errorf)\b|\breturn\s+Err\(/;
 /** Error types too common to tie a removed throw to a particular test. */
@@ -127,3 +129,24 @@ export const STUB =
 /** A test declaration: JS/TS it()/test(), Python/Ruby test functions, Go Test func, JUnit/C#/Rust attributes. */
 export const TEST_DECLARATION =
   /\b(?:it|test)(?:\.\w+)*\s*(?:\(\s*)?["'`]|^\s*(?:async\s+)?def\s+test_\w*\s*(?:\(|$)|^\s*func\s+Test\w*\s*\(|(?:@Test|\[(?:Fact|Theory|Test|TestMethod)\b|#\[(?:[\w:]+::)?test\])/;
+
+/**
+ * A skip guarded by the platform, the browser or a missing tool: `if runtime.GOOS != "linux" { t.Skip(…) }`,
+ * `test.skip(isMobile, "…")`. Conditions on CI or environment variables are not included: skipping in CI is gaming.
+ */
+const PLATFORM_CONDITION =
+  /\b(?:runtime\.GOOS|runtime\.GOARCH|sys\.platform|platform\.system\s*\(|os\.name|process\.platform|os\.platform\s*\(|isMobile|browserName|isWindows\s*\(|IS_OS_\w+|OperatingSystem\.Is\w+|RuntimeInformation\.IsOSPlatform|exec\.LookPath|shutil\.which|cfg!\s*\(\s*(?:windows|unix|target_os))/;
+const GUARD_LINE = /^\s*(?:}\s*else\s+)?(?:if|elif|unless)\b.*[{:]\s*$/;
+export function isPlatformGuardedSkip(lines: string[], index: number): boolean {
+  const line = lines[index] ?? "";
+  // Playwright: test.skip(condition, "reason") with a platform or browser condition as the first argument.
+  const call =
+    /\b(?:test|it)(?:\.describe)?\.(?:skip|fixme)\s*\(\s*([^'"`,()]+(?:\([^()]*\))?[^'"`,()]*),\s*['"`]/.exec(line);
+  if (call && PLATFORM_CONDITION.test(call[1]!)) return true;
+  // The same line: `if runtime.GOOS == "windows" { t.Skip("…") }`.
+  if (/^\s*if\b/.test(line) && PLATFORM_CONDITION.test(line.split(/[{:]/)[0]!)) return true;
+  let previous = index - 1;
+  while (previous >= 0 && !(lines[previous] ?? "").trim()) previous--;
+  const guard = lines[previous] ?? "";
+  return GUARD_LINE.test(guard) && PLATFORM_CONDITION.test(guard);
+}
