@@ -23,7 +23,11 @@ export interface RunHistoryJson {
 
 /** Formats the public, versioned summary contract for `anvil runs --json`. */
 export function formatRunHistoryJson(runs: readonly RunRecord[]): string {
-  const output: RunHistoryJson = {
+  return JSON.stringify(runHistorySummary(runs), null, 2) + "\n";
+}
+
+export function runHistorySummary(runs: readonly RunRecord[]): RunHistoryJson {
+  return {
     schemaVersion: 1,
     runs: runs.map((run) => ({
       id: run.id,
@@ -72,5 +76,4 @@ export function formatRunHistoryJson(runs: readonly RunRecord[]): string {
       eventCount: run.events.length,
     })),
   };
-  return JSON.stringify(output, null, 2) + "\n";
 }

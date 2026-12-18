@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import { realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -41,7 +42,7 @@ export async function runLearn(_command: string, args: string[]): Promise<void> 
       },
     });
     const output = (result: unknown, text: string) => {
-      process.stdout.write((values.json ? JSON.stringify(result, null, 2) : text) + "\n");
+      process.stdout.write((values.json ? cliJson("learn", result) : text) + "\n");
     };
     if (values.list && values.recheck) throw new Error("Choose either --list or --recheck.");
     if (positionals.length > (values.recheck ? 2 : 1)) throw new Error("Too many positional arguments.");
@@ -141,7 +142,7 @@ export async function runLearn(_command: string, args: string[]): Promise<void> 
       error instanceof TypeError && "code" in error && String(error.code).startsWith("ERR_PARSE_ARGS")
         ? "Invalid arguments. See anvil learn --help."
         : message;
-    if (args.includes("--json")) process.stdout.write(JSON.stringify({ error: safeMessage }) + "\n");
+    if (args.includes("--json")) process.stdout.write(cliJson("learn", { error: safeMessage }) + "\n");
     else process.stderr.write("anvil learn failed: " + safeMessage + "\n");
     process.exitCode = 1;
   }

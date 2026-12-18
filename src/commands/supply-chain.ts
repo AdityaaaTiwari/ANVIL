@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { formatSupplyChainReport, scanSupplyChain } from "../core/supply-chain-scanner.js";
 
@@ -40,7 +41,7 @@ export async function runSupplyChain(_command: string, rest: string[]): Promise<
     });
 
     if (isJson) {
-      process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+      process.stdout.write(cliJson("supply-chain", report) + "\n");
     } else {
       process.stdout.write(formatSupplyChainReport(report, { findingsOnly }) + "\n");
     }

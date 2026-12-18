@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { formatRemediationPlan, generateRemediationPlan } from "../core/remediation-planner.js";
 
@@ -24,7 +25,7 @@ export async function runRemediate(_command: string, rest: string[]): Promise<vo
       ...(outdatedReport ? { outdatedReport } : {}),
     });
     process.stdout.write(
-      rest.includes("--json") ? JSON.stringify(plan, null, 2) + "\n" : formatRemediationPlan(plan) + "\n"
+      rest.includes("--json") ? cliJson("remediate", plan) + "\n" : formatRemediationPlan(plan) + "\n"
     );
   } catch (error) {
     process.stderr.write(

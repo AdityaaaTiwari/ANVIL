@@ -1,6 +1,7 @@
 import { listRuns } from "../core/run-store.js";
 import path from "node:path";
-import { formatRunHistoryJson } from "../core/run-history-output.js";
+import { runHistorySummary } from "../core/run-history-output.js";
+import { cliJson } from "./cli-json.js";
 
 export async function runRuns(_command: string, rest: string[]): Promise<void> {
   if (rest.includes("--help")) {
@@ -47,7 +48,7 @@ export async function runRuns(_command: string, rest: string[]): Promise<void> {
     const filteredRuns = rawStatus ? allRuns.filter((run) => run.status === rawStatus) : allRuns;
     const runs = limit === undefined ? filteredRuns : filteredRuns.slice(0, limit);
     if (rest.includes("--json")) {
-      process.stdout.write(formatRunHistoryJson(runs));
+      process.stdout.write(cliJson("runs", runHistorySummary(runs)) + "\n");
     } else {
       process.stdout.write(
         runs.length

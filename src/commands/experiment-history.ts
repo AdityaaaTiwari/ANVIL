@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { listBenchmarkMatrices } from "../core/benchmark-matrix.js";
 import { buildExperimentHistory, formatExperimentHistory } from "../core/experiment-history.js";
@@ -26,7 +27,7 @@ export async function runExperimentHistory(_command: string, rest: string[]): Pr
       ...(limit !== undefined ? { limit } : {}),
     });
     process.stdout.write(
-      rest.includes("--json") ? JSON.stringify(history, null, 2) + "\n" : formatExperimentHistory(history) + "\n"
+      rest.includes("--json") ? cliJson("experiment-history", history) + "\n" : formatExperimentHistory(history) + "\n"
     );
   } catch (error) {
     process.stderr.write(

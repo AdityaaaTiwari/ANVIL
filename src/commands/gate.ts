@@ -1,8 +1,25 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { evaluateGate, generateBaselineJson } from "../core/policy-engine.js";
 import { mkdir, writeFile } from "node:fs/promises";
 import { generateSarif } from "../core/sarif-formatter.js";
 import { saveLastGateRecord } from "../core/last-gate.js";
+
+export function gatePayload(target: string, evaluation: Awaited<ReturnType<typeof evaluateGate>>) {
+  return {
+    gate: evaluation.passed ? "PASSED" : "FAILED",
+    target,
+    policySource: evaluation.policySource,
+    baselineSource: evaluation.baselineSource,
+    testsStatus: evaluation.testsStatus,
+    violations: evaluation.violations,
+    warnings: evaluation.warnings,
+    summary: evaluation.summary,
+    activeFindings: evaluation.activeFindings,
+    suppressedFindings: evaluation.suppressedFindings,
+    inlineSuppressions: evaluation.inlineSuppressions,
+  };
+}
 
 export async function runGate(_command: string, rest: string[]): Promise<void> {
   if (rest.includes("--help") || rest.includes("-h") || rest[0] === "help") {
@@ -141,25 +158,7 @@ Exit codes:
     }
 
     if (isJson) {
-      process.stdout.write(
-        JSON.stringify(
-          {
-            gate: evaluation.passed ? "PASSED" : "FAILED",
-            target,
-            policySource: evaluation.policySource,
-            baselineSource: evaluation.baselineSource,
-            testsStatus: evaluation.testsStatus,
-            violations: evaluation.violations,
-            warnings: evaluation.warnings,
-            summary: evaluation.summary,
-            activeFindings: evaluation.activeFindings,
-            suppressedFindings: evaluation.suppressedFindings,
-            inlineSuppressions: evaluation.inlineSuppressions,
-          },
-          null,
-          2
-        ) + "\n"
-      );
+      process.stdout.write(cliJson("gate", gatePayload(target, evaluation)) + "\n");
     } else {
       const lines = [
         `# ANVIL CI Quality & Security Gate`,

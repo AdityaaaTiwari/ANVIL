@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { applySecurityFixes, formatSecurityReport, scanProjectSecurity } from "../core/security-scanner.js";
 
@@ -31,7 +32,7 @@ Options:
       }
     }
     if (isJson) {
-      process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+      process.stdout.write(cliJson("security", report) + "\n");
     } else {
       process.stdout.write(formatSecurityReport(report));
     }

@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { buildCostReport, formatCostReport } from "../core/session-cost.js";
 import { findPositionalArgs } from "./shared.js";
@@ -15,7 +16,7 @@ export async function runCost(_command: string, args: string[]): Promise<void> {
   const isJson = args.includes("--json");
   const report = await buildCostReport(projectPath);
   if (isJson) {
-    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+    process.stdout.write(cliJson("cost", report) + "\n");
   } else {
     process.stdout.write(formatCostReport(report) + "\n");
   }

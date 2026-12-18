@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import os from "node:os";
 import path from "node:path";
 import { resolveMcpServerScript } from "../core/mcp-setup.js";
@@ -114,17 +115,13 @@ export async function runInstall(command: string, rest: string[]): Promise<void>
       if (!dryRun) await applyHarnessPlan(plans);
       if (json) {
         process.stdout.write(
-          JSON.stringify(
-            {
-              project,
-              dryRun,
-              remove,
-              ...(harnessUninstall.installed ? { harness: harnessUninstall } : {}),
-              plans: plans.map(({ content: _content, pruneRoot: _pruneRoot, ...plan }) => plan),
-            },
-            null,
-            2
-          ) + "\n"
+          cliJson(command, {
+            project,
+            dryRun,
+            remove,
+            ...(harnessUninstall.installed ? { harness: harnessUninstall } : {}),
+            plans: plans.map(({ content: _content, pruneRoot: _pruneRoot, ...plan }) => plan),
+          }) + "\n"
         );
         return;
       }
@@ -174,7 +171,7 @@ export async function runInstall(command: string, rest: string[]): Promise<void>
 
       if (catalogOnly || isRepair) {
         if (json) {
-          process.stdout.write(JSON.stringify(harnessResult, null, 2) + "\n");
+          process.stdout.write(cliJson(command, harnessResult) + "\n");
         } else {
           process.stdout.write(formatInstallResult(harnessResult) + "\n");
         }
@@ -201,16 +198,12 @@ export async function runInstall(command: string, rest: string[]): Promise<void>
     if (!dryRun) await applyHarnessPlan(plans);
     if (json) {
       process.stdout.write(
-        JSON.stringify(
-          {
-            project,
-            dryRun,
-            remove,
-            plans: plans.map(({ content: _content, pruneRoot: _pruneRoot, ...plan }) => plan),
-          },
-          null,
-          2
-        ) + "\n"
+        cliJson(command, {
+          project,
+          dryRun,
+          remove,
+          plans: plans.map(({ content: _content, pruneRoot: _pruneRoot, ...plan }) => plan),
+        }) + "\n"
       );
       return;
     }

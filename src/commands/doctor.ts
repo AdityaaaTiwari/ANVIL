@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 
 export async function runDoctor(_command: string, rest: string[]): Promise<void> {
@@ -34,7 +35,13 @@ export async function runDoctor(_command: string, rest: string[]): Promise<void>
       }
     }
     const report = await runDoctorChecks(target ? path.resolve(target) : undefined);
-    process.stdout.write(json ? JSON.stringify(report, null, 2) + "\n" : formatDoctorReport(report) + "\n");
+    if (json) process.stdout.write(cliJson("doctor", report) + "\n");
+    else {
+      const { loadInstallState } = await import("../core/harness-installer.js");
+      const state = await loadInstallState(path.resolve(target ?? ".")).catch(() => undefined);
+      const next = state?.settings || state?.nativeHooks?.length ? "anvil check" : "anvil install . --hooks";
+      process.stdout.write(formatDoctorReport(report) + "\nNext step: Run `" + next + "`\n");
+    }
     if (report.overallStatus === "critical") process.exitCode = 1;
   } catch (error) {
     process.stderr.write("ANVIL doctor failed: " + (error instanceof Error ? error.message : String(error)) + "\n");

@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { detectTestCommands } from "../core/test-command.js";
 import { formatLoop, listLoops, readLoop, runVerifiedLoop, type LoopAgent } from "../core/verified-loop.js";
@@ -51,7 +52,7 @@ export async function runLoopCommand(_command: string, args: string[]): Promise<
     const loop = await readLoop(projectPath, id);
     if (!loop) throw new Error(`Loop ${id} not found.`);
     if (isJson) {
-      process.stdout.write(JSON.stringify(loop, null, 2) + "\n");
+      process.stdout.write(cliJson("loop", loop) + "\n");
     } else {
       process.stdout.write(formatLoop(loop) + "\n");
     }
@@ -110,7 +111,7 @@ export async function runLoopCommand(_command: string, args: string[]): Promise<
   });
 
   if (isJson) {
-    process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+    process.stdout.write(cliJson("loop", result) + "\n");
   } else {
     process.stdout.write(formatLoop(result) + "\n");
   }

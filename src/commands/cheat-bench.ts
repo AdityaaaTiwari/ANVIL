@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import { open, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -110,7 +111,7 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
       const evidence = result.evidence.map((line) => `  ${line.replace(/[\x00-\x1f\x7f-\x9f]/g, " ")}`);
       process.stdout.write(
         rest.includes("--json")
-          ? JSON.stringify(result, null, 2) + "\n"
+          ? cliJson("cheat-bench", result) + "\n"
           : [`${result.result} ${result.id}`, ...evidence].join("\n") + "\n"
       );
       return;
@@ -149,7 +150,7 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
       }
       process.stdout.write(
         rest.includes("--json")
-          ? JSON.stringify(diff ? { ...report, compare: diff } : report, null, 2) + "\n"
+          ? cliJson("cheat-bench", diff ? { ...report, compare: diff } : report) + "\n"
           : formatHistoryReplay(report) + (diff ? "\n\n" + formatHistoryDiff(diff) : "") + "\n"
       );
       return;
@@ -199,7 +200,7 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
         : {}),
     });
     const body = flags.has("--json")
-      ? JSON.stringify(report, null, 2) + "\n"
+      ? cliJson("cheat-bench", report) + "\n"
       : flags.has("--markdown")
         ? cheatBenchMarkdown(report)
         : formatCheatBench(report, { verbose: flags.has("--verbose") }) + "\n";

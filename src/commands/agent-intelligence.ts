@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { listBenchmarkMatrices } from "../core/benchmark-matrix.js";
 import {
@@ -49,7 +50,7 @@ export async function runAgentIntelligence(_command: string, rest: string[]): Pr
     });
     process.stdout.write(
       rest.includes("--json")
-        ? JSON.stringify(report, null, 2) + "\n"
+        ? cliJson("agent-intelligence", report) + "\n"
         : formatAgentEvaluationIntelligence(report) + "\n"
     );
     if (report.status === "insufficient-data") process.exitCode = 2;

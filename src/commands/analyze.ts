@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -24,7 +25,7 @@ export async function runAnalyze(_command: string, rest: string[]): Promise<void
     const options = parseCommandArgs(rest, [], ["--write", "--json"]);
     const json = options.flags.has("--json");
     const profile = analyzeRepository(await collectLocalRepository(options.path));
-    process.stdout.write((json ? JSON.stringify(profile, null, 2) : formatRepoProfile(profile)) + "\n");
+    process.stdout.write((json ? cliJson("analyze", profile) : formatRepoProfile(profile)) + "\n");
     if (!options.flags.has("--write")) {
       if (!json) process.stdout.write("\nRun with --write to save the anvil-project skill for your coding agents.\n");
       return;

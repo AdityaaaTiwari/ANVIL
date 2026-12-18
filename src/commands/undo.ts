@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 
 export async function runUndo(_command: string, rest: string[]): Promise<void> {
@@ -12,7 +13,7 @@ export async function runUndo(_command: string, rest: string[]): Promise<void> {
   try {
     const { undoLastClean, formatUndoReport } = await import("../core/project-cleaner.js");
     const report = await undoLastClean(path.resolve(target));
-    process.stdout.write(json ? `${JSON.stringify(report, null, 2)}\n` : `${formatUndoReport(report)}\n`);
+    process.stdout.write(json ? `${cliJson("undo", report)}\n` : `${formatUndoReport(report)}\n`);
     if (report.errors.length > 0) {
       process.exitCode = 1;
     }

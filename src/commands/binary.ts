@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { analyzeBinaryIntelligence } from "../core/binary-intelligence.js";
 import { formatSupplyChainReport, scanSupplyChain } from "../core/supply-chain-scanner.js";
@@ -22,7 +23,7 @@ export async function runBinary(_command: string, rest: string[]): Promise<void>
     const payload = supplyChain ? { ...report, supplyChain } : report;
 
     if (isJson) {
-      process.stdout.write(JSON.stringify(payload, null, 2) + "\n");
+      process.stdout.write(cliJson("binary", payload) + "\n");
       if (!report.cleanRoomReport.compliant || (supplyChain && !supplyChain.passed)) {
         process.exitCode = 1;
       }

@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { anvilStatus, formatStatus } from "../core/anvil-status.js";
 import { renderStatusLine } from "../core/statusline.js";
@@ -18,7 +19,7 @@ export async function runStatus(command: string, args: string[]): Promise<void> 
   const isJson = args.includes("--json");
   const report = await anvilStatus(projectPath, resolvePackageVersion());
   if (isJson) {
-    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+    process.stdout.write(cliJson("status", report) + "\n");
   } else {
     process.stdout.write(formatStatus(report) + "\n");
   }

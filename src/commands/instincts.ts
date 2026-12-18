@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { readFile, writeFile } from "node:fs/promises";
 import {
@@ -27,7 +28,7 @@ export async function runInstincts(command: string, args: string[]): Promise<voi
     const projectPath = path.resolve(positional[0] ?? ".");
     const result = await evolveInstincts(projectPath, { write: isWrite, force: isForce, includeGlobal: isGlobal });
     if (isJson) {
-      process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+      process.stdout.write(cliJson("evolve", result) + "\n");
     } else {
       process.stdout.write(
         `Evolved ${result.instincts} active instincts into skills.${isWrite ? " Changes written." : " Dry-run, use --write to persist."}\n`
@@ -64,7 +65,7 @@ export async function runInstincts(command: string, args: string[]): Promise<voi
     case "learn": {
       const result = await learnInstincts(projectPath, { dryRun: isDryRun });
       if (isJson) {
-        process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+        process.stdout.write(cliJson("instinct", result) + "\n");
       } else {
         process.stdout.write(
           `Learned ${result.added.length} new and refreshed ${result.updated.length} instincts (${result.total} total).\n`
@@ -112,7 +113,7 @@ export async function runInstincts(command: string, args: string[]): Promise<voi
         });
       }
       if (isJson) {
-        process.stdout.write(JSON.stringify(enforced ? { changed, enforced } : changed, null, 2) + "\n");
+        process.stdout.write(cliJson("instinct", enforced ? { changed, enforced } : changed) + "\n");
       } else {
         process.stdout.write(`${action === "promote" ? "Promoted" : "Rejected"} ${changed.length} instinct(s).\n`);
         if (enforced) process.stdout.write(formatEnforceResult(enforced) + "\n");
@@ -127,7 +128,7 @@ export async function runInstincts(command: string, args: string[]): Promise<voi
         strict: isStrict,
       });
       if (isJson) {
-        process.stdout.write(JSON.stringify(enforced, null, 2) + "\n");
+        process.stdout.write(cliJson("instinct", enforced) + "\n");
       } else {
         process.stdout.write(formatEnforceResult(enforced) + "\n");
       }
@@ -142,7 +143,7 @@ export async function runInstincts(command: string, args: string[]): Promise<voi
     }
     case "export": {
       const exported = await exportInstincts(projectPath, { scope });
-      process.stdout.write(JSON.stringify(exported, null, 2) + "\n");
+      process.stdout.write((isJson ? cliJson("instinct", exported) : JSON.stringify(exported, null, 2)) + "\n");
       break;
     }
     case "import": {

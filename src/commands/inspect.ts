@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import { formatProjectReport, inspectProject } from "../core/project-inspector.js";
 import path from "node:path";
 import {
@@ -21,13 +22,13 @@ export async function runInspect(command: string, rest: string[]): Promise<void>
   try {
     if (command === "inspect") {
       const report = await inspectProject(path.resolve(target));
-      process.stdout.write(json ? `${JSON.stringify(report, null, 2)}\n` : `${formatProjectReport(report)}\n`);
+      process.stdout.write(json ? `${cliJson(command, report)}\n` : `${formatProjectReport(report)}\n`);
     } else {
       const report = await mapArchitecture(path.resolve(target));
       const text = rest.includes("--full")
         ? formatArchitectureMap(report)
         : formatArchitectureSummary(summarizeArchitectureMap(report));
-      process.stdout.write(json ? `${JSON.stringify(report, null, 2)}\n` : `${text}\n`);
+      process.stdout.write(json ? `${cliJson(command, report)}\n` : `${text}\n`);
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

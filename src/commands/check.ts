@@ -1,0 +1,151 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { analyzeGitChanges } from "../core/git-intelligence.js";
+import { saveLastGateRecord } from "../core/last-gate.js";
+import { evaluateGate, type GateEvaluation, type NormalizedFinding } from "../core/policy-engine.js";
+import { parseCommandArgs } from "./arg-parse.js";
+import { gatePayload } from "./gate.js";
+import { cliJson } from "./cli-json.js";
+
+const exec = promisify(execFile);
+interface Scope {
+  scope: "branch" | "since" | "all";
+  base: string | null;
+  baseRef: string | null;
+  files: number;
+  reason?: string;
+}
+function whole(reason?: string): Scope {
+  return { scope: "all", base: null, baseRef: null, files: 0, ...(reason ? { reason } : {}) };
+}
+async function resolveScope(root: string, ref?: string): Promise<Scope> {
+  const git = async (...args: string[]) => {
+    try {
+      return (await exec("git", ["-C", root, ...args], { windowsHide: true })).stdout.trim();
+    } catch {
+      return undefined;
+    }
+  };
+  if ((await git("rev-parse", "--is-inside-work-tree")) !== "true") return whole("No Git repository found");
+  const resolve = (name: string) => git("rev-parse", "--verify", "--end-of-options", name + "^{commit}");
+  let baseRef = ref,
+    base: string | undefined;
+  if (ref) {
+    base = await resolve(ref);
+    if (!base) throw new Error("Cannot resolve base revision " + ref);
+  } else {
+    const head = await git("symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD");
+    for (const name of [head, "origin/main", "origin/master", "main", "master"]) {
+      if (!name) continue;
+      const tip = await resolve(name);
+      if (!tip) continue;
+      baseRef = name;
+      base = await git("merge-base", "HEAD", tip);
+      break;
+    }
+  }
+  if (!base || !baseRef) return whole("No common Git base found");
+  const { changes } = await analyzeGitChanges(root, base, { impact: false });
+  if (!changes.length) return whole("No changes found against " + baseRef);
+  return { scope: ref ? "since" : "branch", base, baseRef, files: changes.length };
+}
+
+const severity = { critical: 4, high: 3, medium: 2, low: 1 };
+function blocks(f: NormalizedFinding, e: GateEvaluation) {
+  if (e.passed) return false;
+  const policy = e.policy;
+  if (f.category === "secret" && policy.security.failOnSecrets) return true;
+  if (f.category === "test-integrity") return (policy.integrity ?? "block") === "block";
+  const rank = { high: 3, medium: 2, heuristic: 2, low: 1 };
+  if (rank[f.confidence ?? "medium"] < rank[policy.quality?.minConfidence ?? "medium"]) return false;
+  const { maxCritical, maxHigh, maxMedium } = policy.security;
+  const limits = { critical: maxCritical, high: maxHigh, medium: maxMedium, low: Infinity };
+  return e.summary[f.severity] > limits[f.severity];
+}
+
+export function formatCheck(e: GateEvaluation, scope: Scope, root: string) {
+  const ascii = process.env.TERM === "dumb";
+  const color = process.stdout.isTTY && !ascii && process.env.NO_COLOR === undefined;
+  const findings = e.activeFindings
+    .map((f, i) => ({ f, index: i + 1, blocking: blocks(f, e) }))
+    .sort((a, b) => Number(b.blocking) - Number(a.blocking) || severity[b.f.severity] - severity[a.f.severity]);
+  const count = findings.filter((x) => x.blocking).length;
+  const label = e.passed
+    ? "Nothing blocks this change"
+    : count
+      ? (count === 1 ? "1 problem blocks" : count + " problems block") + " this change"
+      : "Policy checks failed";
+  const icon = e.passed ? (ascii ? "OK" : "✓") : ascii ? "FAIL" : "✗";
+  const sha = scope.base?.slice(0, 7);
+  const header = scope.base
+    ? scope.files + " file" + (scope.files === 1 ? "" : "s") + " changed since " + scope.baseRef + " (" + sha + ")"
+    : "whole repository";
+  const lines = ["ANVIL check " + (ascii ? "-" : "·") + " " + header];
+  if (scope.reason) lines.push(scope.reason + ", checking the whole repository.");
+  lines.push(
+    "",
+    (color ? (e.passed ? "\x1b[32m" : "\x1b[31m") : "") + icon + " " + label + (color ? "\x1b[0m" : ""),
+    Object.keys(severity)
+      .map((k) => k + " " + e.summary[k as keyof typeof severity])
+      .join(ascii ? " | " : " · "),
+    ""
+  );
+  if (!e.passed && !count) lines.push(e.violations[0] ?? "Gate failed");
+  for (const { f, index } of findings.slice(0, 5)) {
+    const detail =
+      f.source === "review"
+        ? e.reviewReport.findings.find((r) => r.file === f.file && r.line === f.line && r.ruleId === f.id)
+        : undefined;
+    const fix =
+      detail?.recommendation ??
+      e.securityReport.findings.find((s) => s.file === f.file && (s.line ?? 1) === f.line && s.rule === f.id)
+        ?.remediation;
+    lines.push(
+      index +
+        ". " +
+        f.severity.toUpperCase() +
+        "  " +
+        (f.category === "test-integrity" ? "Test integrity" : f.id) +
+        "  " +
+        f.file +
+        ":" +
+        f.line,
+      "   " + (detail?.title ?? f.message)
+    );
+    if (fix) lines.push("   Fix: " + fix);
+  }
+  if (findings.length > 5)
+    lines.push(
+      (ascii ? "..." : "…") +
+        " " +
+        (findings.length - 5) +
+        " more (anvil gate " +
+        root +
+        (sha ? " --since " + sha + " --changed-lines" : "") +
+        ")"
+    );
+  if (findings.length)
+    lines.push("", "False positive? anvil feedback " + findings[0]!.index + (root === "." ? "" : " " + root));
+  return lines.map((l) => l.replace(/[\r\n]+/g, " ")).join("\n") + "\n";
+}
+export async function runCheck(_command: string, rest: string[]) {
+  const args = parseCommandArgs(rest, ["--base"], ["--all", "--strict", "--json"]);
+  const ref = args.values.get("--base");
+  if (ref && args.flags.has("--all")) throw new Error("Choose either --base or --all");
+  const scope = args.flags.has("--all") ? whole() : await resolveScope(args.path, ref);
+  const evaluation = await evaluateGate(args.path, {
+    failOnWarnings: args.flags.has("--strict"),
+    ...(scope.base ? { since: scope.base, changedLinesOnly: true } : {}),
+  });
+  if (!scope.base) scope.files = evaluation.reviewReport.filesReviewed.length;
+  const { reason: _, ...metadata } = scope;
+  const displayPath = args.path === process.cwd() ? "." : JSON.stringify(args.path);
+  process.stdout.write(
+    args.flags.has("--json")
+      ? cliJson("gate", { ...gatePayload(args.path, evaluation), check: { schema: "anvil-check/v1", ...metadata } }) +
+          "\n"
+      : formatCheck(evaluation, scope, displayPath)
+  );
+  await saveLastGateRecord(args.path, evaluation);
+  if (!evaluation.passed) process.exitCode = 1;
+}

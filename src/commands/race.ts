@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { cleanRace, formatRace, listRaces, parseContestants, pickRace, readRace, runRace } from "../core/agent-race.js";
 import { findPositionalArgs } from "./shared.js";
@@ -34,7 +35,7 @@ export async function runRaceCommand(_command: string, args: string[]): Promise<
       const race = await readRace(projectPath, id);
       if (!race) throw new Error(`Race ${id} not found.`);
       if (isJson) {
-        process.stdout.write(JSON.stringify(race, null, 2) + "\n");
+        process.stdout.write(cliJson("race", race) + "\n");
       } else {
         process.stdout.write(formatRace(race) + "\n");
       }
@@ -74,7 +75,7 @@ export async function runRaceCommand(_command: string, args: string[]): Promise<
       const contestants = parseContestants(contestantsRaw);
       const race = await runRace({ projectPath, goal, checks, contestants });
       if (isJson) {
-        process.stdout.write(JSON.stringify(race, null, 2) + "\n");
+        process.stdout.write(cliJson("race", race) + "\n");
       } else {
         process.stdout.write(formatRace(race) + "\n");
       }

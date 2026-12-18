@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { formatRegressionReport, generateRegressionReport } from "../core/regression-intelligence.js";
 
@@ -13,7 +14,7 @@ export async function runRegression(_command: string, rest: string[]): Promise<v
   const json = rest.includes("--json");
   try {
     const report = await generateRegressionReport(target, base);
-    process.stdout.write(json ? JSON.stringify(report, null, 2) + "\n" : formatRegressionReport(report) + "\n");
+    process.stdout.write(json ? cliJson("regression", report) + "\n" : formatRegressionReport(report) + "\n");
     if (report.summary.regressions > 0) process.exitCode = 1;
   } catch (error) {
     process.stderr.write(

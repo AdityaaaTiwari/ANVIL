@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+- `anvil check` checks branch changes with the existing gate policy. Use `--all` for the whole repository.
+- `anvil help --all` groups the full command list. The [exit code catalogue](docs/exit-codes.md) documents command outcomes.
+- JSON object reports include `anvilVersion` and a schema identifier.
+
+### Changed
+- Bare `anvil` and `--help` show a shorter command list. Deprecated aliases print a notice on stderr in human mode.
+
 ### Fixed
 
 - Shell findings for `ProcessBuilder` point to the line with the constructor call, not a `ProcessBuilder builder =` declaration on the line above. A cross-file finding names only the `new ProcessBuilder(…)` call it reaches, not the rest of the outer argument list.

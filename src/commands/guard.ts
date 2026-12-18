@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import {
   buildGuardReport,
@@ -60,7 +61,7 @@ async function guardCheck(args: string[]): Promise<void> {
   }
   if (!file && !words.length) throw new Error("Give a command to check, or --file PATH");
   const result = await checkGuard(path.resolve(projectPath), file ? { file, write } : { command: words.join(" ") });
-  process.stdout.write((json ? JSON.stringify(result, null, 2) : formatGuardCheck(result)) + "\n");
+  process.stdout.write((json ? cliJson("guard", result) : formatGuardCheck(result)) + "\n");
   process.exitCode = result.verdict.decision === "deny" ? 2 : 0;
 }
 
@@ -75,7 +76,7 @@ async function guardStatus(args: string[]): Promise<void> {
     interventions: (await readGuardEvents(options.path)).length,
   };
   if (options.flags.has("--json")) {
-    process.stdout.write(JSON.stringify(status, null, 2) + "\n");
+    process.stdout.write(cliJson("guard", status) + "\n");
     return;
   }
   process.stdout.write(
@@ -101,6 +102,6 @@ async function guardLog(args: string[]): Promise<void> {
   const limit = options.values.has("--limit") ? Number(options.values.get("--limit")) : 10;
   if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw new Error("--limit must be between 1 and 500");
   const report = buildGuardReport(await readGuardEvents(options.path), { ...(since ? { since } : {}), limit });
-  const output = options.flags.has("--json") ? JSON.stringify(report, null, 2) : formatGuardReport(report);
+  const output = options.flags.has("--json") ? cliJson("guard", report) : formatGuardReport(report);
   process.stdout.write(output + "\n");
 }

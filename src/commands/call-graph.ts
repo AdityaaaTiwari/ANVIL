@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { buildSymbolCallGraph, formatCallGraph, querySymbolCallGraph } from "../core/call-graph.js";
 
@@ -34,7 +35,7 @@ export async function runCallGraph(_command: string, rest: string[]): Promise<vo
     const report = await buildSymbolCallGraph(target, { includeTests });
     if (isJson) {
       const payload = symbol ? { ...report, trace: querySymbolCallGraph(report, symbol, depth) } : report;
-      process.stdout.write(JSON.stringify(payload, null, 2) + "\n");
+      process.stdout.write(cliJson("call-graph", payload) + "\n");
       return;
     }
     process.stdout.write(formatCallGraph(report, { symbol, depth, mermaid }) + "\n");

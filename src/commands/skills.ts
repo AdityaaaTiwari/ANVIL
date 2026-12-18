@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { formatSkillContext, loadSkillRegistry, selectSkills } from "../core/skill-registry.js";
 
@@ -16,9 +17,7 @@ export async function runSkills(_command: string, rest: string[]): Promise<void>
     if (showId) {
       const skill = skills.find((item) => item.id === showId);
       if (!skill) throw new Error("Skill not found: " + showId);
-      process.stdout.write(
-        (rest.includes("--json") ? JSON.stringify(skill, null, 2) : formatSkillContext([skill])) + "\n"
-      );
+      process.stdout.write((rest.includes("--json") ? cliJson("skills", skill) : formatSkillContext([skill])) + "\n");
     } else if (matchGoal !== undefined) {
       const selected = selectSkills(skills, matchGoal);
       process.stdout.write(
