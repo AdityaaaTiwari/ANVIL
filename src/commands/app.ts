@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import { formatAppReport, inspectApp } from "../core/app-intel/app-inspector.js";
 import { reportCommandError } from "./arg-parse.js";
 
@@ -54,7 +55,7 @@ export async function runApp(_command: string, rest: string[]): Promise<void> {
 
     const report = await inspectApp(file, { extractSourcesTo: extract, includeThirdParty });
     if (extract && report.kind !== "source-map") throw new Error("--extract only works on source maps (.map)");
-    process.stdout.write((json ? JSON.stringify(report, null, 2) : formatAppReport(report)) + "\n");
+    process.stdout.write((json ? cliJson("app", report) : formatAppReport(report)) + "\n");
 
     if (failOn) {
       const limit = SEVERITY_ORDER.indexOf(failOn as (typeof SEVERITY_ORDER)[number]);

@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import { auditProject, formatQualityAudit } from "../core/quality-audit.js";
 import path from "node:path";
 
@@ -10,7 +11,7 @@ export async function runQuality(_command: string, rest: string[]): Promise<void
   const target = rest.find((arg) => !arg.startsWith("--")) ?? ".";
   try {
     const report = await auditProject(path.resolve(target));
-    process.stdout.write(json ? `${JSON.stringify(report, null, 2)}\n` : `${formatQualityAudit(report)}\n`);
+    process.stdout.write(json ? `${cliJson("quality", report)}\n` : `${formatQualityAudit(report)}\n`);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(`ANVIL quality audit failed: ${message}\n`);

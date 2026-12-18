@@ -106,6 +106,8 @@ describe("runGate command contract", () => {
       })
     );
     expect(Object.keys(JSON.parse(stdout.join("")))).toEqual([
+      "schema",
+      "anvilVersion",
       "gate",
       "target",
       "policySource",

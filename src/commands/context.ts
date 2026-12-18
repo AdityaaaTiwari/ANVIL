@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { analyzeContext, formatContextReport } from "../core/context-budget.js";
 import { findPositionalArgs } from "./shared.js";
@@ -17,7 +18,7 @@ export async function runContext(_command: string, args: string[]): Promise<void
 
   const report = await analyzeContext(projectPath);
   if (isJson) {
-    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+    process.stdout.write(cliJson("context", report) + "\n");
   } else {
     process.stdout.write(formatContextReport(report, { verbose: isVerbose }) + "\n");
   }

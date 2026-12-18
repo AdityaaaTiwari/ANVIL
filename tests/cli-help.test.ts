@@ -156,7 +156,7 @@ describe("agent-intelligence CLI flags", () => {
   });
 
   it("--help appears in the global help command listing", () => {
-    const output = runCli("help");
+    const output = runCli("help", "--all");
     expect(output).toContain("agent-intelligence");
     expect(output).toContain("--json");
   });

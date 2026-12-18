@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import {
   applyShieldFixes,
@@ -27,7 +28,7 @@ export async function runShieldCommand(_command: string, args: string[]): Promis
   }
 
   if (isJson) {
-    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+    process.stdout.write(cliJson("shield", report) + "\n");
   } else if (isSarif) {
     process.stdout.write(JSON.stringify(toSarif(report, resolvePackageVersion()), null, 2) + "\n");
   } else if (isMarkdown) {

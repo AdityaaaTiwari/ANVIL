@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { analyzeCodebase, formatCodebaseAnalysis } from "../core/code-intelligence.js";
 import { buildSymbolCallGraph, formatCallGraph, querySymbolCallGraph } from "../core/call-graph.js";
@@ -31,7 +32,7 @@ export async function runDeep(_command: string, rest: string[]): Promise<void> {
       const payload = callGraph
         ? { ...report, callGraph, ...(symbol ? { trace: querySymbolCallGraph(callGraph, symbol, depth) } : {}) }
         : report;
-      process.stdout.write(JSON.stringify(payload, null, 2) + "\n");
+      process.stdout.write(cliJson("deep", payload) + "\n");
       return;
     }
 

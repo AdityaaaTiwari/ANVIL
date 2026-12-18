@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { analyzeGitChanges, formatGitIntelligence } from "../core/git-intelligence.js";
 
@@ -11,7 +12,7 @@ export async function runGit(_command: string, rest: string[]): Promise<void> {
   const base = baseIndex >= 0 ? (rest[baseIndex + 1] ?? "HEAD") : "HEAD";
   try {
     const report = await analyzeGitChanges(target, base);
-    process.stdout.write(json ? JSON.stringify(report, null, 2) + "\n" : formatGitIntelligence(report) + "\n");
+    process.stdout.write(json ? cliJson("git", report) + "\n" : formatGitIntelligence(report) + "\n");
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(`ANVIL Git analysis failed: ${message}\n`);

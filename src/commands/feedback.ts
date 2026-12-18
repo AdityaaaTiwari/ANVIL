@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import os from "node:os";
 import path from "node:path";
 import { readLastGateRecord, resolveAnvilVersion, type LastGateFinding } from "../core/last-gate.js";
@@ -199,7 +200,7 @@ export async function runFeedback(_command: string, rest: string[]): Promise<voi
   const url = buildIssueUrl(fields);
 
   if (isJson) {
-    process.stdout.write(JSON.stringify({ url, fields }, null, 2) + "\n");
+    process.stdout.write(cliJson("feedback", { url, fields }) + "\n");
     return;
   }
 

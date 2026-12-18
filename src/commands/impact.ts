@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { analyzeDependencyImpact, formatDependencyImpact } from "../core/dependency-impact.js";
 
@@ -13,7 +14,7 @@ export async function runImpact(_command: string, rest: string[]): Promise<void>
   const json = rest.includes("--json");
   try {
     const report = await analyzeDependencyImpact(target, base);
-    process.stdout.write(json ? JSON.stringify(report, null, 2) + "\n" : formatDependencyImpact(report) + "\n");
+    process.stdout.write(json ? cliJson("impact", report) + "\n" : formatDependencyImpact(report) + "\n");
   } catch (error) {
     process.stderr.write(
       "ANVIL dependency impact analysis failed: " + (error instanceof Error ? error.message : String(error)) + "\n"

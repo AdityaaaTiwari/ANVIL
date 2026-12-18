@@ -85,27 +85,9 @@ function stripCodeBlocksAndInlineCode(markdown) {
   return lines.join("\n");
 }
 
-function parseCliCommands() {
-  const cliSource = readFileSync(path.join(ROOT, "src", "cli.ts"), "utf8");
-  const helpMatch = /const HELP = `([\s\S]*?)`\.trim\(\);/.exec(cliSource);
-  if (!helpMatch) throw new Error("Could not parse HELP block from src/cli.ts");
-  const commands = new Set(["help", "version"]);
-  let inCommands = false;
-  for (const rawLine of helpMatch[1].split(/\r?\n/)) {
-    if (/^Commands:\s*$/.test(rawLine)) {
-      inCommands = true;
-      continue;
-    }
-    if (/^(?:Options|Examples):\s*$/.test(rawLine)) {
-      inCommands = false;
-      continue;
-    }
-    if (!inCommands) continue;
-    const match = /^\s{2}([a-z][a-z0-9-]*)(?:\s|$)/.exec(rawLine);
-    if (match) commands.add(match[1]);
-  }
-  return commands;
-}
+// Read the same registry as both help screens without depending on a prior build.
+const { tsImport } = await import("tsx/esm/api");
+const { names } = await tsImport("../src/cli-help.ts", import.meta.url);
 
 function isOlderMinor(major, minor, curMajor, curMinor) {
   return major < curMajor || (major === curMajor && minor < curMinor);
@@ -113,7 +95,7 @@ function isOlderMinor(major, minor, curMajor, curMinor) {
 
 const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
 const [curMajor, curMinor] = String(pkg.version).split(".").map(Number);
-const validCommands = parseCliCommands();
+const validCommands = new Set(names.keys());
 
 const targetFiles = [path.join(ROOT, "README.md"), ...collectMarkdownFiles(path.join(ROOT, "docs"))];
 const anchorCache = new Map();

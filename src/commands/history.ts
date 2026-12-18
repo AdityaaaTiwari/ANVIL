@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { auditHistory, formatHistoryAudit, historyAuditMarkdown } from "../core/history-audit.js";
@@ -57,7 +58,7 @@ export async function runHistory(_command: string, rest: string[]): Promise<void
     });
     if (process.stderr.isTTY) process.stderr.write("\r\x1b[K");
     const output = args.flags.has("--json")
-      ? JSON.stringify(audit, null, 2)
+      ? cliJson("history", audit)
       : args.flags.has("--markdown")
         ? historyAuditMarkdown(audit)
         : formatHistoryAudit(audit, { verbose: args.flags.has("--verbose"), all: args.flags.has("--all") });

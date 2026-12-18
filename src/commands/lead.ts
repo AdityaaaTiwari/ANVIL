@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -70,21 +71,21 @@ export async function runLead(_command: string, rest: string[]): Promise<void> {
       const detected = await detectTestCommands(root);
       const suggestedCheck = detected[0] ? `${detected[0].command.join(" ")} (from ${detected[0].source})` : undefined;
       const report = checkLeadPlan(parseLeadPlan(text), root, { suggestedCheck });
-      process.stdout.write(json ? `${JSON.stringify(report, null, 2)}\n` : formatPlanCheck(report, shown));
+      process.stdout.write(json ? `${cliJson("lead", report)}\n` : formatPlanCheck(report, shown));
       if (!report.ok) process.exitCode = 1;
       return;
     }
     const planPath = planOption ?? DEFAULT_PLAN_PATH;
     if (action === "next") {
       const result = await nextTask(root, planPath);
-      if (json) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      if (json) process.stdout.write(`${cliJson("lead", result)}\n`);
       else if (!result.task) process.stdout.write("ANVIL Lead: every task in the plan is done.\n");
       else process.stdout.write(`${result.resumed ? "(already running)\n" : ""}${result.prompt}\n`);
       return;
     }
     if (action === "done") {
       const result = await finishTask(root, planPath, positional[0]);
-      if (json) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      if (json) process.stdout.write(`${cliJson("lead", result)}\n`);
       else {
         process.stdout.write(formatProof(result.task, result.proof));
         process.stdout.write(
@@ -101,7 +102,7 @@ export async function runLead(_command: string, rest: string[]): Promise<void> {
     if (action === "status") {
       const { plan } = await loadPlan(root, planPath);
       const state = await readLeadState(root);
-      process.stdout.write(json ? `${JSON.stringify(state ?? {}, null, 2)}\n` : formatLeadStatus(plan, state));
+      process.stdout.write(json ? `${cliJson("lead", state ?? {})}\n` : formatLeadStatus(plan, state));
       return;
     }
     if (action === "run") {
@@ -122,7 +123,7 @@ export async function runLead(_command: string, rest: string[]): Promise<void> {
         commit: !args.includes("--no-commit"),
         ...(json ? {} : { onEvent: (message: string) => process.stderr.write(`ANVIL Lead · ${message}\n`) }),
       });
-      if (json) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      if (json) process.stdout.write(`${cliJson("lead", result)}\n`);
       else {
         process.stdout.write(formatLeadReceipt(result.receipt));
         if (result.reason)
@@ -133,7 +134,7 @@ export async function runLead(_command: string, rest: string[]): Promise<void> {
     }
     if (action === "receipt") {
       const receipt = await buildLeadReceipt(root, planPath);
-      const body = json ? `${JSON.stringify(receipt, null, 2)}\n` : formatLeadReceipt(receipt);
+      const body = json ? `${cliJson("lead", receipt)}\n` : formatLeadReceipt(receipt);
       const out = option(args, "--out");
       if (out) {
         await mkdir(path.dirname(path.resolve(out)), { recursive: true });

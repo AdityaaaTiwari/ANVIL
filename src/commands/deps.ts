@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { analyzeDependencies, formatDependencyIntelligence } from "../core/dependency-intelligence.js";
 
@@ -24,7 +25,7 @@ export async function runDeps(_command: string, rest: string[]): Promise<void> {
       ...(outdatedReport ? { outdatedReport } : {}),
     });
     process.stdout.write(
-      rest.includes("--json") ? JSON.stringify(report, null, 2) + "\n" : formatDependencyIntelligence(report) + "\n"
+      rest.includes("--json") ? cliJson("deps", report) + "\n" : formatDependencyIntelligence(report) + "\n"
     );
   } catch (error) {
     process.stderr.write(

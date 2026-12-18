@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { auditAgentConfiguration, formatAgentSecurityReport } from "../core/agent-security-audit.js";
@@ -64,7 +65,7 @@ export async function runAgentSecurity(_command: string, rest: string[]): Promis
     const fixFirst = first ? { id: first.id, file: first.file } : null;
     process.stdout.write(
       rest.includes("--json")
-        ? JSON.stringify({ ...report, fixFirst }, null, 2) + "\n"
+        ? cliJson("agent-security", { ...report, fixFirst }) + "\n"
         : formatAgentSecurityReport(report) +
             (fixFirst ? "\nFix first: " + fixFirst.id + " " + fixFirst.file : "") +
             "\n"

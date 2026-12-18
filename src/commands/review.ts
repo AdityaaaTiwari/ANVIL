@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { formatCodeReview, reviewProject } from "../core/code-review.js";
 import { formatAIReview, generateAIReview } from "../core/ai-code-review.js";
@@ -34,7 +35,7 @@ export async function runReview(_command: string, rest: string[]): Promise<void>
     const saved = await saveReview(target, report, ai);
     process.stdout.write(
       json
-        ? JSON.stringify({ ...saved, reviewId: saved.id }, null, 2) + "\n"
+        ? cliJson("review", { ...saved, reviewId: saved.id }) + "\n"
         : formatCodeReview(report) + (ai ? "\n\n" + formatAIReview(ai) : "") + "\n\nSaved review: " + saved.id + "\n"
     );
   } catch (error) {

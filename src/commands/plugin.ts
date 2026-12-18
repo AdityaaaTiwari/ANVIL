@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import { syncClaudePlugin } from "../core/claude-plugin.js";
 import { parseCommandArgs, reportCommandError } from "./arg-parse.js";
 import { resolvePackageVersion } from "./shared.js";
@@ -29,7 +30,7 @@ export async function runPlugin(_command: string, rest: string[]): Promise<void>
     const check = options.flags.has("--check");
     const result = await syncClaudePlugin(options.path, resolvePackageVersion(), { check });
     if (options.flags.has("--json")) {
-      process.stdout.write(JSON.stringify({ counts: result.build.counts, drift: result.drift }, null, 2) + "\n");
+      process.stdout.write(cliJson("plugin", { counts: result.build.counts, drift: result.drift }) + "\n");
     } else {
       const { agents, skills, commands, ruleSkills } = result.build.counts;
       const summary = `${agents} agents · ${skills} skills · ${commands} commands · ${ruleSkills} rule skills`;

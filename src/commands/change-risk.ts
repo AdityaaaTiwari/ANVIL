@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { analyzeChangeIntelligence, formatChangeIntelligence } from "../core/change-intelligence.js";
 
@@ -13,7 +14,7 @@ export async function runChangeRisk(_command: string, rest: string[]): Promise<v
   const json = rest.includes("--json");
   try {
     const report = await analyzeChangeIntelligence(target, base);
-    process.stdout.write(json ? JSON.stringify(report, null, 2) + "\n" : formatChangeIntelligence(report) + "\n");
+    process.stdout.write(json ? cliJson("change-risk", report) + "\n" : formatChangeIntelligence(report) + "\n");
   } catch (error) {
     process.stderr.write(
       "ANVIL change-risk analysis failed: " + (error instanceof Error ? error.message : String(error)) + "\n"

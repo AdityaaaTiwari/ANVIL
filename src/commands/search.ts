@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { searchWorkspace } from "../core/code-search.js";
 
@@ -15,7 +16,9 @@ export async function runSearch(_command: string, rest: string[]): Promise<void>
   const limit = limitIndex >= 0 ? Number(rest[limitIndex + 1]) : 80;
   try {
     const report = await searchWorkspace(target, query, limit);
-    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+    process.stdout.write(
+      (rest.includes("--json") ? cliJson("search", report) : JSON.stringify(report, null, 2)) + "\n"
+    );
   } catch (error) {
     process.stderr.write(
       "ANVIL code search failed: " + (error instanceof Error ? error.message : String(error)) + "\n"

@@ -4,16 +4,19 @@
 
 ### Added
 
+- `anvil check` checks branch changes with the existing gate policy. Use `--all` for the whole repository.
+- `anvil help --all` groups the full command list. The [exit code catalogue](docs/exit-codes.md) documents command outcomes.
+- JSON object reports include `anvilVersion` and a schema identifier.
 - [What ANVIL finds in real AI-agent pull requests](docs/agent-pr-study.md): 169 merged pull requests by five coding agents (Copilot, Devin, Jules, Cursor, Claude) in projects with 50+ stars, each replayed through the test-integrity check and every flag read by hand. No merged pull request clearly gamed its tests; one deletes the tests of changed behaviour without new ones. Data in `benchmarks/agent-prs/sample.json`, scripts in `scripts/agent-pr-study/`.
 
+### Changed
+
+- Bare `anvil` and `--help` show a shorter command list. Deprecated aliases print a notice on stderr in human mode.
+
 ### Fixed
 
+- `gate --since <base>` (and the GitHub Action's `since` input) now runs the test-integrity check against that base, committed changes included. Before, integrity ran only with `--diff`, on uncommitted changes, so a skipped test or weakened assertion committed on a branch passed the gate. `anvil check` uses the same path. A pull-request gate with `since` can now fail where it passed before: that is the check working.
 - Test integrity no longer flags, as found in that study: a test deleted together with the source it is named after (a moved source still needs its test moved too); assertions on a function the same change deleted; skips guarded by the platform, browser or a missing tool (`if runtime.GOOS != "linux" { t.Skip(…) }`, `test.skip(isMobile, "…")`; CI and environment guards still count); prose comments that mention asserting; test updates explained by `.vue`, `.svelte`, `.astro`, `.sol`, `.dart` or `.scala` source changes; null-check defaults read as test-chosen inputs; `__init__.py`, `Dockerfile`, `.gitkeep` and `.gitignore` in test folders. Flags on the 169 pull requests drop from 20 to 13, history-replay stops across 18 projects from 341 to 323 for test-integrity reasons, with none added (all 18 removed stops read and confirmed as false alarms), and the cheat suite stays at 172/172 caught, 0/85 false positives.
-
-## Unreleased
-
-### Fixed
-
 - Shell findings for `ProcessBuilder` point to the line with the constructor call, not a `ProcessBuilder builder =` declaration on the line above. A cross-file finding names only the `new ProcessBuilder(…)` call it reaches, not the rest of the outer argument list.
 - The vulnerable-app ground truth drops WebGoat `CommandInjectionTask5Service.java:60`: every command it runs is a server constant, and the request only picks the mode. The list now has 46 flaws, and ANVIL 2.10.0 catches all 46. The reasoning is in `docs/vuln-app-recall.md`.
 

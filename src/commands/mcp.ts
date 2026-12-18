@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { resolveMcpServerScript, setupHarnessMcp, type McpClientType } from "../core/mcp-setup.js";
 import {
@@ -99,7 +100,7 @@ export async function runMcp(_command: string, rest: string[]): Promise<void> {
         source: "catalog",
       });
       if (isJson) {
-        process.stdout.write(JSON.stringify({ project: projectRoot, dryRun, targets, changes }, null, 2) + "\n");
+        process.stdout.write(cliJson("mcp", { project: projectRoot, dryRun, targets, changes }) + "\n");
       } else {
         process.stdout.write(
           `ANVIL MCP add${dryRun ? " (dry run)" : ""} → targets: ${targets.join(", ")}\n${formatChanges(changes)}\n`
@@ -117,7 +118,7 @@ export async function runMcp(_command: string, rest: string[]): Promise<void> {
         parseMcpTargets(option("--targets") ?? option("--target")) ?? (await detectMcpTargets(projectRoot));
       const changes = await removeMcpServers(names, { projectPath: projectRoot, targets, dryRun, force });
       if (isJson) {
-        process.stdout.write(JSON.stringify({ project: projectRoot, dryRun, targets, changes }, null, 2) + "\n");
+        process.stdout.write(cliJson("mcp", { project: projectRoot, dryRun, targets, changes }) + "\n");
       } else {
         process.stdout.write(`ANVIL MCP remove${dryRun ? " (dry run)" : ""}\n${formatChanges(changes)}\n`);
       }
@@ -141,7 +142,7 @@ export async function runMcp(_command: string, rest: string[]): Promise<void> {
       });
       if (isJson) {
         process.stdout.write(
-          JSON.stringify({ project: projectRoot, from, targets: targetList, changes, problems }, null, 2) + "\n"
+          cliJson("mcp", { project: projectRoot, from, targets: targetList, changes, problems }) + "\n"
         );
       } else {
         process.stdout.write(

@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 
 export async function runClean(command: string, rest: string[]): Promise<void> {
@@ -17,7 +18,7 @@ export async function runClean(command: string, rest: string[]): Promise<void> {
   try {
     const { cleanProject, formatCleanReport } = await import("../core/project-cleaner.js");
     const report = await cleanProject(path.resolve(target), { apply, fix, checkOrphans, verify });
-    process.stdout.write(json ? `${JSON.stringify(report, null, 2)}\n` : `${formatCleanReport(report)}\n`);
+    process.stdout.write(json ? `${cliJson(command, report)}\n` : `${formatCleanReport(report)}\n`);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(`ANVIL ${command} failed: ${message}\n`);

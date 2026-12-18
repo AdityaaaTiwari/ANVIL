@@ -1,3 +1,4 @@
+import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { buildScorecard, formatScorecard, formatScorecardMarkdown } from "../core/harness-scorecard.js";
 import { findPositionalArgs, resolvePackageVersion } from "./shared.js";
@@ -20,7 +21,7 @@ export async function runScorecard(_command: string, args: string[]): Promise<vo
 
   const card = await buildScorecard({ projectPath, anvilVersion: resolvePackageVersion() });
   if (isJson) {
-    process.stdout.write(JSON.stringify(card, null, 2) + "\n");
+    process.stdout.write(cliJson("scorecard", card) + "\n");
   } else if (isMarkdown) {
     process.stdout.write(formatScorecardMarkdown(card) + "\n");
   } else {
