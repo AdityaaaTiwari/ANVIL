@@ -69,7 +69,7 @@ anvil check              # --all para o repo inteiro · --base REF · --json
 anvil history . --commits 200
 ```
 
-Instalação global via npm (`npm install -g anvil-engineering-workbench`) ou GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.10.0`). Reporte um falso positivo sem enviar seu código: `anvil feedback 1`. Rode `anvil help --all` para listar todos os comandos.
+Instalação global via npm (`npm install -g anvil-engineering-workbench`) ou GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.0.0`). Reporte um falso positivo sem enviar seu código: `anvil feedback 1`. Rode `anvil help --all` para listar todos os comandos.
 
 ## Novidades no 3.0
 
@@ -77,7 +77,8 @@ Instalação global via npm (`npm install -g anvil-engineering-workbench`) ou Gi
 
 - **Um comando para começar (`anvil check`):** verifica sua branch contra `main` e mostra no máximo 5 problemas, cada um com uma correção. Sai com código diferente de zero quando bloqueado.
 - **Ajuda legível:** `anvil help` curto agrupado em Start, Check, Guard, Learn from mistakes, See, Measure ANVIL e Other (`anvil help --all` lista tudo).
-- **Menos alarmes falsos, medidos em pull requests reais de agentes:** ao reexecutar 169 pull requests mesclados de cinco agentes de código com IA, encontramos sete tipos de alarme falso na verificação de integridade de testes do ANVIL. Todos foram corrigidos, e a suíte de trapaças continua detectando 172/172.
+- **Menos alarmes falsos, medidos em pull requests reais de agentes:** ao reexecutar 169 pull requests mesclados de cinco agentes de código com IA, encontramos sete tipos de alarme falso na verificação de integridade de testes do ANVIL. Todos foram corrigidos, e a suíte de trapaças continua detectando 172/172. ([estudo](../agent-pr-study.md))
+- **`gate --since` agora também verifica os testes:** um teste pulado ou uma asserção enfraquecida commitados em um branch passavam pelo `gate --since` e pela entrada `since` da Action. Agora ambos executam a verificação de integridade de testes contra a base ([o que muda](../guides/upgrading-to-3.md)).
 - **Documentação limpa e reproduzível:** menos páginas, histórico arquivado em `docs/archive/` e cada número ligado a um script do repositório.
 
 ## Os números
@@ -92,6 +93,7 @@ Instalação global via npm (`npm install -g anvil-engineering-workbench`) ou Gi
 | Precisão do rastreamento de requests | 0 novos achados em 21 projetos reais | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
 | Pontuação de mutação (request tracking) | 81% | [docs/releases/v2.10.0.md](../releases/v2.10.0.md) |
 | Estudo de commits de IA (3 repos MCP) | 100/839 (11.9%) marcados por IA vs 204/880 (23.2%) sem marca em commits que tocam testes (1,271 marcados, 1,984 sem marca) | [docs/ai-commit-study.md](../ai-commit-study.md) |
+| Pull requests reais de agentes de IA | 169 PRs mesclados de 5 agentes reexecutados, cada alerta lido: nenhum caso claro de trapaça em testes, 1 que merece atenção; 7 tipos de alarme falso encontrados e corrigidos | [docs/agent-pr-study.md](../agent-pr-study.md) |
 
 ## Como funciona
 
@@ -118,9 +120,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.10.0
+        uses: AdityaaaTiwari/ANVIL@v3.0.0
         with:
-          version: v2.10.0
+          version: v3.0.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

@@ -59,7 +59,7 @@ function resolvePackageVersion(): string {
     const parsed = JSON.parse(raw);
     if (typeof parsed.version === "string") return parsed.version;
   } catch {}
-  return "2.10.0";
+  return "3.0.0";
 }
 
 function mapSecuritySeverity(severity: string): "error" | "warning" | "note" {

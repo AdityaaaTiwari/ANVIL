@@ -69,7 +69,7 @@ anvil check              # पूरे रेपो के लिए --all · -
 anvil history . --commits 200
 ```
 
-npm (`npm install -g anvil-engineering-workbench`) या GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.10.0`) से ग्लोबल इंस्टॉल करें। अपना कोड भेजे बिना फ़ॉल्स पॉज़िटिव रिपोर्ट करें: `anvil feedback 1`। सभी कमांड देखने के लिए `anvil help --all` चलाएं।
+npm (`npm install -g anvil-engineering-workbench`) या GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.0.0`) से ग्लोबल इंस्टॉल करें। अपना कोड भेजे बिना फ़ॉल्स पॉज़िटिव रिपोर्ट करें: `anvil feedback 1`। सभी कमांड देखने के लिए `anvil help --all` चलाएं।
 
 ## 3.0 में नया
 
@@ -77,7 +77,8 @@ npm (`npm install -g anvil-engineering-workbench`) या GitHub (`npm install -
 
 - **शुरू करने के लिए एक कमांड (`anvil check`):** आपकी ब्रांच की तुलना `main` से करता है और अधिकतम 5 समस्याएं हर एक के उपाय के साथ दिखाता है। ब्लॉक होने पर non-zero एग्जिट करता है।
 - **पढ़ने योग्य हेल्प:** छोटा `anvil help` (Start, Check, Guard, Learn from mistakes, See, Measure ANVIL, Other) और सभी कमांड के लिए `anvil help --all`।
-- **असली एजेंट पुल रिक्वेस्ट पर मापे गए कम झूठे अलार्म:** पाँच AI कोडिंग एजेंटों के 169 मर्ज किए गए पुल रिक्वेस्ट दोबारा चलाने पर ANVIL की टेस्ट-इंटीग्रिटी जाँच में सात तरह के झूठे अलार्म मिले। सभी ठीक कर दिए गए हैं, और चीट सूट अब भी 172/172 पकड़ता है।
+- **असली एजेंट पुल रिक्वेस्ट पर मापे गए कम झूठे अलार्म:** पाँच AI कोडिंग एजेंटों के 169 मर्ज किए गए पुल रिक्वेस्ट दोबारा चलाने पर ANVIL की टेस्ट-इंटीग्रिटी जाँच में सात तरह के झूठे अलार्म मिले। सभी ठीक कर दिए गए हैं, और चीट सूट अब भी 172/172 पकड़ता है। ([अध्ययन](../agent-pr-study.md))
+- **`gate --since` अब टेस्ट भी जाँचता है:** ब्रांच पर कमिट किया गया स्किप्ड टेस्ट या कमज़ोर असर्शन पहले `gate --since` और Action के `since` इनपुट से पास हो जाता था। अब दोनों बेस के मुकाबले टेस्ट-इंटीग्रिटी जाँच चलाते हैं ([क्या बदला](../guides/upgrading-to-3.md))।
 - **साफ़ और दोहराने योग्य डॉक्स:** कम पेज, पुराना इतिहास `docs/archive/` में और हर नंबर रेपो के स्क्रिप्ट से सत्यापित।
 
 ## आंकड़े
@@ -92,6 +93,7 @@ npm (`npm install -g anvil-engineering-workbench`) या GitHub (`npm install -
 | रिक्वेस्ट-ट्रैकिंग प्रिसीज़न | 21 वास्तविक प्रोजेक्ट्स पर 0 नए फ़ाइंडिंग्स | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
 | म्यूटेशन स्कोर (request tracking) | 81% | [docs/releases/v2.10.0.md](../releases/v2.10.0.md) |
 | AI-कमिट स्टडी (3 MCP रेपो) | टेस्ट छूने वाले कमिट्स में 100/839 (11.9%) AI-चिह्नित बनाम 204/880 (23.2%) अचिह्नित फ़्लैग (कुल 1,271 AI-चिह्नित, 1,984 अचिह्नित) | [docs/ai-commit-study.md](../ai-commit-study.md) |
+| असली AI एजेंट पुल रिक्वेस्ट | 5 एजेंटों के 169 मर्ज किए गए PR दोबारा चलाए, हर फ़्लैग पढ़ा: टेस्ट से साफ़ धोखा नहीं मिला, 1 पर नज़र डालने लायक; 7 तरह के झूठे अलार्म मिले और ठीक किए | [docs/agent-pr-study.md](../agent-pr-study.md) |
 
 ## यह कैसे काम करता है
 
@@ -118,9 +120,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.10.0
+        uses: AdityaaaTiwari/ANVIL@v3.0.0
         with:
-          version: v2.10.0
+          version: v3.0.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

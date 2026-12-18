@@ -6,6 +6,10 @@ ANVIL 3.0 is the **focus release**: one command to start (`anvil check`), a read
 
 All existing commands, flags, policy files (`.anvil/policy.json`), baselines (`.anvil/baseline.json`), MCP tools, and GitHub Action inputs continue to work as before.
 
+## One check got stricter: `gate --since`
+
+`anvil gate --since <base>`, and the GitHub Action's `since` input, now run the test-integrity check against that base, including changes committed on the branch. Before 3.0, the test-integrity check ran only with `--diff`, and only on uncommitted changes. That meant a skipped test or weakened assertion committed on a branch passed `gate --since`. A pull-request gate that passed on 2.x can now fail with an `ANVIL-INTEGRITY` finding. That is the check doing its job: read the finding, then fix the test, explain the change in the commit message, or report a false positive with `anvil feedback`.
+
 ## Short `anvil help` and `anvil help --all`
 
 Running `anvil help` now prints a short screen grouped into seven categories: **Start**, **Check**, **Guard**, **Learn from mistakes**, **See**, **Measure ANVIL**, and **Other**.

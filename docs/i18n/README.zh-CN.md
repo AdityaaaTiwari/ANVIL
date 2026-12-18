@@ -69,7 +69,7 @@ anvil check              # 整个仓库用 --all · --base REF · --json
 anvil history . --commits 200
 ```
 
-可通过 npm（`npm install -g anvil-engineering-workbench`）或 GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.10.0`）全局安装。无需上传代码即可报告误报：`anvil feedback 1`。运行 `anvil help --all` 查看全部命令。
+可通过 npm（`npm install -g anvil-engineering-workbench`）或 GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.0.0`）全局安装。无需上传代码即可报告误报：`anvil feedback 1`。运行 `anvil help --all` 查看全部命令。
 
 ## 3.0 更新内容
 
@@ -77,7 +77,8 @@ anvil history . --commits 200
 
 - **一条命令开始（`anvil check`）：** 检查当前分支相对 `main` 的改动，最多打印 5 个问题并附修复建议，阻断时返回非零退出码。
 - **易读的帮助界面：** 精简的 `anvil help` 按 Start、Check、Guard、Learn from mistakes、See、Measure ANVIL 和 Other 分组（`anvil help --all` 列出全部命令）。
-- **在真实智能体 PR 上测得更少误报：** 重放五个 AI 编码智能体的 169 个已合并拉取请求，发现 ANVIL 测试完整性检查中的七类误报。现已全部修复，作弊测试集仍能捕获 172/172。
+- **在真实智能体 PR 上测得更少误报：** 重放五个 AI 编码智能体的 169 个已合并拉取请求，发现 ANVIL 测试完整性检查中的七类误报。现已全部修复，作弊测试集仍能捕获 172/172。（[研究](../agent-pr-study.md)）
+- **`gate --since` 现在也检查测试：** 分支上已提交的跳过测试或被削弱的断言，以前能通过 `gate --since` 和 Action 的 `since` 输入。现在两者都会针对基准运行测试完整性检查（[变更说明](../guides/upgrading-to-3.md)）。
 - **精简且可复现的文档：** 减少页面数量，历史文档归档至 `docs/archive/`，每个数字均可追溯到仓库脚本。
 
 ## 数据表现
@@ -92,6 +93,7 @@ anvil history . --commits 200
 | 请求追踪精度 | 21 个真实项目新增告警 0 条 | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
 | 变异测试得分（请求追踪） | 81% | [docs/releases/v2.10.0.md](../releases/v2.10.0.md) |
 | AI 提交研究（3 个 MCP 仓库） | 改动测试的提交中，AI 标记 100/839（11.9%）vs 未标记 204/880（23.2%）（总计 AI 标记 1,271，未标记 1,984） | [docs/ai-commit-study.md](../ai-commit-study.md) |
+| 真实 AI 智能体拉取请求 | 重放 5 个智能体的 169 个已合并 PR 并逐条阅读标记：未发现明确的测试作弊，1 个值得关注；发现并修复 7 类误报 | [docs/agent-pr-study.md](../agent-pr-study.md) |
 
 ## 工作原理
 
@@ -118,9 +120,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.10.0
+        uses: AdityaaaTiwari/ANVIL@v3.0.0
         with:
-          version: v2.10.0
+          version: v3.0.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

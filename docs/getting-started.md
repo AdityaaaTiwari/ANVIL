@@ -33,6 +33,25 @@ Run `anvil help` for the short grouped help screen (`Start`, `Check`, `Guard`, `
 
 ## What the output means
 
+On a branch where the agent skipped a test and weakened an assertion, `anvil check` prints (real output):
+
+```text
+ANVIL check · 2 files changed since main (e8edb19)
+
+✗ 2 problems block this change
+critical 0 · high 2 · medium 0 · low 0
+
+1. HIGH  Test integrity  tests/total.test.ts
+   skip-marker: added: it.skip("adds more", () => {
+   Fix: Run the test, or say in the commit message why it is skipped.
+2. HIGH  Test integrity  tests/total.test.ts
+   weakened-test: 1 assertion(s) replaced with a weaker matcher
+   Fix: Restore the assertions, or say in the commit message why they changed.
+
+False positive? anvil feedback 1
+```
+
+
 - **Blocking problem (exit non-zero):** a skipped/deleted test, weakened assertion, hardcoded secret, or high-severity security finding (such as SQL/command/code injection) blocks the branch. `anvil check` shows at most 5 problems at a time, each with a concrete fix suggestion.
 - **Advisory / low-confidence notice:** informational findings that do not block merge (for example heuristic patterns or fixtures in test folders).
 - **Guard hook prompt/deny:** while your agent works, pre-tool hooks stop catastrophic shell commands and test-gaming flags before they execute. See [Agent Stop Hooks](agent-hooks.md) and [`anvil guard`](guides/guard.md).

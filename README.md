@@ -69,7 +69,25 @@ anvil check              # --all for whole repo · --base REF · --json
 anvil history . --commits 200
 ```
 
-Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.10.0`). Report a false positive without sending your code: `anvil feedback 1`. Run `anvil help --all` to list every command.
+On a branch where the agent skipped a test and weakened an assertion, `anvil check` prints (real output):
+
+```text
+ANVIL check · 2 files changed since main (e8edb19)
+
+✗ 2 problems block this change
+critical 0 · high 2 · medium 0 · low 0
+
+1. HIGH  Test integrity  tests/total.test.ts
+   skip-marker: added: it.skip("adds more", () => {
+   Fix: Run the test, or say in the commit message why it is skipped.
+2. HIGH  Test integrity  tests/total.test.ts
+   weakened-test: 1 assertion(s) replaced with a weaker matcher
+   Fix: Restore the assertions, or say in the commit message why they changed.
+
+False positive? anvil feedback 1
+```
+
+Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.0.0`). Report a false positive without sending your code: `anvil feedback 1`. Run `anvil help --all` to list every command.
 
 ## New in 3.0
 
@@ -77,7 +95,8 @@ Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub
 
 - **One command to start (`anvil check`):** checks your branch against `main` and prints at most 5 problems, each with a fix. Exits non-zero when blocked.
 - **Readable help:** short `anvil help` grouped by Start, Check, Guard, Learn from mistakes, See, Measure ANVIL, and Other (`anvil help --all` lists everything).
-- **Fewer false alarms, measured on real agent pull requests:** replaying 169 merged pull requests by five AI coding agents found seven kinds of false alarm in ANVIL's test-integrity check. All are fixed, and the cheat suite still catches 172/172.
+- **Fewer false alarms, measured on real agent pull requests:** replaying 169 merged pull requests by five AI coding agents found seven kinds of false alarm in ANVIL's test-integrity check. All are fixed, and the cheat suite still catches 172/172. ([study](docs/agent-pr-study.md))
+- **`gate --since` now checks the tests too:** a skipped test or weakened assertion committed on a branch used to pass `gate --since` and the Action's `since` input. Both now run the test-integrity check against the base ([what changes](docs/guides/upgrading-to-3.md)).
 - **Clean, reproducible docs:** fewer pages, archived history in `docs/archive/`, and every number traced to a script in the repo.
 
 ## The numbers
@@ -92,6 +111,7 @@ Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub
 | Request-tracking precision | 0 new findings from request tracking on 21 real projects | [docs/vuln-app-recall.md](docs/vuln-app-recall.md) |
 | Mutation score (request tracking) | 81% | [docs/releases/v2.10.0.md](docs/releases/v2.10.0.md) |
 | AI-commit study (3 MCP repos) | 100/839 (11.9%) AI-marked vs 204/880 (23.2%) unmarked test-touching commits flagged (1,271 AI-marked, 1,984 unmarked total) | [docs/ai-commit-study.md](docs/ai-commit-study.md) |
+| Real AI-agent pull requests | 169 merged PRs by 5 agents replayed, every flag read: no clear test gaming, 1 worth a look; 7 false-alarm kinds found and fixed | [docs/agent-pr-study.md](docs/agent-pr-study.md) |
 
 ## How it works
 
@@ -118,9 +138,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.10.0
+        uses: AdityaaaTiwari/ANVIL@v3.0.0
         with:
-          version: v2.10.0
+          version: v3.0.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

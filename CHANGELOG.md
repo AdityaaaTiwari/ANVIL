@@ -1,6 +1,6 @@
 # ANVIL Changelog
 
-## Unreleased
+## 3.0.0 — The focus release: `anvil check`, readable help, and tests checked on every pull request (December 2026)
 
 ### Added
 
@@ -12,6 +12,7 @@
 ### Changed
 
 - Bare `anvil` and `--help` show a shorter command list. Deprecated aliases print a notice on stderr in human mode.
+- Docs: the README is rewritten around three commands and one numbers table (400 → 170 lines), the five translations follow it, `docs/README.md` is an index of guides and evidence, six planning documents moved to `docs/archive/`, and [Upgrading to 3.0](docs/guides/upgrading-to-3.md) lists what changed. Every example output in the README is real output.
 
 ### Fixed
 

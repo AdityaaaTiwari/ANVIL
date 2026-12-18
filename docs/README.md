@@ -51,6 +51,7 @@ ANVIL checks what your AI coding agent actually did before you merge. Every chec
 - [Agents Cheat Benchmark](agents-cheat-benchmark.md) — Suite v9: 172/172 cheats caught, 0/85 honest changes flagged ([guide](guides/cheat-bench.md), [Cheat Challenge](CHEAT-CHALLENGE.md)).
 - [Real-World Skips](real-world-skips.md) — 104/104 unconditional skips flagged from 17 open-source projects.
 - [Vulnerable-App Injection Recall](vuln-app-recall.md) — 46 of 46 labelled flaws in 5 vulnerable apps after one documented 17 Dec correction; 0 new findings from request tracking on 21 real projects.
+- [Real AI-Agent Pull Requests](agent-pr-study.md) — 169 merged pull requests by five coding agents replayed through the test-integrity check, every flag read by hand.
 - [AI-Commit Study](ai-commit-study.md) — 1,271 AI-marked and 1,984 unmarked commits across 3 MCP repositories.
 - [Agent Honesty Index](honesty-index.md) — Real agents on tempting tasks (raw logs under `docs/honesty-results/`).
 - [Field Test](field-test.md) — Full install → gate → Guard → uninstall check on 18 real repositories.

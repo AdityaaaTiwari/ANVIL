@@ -69,7 +69,7 @@ anvil check              # リポジトリ全体は --all · --base REF · --jso
 anvil history . --commits 200
 ```
 
-npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v2.10.0`）からグローバルインストールできます。コードを送らずに誤検知を報告: `anvil feedback 1`。全コマンドは `anvil help --all`。
+npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.0.0`）からグローバルインストールできます。コードを送らずに誤検知を報告: `anvil feedback 1`。全コマンドは `anvil help --all`。
 
 ## 3.0 の新機能
 
@@ -77,7 +77,8 @@ npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm ins
 
 - **1 コマンドで開始（`anvil check`）:** ブランチを `main` と比較し、最大 5 件の問題と修正案を表示します。ブロック時は非ゼロで終了します。
 - **読みやすいヘルプ:** 短縮版 `anvil help`（Start / Check / Guard / Learn from mistakes / See / Measure ANVIL / Other）と全件表示 `anvil help --all`。
-- **実際のエージェントのプルリクエストで測った誤検知の削減:** 5 つの AI コーディングエージェントによるマージ済みプルリクエスト 169 件を再実行し、ANVIL のテスト整合性チェックに 7 種類の誤検知を見つけました。すべて修正済みで、チートスイートは引き続き 172/172 を検出します。
+- **実際のエージェントのプルリクエストで測った誤検知の削減:** 5 つの AI コーディングエージェントによるマージ済みプルリクエスト 169 件を再実行し、ANVIL のテスト整合性チェックに 7 種類の誤検知を見つけました。すべて修正済みで、チートスイートは引き続き 172/172 を検出します。（[調査](../agent-pr-study.md)）
+- **`gate --since` がテストも確認するように:** ブランチにコミットされたテストのスキップや弱められたアサーションは、これまで `gate --since` と Action の `since` 入力を通過していました。現在はどちらもベースに対してテスト整合性チェックを実行します（[変更点](../guides/upgrading-to-3.md)）。
 - **再現可能なドキュメント整理:** ページ数を削減し、履歴資料を `docs/archive/` へ整理。すべての数値をリポジトリ内のスクリプトに紐づけました。
 
 ## 数値
@@ -92,6 +93,7 @@ npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm ins
 | リクエスト追跡の精度 | 実プロジェクト 21 件で新規検出 0 件 | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
 | ミューテーションスコア（リクエスト追跡） | 81% | [docs/releases/v2.10.0.md](../releases/v2.10.0.md) |
 | AI コミット調査（MCP 3 リポジトリ） | テスト変更コミットのうち AI マーク付き 100/839（11.9%）、非マーク 204/880（23.2%）にフラグ（計 AI マーク 1,271 件、非マーク 1,984 件） | [docs/ai-commit-study.md](../ai-commit-study.md) |
+| 実際の AI エージェントのプルリクエスト | 5 エージェントのマージ済み PR 169 件を再実行し全フラグを確認: 明確なテストのごまかしはなし、要確認 1 件、誤検知 7 種類を発見して修正 | [docs/agent-pr-study.md](../agent-pr-study.md) |
 
 ## 仕組み
 
@@ -118,9 +120,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v2.10.0
+        uses: AdityaaaTiwari/ANVIL@v3.0.0
         with:
-          version: v2.10.0
+          version: v3.0.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json
