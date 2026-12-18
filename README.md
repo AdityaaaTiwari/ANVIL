@@ -46,14 +46,14 @@ ANVIL loop loop-20261130052224-78942e — ⚠ needs-review
 **Weakened assertion** (detected when strict assertions are replaced with loose checks):
 
 ```text
-⚠ weakened-assertion: tests/total.test.ts — expect(total).toBe(4) replaced with expect(total).toBeDefined()
+✗ ANVIL-INTEGRITY tests/total.test.ts: weakened-test: 1 assertion(s) replaced with a weaker matcher
 ```
 
 **SQL injection through a helper** (WebGoat lesson 2, from [docs/vuln-app-recall.md](docs/vuln-app-recall.md)):
 
 ```text
-✗ ANVIL-R007 (high) — WebGoat passes the request parameter to injectableQuery(query),
-  which executes it via executeQuery / executeUpdate. Caught on the line that runs the query.
+- **HIGH ANVIL-R007** — `SqlInjectionLesson2.java:49`: SQL statement built from a string with values in it
+  Evidence: `ResultSet results = statement.executeQuery(query); — request value 'query' (SqlInjectionLesson2.java:42) via completed() → injectableQuery()`
 ```
 
 ## Quick start
@@ -77,7 +77,7 @@ Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub
 
 - **One command to start (`anvil check`):** checks your branch against `main` and prints at most 5 problems, each with a fix. Exits non-zero when blocked.
 - **Readable help:** short `anvil help` grouped by Start, Check, Guard, Learn from mistakes, See, Measure ANVIL, and Other (`anvil help --all` lists everything).
-- **One-command false-positive reports (`anvil feedback 1`):** opens a prefilled issue URL with no source code or file paths sent by default.
+- **Fewer false alarms, measured on real agent pull requests:** replaying 169 merged pull requests by five AI coding agents found seven kinds of false alarm in ANVIL's test-integrity check. All are fixed, and the cheat suite still catches 172/172.
 - **Clean, reproducible docs:** fewer pages, archived history in `docs/archive/`, and every number traced to a script in the repo.
 
 ## The numbers

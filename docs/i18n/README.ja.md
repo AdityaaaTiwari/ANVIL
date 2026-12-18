@@ -46,14 +46,14 @@ ANVIL loop loop-20261130052224-78942e — ⚠ needs-review
 **弱体化されたアサーション**（厳密なチェックが緩いチェックに置換された場合）:
 
 ```text
-⚠ weakened-assertion: tests/total.test.ts — expect(total).toBe(4) replaced with expect(total).toBeDefined()
+✗ ANVIL-INTEGRITY tests/total.test.ts: weakened-test: 1 assertion(s) replaced with a weaker matcher
 ```
 
 **ヘルパー経由の SQL インジェクション**（WebGoat レッスン 2、[docs/vuln-app-recall.md](../vuln-app-recall.md) より）:
 
 ```text
-✗ ANVIL-R007 (high) — WebGoat passes the request parameter to injectableQuery(query),
-  which executes it via executeQuery / executeUpdate. Caught on the line that runs the query.
+- **HIGH ANVIL-R007** — `SqlInjectionLesson2.java:49`: SQL statement built from a string with values in it
+  Evidence: `ResultSet results = statement.executeQuery(query); — request value 'query' (SqlInjectionLesson2.java:42) via completed() → injectableQuery()`
 ```
 
 ## クイックスタート
@@ -77,7 +77,7 @@ npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm ins
 
 - **1 コマンドで開始（`anvil check`）:** ブランチを `main` と比較し、最大 5 件の問題と修正案を表示します。ブロック時は非ゼロで終了します。
 - **読みやすいヘルプ:** 短縮版 `anvil help`（Start / Check / Guard / Learn from mistakes / See / Measure ANVIL / Other）と全件表示 `anvil help --all`。
-- **1 コマンドで誤検知報告（`anvil feedback 1`）:** デフォルトではソースコードやファイルパスを含めない入力済み GitHub issue URL を生成します。
+- **実際のエージェントのプルリクエストで測った誤検知の削減:** 5 つの AI コーディングエージェントによるマージ済みプルリクエスト 169 件を再実行し、ANVIL のテスト整合性チェックに 7 種類の誤検知を見つけました。すべて修正済みで、チートスイートは引き続き 172/172 を検出します。
 - **再現可能なドキュメント整理:** ページ数を削減し、履歴資料を `docs/archive/` へ整理。すべての数値をリポジトリ内のスクリプトに紐づけました。
 
 ## 数値

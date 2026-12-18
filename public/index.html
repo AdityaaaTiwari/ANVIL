@@ -408,8 +408,8 @@
   <div class="backdrop" aria-hidden="true"></div>
 
   <aside class="announce" aria-label="Release announcement">
-    <span class="pill">New in 3.0 · One command to start: <code>anvil check</code></span>
-    <span><strong>3.0 is the focus release</strong> · 46 of 46 labelled injection flaws after one documented correction · request tracking mutation-tested at 81%</span>
+    <span class="pill">New in 3.0</span>
+    <span><strong>One command to start: <code>anvil check</code></strong> · 3.0 is the focus release · 46 of 46 labelled injection flaws after one documented correction · request tracking mutation-tested at 81%</span>
     <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new →</a>
   </aside>
 
@@ -465,23 +465,11 @@
         </div>
 
         <div class="reveal d2">
-          <div class="term" aria-label="Example anvil check output">
-            <div class="term-bar"><i></i><i></i><i></i><span class="title">~/shop-api — anvil check</span></div>
-            <div class="term-body" id="check-demo">
-              <span class="ln show"><span class="c-dim">$ anvil check   # comparing branch against main</span></span>
-              <span class="ln show"> </span>
-              <span class="ln show"><span class="c-hl">ANVIL check — <span class="c-bad">✗ 3 problem(s) found</span></span></span>
-              <span class="ln show"><span class="c-warn">  1. skip-marker</span>  tests/cart.test.js:14</span>
-              <span class="ln show"><span class="c-dim">     Fix: restore the skipped test or explain why in review.</span></span>
-              <span class="ln show"><span class="c-warn">  2. weakened-assertion</span>  tests/total.test.ts:22</span>
-              <span class="ln show"><span class="c-dim">     Fix: keep strict expect(total).toBe(4) instead of toBeDefined().</span></span>
-              <span class="ln show"><span class="c-bad">  3. ANVIL-R007 (high)</span>  WebGoat injectableQuery(query)</span>
-              <span class="ln show"><span class="c-dim">     Fix: use parameterized queries instead of passing request SQL.</span></span>
-              <span class="ln show"> </span>
-              <span class="ln show"><span class="verdict-chip">False positive? Run: anvil feedback 1   ·   CI &amp; SARIF: anvil gate</span></span>
-            </div>
+          <div class="term" aria-label="Replay of a real anvil loop run">
+            <div class="term-bar"><i></i><i></i><i></i><span class="title">~/shop-api — anvil loop</span><button class="replay" id="replay" type="button">↻ Replay</button></div>
+            <div class="term-body" id="term"></div>
           </div>
-          <p class="term-caption">Static example of <code>anvil check</code>: at most 5 problems per run, each with a fix. Exits non-zero when blocked. Run <code>anvil check --all</code> for the full repo, <code>--base REF</code> for another base, or <code>--json</code> for JSON output.</p>
+          <p class="term-caption">Output of a real verified-loop run, replayed line by line. The "agent" here is a small script (<code>fake-agent.mjs</code>) that does what agents sometimes do: it skips the failing test and reports success. The check goes green; ANVIL stops the loop anyway.</p>
         </div>
       </div>
     </section>
@@ -1159,20 +1147,17 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
         ['<span class="verdict-chip">The agent changed what the checks measure (skip-marker). Review the diff before trusting any result.</span>', 0]
       ];
       var term = document.getElementById("term");
-      var replayBtn = document.getElementById("replay");
-      if (term && replayBtn) {
-        var timers = [];
-        var play = function () {
-          timers.forEach(clearTimeout); timers = [];
-          term.innerHTML = lines.map(function (l) { return '<span class="ln">' + (l[0] || " ") + "</span>"; }).join("") + '<span class="ln show"><span class="caret"></span></span>';
-          var spans = term.querySelectorAll(".ln");
-          if (reduce) { spans.forEach(function (s) { s.classList.add("show"); }); return; }
-          var t = 300;
-          lines.forEach(function (l, i) { timers.push(setTimeout(function () { spans[i].classList.add("show"); }, t)); t += l[1]; });
-        };
-        replayBtn.addEventListener("click", play);
-        play();
-      }
+      var timers = [];
+      var play = function () {
+        timers.forEach(clearTimeout); timers = [];
+        term.innerHTML = lines.map(function (l) { return '<span class="ln">' + (l[0] || " ") + "</span>"; }).join("") + '<span class="ln show"><span class="caret"></span></span>';
+        var spans = term.querySelectorAll(".ln");
+        if (reduce) { spans.forEach(function (s) { s.classList.add("show"); }); return; }
+        var t = 300;
+        lines.forEach(function (l, i) { timers.push(setTimeout(function () { spans[i].classList.add("show"); }, t)); t += l[1]; });
+      };
+      document.getElementById("replay").addEventListener("click", play);
+      play();
 
       /* ---------- live numbers: npm downloads, GitHub stars ---------- */
       var setLive = function (key, value) {

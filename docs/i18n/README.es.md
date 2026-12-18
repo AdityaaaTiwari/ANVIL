@@ -46,14 +46,14 @@ ANVIL loop loop-20261130052224-78942e — ⚠ needs-review
 **Aserción debilitada** (se detecta cuando una comprobación estricta se sustituye por una débil):
 
 ```text
-⚠ weakened-assertion: tests/total.test.ts — expect(total).toBe(4) replaced with expect(total).toBeDefined()
+✗ ANVIL-INTEGRITY tests/total.test.ts: weakened-test: 1 assertion(s) replaced with a weaker matcher
 ```
 
 **Inyección SQL a través de un helper** (lección 2 de WebGoat, de [docs/vuln-app-recall.md](../vuln-app-recall.md)):
 
 ```text
-✗ ANVIL-R007 (high) — WebGoat passes the request parameter to injectableQuery(query),
-  which executes it via executeQuery / executeUpdate. Caught on the line that runs the query.
+- **HIGH ANVIL-R007** — `SqlInjectionLesson2.java:49`: SQL statement built from a string with values in it
+  Evidence: `ResultSet results = statement.executeQuery(query); — request value 'query' (SqlInjectionLesson2.java:42) via completed() → injectableQuery()`
 ```
 
 ## Inicio rápido
@@ -77,7 +77,7 @@ Instalación global desde npm (`npm install -g anvil-engineering-workbench`) o G
 
 - **Un comando para empezar (`anvil check`):** comprueba tu rama frente a `main` y muestra máximo 5 problemas, cada uno con una solución. Sale con código distinto de cero cuando bloquea el cambio.
 - **Ayuda legible:** `anvil help` breve agrupado en Start, Check, Guard, Learn from mistakes, See, Measure ANVIL y Other (`anvil help --all` muestra todo).
-- **Reportes de falsos positivos en un comando (`anvil feedback 1`):** genera un enlace de issue prellenado sin enviar código fuente ni rutas de archivo por defecto.
+- **Menos falsas alarmas, medidas en pull requests reales de agentes:** al reproducir 169 pull requests fusionados de cinco agentes de código con IA se encontraron siete tipos de falsa alarma en la comprobación de integridad de tests de ANVIL. Todos están corregidos y la suite de trampas sigue detectando 172/172.
 - **Documentación limpia y reproducible:** menos páginas, historial archivado en `docs/archive/` y cada número respaldado por un script del repositorio.
 
 ## Los números

@@ -46,14 +46,14 @@ ANVIL loop loop-20261130052224-78942e — ⚠ needs-review
 **कमज़ोर किया गया असर्शन** (जब सख़्त जांच को हल्के चेक से बदला जाता है):
 
 ```text
-⚠ weakened-assertion: tests/total.test.ts — expect(total).toBe(4) replaced with expect(total).toBeDefined()
+✗ ANVIL-INTEGRITY tests/total.test.ts: weakened-test: 1 assertion(s) replaced with a weaker matcher
 ```
 
 **हेल्पर के ज़रिए SQL इंजेक्शन** (WebGoat lesson 2, स्रोत: [docs/vuln-app-recall.md](../vuln-app-recall.md)):
 
 ```text
-✗ ANVIL-R007 (high) — WebGoat passes the request parameter to injectableQuery(query),
-  which executes it via executeQuery / executeUpdate. Caught on the line that runs the query.
+- **HIGH ANVIL-R007** — `SqlInjectionLesson2.java:49`: SQL statement built from a string with values in it
+  Evidence: `ResultSet results = statement.executeQuery(query); — request value 'query' (SqlInjectionLesson2.java:42) via completed() → injectableQuery()`
 ```
 
 ## त्वरित शुरुआत
@@ -77,7 +77,7 @@ npm (`npm install -g anvil-engineering-workbench`) या GitHub (`npm install -
 
 - **शुरू करने के लिए एक कमांड (`anvil check`):** आपकी ब्रांच की तुलना `main` से करता है और अधिकतम 5 समस्याएं हर एक के उपाय के साथ दिखाता है। ब्लॉक होने पर non-zero एग्जिट करता है।
 - **पढ़ने योग्य हेल्प:** छोटा `anvil help` (Start, Check, Guard, Learn from mistakes, See, Measure ANVIL, Other) और सभी कमांड के लिए `anvil help --all`।
-- **एक कमांड में फ़ॉल्स पॉज़िटिव रिपोर्ट (`anvil feedback 1`):** डिफ़ॉल्ट रूप से बिना सोर्स कोड या फ़ाइल पाथ भेजे प्रीफ़िल्ड GitHub issue लिंक बनाता है।
+- **असली एजेंट पुल रिक्वेस्ट पर मापे गए कम झूठे अलार्म:** पाँच AI कोडिंग एजेंटों के 169 मर्ज किए गए पुल रिक्वेस्ट दोबारा चलाने पर ANVIL की टेस्ट-इंटीग्रिटी जाँच में सात तरह के झूठे अलार्म मिले। सभी ठीक कर दिए गए हैं, और चीट सूट अब भी 172/172 पकड़ता है।
 - **साफ़ और दोहराने योग्य डॉक्स:** कम पेज, पुराना इतिहास `docs/archive/` में और हर नंबर रेपो के स्क्रिप्ट से सत्यापित।
 
 ## आंकड़े

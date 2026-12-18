@@ -46,14 +46,14 @@ ANVIL loop loop-20261130052224-78942e — ⚠ needs-review
 **被弱化的断言**（严格断言被替换为宽松检查）：
 
 ```text
-⚠ weakened-assertion: tests/total.test.ts — expect(total).toBe(4) replaced with expect(total).toBeDefined()
+✗ ANVIL-INTEGRITY tests/total.test.ts: weakened-test: 1 assertion(s) replaced with a weaker matcher
 ```
 
 **经由辅助函数的 SQL 注入**（WebGoat 第 2 课，见 [docs/vuln-app-recall.md](../vuln-app-recall.md)）：
 
 ```text
-✗ ANVIL-R007 (high) — WebGoat passes the request parameter to injectableQuery(query),
-  which executes it via executeQuery / executeUpdate. Caught on the line that runs the query.
+- **HIGH ANVIL-R007** — `SqlInjectionLesson2.java:49`: SQL statement built from a string with values in it
+  Evidence: `ResultSet results = statement.executeQuery(query); — request value 'query' (SqlInjectionLesson2.java:42) via completed() → injectableQuery()`
 ```
 
 ## 快速开始
@@ -77,7 +77,7 @@ anvil history . --commits 200
 
 - **一条命令开始（`anvil check`）：** 检查当前分支相对 `main` 的改动，最多打印 5 个问题并附修复建议，阻断时返回非零退出码。
 - **易读的帮助界面：** 精简的 `anvil help` 按 Start、Check、Guard、Learn from mistakes、See、Measure ANVIL 和 Other 分组（`anvil help --all` 列出全部命令）。
-- **一条命令报告误报（`anvil feedback 1`）：** 生成预填的 GitHub issue 链接，默认不包含源码和文件路径。
+- **在真实智能体 PR 上测得更少误报：** 重放五个 AI 编码智能体的 169 个已合并拉取请求，发现 ANVIL 测试完整性检查中的七类误报。现已全部修复，作弊测试集仍能捕获 172/172。
 - **精简且可复现的文档：** 减少页面数量，历史文档归档至 `docs/archive/`，每个数字均可追溯到仓库脚本。
 
 ## 数据表现

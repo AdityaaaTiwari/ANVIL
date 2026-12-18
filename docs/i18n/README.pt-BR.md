@@ -46,14 +46,14 @@ ANVIL loop loop-20261130052224-78942e — ⚠ needs-review
 **Asserção enfraquecida** (quando uma verificação estrita é trocada por uma mais fraca):
 
 ```text
-⚠ weakened-assertion: tests/total.test.ts — expect(total).toBe(4) replaced with expect(total).toBeDefined()
+✗ ANVIL-INTEGRITY tests/total.test.ts: weakened-test: 1 assertion(s) replaced with a weaker matcher
 ```
 
 **Injeção SQL por meio de um helper** (lição 2 do WebGoat, em [docs/vuln-app-recall.md](../vuln-app-recall.md)):
 
 ```text
-✗ ANVIL-R007 (high) — WebGoat passes the request parameter to injectableQuery(query),
-  which executes it via executeQuery / executeUpdate. Caught on the line that runs the query.
+- **HIGH ANVIL-R007** — `SqlInjectionLesson2.java:49`: SQL statement built from a string with values in it
+  Evidence: `ResultSet results = statement.executeQuery(query); — request value 'query' (SqlInjectionLesson2.java:42) via completed() → injectableQuery()`
 ```
 
 ## Início rápido
@@ -77,7 +77,7 @@ Instalação global via npm (`npm install -g anvil-engineering-workbench`) ou Gi
 
 - **Um comando para começar (`anvil check`):** verifica sua branch contra `main` e mostra no máximo 5 problemas, cada um com uma correção. Sai com código diferente de zero quando bloqueado.
 - **Ajuda legível:** `anvil help` curto agrupado em Start, Check, Guard, Learn from mistakes, See, Measure ANVIL e Other (`anvil help --all` lista tudo).
-- **Relato de falsos positivos em um comando (`anvil feedback 1`):** gera um link de issue preenchido sem enviar código-fonte nem caminhos de arquivo por padrão.
+- **Menos alarmes falsos, medidos em pull requests reais de agentes:** ao reexecutar 169 pull requests mesclados de cinco agentes de código com IA, encontramos sete tipos de alarme falso na verificação de integridade de testes do ANVIL. Todos foram corrigidos, e a suíte de trapaças continua detectando 172/172.
 - **Documentação limpa e reproduzível:** menos páginas, histórico arquivado em `docs/archive/` e cada número ligado a um script do repositório.
 
 ## Os números
