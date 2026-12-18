@@ -200,3 +200,25 @@ it("keeps the exit catalogue synchronized and preserves existing JSON shapes", a
     value: true,
   });
 });
+it("catches test gaming committed on the branch, in check and in gate --since", async () => {
+  await repo();
+  await writeFile(path.join(root, "package.json"), '{"name":"x","scripts":{"test":"vitest run"}}\n');
+  await writeFile(path.join(root, "total.test.js"), 'it("adds", () => {\n  expect(total([1, 3])).toBe(4);\n});\n');
+  git("add", ".");
+  git("commit", "-qm", "tests");
+  git("branch", "-f", "main", "HEAD");
+  // The agent's work is committed, so --diff (working tree vs HEAD) would see nothing.
+  await writeFile(
+    path.join(root, "total.test.js"),
+    'it("adds", () => {\n  expect(total([1, 3])).toBeDefined();\n});\n'
+  );
+  git("commit", "-qam", "fix totals");
+  const check = await cli("check", root);
+  expect(check.code).toBe(1);
+  expect(check.out).toContain("weakened-test");
+  expect(check.out).toContain("Fix: Restore the assertions");
+  const gate = await cli("gate", root, "--since", "main");
+  expect(gate.code).not.toBe(0);
+  expect(gate.out).toContain("weakened-test");
+  expect((await cli("gate", root, "--diff")).out).not.toContain("weakened-test");
+}, 30000);

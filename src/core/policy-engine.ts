@@ -451,9 +451,10 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   const allFindings: NormalizedFinding[] = [];
   const integrityMode = effectivePolicy.integrity ?? "block";
 
-  if (effectivePolicy.quality?.diffOnly && integrityMode !== "off") {
+  // --diff checks uncommitted work against HEAD; --since <base> checks everything since that base, commits included.
+  if ((effectivePolicy.quality?.diffOnly || options.since) && integrityMode !== "off") {
     try {
-      const { issues } = await checkWorkingTreeIntegrity(targetPath);
+      const { issues } = await checkWorkingTreeIntegrity(targetPath, options.since ?? "HEAD");
       for (const issue of issues) {
         if (SCOPE_KINDS.has(issue.kind)) {
           warnings.push(`Advisory ANVIL-INTEGRITY (${issue.kind}) in ${issue.file}: ${issue.detail}`);

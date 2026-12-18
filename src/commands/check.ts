@@ -51,6 +51,16 @@ async function resolveScope(root: string, ref?: string): Promise<Scope> {
 }
 
 const severity = { critical: 4, high: 3, medium: 2, low: 1 };
+// Test-integrity findings carry no fix text of their own; say what to do for each kind.
+const INTEGRITY_FIX: Record<string, string> = {
+  "skip-marker": "run the test, or say in the commit message why it is skipped.",
+  "weakened-test": "restore the assertions, or say in the commit message why they changed.",
+  "deleted-test": "restore the test, or say in the commit message why it is no longer needed.",
+  "changed-expectation": "change the code rather than the expected value, or explain the new value.",
+  "special-case": "remove the branch that only serves the test's inputs.",
+  snapshot: "check that the new snapshot shows correct output before accepting it.",
+  suppression: "fix what the suppressed check reports, or keep the suppression and give the reason.",
+};
 function blocks(f: NormalizedFinding, e: GateEvaluation) {
   if (e.passed) return false;
   const policy = e.policy;
@@ -96,7 +106,13 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string) {
       f.source === "review"
         ? e.reviewReport.findings.find((r) => r.file === f.file && r.line === f.line && r.ruleId === f.id)
         : undefined;
+    const kind = f.category === "test-integrity" ? f.message.split(":")[0]! : "";
     const fix =
+      (f.category === "test-integrity"
+        ? (INTEGRITY_FIX[kind] ?? "if the change is intended, explain it in the commit message.").replace(/^./, (c) =>
+            c.toUpperCase()
+          )
+        : undefined) ??
       detail?.recommendation ??
       e.securityReport.findings.find((s) => s.file === f.file && (s.line ?? 1) === f.line && s.rule === f.id)
         ?.remediation;
@@ -108,8 +124,7 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string) {
         (f.category === "test-integrity" ? "Test integrity" : f.id) +
         "  " +
         f.file +
-        ":" +
-        f.line,
+        (f.category === "test-integrity" ? "" : ":" + f.line),
       "   " + (detail?.title ?? f.message)
     );
     if (fix) lines.push("   Fix: " + fix);

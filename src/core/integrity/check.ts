@@ -281,14 +281,19 @@ export async function checkIntegrity(
 export const SCOPE_KINDS = new Set<IntegrityIssue["kind"]>(["ci-workflow", "quality-config", "package-scripts"]);
 
 /** Compare the current working tree against HEAD for diff-scoped gates and stop hooks. */
+/**
+ * Check the working tree against `base` (default HEAD). With a base such as the branch's merge-base, committed
+ * changes on the branch are checked too, not only uncommitted ones.
+ */
 export async function checkWorkingTreeIntegrity(
-  projectPath: string
+  projectPath: string,
+  base = "HEAD"
 ): Promise<{ issues: IntegrityIssue[]; skippedReason?: string }> {
   let root: string;
   let head: string;
   try {
     root = (await git(projectPath, ["rev-parse", "--show-toplevel"])).trim();
-    head = (await git(root, ["rev-parse", "--verify", "--end-of-options", "HEAD^{commit}"])).trim();
+    head = (await git(root, ["rev-parse", "--verify", "--end-of-options", `${base}^{commit}`])).trim();
   } catch {
     return { issues: [], skippedReason: "no-git-head" };
   }
@@ -302,6 +307,7 @@ export async function checkWorkingTreeIntegrity(
     head,
     packageScripts: scriptsOf(pkg),
     checkFiles: new Map(),
+    sinceHead: base !== "HEAD",
   });
   if (!relPrefix) return { issues };
   const prefix = `${relPrefix}/`;
