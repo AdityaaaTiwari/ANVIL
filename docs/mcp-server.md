@@ -59,7 +59,7 @@ Every response includes telemetry in `_meta`:
 
 To receive full AST graphs, all line-level findings, or complete file items, pass `detail: true` to the respective tool.
 
-See [Token Benchmark Results](token-benchmark-results.md) for reproducible, empirical measurements on the ANVIL codebase.
+See [Token Benchmark Results](archive/token-benchmark-results.md) for reproducible, empirical measurements on the ANVIL codebase.
 
 ---
 

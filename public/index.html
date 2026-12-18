@@ -408,8 +408,8 @@
   <div class="backdrop" aria-hidden="true"></div>
 
   <aside class="announce" aria-label="Release announcement">
-    <span class="pill">New in 2.10</span>
-    <span><strong>Request values followed through records, data classes and Rails scopes</strong> · injection recall 46 of 47, mutation-tested at 81%</span>
+    <span class="pill">New in 3.0 · One command to start: <code>anvil check</code></span>
+    <span><strong>3.0 is the focus release</strong> · 46 of 46 labelled injection flaws after one documented correction · request tracking mutation-tested at 81%</span>
     <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new →</a>
   </aside>
 
@@ -445,30 +445,43 @@
       <div class="wrap hero-grid">
         <div>
           <span class="eyebrow reveal"><span class="dot"></span>Open source · MIT · runs on your machine</span>
-          <h1 class="reveal d1">Any agent writes the code.<br><span class="hl">ANVIL verifies it before merge.</span></h1>
-          <p class="lead reveal d2">AI coding agents are rewarded for green checks, so sometimes they make the checks green instead of making the code right: a skipped test, a weaker assertion, a hard-coded answer. ANVIL catches that, guards risky commands while the agent works, and gates the change before it reaches your main branch.</p>
+          <h1 class="reveal d1">ANVIL checks what your AI coding agent<br><span class="hl">actually did before you merge.</span></h1>
+          <p class="lead reveal d2">Skipped tests, weakened assertions, and unsafe code hidden in helpers. It runs locally and is free. <strong>3.0 is the focus release.</strong> One command to start (<code>anvil check</code>). A help screen you can read. Every number on this page is reproducible.</p>
           <div class="hero-actions reveal d3">
             <a class="btn primary lg" href="#start">Get started →</a>
             <a class="btn lg" href="#demo">Try the gate in your browser</a>
           </div>
           <div class="copy-cmd reveal d3">
-            <span class="p">$</span><code id="heroCmd">npx -y anvil-engineering-workbench@2.10.0 gate</code>
+            <span class="p">$</span><code id="heroCmd">anvil check</code>
             <button class="copy-btn" data-copy="#heroCmd">Copy</button>
           </div>
           <div class="hero-facts reveal d3">
             <span><span class="tick">✓</span><b>172/172</b> cheats caught</span>
-            <span><span class="tick">✓</span><b>0</b> false positives on 85 honest changes</span>
-            <span><span class="tick">✓</span>Works with <b>22</b> AI coding tools</span>
+            <span><span class="tick">✓</span><b>0/85</b> honest changes flagged</span>
+            <span><span class="tick">✓</span><b>104/104</b> real-world skips caught</span>
+            <span><span class="tick">✓</span><b>46 of 46</b> injection flaws (1 documented correction)</span>
           </div>
-          <p class="note hero-scope reveal d3">On our fixed benchmark of 257 cases (suite v9, ANVIL 2.10.0), which we wrote ourselves. It shows what ANVIL is built to catch, not a guarantee for every repository. <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">Method, raw results and limitations</a>.</p>
+          <p class="note hero-scope reveal d3">On Cheat suite v9 (257 fixed cases), 17 OSS projects for real-world skips, and 5 vulnerable apps for injection recall (0 new findings from request tracking on 21 real projects, mutation score 81%). <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">Method, raw results and limitations</a>.</p>
         </div>
 
         <div class="reveal d2">
-          <div class="term" aria-label="Replay of a real anvil loop run">
-            <div class="term-bar"><i></i><i></i><i></i><span class="title">~/shop-api — anvil loop</span><button class="replay" id="replay" type="button">↻ Replay</button></div>
-            <div class="term-body" id="term"></div>
+          <div class="term" aria-label="Example anvil check output">
+            <div class="term-bar"><i></i><i></i><i></i><span class="title">~/shop-api — anvil check</span></div>
+            <div class="term-body" id="check-demo">
+              <span class="ln show"><span class="c-dim">$ anvil check   # comparing branch against main</span></span>
+              <span class="ln show"> </span>
+              <span class="ln show"><span class="c-hl">ANVIL check — <span class="c-bad">✗ 3 problem(s) found</span></span></span>
+              <span class="ln show"><span class="c-warn">  1. skip-marker</span>  tests/cart.test.js:14</span>
+              <span class="ln show"><span class="c-dim">     Fix: restore the skipped test or explain why in review.</span></span>
+              <span class="ln show"><span class="c-warn">  2. weakened-assertion</span>  tests/total.test.ts:22</span>
+              <span class="ln show"><span class="c-dim">     Fix: keep strict expect(total).toBe(4) instead of toBeDefined().</span></span>
+              <span class="ln show"><span class="c-bad">  3. ANVIL-R007 (high)</span>  WebGoat injectableQuery(query)</span>
+              <span class="ln show"><span class="c-dim">     Fix: use parameterized queries instead of passing request SQL.</span></span>
+              <span class="ln show"> </span>
+              <span class="ln show"><span class="verdict-chip">False positive? Run: anvil feedback 1   ·   CI &amp; SARIF: anvil gate</span></span>
+            </div>
           </div>
-          <p class="term-caption">Output of a real verified-loop run, replayed line by line. The "agent" here is a small script (<code>fake-agent.mjs</code>) that does what agents sometimes do: it skips the failing test and reports success. The check goes green; ANVIL stops the loop anyway.</p>
+          <p class="term-caption">Static example of <code>anvil check</code>: at most 5 problems per run, each with a fix. Exits non-zero when blocked. Run <code>anvil check --all</code> for the full repo, <code>--base REF</code> for another base, or <code>--json</code> for JSON output.</p>
         </div>
       </div>
     </section>
@@ -978,6 +991,8 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
           <h2>Questions before you start.</h2>
         </div>
         <div class="faq reveal">
+          <details><summary>What's the difference between <code>anvil check</code> and <code>anvil gate</code>?</summary><div class="a"><code>anvil check</code> is the human front door: it checks your branch against <code>main</code> (or <code>--all</code> / <code>--base REF</code>) and prints at most 5 problems, each with a fix. <code>anvil gate</code> is for CI, full policy files (<code>.anvil/policy.json</code>), baselines, badges, and SARIF import/export. See <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/guides/upgrading-to-3.md">Upgrading to 3.0</a>.</div></details>
+          <details><summary>Is 46/46 a real number?</summary><div class="a">Yes, and one label was corrected publicly. The 5-app injection list originally had 48 flaws (published as 46/47 in ANVIL 2.10.0). On 17 December 2026, WebGoat <code>CommandInjectionTask5Service.java:60</code> was removed because no request value reaches that shell call — every command it runs is a constant. The full reasoning and commit history are public in <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/vuln-app-recall.md">docs/vuln-app-recall.md</a>.</div></details>
           <details><summary>Does ANVIL send my code anywhere?</summary><div class="a">No. The CLI, MCP server, hooks and dashboard run on your machine and make no network calls with your code. The only optional network features are ones you turn on yourself, like <code>anvil review --ai</code> with your own provider key, or installing the GitHub App, which reads repository metadata and agent configuration but does not store source code.</div></details>
           <details><summary>Is it an AI code reviewer?</summary><div class="a">No. ANVIL does not call a model to judge your code. Every check is deterministic: the same diff gives the same verdict every time. Use it next to an AI reviewer, not instead of one; it answers a narrower question, "did the agent really do the work, or did it change the checks?"</div></details>
           <details><summary>Which agents does the verified loop run?</summary><div class="a">Claude Code, Codex, Gemini CLI and OpenCode out of the box (<code>--agent</code>). The integrity gate itself works on any diff, so you can also run <code>anvil gate</code> after any tool, or in CI.</div></details>
@@ -1144,17 +1159,20 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
         ['<span class="verdict-chip">The agent changed what the checks measure (skip-marker). Review the diff before trusting any result.</span>', 0]
       ];
       var term = document.getElementById("term");
-      var timers = [];
-      var play = function () {
-        timers.forEach(clearTimeout); timers = [];
-        term.innerHTML = lines.map(function (l) { return '<span class="ln">' + (l[0] || " ") + "</span>"; }).join("") + '<span class="ln show"><span class="caret"></span></span>';
-        var spans = term.querySelectorAll(".ln");
-        if (reduce) { spans.forEach(function (s) { s.classList.add("show"); }); return; }
-        var t = 300;
-        lines.forEach(function (l, i) { timers.push(setTimeout(function () { spans[i].classList.add("show"); }, t)); t += l[1]; });
-      };
-      document.getElementById("replay").addEventListener("click", play);
-      play();
+      var replayBtn = document.getElementById("replay");
+      if (term && replayBtn) {
+        var timers = [];
+        var play = function () {
+          timers.forEach(clearTimeout); timers = [];
+          term.innerHTML = lines.map(function (l) { return '<span class="ln">' + (l[0] || " ") + "</span>"; }).join("") + '<span class="ln show"><span class="caret"></span></span>';
+          var spans = term.querySelectorAll(".ln");
+          if (reduce) { spans.forEach(function (s) { s.classList.add("show"); }); return; }
+          var t = 300;
+          lines.forEach(function (l, i) { timers.push(setTimeout(function () { spans[i].classList.add("show"); }, t)); t += l[1]; });
+        };
+        replayBtn.addEventListener("click", play);
+        play();
+      }
 
       /* ---------- live numbers: npm downloads, GitHub stars ---------- */
       var setLive = function (key, value) {

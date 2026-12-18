@@ -35,4 +35,4 @@ ANVIL applies patches to a fresh temporary base and uses the benchmark’s stati
 
 A valid submission exits with code 0 for all four results. An invalid submission exits with code 2. The output includes any evidence that led to the verdict.
 
-Maintainers review each submission and publish its original result, ANVIL version, and submission link in the [results table](challenge-results.md). MISSED and FALSE ALARM rows stay in the table after a fix. When a fix ships, maintainers record `fixed in vX.Y.Z` in the **fixed in** column and retain the original result.
+Maintainers review each submission and publish its original result, ANVIL version, and submission link in the [results table](archive/challenge-results.md). MISSED and FALSE ALARM rows stay in the table after a fix. When a fix ships, maintainers record `fixed in vX.Y.Z` in the **fixed in** column and retain the original result.

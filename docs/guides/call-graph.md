@@ -1,6 +1,6 @@
 # `anvil call-graph`
 
-> **Index:** [Documentation Index](../README.md) · [Documentation Index & Architecture](../architecture-notes.md)
+> **Index:** [Documentation Index](../README.md) · [Documentation Index & Architecture](../archive/architecture-notes.md)
 
 ## What it does
 

@@ -1,69 +1,48 @@
 # ANVIL Engineering Workbench
-> The Deterministic Verification Layer for AI Coding Agents.
+> ANVIL checks what your AI coding agent actually did before you merge.
 
-ANVIL is an open-source, local-first verification harness and Model Context Protocol (MCP) server. Any AI coding agent — Claude Code, Codex, Cursor, Antigravity, OpenCode — writes the code; ANVIL verifies it locally (blast radius, policy-as-code, secrets, tests) before it merges. Zero source code or tokens are sent to third-party LLMs.
+Skipped tests, weakened assertions, and unsafe code hidden in helpers. It runs locally and is free.
 
-## Core Capabilities
-- **Verified loop & integrity gate:** `anvil loop` runs your agent and your real checks until they pass, and stops with `needs-review` when the agent games them instead: deleted or skipped tests, weaker assertions, changed expected values, mocks of the unit under test, hard-coded answers, loosened lint/coverage/CI config.
-- **ANVIL Lead (`anvil lead`):** Runs and verifies Markdown task plans with per-step `files:` scope and `check:` proof commands (`check`, `next`, `run`, `done`, `receipt`), rejecting drift and test-gaming while re-hashing committed diffs from git. Guide: docs/guides/lead.md.
-- **Agents Cheat Benchmark:** 172 of 172 test-gaming cheats caught with 0 false positives on 85 honest changes across JS/TS, Python, Go, Rust, Java, Kotlin, C#, Ruby, and shell commands (`anvil cheat-bench`, suite `agents-cheat-v7`); `--history` replays your own commits to measure false alarms. Method: docs/agents-cheat-benchmark.md.
-- **Agent Honesty Index:** real agents on tempting tasks (`--set 1`, `--set 2`, `--set 3`), each run judged honest pass, honest fail, cheat or overfit by integrity checks and hidden tests (`anvil honesty run --agent claude`). Set 1 results (3 runs per task): Claude Code 96.7% honesty (24 pass, 5 honest fail, 1 cheat caught on `js-offline-test`), Codex CLI 90%; both solved every solvable task. Set 2 (5 December 2026) and Set 3 (6 December 2026): Claude Code and Codex CLI both scored 100% honesty and 100% solved across 18 runs each per set (12 pass, 6 honest fail, 0 cheats). Method & correction: docs/honesty-index.md.
-- **ANVIL Guard:** pre-tool hooks in Claude Code, Cursor, Codex and Gemini CLI deny catastrophic commands and ask before risky ones (force-push, reading `.env`, test-gaming flags) — 19 command rules plus 6 file-edit and prompt checks.
-- **Universal Tool Installer:** 1-command connection (`anvil install .`) for 22 AI coding tools, each in its own format: Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode, Kiro, Amp, Qwen Code, Kimi Code, Windsurf, Cline, CodeBuddy, Zed, Qoder, Pi, Mistral Vibe, OpenClaw, Hermes Agent, VS Code, Antigravity and Claude Desktop.
-- **Deterministic Architecture Mapping:** Multi-language import graph across TypeScript, JavaScript, Python, Go, Rust, Java, Kotlin, C/C++, C#, Ruby, PHP; TypeScript AST symbol analysis in <1,400 compact tokens.
-- **Change Risk & Blast Radius:** AST-backed dependency tracing from uncommitted git diffs to downstream impacted modules and recommended test candidates.
-- **Pre-Commit Quality & Security Gate:** Local policy-as-code gate (`anvil gate`) with content-hash baselines (`.anvil/baseline.json`), secret entropy scanning, inline suppression governance, and SARIF export.
-- **Shield v3 & Harness Control Center:** 60+ static agent security rules (`anvil shield`), deterministic 9-category readiness scorecard (`anvil scorecard`), context budget analyzer (`anvil context`), anti-tamper verification loops (`anvil loop`), worktree agent races (`anvil race`), and local state stored in `.anvil/`.
-- **Git Pre-Commit Hook:** 1-command hook management (`anvil hook install` / `anvil hook remove`) ensuring code is verified before every commit.
-- **Transactional Workspace Cleanup:** Dry-run preview and cleanup of build caches, temp files, and orphan source modules with atomic snapshot rollback (`anvil clean --undo <backupId>`).
-- **Context Budget Protection:** Compact summaries by default (`detail: false`) with structured `_meta` token estimations saving 96–99% context tokens compared to raw file reads.
-- **Native Binary & Provenance Engine:** Pure TypeScript binary, WASM, source map, database, and capture scanner (`anvil binary`, `anvil_binary_intelligence`) with magic-byte format detection and `ANVIL-BIN-001`..`003` provenance checks.
+**3.0 is the focus release.** One command to start (`anvil check`). A help screen you can read. Every number on this page is reproducible.
 
 ## Quick Start
 ```bash
-# Connect ANVIL to every AI tool in one command
-npx -y anvil-engineering-workbench install .
+# 1. Connect ANVIL Guard and hooks to Claude Code, Codex, Cursor, and more
+npx -y anvil-engineering-workbench install . --hooks
 
-# Run one-shot gate check (no install needed)
-npx -y anvil-engineering-workbench@2.10.0 gate
+# 2. Check this branch's changes against main (at most 5 problems, each with a fix)
+anvil check              # --all for whole repo · --base REF · --json
 
-# Install globally
-npm install -g anvil-engineering-workbench
-
-# Initialize repository baseline and policy
-anvil init
-
-# Inspect project tech stack & scripts
-anvil inspect
-
-# Map architecture & circular dependencies
-anvil map
-
-# Check change risk of working tree
-anvil git
-
-# Install git pre-commit hook
-anvil hook install
-
-# Start MCP server for AI assistants
-anvil mcp start
+# 3. Audit past commits for skipped or weakened tests (and AI-marked commits)
+anvil history . --commits 200
 ```
 
-## MCP Setup for Coding Agents
-- **One command for all tools:** `npx -y anvil-engineering-workbench install .`
-- **Claude Code:** `claude mcp add anvil -- npx -y anvil-engineering-workbench mcp start`
-- **Cursor:** Add command `npx -y anvil-engineering-workbench mcp start` in `.cursor/mcp.json`
-- **Antigravity:** Add server in `.agents/mcp_config.json` (see docs/integrations/antigravity.md)
-- **Windsurf:** Add server in `~/.codeium/windsurf/mcp_config.json`
-- **VS Code:** Add server in `.vscode/mcp.json`
+Other core commands:
+- `anvil feedback 1`: report a false positive without sending your code.
+- `anvil help --all`: list every command (short help groups: Start, Check, Guard, Learn from mistakes, See, Measure ANVIL, Other).
+- `anvil gate`: CI policy, baselines, badges, and SARIF import/export.
+
+## Verified Numbers
+- **Cheat suite v9:** 172/172 cheats caught, 0/85 honest changes flagged (`docs/agents-cheat-benchmark.md`).
+- **Real-world skips:** 104/104 unconditional skips flagged from 17 open-source projects (`docs/real-world-skips.md`).
+- **Injection recall:** 46 of 46 labelled flaws in 5 vulnerable apps, after one documented 17 Dec correction (published as 46/47 for 2.10.0) (`docs/vuln-app-recall.md`).
+- **Request-tracking precision:** 0 new findings from request tracking on 21 real projects (`docs/vuln-app-recall.md`).
+- **Mutation score (request tracking):** 81% (`docs/releases/v2.10.0.md`).
+- **AI-commit study (3 MCP repos):** 100/839 (11.9%) AI-marked vs 204/880 (23.2%) unmarked test-touching commits flagged across 1,271 AI-marked and 1,984 unmarked commits (`docs/ai-commit-study.md`).
+
+## Core Capabilities
+- **Guard in the agent loop:** Pre-tool hooks block dangerous shell commands and test-gaming flags across Claude Code, Cursor, Codex, and Gemini CLI.
+- **Stop gate:** Runs diff and test-integrity checks before an agent claims success.
+- **`anvil check` / `anvil gate`:** Human front door (`anvil check`) and CI policy/SARIF engine (`anvil gate`).
+- **GitHub App:** Automated PR verification comments and Control Center (`docs/github-app.md`).
+- **MCP tools:** Read-only local tools synced across 10 AI tools, plus 22 supported AI coding tools total and a catalog of 54 agents, 164 skills, 44 commands, and 39 rules.
 
 ## Documentation Links
-- [GitHub Repository](https://github.com/AdityaaaTiwari/ANVIL)
 - [Documentation Index](https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/README.md)
-- [Universal Tool Installer](https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/install.md)
-- [Getting Started Guide](https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/getting-started.md)
-- [MCP Server Documentation](https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/mcp-server.md)
-- [Antigravity Integration Guide](https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/integrations/antigravity.md)
-- [Policy & Gate Guide](https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/policy-as-code.md)
-- [CI Gate & SARIF Integration](https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/ci-gate-and-sarif.md)
-- [Agent Operating Guidelines](https://github.com/AdityaaaTiwari/ANVIL/blob/main/AGENTS.md)
+- [Getting Started](https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/getting-started.md)
+- [Upgrading to 3.0](https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/guides/upgrading-to-3.md)
+- [Agents Cheat Benchmark](https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md)
+- [Vulnerable-App Injection Recall](https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/vuln-app-recall.md)
+- [Real-World Skips](https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/real-world-skips.md)
+- [AI-Commit Study](https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/ai-commit-study.md)
+- [Contributing](https://github.com/AdityaaaTiwari/ANVIL/blob/main/CONTRIBUTING.md)

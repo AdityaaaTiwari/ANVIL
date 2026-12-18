@@ -9,6 +9,21 @@ To maintain code stability and security:
 - **Review First:** All contributions must be submitted as Pull Requests (PRs) from your own fork.
 - **Maintainer Approval:** Every PR requires review and approval from the maintainer (@AdityaaaTiwari) before it can be merged.
 
+## Your first PR in 15 minutes
+
+Start with one of the 6 open [good first issues](https://github.com/AdityaaaTiwari/ANVIL/labels/good%20first%20issue) — most add a framework request source or a focused test:
+
+1. **Clone, install, and run one fast test file:**
+   ```bash
+   git clone https://github.com/<you>/ANVIL.git
+   cd ANVIL
+   npm ci
+   npx vitest run tests/review-taint.test.ts
+   ```
+2. **Find where request sources live:** open `src/core/review-taint.ts` and inspect the `frameworks` sources table (`lines 28–47`). Each entry lists file `extensions` plus `parameter`, `expression`, or `route` patterns for a web framework.
+3. **Add a test:** add a minimal case in `tests/review-taint.test.ts` covering both the unsafe pattern (flagged) and the safe/parameterized pattern (not flagged).
+4. **Commit clearly:** use a concise conventional subject (`feat: ...`, `fix: ...`, `docs: ...`) with no unneeded trailers, run `npm run lint`, and open a PR against `main`.
+
 ## How to Contribute
 
 See the [testing guide](docs/TESTING.md) for the verification layers and how to run them locally.
