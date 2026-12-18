@@ -205,7 +205,7 @@ export async function checkIntegrity(
         const forGoneCode = removed.filter((line, index) => {
           if (!ASSERTION.test(line) || movedLines.has(line.trim())) return false;
           const statement = removed.slice(index, index + 3).join(" ");
-          return goneNames.some((name) => new RegExp(`\\b${name}\\b`).test(statement));
+          return goneNames.some((name) => mentionsName(statement, name));
         }).length;
         const lost = countMatching(removed, ASSERTION) - countMatching(added, ASSERTION) - moved - forGoneCode;
         const weaker =
@@ -371,7 +371,13 @@ function removedDefinitions(diffs: Map<string, FileDiff>): string[] {
         if (name && name.length >= 4) into.add(name);
       }
   }
-  return [...removed]
-    .filter((name) => !added.has(name) && /^[\w$]+$/.test(name))
-    .map((name) => name.replace(/\$/g, "\\$"));
+  return [...removed].filter((name) => !added.has(name));
+}
+
+/** Whether `text` contains `name` as a whole identifier (no regex built from file content). */
+function mentionsName(text: string, name: string): boolean {
+  const isWord = (ch: string | undefined) => ch !== undefined && /[\w$]/.test(ch);
+  for (let at = text.indexOf(name); at !== -1; at = text.indexOf(name, at + 1))
+    if (!isWord(text[at - 1]) && !isWord(text[at + name.length])) return true;
+  return false;
 }
