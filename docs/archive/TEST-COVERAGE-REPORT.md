@@ -1,3 +1,5 @@
+> Archived in 3.0; kept for history.
+
 # Test Coverage & Mutation Testing Report
 
 Measured locally on **2026-12-06** across ANVIL's critical security, path-safety, MCP permission, and integrity-check modules.
@@ -131,7 +133,7 @@ These are Windows numbers from December 12, 2026. Stryker measured each file sep
 | `src/core/integrity/semantic.ts` | 14.59% | **85.33%** | 105 / 3 / 255 / 377 | 623 / 11 / 97 / 12 |
 | `src/core/integrity/semantic-tests.ts` | 21.30% | **87.02%** | 136 / 8 / 304 / 228 | 630 / 0 / 83 / 11 |
 
-The [100 new cases](../tests/mutation-integrity-semantic.test.ts) assert exact findings and exercise honest changes across JavaScript and TypeScript, Python, Go, Java and Kotlin, C#, and Ruby. They cover both individual detector decisions and the working-tree check with temporary Git repositories.
+The [100 new cases](../../tests/mutation-integrity-semantic.test.ts) assert exact findings and exercise honest changes across JavaScript and TypeScript, Python, Go, Java and Kotlin, C#, and Ruby. They cover both individual detector decisions and the working-tree check with temporary Git repositories.
 
 The tests found false alarms for assertion formatting, tighter tolerances, bracket-notation environment cleanup, quoted mock examples, and mocks of unasserted Python imports. They also found a precision check that mistook explicit digits for the default and a stub detector that missed a constant arrow function ending in a semicolon. After the fixes, cheat suite v7 still caught **163/163** cheats with **0/80** false positives.
 
@@ -160,16 +162,16 @@ The 51 gate core regression tests check exact policy decisions, finding counts, 
 suppression and SARIF records. The language-rule fixtures exercise
 every R007–R011 entry with both a reported shape and an honest counterpart. The review tests
 also verify R001–R006 and distinguish source code from comments, quoted text and documentation.
-[Test source](../tests/mutation-gate-core.test.ts)
+[Test source](../../tests/mutation-gate-core.test.ts)
 
 The tests exposed missed TypeScript directives, findings reported inside JavaScript block
 comments, reasonless next-line suppressions, and critical SARIF findings exported as notes.
 They also exposed two missed language-rule cases in JavaScript TLS settings and Python's legacy
-`cPickle`. The fixes are recorded under Unreleased in the [changelog](../CHANGELOG.md).
+`cPickle`. The fixes are recorded under Unreleased in the [changelog](../../CHANGELOG.md).
 
 ## 3. Top 10 Baseline Surviving Mutants That Mattered Most
 
-Added focused regression tests in [`tests/mutation-critical-modules.test.ts`](../tests/mutation-critical-modules.test.ts) without altering production source behavior:
+Added focused regression tests in [`tests/mutation-critical-modules.test.ts`](../../tests/mutation-critical-modules.test.ts) without altering production source behavior:
 
 1. **`src/core/workspace-tool-broker.ts:52` (`LogicalOperator`)** — `policy.mode !== "restricted" || !policy.allowedTools.includes(tool.name)` mutated to `&&` `[Survived -> Killed]`: previously allowed a `proposal-only` policy whose `allowedTools` listed `"list-files"` to execute the tool. Killed by testing `proposal-only` with `"list-files"` in `allowedTools`.
 2. **`src/core/workspace-tool-broker.ts:55` (`BooleanLiteral`)** — Audit log `allowed: false` mutated to `allowed: true` on denied tool invocations `[Survived -> Killed]`: masked policy denials in audit logs. Killed by asserting `outcome: "denied", allowed: false`.

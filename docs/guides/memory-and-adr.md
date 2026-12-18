@@ -1,6 +1,6 @@
 # `anvil memory` and `anvil adr`
 
-> **Index:** [Documentation Index](../README.md) · [Architecture Notes](../architecture-notes.md)
+> **Index:** [Documentation Index](../README.md) · [Architecture Notes](../archive/architecture-notes.md)
 
 ## What they do
 

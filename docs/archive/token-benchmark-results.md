@@ -1,3 +1,5 @@
+> Archived in 3.0; kept for history.
+
 # ANVIL Empirical Token & Context Footprint Benchmark
 
 > **Benchmark Date:** 2026-11-22  

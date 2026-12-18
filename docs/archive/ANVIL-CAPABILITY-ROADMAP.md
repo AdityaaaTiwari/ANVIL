@@ -1,3 +1,5 @@
+> Archived in 3.0; kept for history.
+
 # ANVIL Capability Roadmap
 
 ANVIL is an independent, local-first AI engineering harness for software developers.

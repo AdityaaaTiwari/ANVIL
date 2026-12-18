@@ -10,7 +10,7 @@ Run `npm ci` from the checkout with Node.js 22 or later.
 | Benchmark | Guard and integrity classify a fixed suite of cheating and honest changes. History replay measures flags on previously reviewed commits. | `npm run build`, then `node dist/cli.js cheat-bench` or `node dist/cli.js cheat-bench --history <repo>` |
 | End to end | The packed CLI, standard MCP client, GitHub Action, website, and dashboard work through their user-facing interfaces. | Follow the instructions below. |
 
-The [test coverage report](TEST-COVERAGE-REPORT.md) records mutation scores and surviving mutants. The [benchmark methodology](agents-cheat-benchmark.md) defines the cases and known blind spots.
+The [test coverage report](archive/TEST-COVERAGE-REPORT.md) records mutation scores and surviving mutants. The [benchmark methodology](agents-cheat-benchmark.md) defines the cases and known blind spots.
 
 ## End-to-end tests
 

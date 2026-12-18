@@ -1,3 +1,5 @@
+> Archived in 3.0; kept for history.
+
 # ANVIL Architecture Notes
 
 This document records the architecture, verification positioning, and collaboration guardrails for **ANVIL** across documentation, web assets, core TypeScript engines, and tests.

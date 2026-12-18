@@ -1,3 +1,5 @@
+> Archived in 3.0; kept for history.
+
 # Unified Multi-Cockpit Dashboard Architecture
 
 ANVIL provides a unified engineering control center combining **Verification Gate**, **Agent Toolkit**, **Binary Intelligence**, and **Control Center & Harness Scorecard** workflows into one cohesive cockpit with dedicated domain views.
@@ -57,7 +59,7 @@ Dedicated view powered natively by `src/core/binary-intelligence.ts` (`anvil bin
 
 ## 🧩 Modular Server Implementation
 
-The local dashboard server ([`src/core/dashboard-server.ts`](../src/core/dashboard-server.ts)) delegates to focused submodules under `src/core/dashboard/`:
+The local dashboard server ([`src/core/dashboard-server.ts`](../../src/core/dashboard-server.ts)) delegates to focused submodules under `src/core/dashboard/`:
 - `http-helpers.ts` — Loopback Host validation and JSON/HTML response helpers
 - `sse.ts` — Live Server-Sent Events client registry and broadcasts
 - `styles.ts`, `page.ts`, & `client-script.ts` — Cockpit UI layout, theme, and browser script

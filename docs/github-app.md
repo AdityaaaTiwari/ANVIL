@@ -75,4 +75,4 @@ For immediate cleanup, ask the deployment operator to remove remaining records f
 
 ## App or GitHub Action?
 
-Choose the app for team-wide onboarding, automatic comments, checks and the hosted Control Center. Choose the [GitHub Action](../README.md#github-action-usage) to run the gate in your own workflow with a checked-out workspace, a pinned version and CI policy. Teams can use both and require the CI job before merging.
+Choose the app for team-wide onboarding, automatic comments, checks and the hosted Control Center. Choose the [GitHub Action](../README.md#use-it-in-ci) to run the gate in your own workflow with a checked-out workspace, a pinned version and CI policy. Teams can use both and require the CI job before merging.
