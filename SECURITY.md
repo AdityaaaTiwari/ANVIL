@@ -8,8 +8,8 @@ Only the latest minor release line receives security updates. We strongly encour
 
 | Version | Supported |
 |:-------:|:---------:|
-| 2.10.x  | ✅ Yes     |
-| < 2.10.0 | ❌ No — upgrade to 2.10.x (2.10.0 follows request values through records, data classes and Rails scopes; 2.9.0 follows request values through helper calls and across files to SQL, shell and eval calls; 2.8.0 adds a NoSQL injection rule and skips commented-out code; 2.7.0 follows SQL and shell strings across lines and through local variables and catches dead assertions; 2.6.0 adds injection rules for Python, Go, Java, Kotlin, C#, Ruby and PHP and keeps `agent-security` exiting 2 on critical findings; 2.5.0 makes Guard deny a root delete inside command substitution; 2.4.0 fixed a Guard fail-open on malformed hook input and a Windows file-swap race) |
+| 3.0.x   | ✅ Yes     |
+| < 3.0.0 | ❌ No — upgrade to 3.0.x (3.0.0 runs the test-integrity check for `gate --since` and the Action's `since` input, which earlier versions skipped; 2.10.0 follows request values through records, data classes and Rails scopes; 2.9.0 follows request values through helper calls and across files to SQL, shell and eval calls; 2.8.0 adds a NoSQL injection rule and skips commented-out code; 2.7.0 follows SQL and shell strings across lines and through local variables and catches dead assertions; 2.6.0 adds injection rules for Python, Go, Java, Kotlin, C#, Ruby and PHP and keeps `agent-security` exiting 2 on critical findings; 2.5.0 makes Guard deny a root delete inside command substitution; 2.4.0 fixed a Guard fail-open on malformed hook input and a Windows file-swap race) |
 
 ### Supported runtimes
 

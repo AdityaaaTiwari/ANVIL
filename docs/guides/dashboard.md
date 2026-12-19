@@ -1,6 +1,6 @@
 # `anvil dashboard`
 
-> **Index:** [Documentation Index](../README.md) · [Unified Dashboard Architecture](../unified-dashboard-architecture.md) · [Policy as Code](../policy-as-code.md)
+> **Index:** [Documentation Index](../README.md) · [Unified Dashboard Architecture](../archive/unified-dashboard-architecture.md) · [Policy as Code](../policy-as-code.md)
 
 ## What it does
 

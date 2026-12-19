@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { inspectProject } from "../src/core/project-inspector.js";
 import { mapArchitecture } from "../src/core/architecture-map.js";
@@ -404,7 +404,9 @@ async function main() {
   console.log(`Canonical Tools Only: ~${overhead.canonicalChars} chars (~${overhead.canonicalTokens} tokens) [20 primary tools]\n`);
 
   const report = formatMarkdownReport(results, root, overhead);
-  const outPath = path.join(root, "docs", "token-benchmark-results.md");
+  // The published report was archived in 3.0 (docs/archive/token-benchmark-results.md); a fresh run goes to reports/.
+  const outPath = path.join(root, "reports", "token-benchmark-results.md");
+  await mkdir(path.dirname(outPath), { recursive: true });
   await writeFile(outPath, report, "utf8");
   console.log(`[ANVIL Benchmark] Markdown report written to: ${outPath}`);
 }

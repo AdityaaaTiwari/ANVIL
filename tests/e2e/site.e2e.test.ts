@@ -83,7 +83,7 @@ it("shows the current package version and confirms a real clipboard write", asyn
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
   await page.goto(origin);
   const command = page.locator("#hero #heroCmd");
-  const expected = `npx -y anvil-engineering-workbench@${version} gate`;
+  const expected = `npx -y anvil-engineering-workbench@${version} check`;
   expect(await command.textContent()).toBe(expected);
   const copy = page.locator('[data-copy="#heroCmd"]');
   await copy.click();

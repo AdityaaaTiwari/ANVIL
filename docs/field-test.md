@@ -38,7 +38,7 @@ The first run, on ANVIL 2.6.0, failed 3 of 18 full gates and left files behind i
 - **prettier failed with 5 high findings**, most of them `eval` in formatting-test fixtures. The JS/TS review rules still run on test and example code, but report it as **low** there, so it informs and does not block.
 - **`eval("…")` or `new Function("a", "return …")` with only fixed strings** is now low confidence: it evaluates no generated text. One of the prettier findings and one of the vite findings were this case.
 
-The language rules (Python, Go, Java, Kotlin, C#, Ruby, PHP) already skipped test and example code. After these changes they still report 0 high findings on these repositories, and the cheat suite stays 163/163 caught, 0/80 false positives.
+The language rules (Python, Go, Java, Kotlin, C#, Ruby, PHP) already skipped test and example code. After these changes they still report 0 high findings on these repositories, and the cheat suite is now 172/172 caught, 0/85 false positives (suite v9; it was 163/163, 0/80 in 2.6.1).
 
 ## Rerun
 

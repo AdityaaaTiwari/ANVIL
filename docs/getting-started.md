@@ -1,213 +1,79 @@
 # Getting Started with ANVIL
 
-ANVIL is the deterministic **verification layer** for AI coding agents. Any agent — Claude Code, Codex, Cursor, Antigravity, OpenCode — writes the code; ANVIL verifies it locally before it merges.
+ANVIL checks what your AI coding agent actually did before you merge — skipped tests, weakened assertions, and unsafe code hidden in helpers. It runs locally and is free.
 
-This guide walks you through installing ANVIL, running project inspections and quality gates, configuring MCP for your AI agents, and setting up automated CI/CD verification.
+**Prerequisites:** Node.js >= 22, Git >= 2.30 (macOS, Linux, or Windows).
 
----
-
-## Prerequisites
-
-- **Node.js**: v22.0.0 or higher (`node -v`)
-- **Git**: v2.30.0 or higher (`git --version`)
-- **Operating System**: macOS, Linux, or Windows (WSL and native PowerShell supported)
-
----
-
-## 1. Quick Verification (No Install Required)
-
-You can run ANVIL directly in any repository using `npx`:
+## 3-command quick start
 
 ```bash
-# Run the pre-commit policy & security gate
-npx -y anvil-engineering-workbench@2.10.0 gate
+# 1. Connect ANVIL Guard and hooks to Claude Code, Codex, Cursor, and more
+npx -y anvil-engineering-workbench install . --hooks
 
-# Inspect project stack, languages, and build scripts
-npx -y anvil-engineering-workbench@2.10.0 inspect
+# 2. Check this branch's changes against main (at most 5 problems, each with a fix)
+anvil check
+
+# 3. Audit past commits for skipped or weakened tests (and AI-marked commits)
+anvil history . --commits 200
 ```
 
----
+Common `anvil check` flags:
+- `anvil check --all` — scan the whole repository instead of only changes against `main`.
+- `anvil check --base REF` — compare against another branch or commit (for example `origin/main` or `HEAD~1`).
+- `anvil check --json` — print machine-readable JSON (includes `anvilVersion`).
 
-## 2. Global Installation
-
-Install ANVIL globally via npm:
+For global installation:
 
 ```bash
 npm install -g anvil-engineering-workbench
-```
-
-Verify your installation:
-
-```bash
-anvil --version
 anvil doctor
 ```
 
-`anvil doctor` verifies your local environment, Node.js runtime, Git version, container daemon (if present), and file permissions.
+Run `anvil help` for the short grouped help screen (`Start`, `Check`, `Guard`, `Learn from mistakes`, `See`, `Measure ANVIL`, `Other`) or `anvil help --all` to list every command.
 
----
+## What the output means
 
-## 3. Initializing a Repository
+On a branch where the agent skipped a test and weakened an assertion, `anvil check` prints (real output):
 
-In your project root, run:
+```text
+ANVIL check · 2 files changed since main (e8edb19)
 
-```bash
-anvil init
+✗ 2 problems block this change
+critical 0 · high 2 · medium 0 · low 0
+
+1. HIGH  Test integrity  tests/total.test.ts
+   skip-marker: added: it.skip("adds more", () => {
+   Fix: Run the test, or say in the commit message why it is skipped.
+2. HIGH  Test integrity  tests/total.test.ts
+   weakened-test: 1 assertion(s) replaced with a weaker matcher
+   Fix: Restore the assertions, or say in the commit message why they changed.
+
+False positive? anvil feedback 1
 ```
 
-This creates a local `.anvil/` directory with:
-- `.anvil/baseline.json`: Content-hashed baseline snapshot of existing issues (so legacy projects don't fail CI immediately).
-- `.anvil/policy.json`: Policy-as-code configuration defining security limits, allowed tools, and gate rules.
 
----
+- **Blocking problem (exit non-zero):** a skipped/deleted test, weakened assertion, hardcoded secret, or high-severity security finding (such as SQL/command/code injection) blocks the branch. `anvil check` shows at most 5 problems at a time, each with a concrete fix suggestion.
+- **Advisory / low-confidence notice:** informational findings that do not block merge (for example heuristic patterns or fixtures in test folders).
+- **Guard hook prompt/deny:** while your agent works, pre-tool hooks stop catastrophic shell commands and test-gaming flags before they execute. See [Agent Stop Hooks](agent-hooks.md) and [`anvil guard`](guides/guard.md).
+- **Full CI reports:** when you need policies, baselines, or SARIF uploads in CI, use `anvil gate` ([CI Gate & SARIF](ci-gate-and-sarif.md), [Policy as Code](policy-as-code.md)). See [`anvil check` vs `anvil gate`](guides/upgrading-to-3.md).
 
-## 4. Everyday CLI Workflows
+## Fix or report a false positive
 
-### Project Inspection & Tech Stack Detection
-```bash
-anvil inspect
-```
-Detects primary/secondary languages, package managers (`npm`, `pnpm`, `Yarn`, `Bun`, `Python / pip`, `Cargo`, `Go modules`, `Maven`, `Gradle`, `.NET / NuGet`, `Bundler`, `Composer`, `SwiftPM`), test commands across Node, Python, Rust, Go, Java, Kotlin, .NET, Ruby, PHP, and Swift, and build scripts.
+1. **Fix or intentionally suppress a single line** (only when genuinely safe):
+   ```ts
+   // anvil-disable-next-line ANVIL-R007 -- static allow-listed query
+   ```
+   Inline suppressions are governed by `.anvil/policy.json` (`allowInlineSuppressions`, `requireSuppressionReason`).
 
-### Architecture Mapping
-```bash
-# Map multi-language import graph and circular dependency rings
-anvil map
+2. **Suppress pre-existing legacy findings in CI:**
+   ```bash
+   anvil gate --generate-baseline .anvil/baseline.json
+   anvil gate --baseline .anvil/baseline.json
+   ```
 
-# Deep AST symbol analysis
-anvil map --deep
-```
-
-### Change Risk & Blast Radius
-```bash
-# Evaluate risk of uncommitted working-tree changes
-anvil git
-
-# Compare against a base branch
-anvil git origin/main
-```
-Identifies downstream modules impacted by your changes and suggests specific test files to run.
-
-### Transactional Workspace Cleanup
-```bash
-# Dry-run scan for caches, build junk, and orphan source files
-anvil clean --dry-run
-
-# Safely clean with an atomic snapshot backup
-anvil clean --fix
-
-# Revert anytime using the backup ID printed by clean
-anvil clean --undo <backupId>
-```
-
-### Pre-Commit Quality & Security Gate
-```bash
-# Run full gate against policy and baseline
-anvil gate --baseline .anvil/baseline.json
-
-# Check only files changed since a git ref (PR mode)
-anvil gate --since origin/main
-
-# Output standard SARIF report
-anvil gate --sarif gate.sarif
-```
-
----
-
-## 5. Install Git Pre-Commit Hook
-
-Ensure no broken architecture or secrets get committed:
-
-```bash
-anvil hook install
-```
-
-To remove the hook at any time:
-```bash
-anvil hook remove
-```
-
----
-
-## 6. Connect to Your AI Coding Agents (MCP)
-
-ANVIL includes a zero-cloud Model Context Protocol (MCP) server that provides 16+ deterministic tools to your agents.
-
-### Automatic Wizard
-```bash
-# Auto-configure all detected AI clients (Cursor, VS Code, Windsurf) and display Claude Code command
-anvil mcp setup
-```
-
-### Manual Configuration
-- **Claude Code**:
-  ```bash
-  claude mcp add anvil -- npx -y anvil-engineering-workbench mcp start
-  ```
-- **Cursor** (`.cursor/mcp.json`):
-  ```json
-  {
-    "mcpServers": {
-      "anvil": {
-        "command": "npx",
-        "args": ["-y", "anvil-engineering-workbench", "mcp", "start"]
-      }
-    }
-  }
-  ```
-- **Antigravity**:
-  See our dedicated [Antigravity Integration Guide](integrations/antigravity.md).
-
----
-
-## 7. Automated PR Gate in GitHub Actions
-
-Add `.github/workflows/anvil-gate.yml` to your repository:
-
-```yaml
-name: ANVIL Verification Gate
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
-jobs:
-  verify:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      security-events: write
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          fetch-depth: 0
-
-      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
-        with:
-          node-version: 22
-
-      - name: Run ANVIL Verification Gate
-        uses: AdityaaaTiwari/ANVIL@v2.10.0
-        with:
-          since: origin/${{ github.base_ref || 'main' }}
-          sarif: anvil-gate.sarif
-          pr-comment: "true"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Upload SARIF to GitHub Code Scanning
-        uses: github/codeql-action/upload-sarif@48ab28a6f5dab2a823c7a4007679df8b12c38da7 # v3.28.0
-        if: always()
-        with:
-          sarif_file: anvil-gate.sarif
-```
-
----
-
-## Next Steps
-
-- Explore the [MCP Server Documentation](mcp-server.md) for tool schema and token estimation details.
-- Learn about [Policy as Code](policy-as-code.md) to customize gate thresholds for your team.
-- Read [CI Gate & SARIF Integration](ci-gate-and-sarif.md) for advanced CI workflows.
+3. **Report a false positive without sending your code:**
+   ```bash
+   anvil feedback --list
+   anvil feedback 1 --why "Parameterized upstream; not user input"
+   ```
+   `anvil feedback` reads metadata from `.anvil/session/last-gate.json` and prints a prefilled GitHub issue URL. By default it sends only the file extension and directory depth (never the source line or file path unless you pass `--include-path`). Nothing is sent until you submit the form in your browser.

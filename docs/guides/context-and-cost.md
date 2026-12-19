@@ -1,6 +1,6 @@
 # `anvil context` and `anvil cost`
 
-> **Index:** [Documentation Index](../README.md) · [Token Benchmark Results](../token-benchmark-results.md)
+> **Index:** [Documentation Index](../README.md) · [Token Benchmark Results](../archive/token-benchmark-results.md)
 
 ## What they do
 

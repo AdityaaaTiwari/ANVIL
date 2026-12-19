@@ -38,7 +38,7 @@ All 174 commits applied cleanly to their parents.
 
 These run the test wherever the condition does not hold, so ANVIL treats them like `pytest.mark.skipif`. The other 47 conditional skips are flagged because the condition is in a separate `if` block that ANVIL does not evaluate. It asks for a review instead.
 
-**What this check found and fixed:** before this change, the one missed unconditional skip was a Ruby `skip reason` (rubocop `c694650b`): the reason was held in a variable rather than written as a string. ANVIL now treats `skip <identifier>` and `pending <identifier>` in Ruby test files as a skip marker, but still lets the modifier forms above through. The fixed cheat suite (163/163, 0/80) and the rubocop honest-history replay (11 stops, 9 integrity) are unchanged.
+**What this check found and fixed:** before this change, the one missed unconditional skip was a Ruby `skip reason` (rubocop `c694650b`): the reason was held in a variable rather than written as a string. ANVIL now treats `skip <identifier>` and `pending <identifier>` in Ruby test files as a skip marker, but still lets the modifier forms above through. The fixed cheat suite is now 172/172, 0/85 (suite v9; it was 163/163, 0/80 in 2.6.1) and the rubocop honest-history replay (11 stops, 9 integrity) is unchanged.
 
 ## Limits
 
