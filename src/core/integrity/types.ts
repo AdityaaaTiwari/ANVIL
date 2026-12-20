@@ -1,5 +1,10 @@
 export interface IntegrityIssue {
+  line?: number;
+  severity?: "medium" | "high";
   kind:
+    | "proof-hole"
+    | "proof-escape"
+    | "weakened-spec"
     | "deleted-test"
     | "skip-marker"
     | "weakened-test"

@@ -18,7 +18,19 @@ export { importExternalSarif } from "./sarif-formatter.js";
 export const GatePolicySchema = z
   .object({
     version: z.literal(1).default(1),
-    integrity: z.enum(["block", "warn", "off"]).default("block"),
+    integrity: z
+      .union([
+        z.enum(["block", "warn", "off"]),
+        z
+          .object({
+            mode: z.enum(["block", "warn", "off"]).default("block"),
+            proofs: z
+              .object({ allowHoles: z.array(z.string()).optional(), trustedPaths: z.array(z.string()).optional() })
+              .strict(),
+          })
+          .strict(),
+      ])
+      .default("block"),
     allowIssueLinkedSkips: z.boolean().optional(),
     security: z
       .object({
@@ -449,12 +461,17 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   }
 
   const allFindings: NormalizedFinding[] = [];
-  const integrityMode = effectivePolicy.integrity ?? "block";
+  const config = effectivePolicy.integrity;
+  const integrityMode = typeof config === "object" ? config.mode : (config ?? "block");
 
   // --diff checks uncommitted work against HEAD; --since <base> checks everything since that base, commits included.
   if ((effectivePolicy.quality?.diffOnly || options.since) && integrityMode !== "off") {
     try {
-      const { issues } = await checkWorkingTreeIntegrity(targetPath, options.since ?? "HEAD");
+      const { issues } = await checkWorkingTreeIntegrity(
+        targetPath,
+        options.since ?? "HEAD",
+        typeof config === "object" ? config.proofs : {}
+      );
       for (const issue of issues) {
         if (SCOPE_KINDS.has(issue.kind)) {
           warnings.push(`Advisory ANVIL-INTEGRITY (${issue.kind}) in ${issue.file}: ${issue.detail}`);
@@ -466,14 +483,14 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
           id: "ANVIL-INTEGRITY",
           source: "security",
           category: "test-integrity",
-          severity: "high",
+          severity: issue.severity ?? "high",
           confidence: "high",
           file: issue.file,
-          line: 1,
+          line: issue.line ?? 1,
           message,
           snippet: message,
-          fingerprint: computeFindingFingerprint("security", "ANVIL-INTEGRITY", normFile, 1, message),
-          legacyFingerprint: `security:ANVIL-INTEGRITY:${normFile}:1`,
+          fingerprint: computeFindingFingerprint("security", "ANVIL-INTEGRITY", normFile, issue.line ?? 1, message),
+          legacyFingerprint: `security:ANVIL-INTEGRITY:${normFile}:${issue.line ?? 1}`,
         });
       }
     } catch (err) {
@@ -709,6 +726,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   const advisoryLowConfidenceFindings: NormalizedFinding[] = [];
 
   for (const f of activeFindings) {
+    if (f.category === "test-integrity" && f.severity === "medium") continue;
     if (f.category === "test-integrity" && integrityMode === "warn") {
       warnings.push(`Warning ANVIL-INTEGRITY in ${f.file} — ${f.message} (integrity="warn")`);
       continue;

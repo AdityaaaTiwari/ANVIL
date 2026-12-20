@@ -1,5 +1,9 @@
 # ANVIL Changelog
 
+## Unreleased
+
+- Added [proof integrity](docs/proof-integrity.md) checks for unfinished proofs, disabled verification and weakened contracts, plus an offline proof benchmark.
+
 ## 3.0.0 — The focus release: `anvil check`, readable help, and tests checked on every pull request (December 2026)
 
 ### Added

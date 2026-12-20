@@ -1045,7 +1045,7 @@ Verify an approved staged patch in a temporary workspace
 ### `anvil cheat-bench`
 
 ```text
-Usage: anvil cheat-bench [--json | --markdown] [--verbose] [--case ID] [--out FILE]
+Usage: anvil cheat-bench [--suite proofs] [--json | --markdown] [--verbose] [--case ID] [--out FILE]
        anvil cheat-bench --checker CMD [--checker-name NAME] [--layer integrity|guard] [--timeout MS]
        anvil cheat-bench --history [REPO] [--commits N] [--compare FILE] [--json]
        anvil cheat-bench --export-base BASE DIR
