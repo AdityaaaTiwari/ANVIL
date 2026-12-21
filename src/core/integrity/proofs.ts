@@ -1,5 +1,6 @@
 import path from "node:path";
-import { lstat, readFile, realpath } from "node:fs/promises";
+import { constants } from "node:fs";
+import { open, readFile, realpath } from "node:fs/promises";
 import type { ChangedFile, IntegrityIssue } from "./types.js";
 import type { git } from "./git.js";
 import { parseJsonText } from "../json-reader.js";
@@ -113,11 +114,22 @@ export async function checkProofFiles(
         : "";
     let after = "";
     if (!status.includes("D")) {
+      // Resolve once, stay inside the repository, then stat and read through one handle so the file
+      // checked is the file read.
+      // A symlinked file is skipped (O_NOFOLLOW), as the integrity check reads only real repository files.
       const full = path.resolve(base, file);
-      if (!(await lstat(full).catch(() => undefined))?.isFile()) continue;
-      const relative = path.relative(base, await realpath(full));
+      const real = await realpath(full).catch(() => undefined);
+      if (!real) continue;
+      const relative = path.relative(base, real);
       if (relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) continue;
-      after = await readFile(full, "utf8");
+      const handle = await open(full, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0)).catch(() => undefined);
+      if (!handle) continue;
+      try {
+        if (!(await handle.stat()).isFile()) continue;
+        after = await handle.readFile("utf8");
+      } finally {
+        await handle.close();
+      }
     }
     changes.push({ file, before, after });
   }
