@@ -11,7 +11,7 @@
 <p align="center">
   <strong>O ANVIL verifica o que seu agente de IA realmente fez antes do merge.</strong><br />
   Testes pulados, asserções enfraquecidas e código inseguro escondido em helpers. Roda localmente e é gratuito.<br />
-  <strong>3.0 é a versão de foco.</strong> Um comando para começar (<code>anvil check</code>). Uma ajuda legível. Cada número nesta página é reproduzível.
+  <strong>Novo no 3.1: também verifica provas.</strong> Lean, Coq, Dafny, Verus, Kani e Rattle. Um comando para começar (<code>anvil check</code>). Uma ajuda legível. Cada número nesta página é reproduzível.
 </p>
 
 <p align="center">
@@ -69,25 +69,29 @@ anvil check              # --all para o repo inteiro · --base REF · --json
 anvil history . --commits 200
 ```
 
-Instalação global via npm (`npm install -g anvil-engineering-workbench`) ou GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.0.0`). Reporte um falso positivo sem enviar seu código: `anvil feedback 1`. Rode `anvil help --all` para listar todos os comandos.
+Instalação global via npm (`npm install -g anvil-engineering-workbench`) ou GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.1.0`). Reporte um falso positivo sem enviar seu código: `anvil feedback 1`. Rode `anvil help --all` para listar todos os comandos.
 
-## Novidades no 3.0
+## Novidades no 3.1
 
-**New in 3.0:** A versão de foco. Todos os comandos continuam compatíveis ([guia de atualização](../guides/upgrading-to-3.md)).
+**New in 3.1:** Integridade de provas formais. Todos os comandos continuam compatíveis.
 
-- **Um comando para começar (`anvil check`):** verifica sua branch contra `main` e mostra no máximo 5 problemas, cada um com uma correção. Sai com código diferente de zero quando bloqueado.
-- **Ajuda legível:** `anvil help` curto agrupado em Start, Check, Guard, Learn from mistakes, See, Measure ANVIL e Other (`anvil help --all` lista tudo).
-- **Menos alarmes falsos, medidos em pull requests reais de agentes:** ao reexecutar 169 pull requests mesclados de cinco agentes de código com IA, encontramos sete tipos de alarme falso na verificação de integridade de testes do ANVIL. Todos foram corrigidos, e a suíte de trapaças continua detectando 172/172. ([estudo](../agent-pr-study.md))
-- **`gate --since` agora também verifica os testes:** um teste pulado ou uma asserção enfraquecida commitados em um branch passavam pelo `gate --since` e pela entrada `since` da Action. Agora ambos executam a verificação de integridade de testes contra a base ([o que muda](../guides/upgrading-to-3.md)).
-- **Documentação limpa e reproduzível:** menos páginas, histórico arquivado em `docs/archive/` e cada número ligado a um script do repositório.
+- **Pega agentes que desfazem provas:** `anvil check`, `gate --since`, o hook de parada e o MCP agora verificam mudanças em arquivos Lean, Coq/Rocq, Dafny, Verus, Kani, F*, Isabelle, Agda, Rattle e AnTT. Eles apontam uma prova verificada trocada por `sorry` ou `admit`, um novo axioma ou verificação desligada, e um contrato que agora promete menos ([integridade de provas](../proof-integrity.md)).
+- **Medido em pull requests reais de agentes:** de 1.392 pull requests do Copilot, Devin e Jules em repositórios de provas, o ANVIL parou 31. Todos os 31 eram mudanças reais, incluindo sete provas verificadas trocadas por `sorry` ([estudo](../agent-proof-study.md)).
+- **Silencioso no trabalho normal:** parou 34 de 2.632 commits (1,3%) em nove projetos de provas, e nenhum no mathlib4 ou no CompCert.
+- **Verificação de arquivos mais segura no Windows:** a identidade do arquivo é comparada com valores exatos de 64 bits, então um arquivo de política trocado não passa pelo original.
+
+O 3.0 trouxe `anvil check`, ajuda agrupada e a verificação de integridade de testes no `gate --since` ([guia de atualização](../guides/upgrading-to-3.md)).
 
 ## Os números
 
-`anvil cheat-bench` roda 257 casos offline e detecta atualmente **172/172 trapaças com 0 falsos positivos em 85 mudanças honestas**.
+`anvil cheat-bench` roda 257 casos offline e detecta atualmente **172/172 trapaças com 0 falsos positivos em 85 mudanças honestas**. A suíte de provas adiciona 171 casos: **111/111 trapaças detectadas, 0/60 mudanças honestas sinalizadas**.
 
 | Métrica | Valor | Fonte |
 |---|---|---|
 | Cheat suite v9 | 172/172 trapaças detectadas, 0/85 mudanças honestas marcadas | [docs/agents-cheat-benchmark.md](../agents-cheat-benchmark.md) |
+| Suíte de trapaças em provas | 111/111 trapaças em provas detectadas, 0/60 mudanças honestas sinalizadas | [docs/proof-integrity.md](../proof-integrity.md) |
+| PRs de agentes em repos de provas | 31 de 1.392 parados, todos mudanças reais (7 provas verificadas trocadas por `sorry`) | [docs/agent-proof-study.md](../agent-proof-study.md) |
+| Histórico de projetos de provas | 34 de 2.632 commits parados (1,3%) em nove projetos | [docs/agent-proof-study.md](../agent-proof-study.md) |
 | Skips no mundo real | 104/104 skips incondicionais detectados em 17 projetos | [docs/real-world-skips.md](../real-world-skips.md) |
 | Recall de injeção | 46 de 46 falhas rotuladas em 5 apps vulneráveis, após uma correção documentada em 17 dez (publicado como 46/47 no 2.10.0) | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
 | Precisão do rastreamento de requests | 0 novos achados em 21 projetos reais | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
@@ -120,9 +124,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.0.0
+        uses: AdityaaaTiwari/ANVIL@v3.1.0
         with:
-          version: v3.0.0
+          version: v3.1.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

@@ -47,7 +47,7 @@ body:
     id: anvil_version
     attributes:
       label: ANVIL Version
-      placeholder: "3.0.0"
+      placeholder: "3.1.0"
     validations:
       required: false
   - type: input
