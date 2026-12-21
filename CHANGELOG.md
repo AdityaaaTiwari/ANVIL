@@ -1,5 +1,10 @@
 # ANVIL Changelog
 
+## Unreleased
+
+- Added [proof integrity](docs/proof-integrity.md) checks for unfinished proofs, disabled verification and weakened contracts, plus an offline proof benchmark.
+- [What ANVIL finds in AI-agent pull requests to proof repositories](docs/agent-proof-study.md). Of 1,392 pull requests by Copilot, Devin and Jules, ANVIL stopped 31, all real. Seven replaced a checked proof with `sorry`, including a merged Jules pull request titled "Verify QuickSort Correctness" and two Jules pull requests that ANVIL found before the hand review did. On 2,632 commits of nine proof projects it stopped 1.3%. Data in `benchmarks/agent-proof-prs/results.json`, scripts in `scripts/agent-proof-study/`.
+
 ## 3.0.0 — The focus release: `anvil check`, readable help, and tests checked on every pull request (December 2026)
 
 ### Added

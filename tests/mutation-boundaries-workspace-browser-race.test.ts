@@ -16,9 +16,9 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   return {
     ...original,
     realpath: async (p: string) => hooks.realpath?.(String(p)) ?? original.realpath(p),
-    lstat: async (p: string) => {
+    lstat: async (p: string, options?: { bigint?: boolean }) => {
       const s = hooks.lstatSymlinkOnCall;
-      const info = await original.lstat(p);
+      const info = await original.lstat(p, options as { bigint: false });
       if (s && String(p) === s.file && ++s.seen === s.call) return Object.assign(info, { isSymbolicLink: () => true });
       return info;
     },

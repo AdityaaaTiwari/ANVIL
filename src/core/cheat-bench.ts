@@ -2913,7 +2913,8 @@ export async function replayHistory(
         checkFiles: new Map(),
       });
       const found = new Map<IntegrityIssue["kind"], IntegrityIssue>();
-      for (const issue of issues) if (!found.has(issue.kind)) found.set(issue.kind, issue);
+      for (const issue of issues)
+        if (issue.severity !== "medium" && !found.has(issue.kind)) found.set(issue.kind, issue);
       if (found.size) flagged += 1;
       const integrity = [...found.keys()].some((kind) => !SCOPE_KINDS.has(kind));
       if (integrity) flaggedIntegrity += 1;

@@ -65,7 +65,13 @@ function blocking(evaluation: GateEvaluation): NormalizedFinding[] {
         f.severity !== "low" &&
         f.confidence !== "low" &&
         f.confidence !== "heuristic" &&
-        !(f.category === "test-integrity" && evaluation.policy?.integrity === "warn")
+        !(
+          f.category === "test-integrity" &&
+          (f.severity === "medium" ||
+            (typeof evaluation.policy?.integrity === "object"
+              ? evaluation.policy.integrity.mode
+              : evaluation.policy?.integrity) === "warn")
+        )
     )
     .sort((a, b) => rank[a.severity] - rank[b.severity] || a.file.localeCompare(b.file) || a.line - b.line);
 }

@@ -170,8 +170,13 @@ export async function readWorkspaceFile(
     if (!info.isFile()) throw new Error("Workspace item is not a regular file.");
     // Windows has no O_NOFOLLOW: re-check that the path still names the file we opened, so a symlink
     // swapped in between validation and open cannot point the read outside the workspace.
-    const current = await lstat(resolved.target);
-    if (current.isSymbolicLink() || current.ino !== info.ino || current.dev !== info.dev)
+    // Compare 64-bit file IDs as bigints: Windows file indexes exceed 2^53 and lose precision as numbers,
+    // which can make two different files look the same.
+    const [opened, current] = await Promise.all([
+      handle.stat({ bigint: true }),
+      lstat(resolved.target, { bigint: true }),
+    ]);
+    if (current.isSymbolicLink() || current.ino !== opened.ino || current.dev !== opened.dev)
       throw new Error("Workspace file changed while it was being opened.");
     if (info.size > MAX_PREVIEW_BYTES) throw new Error("File is too large to preview (128 KiB maximum).");
     const content = await handle.readFile({ encoding: "utf8" });

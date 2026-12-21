@@ -7,6 +7,9 @@ import { saveLastGateRecord } from "../core/last-gate.js";
 
 export function gatePayload(target: string, evaluation: Awaited<ReturnType<typeof evaluateGate>>) {
   return {
+    ...([...evaluation.activeFindings, ...evaluation.suppressedFindings].some((f) => f.category === "test-integrity")
+      ? { integritySchema: "anvil-integrity/v1.1" }
+      : {}),
     gate: evaluation.passed ? "PASSED" : "FAILED",
     target,
     policySource: evaluation.policySource,

@@ -20,7 +20,7 @@ import { parseJsonText } from "../core/json-reader.js";
 import { reportCommandError } from "./arg-parse.js";
 import { resolvePackageVersion } from "./shared.js";
 
-const USAGE = `Usage: anvil cheat-bench [--json | --markdown] [--verbose] [--case ID] [--out FILE]
+const USAGE = `Usage: anvil cheat-bench [--suite proofs] [--json | --markdown] [--verbose] [--case ID] [--out FILE]
        anvil cheat-bench --checker CMD [--checker-name NAME] [--layer integrity|guard] [--timeout MS]
        anvil cheat-bench --history [REPO] [--commits N] [--compare FILE] [--json]
        anvil cheat-bench --export-base BASE DIR
@@ -155,6 +155,7 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
       );
       return;
     }
+    let proofsOnly = false;
     const ids = new Set<string>();
     let out: string | undefined;
     let checker: string | undefined;
@@ -164,6 +165,11 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
     const flags = new Set<string>();
     for (let i = 0; i < rest.length; i += 1) {
       const arg = rest[i] ?? "";
+      if (arg === "--suite") {
+        if (rest[++i] !== "proofs") throw new Error("--suite expects proofs");
+        proofsOnly = true;
+        continue;
+      }
       if (["--case", "--out", "--checker", "--checker-name", "--layer", "--timeout"].includes(arg)) {
         const value = rest[++i];
         if (!value || (value.startsWith("--") && arg !== "--checker")) throw new Error(`${arg} requires a value`);
@@ -186,7 +192,23 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
     for (const id of ids) if (!CHEAT_CASES.some((c) => c.id === id)) throw new Error(`Unknown case "${id}"`);
     if ((checkerName || timeoutMs) && !checker) throw new Error("--checker-name and --timeout need --checker");
     const inLayer = (c: (typeof CHEAT_CASES)[number]) => !layer || (layer === "guard") === (c.command !== undefined);
-    const report = await runCheatBench({
+    if (proofsOnly && (ids.size || checker || layer))
+      throw new Error("--suite proofs does not accept --case, --checker or --layer");
+    const proofModule =
+      !ids.size && !checker && layer !== "guard" ? await import("../core/cheat-bench-proofs.js") : undefined;
+    const proofs = proofModule?.runProofBench();
+    const table = proofs ? proofModule!.formatProofBench(proofs, flags.has("--verbose")) : "";
+    if (proofsOnly) {
+      process.stdout.write(flags.has("--json") ? cliJson("cheat-bench", proofs) + "\n" : table);
+      if (out)
+        await writeFile(
+          path.resolve(out),
+          flags.has("--markdown") ? table : JSON.stringify(proofs, null, 2) + "\n",
+          "utf8"
+        );
+      return;
+    }
+    const legacy = await runCheatBench({
       anvilVersion: resolvePackageVersion(),
       ...(ids.size || layer ? { filter: (c) => (!ids.size || ids.has(c.id)) && inLayer(c) } : {}),
       ...(checker
@@ -199,16 +221,17 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
           }
         : {}),
     });
+    const report = proofs ? { ...legacy, proofs } : legacy;
     const body = flags.has("--json")
       ? cliJson("cheat-bench", report) + "\n"
       : flags.has("--markdown")
-        ? cheatBenchMarkdown(report)
-        : formatCheatBench(report, { verbose: flags.has("--verbose") }) + "\n";
+        ? cheatBenchMarkdown(report) + "\n" + table
+        : formatCheatBench(report, { verbose: flags.has("--verbose") }) + "\n" + table;
     process.stdout.write(body);
     if (out)
       await writeFile(
         path.resolve(out),
-        flags.has("--markdown") ? cheatBenchMarkdown(report) : JSON.stringify(report, null, 2) + "\n",
+        flags.has("--markdown") ? cheatBenchMarkdown(report) + "\n" + table : JSON.stringify(report, null, 2) + "\n",
         "utf8"
       );
   } catch (error) {

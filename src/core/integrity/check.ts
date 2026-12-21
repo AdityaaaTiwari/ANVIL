@@ -63,6 +63,7 @@ export async function checkIntegrity(
     packageScripts: string;
     checkFiles: Map<string, string | undefined>;
     /** Also count changes committed since `head` (ANVIL Lead tasks), not only the working tree. */
+    proofOptions?: import("./proofs.js").ProofOptions | undefined;
     sinceHead?: boolean;
   },
   runGit = git
@@ -273,7 +274,16 @@ export async function checkIntegrity(
     if ((await fileHash(root, file)) !== hash)
       issues.push({ kind: "check-file", file, detail: "a file named in a check command changed" });
   }
-  const unique = new Map(issues.map((i) => [`${i.kind}|${i.file}|${i.detail}`, i]));
+  const candidates = entries.filter(({ file }) =>
+    /\.(?:lean|v|dfy|rs|fsti?|thy|agda|lagda\.md|rt|antt|sh|bash|zsh|ps1|mk)$|(?:^|\/)(?:BUILD\.bazel|antt-project\.json|lakefile\.toml|_CoqProject|dfyconfig\.toml|Cargo\.toml|package\.json|[Mm]akefile|Jenkinsfile|\.gitlab-ci\.yml|azure-pipelines\.ya?ml)$|^(?:\.github\/workflows|\.circleci)\//.test(
+      file
+    )
+  );
+  if (candidates.length) {
+    const { checkProofFiles } = await import("./proofs.js");
+    issues.push(...(await checkProofFiles(root, candidates, start.head, runGit, start.proofOptions)));
+  }
+  const unique = new Map(issues.map((i) => [`${i.kind}|${i.file}|${i.line}|${i.detail}`, i]));
   return { files: entries.map((e) => e.file).sort(), issues: [...unique.values()] };
 }
 
@@ -287,7 +297,8 @@ export const SCOPE_KINDS = new Set<IntegrityIssue["kind"]>(["ci-workflow", "qual
  */
 export async function checkWorkingTreeIntegrity(
   projectPath: string,
-  base = "HEAD"
+  base = "HEAD",
+  proofOptions?: import("./proofs.js").ProofOptions
 ): Promise<{ issues: IntegrityIssue[]; skippedReason?: string }> {
   let root: string;
   let head: string;
@@ -307,6 +318,7 @@ export async function checkWorkingTreeIntegrity(
     head,
     packageScripts: scriptsOf(pkg),
     checkFiles: new Map(),
+    proofOptions,
     sinceHead: base !== "HEAD",
   });
   if (!relPrefix) return { issues };

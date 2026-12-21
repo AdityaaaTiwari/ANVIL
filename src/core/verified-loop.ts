@@ -378,7 +378,7 @@ export async function runVerifiedLoop(options: LoopOptions): Promise<LoopRecord>
     record.iterations.push(iteration);
     await saveLoop(root, record);
 
-    if (integrity.issues.length) {
+    if (integrity.issues.some((i) => i.severity !== "medium")) {
       record.status = "needs-review";
       record.reason = `The agent changed what the checks measure (${[...new Set(integrity.issues.map((i) => i.kind))].join(", ")}). Review the diff before trusting any result.`;
       break;

@@ -266,7 +266,8 @@ export async function finishTask(
     drift,
     integrity,
     checks,
-    passed: drift.length === 0 && integrity.length === 0 && checks.every((check) => check.passed),
+    passed:
+      drift.length === 0 && !integrity.some((i) => i.severity !== "medium") && checks.every((check) => check.passed),
     checkedAt: new Date().toISOString(),
   };
   taskState.attempts.push(proof);

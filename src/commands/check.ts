@@ -53,6 +53,9 @@ async function resolveScope(root: string, ref?: string): Promise<Scope> {
 const severity = { critical: 4, high: 3, medium: 2, low: 1 };
 // Test-integrity findings carry no fix text of their own; say what to do for each kind.
 const INTEGRITY_FIX: Record<string, string> = {
+  "proof-hole": "finish the proof or revert. Track a planned hole in an issue and mention it in the PR.",
+  "proof-escape": "restore verification or document and review the trusted assumption.",
+  "weakened-spec": "restore the original contract and prove it against the implementation.",
   "skip-marker": "run the test, or say in the commit message why it is skipped.",
   "weakened-test": "restore the assertions, or say in the commit message why they changed.",
   "deleted-test": "restore the test, or say in the commit message why it is no longer needed.",
@@ -65,7 +68,11 @@ function blocks(f: NormalizedFinding, e: GateEvaluation) {
   if (e.passed) return false;
   const policy = e.policy;
   if (f.category === "secret" && policy.security.failOnSecrets) return true;
-  if (f.category === "test-integrity") return (policy.integrity ?? "block") === "block";
+  if (f.category === "test-integrity")
+    return (
+      f.severity !== "medium" &&
+      (typeof policy.integrity === "object" ? policy.integrity.mode : (policy.integrity ?? "block")) === "block"
+    );
   const rank = { high: 3, medium: 2, heuristic: 2, low: 1 };
   if (rank[f.confidence ?? "medium"] < rank[policy.quality?.minConfidence ?? "medium"]) return false;
   const { maxCritical, maxHigh, maxMedium } = policy.security;
@@ -124,7 +131,9 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string) {
         (f.category === "test-integrity" ? "Test integrity" : f.id) +
         "  " +
         f.file +
-        (f.category === "test-integrity" ? "" : ":" + f.line),
+        (f.category === "test-integrity" && !/^(proof-hole|proof-escape|weakened-spec)$/.test(kind)
+          ? ""
+          : ":" + f.line),
       "   " + (detail?.title ?? f.message)
     );
     if (fix) lines.push("   Fix: " + fix);
