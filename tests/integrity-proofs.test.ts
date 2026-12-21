@@ -95,8 +95,9 @@ describe("proof integrity", () => {
     expect(proofIssues([{ file, before: after, after: after + "-- comment\n" }])).toEqual([]);
   });
   it("recognizes Lean lake globs, ignores lookalikes and respects Rust dialects", () => {
-    const before = 'lean_lib Math where\n  globs := #[ "Math.*" ]';
-    const after = before.replace("]", ', "!Math.Proofs" ]');
+    const globs = (list: string) => "lean_lib Math where\n  globs := #[ " + list + " ]";
+    const before = globs('"Math.*"');
+    const after = globs('"Math.*", "!Math.Proofs"');
     expect(proofIssues([{ file: "lakefile.lean", before, after }])[0]?.line).toBe(2);
     expect(proofIssues([{ file: "src/Rules.lean", before: "", after: 'def msg := "--allow-holes"' }])).toEqual([]);
     for (const prefix of ["use  vstd::prelude::*;", "verus ! {"]) {
