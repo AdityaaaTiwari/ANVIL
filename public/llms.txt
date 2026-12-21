@@ -3,7 +3,7 @@
 
 Skipped tests, weakened assertions, and unsafe code hidden in helpers. It runs locally and is free.
 
-**3.0 is the focus release.** One command to start (`anvil check`). A help screen you can read. Every number on this page is reproducible.
+**New in 3.1: it checks proofs too** (Lean, Coq, Dafny, Verus, Kani, Rattle). One command to start (`anvil check`). A help screen you can read. Every number on this page is reproducible.
 
 ## Quick Start
 ```bash

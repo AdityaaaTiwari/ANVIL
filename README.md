@@ -11,7 +11,7 @@
 <p align="center">
   <strong>ANVIL checks what your AI coding agent actually did before you merge.</strong><br />
   Skipped tests, weakened assertions, and unsafe code hidden in helpers. It runs locally and is free.<br />
-  <strong>3.0 is the focus release.</strong> One command to start (<code>anvil check</code>). A help screen you can read. Every number on this page is reproducible.
+  <strong>New in 3.1: it checks proofs too.</strong> Lean, Coq, Dafny, Verus, Kani and Rattle. One command to start (<code>anvil check</code>). A help screen you can read. Every number on this page is reproducible.
 </p>
 
 <p align="center">
@@ -87,25 +87,29 @@ critical 0 · high 2 · medium 0 · low 0
 False positive? anvil feedback 1
 ```
 
-Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.0.0`). Report a false positive without sending your code: `anvil feedback 1`. Run `anvil help --all` to list every command.
+Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.1.0`). Report a false positive without sending your code: `anvil feedback 1`. Run `anvil help --all` to list every command.
 
-## New in 3.0
+## New in 3.1
 
-**New in 3.0:** The focus release. Every command stays compatible ([upgrading guide](docs/guides/upgrading-to-3.md)).
+**New in 3.1:** Proof integrity. Every command stays compatible.
 
-- **One command to start (`anvil check`):** checks your branch against `main` and prints at most 5 problems, each with a fix. Exits non-zero when blocked.
-- **Readable help:** short `anvil help` grouped by Start, Check, Guard, Learn from mistakes, See, Measure ANVIL, and Other (`anvil help --all` lists everything).
-- **Fewer false alarms, measured on real agent pull requests:** replaying 169 merged pull requests by five AI coding agents found seven kinds of false alarm in ANVIL's test-integrity check. All are fixed, and the cheat suite still catches 172/172. ([study](docs/agent-pr-study.md))
-- **`gate --since` now checks the tests too:** a skipped test or weakened assertion committed on a branch used to pass `gate --since` and the Action's `since` input. Both now run the test-integrity check against the base ([what changes](docs/guides/upgrading-to-3.md)).
-- **Clean, reproducible docs:** fewer pages, archived history in `docs/archive/`, and every number traced to a script in the repo.
+- **Catches agents that un-prove:** `anvil check`, `gate --since`, the stop hook and MCP now check changes to Lean, Coq/Rocq, Dafny, Verus, Kani, F*, Isabelle, Agda, Rattle and AnTT files. They flag a checked proof replaced by `sorry` or `admit`, a new axiom or disabled check, and a contract that now promises less ([proof integrity](docs/proof-integrity.md)).
+- **Measured on real agent pull requests:** of 1,392 pull requests by Copilot, Devin and Jules in proof repositories, ANVIL stopped 31. All 31 were real changes, including seven checked proofs replaced by `sorry` ([study](docs/agent-proof-study.md)).
+- **Quiet on ordinary proof work:** it stopped 34 of 2,632 commits (1.3%) in nine proof projects, and none in mathlib4 or CompCert.
+- **Safer file checks on Windows:** file identity is compared as exact 64-bit values, so a swapped policy file cannot pass as the original.
+
+3.0 added `anvil check`, grouped help and test-integrity checks for `gate --since` ([upgrading guide](docs/guides/upgrading-to-3.md)).
 
 ## The numbers
 
-`anvil cheat-bench` runs 257 offline cases and currently catches **172/172 listed cheats with 0 false positives in 85 honest changes**.
+`anvil cheat-bench` runs 257 offline cases and currently catches **172/172 listed cheats with 0 false positives in 85 honest changes**. Its proof suite adds 171 cases: **111/111 proof cheats caught, 0/60 honest changes flagged**.
 
 | Metric | Value | Source |
 |---|---|---|
 | Cheat suite v9 | 172/172 cheats caught, 0/85 honest changes flagged | [docs/agents-cheat-benchmark.md](docs/agents-cheat-benchmark.md) |
+| Proof cheat suite | 111/111 proof cheats caught, 0/60 honest changes flagged | [docs/proof-integrity.md](docs/proof-integrity.md) |
+| Agent PRs in proof repos | 31 of 1,392 stopped, all real changes (7 checked proofs replaced by `sorry`) | [docs/agent-proof-study.md](docs/agent-proof-study.md) |
+| Proof project history | 34 of 2,632 commits stopped (1.3%) in nine proof projects | [docs/agent-proof-study.md](docs/agent-proof-study.md) |
 | Real-world skips | 104/104 unconditional skips flagged from 17 projects | [docs/real-world-skips.md](docs/real-world-skips.md) |
 | Injection recall | 46 of 46 labelled flaws in 5 vulnerable apps, after one documented 17 Dec correction (published as 46/47 for 2.10.0) | [docs/vuln-app-recall.md](docs/vuln-app-recall.md) |
 | Request-tracking precision | 0 new findings from request tracking on 21 real projects | [docs/vuln-app-recall.md](docs/vuln-app-recall.md) |
@@ -138,9 +142,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.0.0
+        uses: AdityaaaTiwari/ANVIL@v3.1.0
         with:
-          version: v3.0.0
+          version: v3.1.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

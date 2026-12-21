@@ -11,7 +11,7 @@
 <p align="center">
   <strong>ANVIL はマージ前に AI コーディングエージェントが実際に何をしたかを検証します。</strong><br />
   スキップされたテスト、弱体化されたアサーション、ヘルパーに隠れた危険なコード。ローカル動作で無料です。<br />
-  <strong>3.0 はフォーカスリリースです。</strong> 開始は 1 コマンド（<code>anvil check</code>）。読みやすいヘルプ。すべての数値は再現可能です。
+  <strong>3.1 の新機能: 証明もチェックします。</strong> Lean、Coq、Dafny、Verus、Kani、Rattle に対応。 開始は 1 コマンド（<code>anvil check</code>）。読みやすいヘルプ。すべての数値は再現可能です。
 </p>
 
 <p align="center">
@@ -69,25 +69,29 @@ anvil check              # リポジトリ全体は --all · --base REF · --jso
 anvil history . --commits 200
 ```
 
-npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.0.0`）からグローバルインストールできます。コードを送らずに誤検知を報告: `anvil feedback 1`。全コマンドは `anvil help --all`。
+npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.1.0`）からグローバルインストールできます。コードを送らずに誤検知を報告: `anvil feedback 1`。全コマンドは `anvil help --all`。
 
-## 3.0 の新機能
+## 3.1 の新機能
 
-**New in 3.0:** フォーカスリリース。既存コマンドはすべて維持されます（[アップグレードガイド](../guides/upgrading-to-3.md)）。
+**New in 3.1:** 証明の整合性チェック。既存コマンドはすべて維持されます。
 
-- **1 コマンドで開始（`anvil check`）:** ブランチを `main` と比較し、最大 5 件の問題と修正案を表示します。ブロック時は非ゼロで終了します。
-- **読みやすいヘルプ:** 短縮版 `anvil help`（Start / Check / Guard / Learn from mistakes / See / Measure ANVIL / Other）と全件表示 `anvil help --all`。
-- **実際のエージェントのプルリクエストで測った誤検知の削減:** 5 つの AI コーディングエージェントによるマージ済みプルリクエスト 169 件を再実行し、ANVIL のテスト整合性チェックに 7 種類の誤検知を見つけました。すべて修正済みで、チートスイートは引き続き 172/172 を検出します。（[調査](../agent-pr-study.md)）
-- **`gate --since` がテストも確認するように:** ブランチにコミットされたテストのスキップや弱められたアサーションは、これまで `gate --since` と Action の `since` 入力を通過していました。現在はどちらもベースに対してテスト整合性チェックを実行します（[変更点](../guides/upgrading-to-3.md)）。
-- **再現可能なドキュメント整理:** ページ数を削減し、履歴資料を `docs/archive/` へ整理。すべての数値をリポジトリ内のスクリプトに紐づけました。
+- **証明を外すエージェントを検出:** `anvil check`、`gate --since`、stop フック、MCP が Lean、Coq/Rocq、Dafny、Verus、Kani、F*、Isabelle、Agda、Rattle、AnTT ファイルの変更を確認します。検証済みの証明が `sorry` や `admit` に置き換えられた場合、新しい公理やチェックの無効化、約束が弱くなった契約を指摘します（[証明の整合性](../proof-integrity.md)）。
+- **実際のエージェント PR で測定:** 証明リポジトリにある Copilot、Devin、Jules の 1,392 件の PR のうち、ANVIL が止めたのは 31 件。31 件すべてが実際の変更で、検証済みの証明が `sorry` に置き換えられたもの 7 件を含みます（[調査](../agent-proof-study.md)）。
+- **通常の証明作業では静か:** 9 つの証明プロジェクトの 2,632 コミット中 34 件（1.3%）を停止し、mathlib4 と CompCert では 0 件でした。
+- **Windows でのファイル確認を強化:** ファイルの同一性を正確な 64 ビット値で比較するため、差し替えられたポリシーファイルが元のファイルとして通りません。
+
+3.0 では `anvil check`、グループ化されたヘルプ、`gate --since` のテスト整合性チェックが追加されました（[アップグレードガイド](../guides/upgrading-to-3.md)）。
 
 ## 数値
 
-`anvil cheat-bench` は 257 件のオフラインケースを実行し、**85 件の正当な変更に対する誤検知 0 件で、記載された 172/172 の不正行為**を検出しています。
+`anvil cheat-bench` は 257 件のオフラインケースを実行し、**85 件の正当な変更に対する誤検知 0 件で、記載された 172/172 の不正行為**を検出しています。証明スイートはさらに 171 件を追加し、**証明チート 111/111 を検出、正当な変更 0/60 誤検知**です。
 
 | 指標 | 値 | 出典 |
 |---|---|---|
 | Cheat suite v9 | 172/172 検出、正当な変更 0/85 誤検知 | [docs/agents-cheat-benchmark.md](../agents-cheat-benchmark.md) |
+| 証明チートスイート | 証明チート 111/111 検出、正当な変更 0/60 誤検知 | [docs/proof-integrity.md](../proof-integrity.md) |
+| 証明リポジトリのエージェント PR | 1,392 件中 31 件を停止、すべて実際の変更（`sorry` に置き換えられた検証済み証明 7 件） | [docs/agent-proof-study.md](../agent-proof-study.md) |
+| 証明プロジェクトの履歴 | 9 プロジェクトの 2,632 コミット中 34 件を停止（1.3%） | [docs/agent-proof-study.md](../agent-proof-study.md) |
 | 実世界のスキップ | 17 プロジェクトの無条件スキップ 104/104 検出 | [docs/real-world-skips.md](../real-world-skips.md) |
 | インジェクション再現率 | 12 月 17 日の記録済み修正 1 件後、5 つの脆弱アプリで 46 件中 46 件を検出（2.10.0 公表時は 46/47） | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
 | リクエスト追跡の精度 | 実プロジェクト 21 件で新規検出 0 件 | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
@@ -120,9 +124,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.0.0
+        uses: AdityaaaTiwari/ANVIL@v3.1.0
         with:
-          version: v3.0.0
+          version: v3.1.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json
