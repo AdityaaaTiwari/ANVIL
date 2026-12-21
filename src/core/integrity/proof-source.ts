@@ -151,7 +151,7 @@ export type Region = { name: string; start: number; text: string };
 export function regions(code: string, file = ""): Region[] {
   const starts = [
     ...code.matchAll(
-      /(?:^|(?<=[;{}]))[ \t]*(?:(?:#\[[^\]\n]+\]|@\[[^\]\n]+\])\s*)*(?:(?:pub(?:\([^)\n]*\))?|unsafe|partial|proof|spec|exec|private|protected|ghost|opaque|async|noncomputable|const|default|open|closed|broadcast|tracked|uninterp|extern)\s+)*(?:macro_rules!|fn|def|axiom|Axiom|Conjecture|Parameter|Hypothesis|lemma|theorem|example(?=\s)|method|function(?:\s+method)?|predicate|Lemma|Theorem|Definition|Fact|Corollary|val|(?<=^)let(?:\s+rec)?)\s+(?:\{:[^}]*\}\s*)*([\p{L}\p{N}_'.!?$]+|:)/gmu
+      /(?:^|(?<=[;{}]))[ \t]*(?:(?:#\[[^\]\n]+\]|@\[[^\]\n]+\])\s*)*(?:(?:pub(?:\([^)\n]*\))?|unsafe|partial|proof|spec|exec|private|protected|ghost|opaque|async|noncomputable|const|default|open|closed|broadcast|tracked|uninterp|extern|axiom(?=\s+fn\b))\s+)*(?:macro_rules!|fn|def|axiom|Axiom|Conjecture|Parameter|Hypothesis|lemma|theorem|example(?=\s)|method|function(?:\s+method)?|predicate|Lemma|Theorem|Definition|Fact|Corollary|val|(?<=^)let(?:\s+rec)?)\s+(?:\{:[^}]*\}\s*)*([\p{L}\p{N}_'.!?$]+|:)/gmu
     ),
   ];
   if (/\.(?:agda|lagda\.md|antt)$/.test(file)) {

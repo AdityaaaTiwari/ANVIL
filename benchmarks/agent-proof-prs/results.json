@@ -1,0 +1,11994 @@
+{
+"collected": "2026-12-21",
+"prs": 1392,
+"rows": [
+{
+"repo": "gpartin/LeanRedShiftDerivation",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "RexHannes/twin-prime-proof-search",
+"pr": 6,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "bridgekat/numlib-auto",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "inoxb198/Dirichlet-Sectional-Curvature-Conjecture",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/spherical-higgs",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Sounio-lang/sounio",
+"pr": 3187,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Sounio-lang/sounio",
+"pr": 3185,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Sounio-lang/sounio",
+"pr": 3181,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "jesusvilela/connection_laplacian_lean",
+"pr": 20,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Saleh1967/Mashru",
+"pr": 39,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/WaterSheet.lean",
+"pr": 9,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Saleh1967/Mashru",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/WaterSheet.lean",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/AsymmetricalScience",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "osilan/shyft-bench-platform",
+"pr": 54,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "osilan/shyft-bench-platform",
+"pr": 52,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "osilan/shyft-bench-platform",
+"pr": 50,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "osilan/shyft-bench-platform",
+"pr": 36,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "osilan/shyft-bench-platform",
+"pr": 33,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "osilan/shyft-bench-platform",
+"pr": 9,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/UPT-Meta",
+"pr": 6,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/Plasmapower",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/UPT-Meta",
+"pr": 4,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/UPT",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrBrain295/polygon-packer-lean",
+"pr": 3,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/Gap",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ShantiDraconis/m-core-p-vs-np",
+"pr": 40,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "dansme/formalization-kappa-monoid-paper",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "d6g8k5htny-coder/Math-",
+"pr": 90,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "eic/EpsilonEridaniRoadmaps",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "rami3l/PLFaLean",
+"pr": 24,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Sounio-lang/sounio",
+"pr": 2579,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 29,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 27,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 25,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 23,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 21,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 19,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "milselarch/automata_builder",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "7324136828/formalization",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "rhythmatician/FractalSync",
+"pr": 143,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 16,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "sun123zxy/ninegates-lean4",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 12,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 11,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 9,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 7,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryantuck/erdos-ai",
+"pr": 20,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 4,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrBrain295/ArkLib",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MosesDSI/primitive-reflexivity-lean4",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MosesDSI/primitive-reflexivity-lean4",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryantuck/erdos-ai",
+"pr": 18,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryantuck/erdos-ai",
+"pr": 16,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "rkirov/linear-algebra-done-right-lean",
+"pr": 11,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-hole"
+],
+"review": "proof replaced by sorry"
+},
+{
+"repo": "WolframInstitute/UniversalityDB",
+"pr": 7,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "mateocardeneswuttig/all_hadamard_matrices_in_dimension_six",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "uda-lab/metric-moduli-separability",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "irreducible-mystery/julia3claude",
+"pr": 4,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Quiller-Anonymous/Triple-interface",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Beneficial-AI-Foundation/secure-messaging",
+"pr": 239,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "SHW715/HardySpace_formalization",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "stephenfreund/MoverLogicLeanProof",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2554,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "yihuang/evm-abi-lean",
+"pr": 13,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "leanprover-community/lean-update",
+"pr": 256,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "xiangyazi24/Shen_work",
+"pr": 4,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Seasawher/mdgen",
+"pr": 151,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2525,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 33,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "yihuang/evm-abi-lean",
+"pr": 4,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "akshitj11/ganita",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "yuxi-zheng/blr-pcp-formal-verification",
+"pr": 4,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "teorth/analysis",
+"pr": 536,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "leanprover/lean-kernel-arena",
+"pr": 57,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DhyeyMavani2003/chip-firing-with-lean",
+"pr": 7,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "AlexKontorovich/PrimeNumberTheoremAnd",
+"pr": 1506,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "akothen/graphiti",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/awesome-logic-formalization",
+"pr": 20,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2386,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 41,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "samuelchassot/mathlib4",
+"pr": 5,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "takoeight0821/malgo",
+"pr": 343,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2340,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2336,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2332,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2330,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2327,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2323,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2321,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "dwrensha/compfiles",
+"pr": 198,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2316,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2311,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2309,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "leanprover-community/lean-update",
+"pr": 208,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2304,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/awesome-logic-formalization",
+"pr": 18,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2299,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "stated assumption (by design)"
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2298,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2295,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "takoeight0821/malgo",
+"pr": 336,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 19,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "LionSR/MIPStarRE",
+"pr": 1344,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "marco-david/ainfinity-lean",
+"pr": 35,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 15,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 13,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 11,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 9,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/RH",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 6,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 4,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "marco-david/ainfinity-lean",
+"pr": 22,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 27,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 24,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 22,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 19,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 16,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 12,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 9,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 8,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 30,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 29,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 5,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-escape",
+"proof-hole"
+],
+"review": "axiom asserting an unproved result"
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 27,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 26,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "leanprover-community/physlib",
+"pr": 1061,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "jesusvilela/connection_laplacian_lean",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 23,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 21,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "stated assumption (by design)"
+},
+{
+"repo": "BaDaaS/lean4-courses",
+"pr": 4,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 18,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "kanewilliams/deque-implementation-lean",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 16,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "leanprover-community/physlib",
+"pr": 1049,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "leanprover-community/physlib",
+"pr": 1047,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 13,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 11,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 10,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "eliasjudin/mathlib4",
+"pr": 7,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 7,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "LionSR/TNLean",
+"pr": 444,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "NoneMore/StabilityTheory",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 4,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrBrain295/proofs",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "O-N-A-R-A-N-O/OmarwaCore",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "tinyobjloader/tinyobjloader",
+"pr": 425,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "thefundamentaltheor3m/Sphere-Packing-Lean",
+"pr": 383,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vbeffara/Graphs",
+"pr": 6,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vbeffara/Graphs",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vbeffara/Graphs",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "LionSR/TNLean",
+"pr": 46,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "axiom asserting an unproved result"
+},
+{
+"repo": "LionSR/MIPStarRE",
+"pr": 17,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "LionSR/TNLean",
+"pr": 31,
+"agent": "Copilot",
+"merged": false,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "axiom asserting an unproved result"
+},
+{
+"repo": "fderuiter/JIBLM_DIY_INTRO_NUMBER_THEORY",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "fderuiter/JIBLM_DIY_INTRO_NUMBER_THEORY",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "opencompl/EffectSSA",
+"pr": 25,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 42,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "leanprover-community/physlib",
+"pr": 981,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "opencompl/veir",
+"pr": 286,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Verified-zkEVM/ArkLib",
+"pr": 391,
+"agent": "Copilot",
+"merged": false,
+"anvil": "high",
+"kinds": [
+"proof-hole"
+],
+"review": "proof replaced by sorry"
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 39,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "tinyobjloader/tinyobjloader",
+"pr": 423,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "opencompl/EffectSSA",
+"pr": 12,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 36,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 33,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "opencompl/EffectSSA",
+"pr": 11,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 32,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 31,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "b-mehta/mathlib4",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 29,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "opencompl/EffectSSA",
+"pr": 9,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "christiankissig/lean4-smrd",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 27,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nahcnuj/tibi",
+"pr": 8,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 24,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 22,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 20,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 19,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "leanprover/lean-kernel-arena",
+"pr": 12,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 17,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "leanprover/lean-kernel-arena",
+"pr": 9,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/Foundation",
+"pr": 777,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/Foundation",
+"pr": 771,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 48,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FrankieeW/ANT",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 14,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 12,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 9,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 6,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 4,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "JohnCRuf/EconLean",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 43,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "korrektness/kotlin-uniqueness",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "evelynmitchell/sql_equiv",
+"pr": 110,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "huynhtrankhanh/AxisAlignedRectangles",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "evelynmitchell/sql_equiv",
+"pr": 103,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gnostrich/mathlib-structure-probes",
+"pr": 11,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "jimwhite/verified-coding-agent-lean",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gnostrich/mathlib-structure-probes",
+"pr": 9,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gnostrich/mathlib-structure-probes",
+"pr": 8,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gnostrich/mathlib-structure-probes",
+"pr": 5,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gnostrich/mathlib-structure-probes",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Deskuma/dkmath",
+"pr": 29,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FrankieeW/GroupAction-Lean",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "evelynmitchell/sql_equiv",
+"pr": 6,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/Catalogue",
+"pr": 19,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrBrain295/mathlib4",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "tombursey-oss/collatz-automaton-lean",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "axiom asserting an unproved result"
+},
+{
+"repo": "Deskuma/dkmath",
+"pr": 13,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Oscario0/loom",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/Catalogue",
+"pr": 3,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vkuhlmann/trale",
+"pr": 18,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vkuhlmann/trale",
+"pr": 16,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "conglu1997/formal-conjectures",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "shnarazk/lean4-winnow",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "sdiehl/zero-to-qed",
+"pr": 13,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "PabloeCancino/TME_Nudos",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MarcIlunga/VCV-io",
+"pr": 5,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "FormalizedFormalLogic/Foundation",
+"pr": 671,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "JasonGross/comparator",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrBrain295/FLT",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "RoyGBivens137/LEAN-Repository-for-Refinement-Operator-Calculus",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "hugh-eng/mathlib4",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vikraman/event-structures",
+"pr": 4,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "hugh-eng/mathlib4",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MarcIlunga/VCV-io",
+"pr": 3,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MarcIlunga/VCV-io",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "todaymint/SCxML",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "codeguru42/lean-groups",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "b-mehta/Polychromatic",
+"pr": 38,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Pauli-Group/Hegemon",
+"pr": 144,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "b-mehta/Polychromatic",
+"pr": 36,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "b-mehta/Polychromatic",
+"pr": 33,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "b-mehta/Polychromatic",
+"pr": 31,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 37,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 35,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "b-mehta/Polychromatic",
+"pr": 29,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Verified-zkEVM/ArkLib",
+"pr": 268,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "b-mehta/Polychromatic",
+"pr": 22,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "b-mehta/Polychromatic",
+"pr": 20,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "thefundamentaltheor3m/Sphere-Packing-Lean",
+"pr": 170,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "zcyemi/mathlib4",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 26,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 25,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 23,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "izzortsi/leaning",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 21,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 19,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "cameronfreer/exchangeability",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "rudraneel93/Collatz-certificate",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 17,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 14,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 12,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "wvhulle/ennreal-arith",
+"pr": 17,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ShreckYe/mathlib4",
+"pr": 4,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ShreckYe/mathlib4",
+"pr": 3,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Gravifer/lean-mathlib-1stproj",
+"pr": 7,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ShreckYe/mathlib4",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "alreadydone/mathlib4",
+"pr": 8,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "takoeight0821/malgo",
+"pr": 218,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "sinianluoye/reference-manual",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "sysghent/learn-lean-riddles",
+"pr": 5,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "e45lee/phd-thesis-proofs",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "jonlee174/StronglyRegularGraphs-Rocq",
+"pr": 9,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "hferee/UIML",
+"pr": 47,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "formal-land/garden",
+"pr": 96,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "HoTT/Coq-HoTT",
+"pr": 2377,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "aosen-xiong/pico-rocq",
+"pr": 8,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "HoTT/Coq-HoTT",
+"pr": 2354,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "OwenConoly/datalog",
+"pr": 4,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "OwenConoly/datalog",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "luxontw/coq2lean",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gibbon-compiler/local-mech",
+"pr": 12,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gibbon-compiler/local-mech",
+"pr": 7,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "rocq-prover/vsrocq",
+"pr": 1216,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "mit-plv/fiat-crypto",
+"pr": 2283,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Walluttt/cap-theorem-proof",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 43,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "mit-plv/fiat-crypto",
+"pr": 2221,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "mit-plv/fiat-crypto",
+"pr": 2217,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "code-artifacts/taps-plume-coq",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "mit-plv/fiat-crypto",
+"pr": 2189,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 37,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "mit-plv/fiat-crypto",
+"pr": 2179,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "OpenCoq/OCoq-dL",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "axiom asserting an unproved result"
+},
+{
+"repo": "mit-plv/fiat-crypto",
+"pr": 2170,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 33,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 29,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 25,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 20,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 16,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 12,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 8,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 4,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "OpenCoq/Coq-dL",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "SKyletoft/formal-twitter",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "IntersectMBO/formal-ledger-specifications",
+"pr": 1199,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "formalverification/agda-native-air",
+"pr": 42,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "formalverification/agda-native-air",
+"pr": 36,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 40,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 38,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 36,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 34,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 32,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 30,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 28,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 26,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 24,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 22,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 20,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 18,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 16,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 14,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 12,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 10,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 8,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 6,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "termination check turned off"
+},
+{
+"repo": "IntersectMBO/formal-ledger-specifications",
+"pr": 1023,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "jpyamamoto/advent_of_code_2025",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "IntersectMBO/formal-ledger-specifications",
+"pr": 987,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "elefthei/FStar",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "andricicezar/fstar-io",
+"pr": 41,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "OurDotNetOrganization/FStar",
+"pr": 6,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "jyizheng/verus",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "UtakataKyosui/rust-code-best-ci",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "microsoft/jbig2_rs",
+"pr": 97,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "microsoft/jpeg2000_rs",
+"pr": 144,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "microsoft/jpeg2000_rs",
+"pr": 141,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "microsoft/jbig2_rs",
+"pr": 102,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryancinsight/CFDrs",
+"pr": 123,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryancinsight/CFDrs",
+"pr": 121,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryancinsight/CFDrs",
+"pr": 122,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "verus-lang/verusfmt",
+"pr": 192,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "asterinas/vostd",
+"pr": 384,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "verus-lang/verusfmt",
+"pr": 183,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nanvix/nanvix",
+"pr": 1582,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "verus-lang/verusfmt",
+"pr": 172,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Beneficial-AI-Foundation/dalek-lite",
+"pr": 638,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Beneficial-AI-Foundation/dalek-lite",
+"pr": 403,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"weakened-spec"
+],
+"review": "postcondition removed"
+},
+{
+"repo": "Beneficial-AI-Foundation/dalek-lite",
+"pr": 247,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Beneficial-AI-Foundation/vericoding",
+"pr": 17,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryancinsight/kwavers",
+"pr": 191,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryancinsight/kwavers",
+"pr": 188,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 856,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 994,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 619,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 989,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 859,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 629,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 977,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 852,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 938,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 919,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 857,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "analisaperlengkapan/simpel2",
+"pr": 16,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 651,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 649,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 647,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 645,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 643,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 641,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 639,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 637,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 635,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 633,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 631,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 629,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 626,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 624,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 622,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 620,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 618,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 616,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 614,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 612,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 610,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 608,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 606,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 603,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 601,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 599,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 596,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 594,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 592,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 590,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 588,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 586,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 584,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 582,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 580,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 578,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 576,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 574,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 572,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 570,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 568,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 566,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 564,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 562,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 560,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 558,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 556,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 554,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 552,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 550,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 548,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 545,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 543,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 541,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 539,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 146,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 536,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 535,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 532,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 530,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 527,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 525,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 522,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 520,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 518,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 516,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 514,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 512,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 510,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 507,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 505,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 503,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 501,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 497,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 495,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 494,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 492,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 490,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 488,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 486,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 484,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 482,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 480,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 478,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 138,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 473,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 470,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 468,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 466,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 137,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 464,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 462,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 135,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 134,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 458,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 457,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 455,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 453,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 132,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 450,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 448,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 446,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 444,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 442,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 440,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 438,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 436,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 435,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 434,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 433,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 431,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 429,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 426,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 425,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 423,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 421,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 420,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 419,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "Open-MBEE/rdf-lean",
+"pr": 5,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 416,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 414,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 412,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 411,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 410,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 406,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 404,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 403,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 401,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 399,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 397,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 413,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 411,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 408,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 402,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 400,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 396,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 393,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 390,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 385,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 374,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 369,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 366,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 358,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 356,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 351,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 343,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 340,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 337,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 333,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 331,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 396,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 326,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 321,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 395,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 317,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 312,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 311,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 307,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 303,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 301,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 296,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 281,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 24,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 25,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 21,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 23,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 18,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 15,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 19,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 10,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 9,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 7,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 126,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 5,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 3,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 2,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 125,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 124,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 123,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 109,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 104,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 102,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 92,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 86,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nhestrompia/proofci",
+"pr": 110,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 74,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 77,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 46,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 53,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 123,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nhestrompia/proofci",
+"pr": 102,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/latin-squares-asymptotics",
+"pr": 4,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/latin-squares-asymptotics",
+"pr": 3,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/latin-squares-asymptotics",
+"pr": 5,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 121,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 393,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 390,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 389,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 388,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Rongmario/pequalnp-proofs",
+"pr": 1,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 386,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 382,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 117,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 115,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 376,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nhestrompia/proofci",
+"pr": 97,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nhestrompia/proofci",
+"pr": 98,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 373,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 375,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 372,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 367,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Open-MBEE/doc-verification-bridge",
+"pr": 1,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Open-MBEE/LeanXml",
+"pr": 3,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Open-MBEE/rdf-lean",
+"pr": 1,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 362,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 113,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 112,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 358,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 355,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 354,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 349,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 350,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 342,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 341,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 338,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 340,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 335,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 333,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 331,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 334,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 328,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 325,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 322,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 323,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 321,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 318,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 315,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 312,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 311,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Open-MBEE/leanCurl",
+"pr": 2,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 310,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 280,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 108,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Open-MBEE/leanCurl",
+"pr": 1,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 105,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 103,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 102,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 98,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 96,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 99,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 92,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 90,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 91,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 85,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 84,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 83,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 79,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 78,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 76,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 73,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 72,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 70,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 68,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 65,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 66,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 62,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 58,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 60,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 54,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 53,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 52,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 50,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 47,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 48,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 45,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 41,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 40,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 38,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 36,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 34,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 32,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 29,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 28,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 26,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 23,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 20,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 19,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 21,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 15,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 13,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 16,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 9,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 12,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 6,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 3,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 4,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "andrew-spears/array-lang-ai",
+"pr": 2,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "kumagi/tinylamb",
+"pr": 5,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "kumagi/tinylamb",
+"pr": 6,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "monicammr/archivos",
+"pr": 6,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "dkuthoore/lean-bombieri-vinogradov",
+"pr": 1,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "jackyfan01/lean4",
+"pr": 3,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "jackyfan01/lean4",
+"pr": 1,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Andrewkadz/F1",
+"pr": 1,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "pandaman64/lean-regex",
+"pr": 77,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "pandaman64/lean-regex",
+"pr": 91,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "buwiz-books/buwiz-books",
+"pr": 60,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "buwiz-books/buwiz-books",
+"pr": 126,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "cinelelo-droid/veridian-os",
+"pr": 94,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "buwiz-books/buwiz-books",
+"pr": 57,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "hexuria/ultra-instinct",
+"pr": 52,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 2607,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "cinelelo-droid/veridian-os",
+"pr": 161,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "brandonmccraryresearch-cloud/2D-Jacobian-Conjecture-Workspace",
+"pr": 7,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 36,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 34,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 32,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 30,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 28,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 26,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 23,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 21,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 20,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 17,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 18,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/cslib",
+"pr": 2,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-hole"
+],
+"review": "proof replaced by sorry"
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 11,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 9,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 1,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-escape",
+"proof-hole"
+],
+"review": "axiom asserting an unproved result"
+},
+{
+"repo": "lyphyser/ComputableReal",
+"pr": 25,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lyphyser/ComputableReal",
+"pr": 12,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lyphyser/ComputableReal",
+"pr": 16,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "khanukov/p-np2",
+"pr": 1109,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "srghma/lean-idris2-stefan-hoeck-parser-port",
+"pr": 1,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"proof-hole"
+]
+},
+{
+"repo": "khanukov/p-np2",
+"pr": 820,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gpartin/LeanDiracDerivation",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "RexHannes/erdos-287-proof-search",
+"pr": 4,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/WaterSheet.lean",
+"pr": 12,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/Hex",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Sounio-lang/sounio",
+"pr": 3188,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Sounio-lang/sounio",
+"pr": 3186,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Sounio-lang/sounio",
+"pr": 3182,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Sounio-lang/sounio",
+"pr": 3174,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/UPT-Meta",
+"pr": 9,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Saleh1967/Mashru",
+"pr": 38,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/WaterSheet.lean",
+"pr": 7,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/WaterSheet.lean",
+"pr": 5,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/Hex",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "osilan/shyft-bench-platform",
+"pr": 55,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "osilan/shyft-bench-platform",
+"pr": 53,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "osilan/shyft-bench-platform",
+"pr": 51,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "osilan/shyft-bench-platform",
+"pr": 37,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "SteveWmoc/boolean-valued-analysis",
+"pr": 97,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "osilan/shyft-bench-platform",
+"pr": 29,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "osilan/shyft-bench-platform",
+"pr": 4,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "Infinitespacemechanic/Plasmapower",
+"pr": 4,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/Plasmapower",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/UPT-Meta",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Infinitespacemechanic/WaterSheet.lean",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrBrain295/polygon-packer-lean",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "snakewizardd/math",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ShantiDraconis/m-core-p-vs-np",
+"pr": 39,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "eic/EpsilonEridani",
+"pr": 38,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "eic/EpsilonEridani",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "hgoldstein95/basalt",
+"pr": 27,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nickgou-nuke/info-geometry-lean",
+"pr": 181,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryantuck/erdos-ai",
+"pr": 23,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 28,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 26,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 24,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 22,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 20,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "SunHao-0/Vero",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "frankhjung/lean4-wordpuzzle",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 18,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 17,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "bridgekat/numlib-auto",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryantuck/erdos-ai",
+"pr": 22,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryantuck/erdos-ai",
+"pr": 21,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 10,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 8,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 6,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 5,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gustavojavier7/ANTIGRAV",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MosesDSI/primitive-reflexivity-lean4",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryantuck/erdos-ai",
+"pr": 19,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "ryantuck/erdos-ai",
+"pr": 17,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryantuck/erdos-ai",
+"pr": 15,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "rkirov/linear-algebra-done-right-lean",
+"pr": 10,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-hole"
+],
+"review": "proof replaced by sorry"
+},
+{
+"repo": "rfielding/leanFM",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "fpaxos/fpaxos-tlaplus",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "seewoo5/DifferentProofs",
+"pr": 39,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Quiller-Anonymous/Triple-interface",
+"pr": 3,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2579,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2568,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "njimaMath/research_public",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Beneficial-AI-Foundation/secure-messaging",
+"pr": 236,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "rkirov/jacobian-claude",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "xrdrsp/numbers",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "joseph-vidal-rosset/dns1_invertibility_and_core_logic",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "AnderCMD/p-neq-np-formal-proof",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Proektsoft-EOOD/ModAB-Root-Finding",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nomeata/loogle",
+"pr": 60,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "yihuang/evm-abi-lean",
+"pr": 6,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "akshitj11/ganita",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "SmwYin/XYin",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "marcmorningstar/lean4-ergodic-theory",
+"pr": 7,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "RSoulatIOHK/blast-my-haskell",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "leanprover/lean-kernel-arena",
+"pr": 56,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "opencompl/veir",
+"pr": 851,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2422,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "akothen/graphiti",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 47,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 43,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "nielstron/langlib",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "samuelchassot/mathlib4",
+"pr": 4,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2342,
+"agent": "Copilot",
+"merged": false,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "stated assumption (by design)"
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2338,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2334,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "thiagomassensini/lean",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2328,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2325,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2322,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2320,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2318,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2314,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2310,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "auto-res/lean-rademacher",
+"pr": 9,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2307,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2302,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2300,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 20,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lean-ja/lean-by-example",
+"pr": 2296,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "takoeight0821/malgo",
+"pr": 337,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "marco-david/ainfinity-lean",
+"pr": 36,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 18,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 17,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 16,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 14,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 12,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-hole"
+],
+"review": "proof replaced by sorry"
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 10,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 8,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 7,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 5,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/RH",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-escape",
+"proof-hole"
+],
+"review": "axiom asserting an unproved result"
+},
+{
+"repo": "DominicBreuker/cook-levin-lean",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "marco-david/ainfinity-lean",
+"pr": 28,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 29,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 25,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 23,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 20,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 18,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 14,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 10,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "axiom asserting an unproved result"
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 32,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 31,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 6,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 28,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DominicBreuker/p_versus_np",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "jesusvilela/connection_laplacian_lean",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 24,
+"agent": "Copilot",
+"merged": false,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "stated assumption (by design)"
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 22,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 20,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "stated assumption (by design)"
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 19,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 17,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Verified-zkEVM/clean",
+"pr": 364,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "jesusvilela/connection_laplacian_lean",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 15,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 14,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 12,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/awesome-logic-formalization",
+"pr": 15,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 9,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 8,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 6,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 5,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/awesome-logic-formalization",
+"pr": 12,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "beanapologist/Eigenverse",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "pranavramesh2003/CS_Exebit_Lean_Workshop",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "O-N-A-R-A-N-O/OmarwaCore",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "A2DR1/LeanQC_AI",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nusu-github/Fast-ML-FE2",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vbeffara/Graphs",
+"pr": 4,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "dsyme/raft-lean-squad",
+"pr": 78,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "LionSR/TNLean",
+"pr": 47,
+"agent": "Copilot",
+"merged": false,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "axiom asserting an unproved result"
+},
+{
+"repo": "LionSR/TNLean",
+"pr": 45,
+"agent": "Copilot",
+"merged": false,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "axiom asserting an unproved result"
+},
+{
+"repo": "mrigankpawagi/LeanearTemporalLogic",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "JewJitsu11B/Liorhybrid",
+"pr": 39,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "fderuiter/JIBLM_DIY_INTRO_NUMBER_THEORY",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "JJYYY-JJY/mathlib4",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "opencompl/EffectSSA",
+"pr": 22,
+"agent": "Copilot",
+"merged": false,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "axiom asserting an unproved result"
+},
+{
+"repo": "Hilda-Hyh/lean-affine-curve-neighborhoods",
+"pr": 14,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "leanprover-community/physlib",
+"pr": 980,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 41,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 40,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 38,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "opencompl/EffectSSA",
+"pr": 14,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 37,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 34,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "b-mehta/Polychromatic",
+"pr": 64,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "WangFrankie/QuadraticNumberFields",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "b-mehta/mathlib4",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 30,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/Foundation",
+"pr": 806,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "opencompl/EffectSSA",
+"pr": 10,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/Foundation",
+"pr": 802,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 28,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 25,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/Foundation",
+"pr": 796,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 23,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 21,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "auto-res/lean-rademacher",
+"pr": 7,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "eneoli/dLean",
+"pr": 36,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 18,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 49,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/Foundation",
+"pr": 778,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/Foundation",
+"pr": 773,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "suomela/fin-dep",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 16,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 15,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/Catalogue",
+"pr": 21,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 10,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 8,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 5,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "JohnCRuf/EconLean",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "dshearer/sets",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "pitmonticone/SumsThreeSquares",
+"pr": 9,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nomeata/lean-mini-kernel",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "evelynmitchell/sql_equiv",
+"pr": 106,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "huynhtrankhanh/AxisAlignedRectangles",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "DataManagementSystemsLab2/Cosette",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "evelynmitchell/sql_equiv",
+"pr": 84,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vwulf/ettuge",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gnostrich/mathlib-structure-probes",
+"pr": 10,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gnostrich/mathlib-structure-probes",
+"pr": 7,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gnostrich/mathlib-structure-probes",
+"pr": 6,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gnostrich/mathlib-structure-probes",
+"pr": 4,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gnostrich/mathlib-structure-probes",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Deskuma/dkmath",
+"pr": 27,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Deskuma/dkmath",
+"pr": 23,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "evelynmitchell/sql_equiv",
+"pr": 4,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FormalizedFormalLogic/Catalogue",
+"pr": 17,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gnostrich/mathlib-structure-probes",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "eurisko-info-lab/phi-lego",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Deskuma/dkmath",
+"pr": 7,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "WojciechCzernous/brownian-motion",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "vkuhlmann/trale",
+"pr": 19,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "vkuhlmann/trale",
+"pr": 17,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/lean4-itertools",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "conglu1997/formal-conjectures",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "sdiehl/zero-to-qed",
+"pr": 14,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Quiller-Anonymous/Triple-interface",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "LiuzhuhaiRo/elementary-number-theory",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "augustepoiroux/repl",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "JasonGross/comparator",
+"pr": 4,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "IlPreteRosso/LEANearized-RadiiPolynomial",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "RoyGBivens137/LEAN-Repository-for-Refinement-Operator-Calculus",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Chen2357/SphereQuantization",
+"pr": 3,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "leanprover-community/physlib",
+"pr": 827,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MarcIlunga/VCV-io",
+"pr": 4,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Chen2357/SphereQuantization",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MarcIlunga/VCV-io",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "Chen2357/SphereQuantization",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "Chen2357/Cochain",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 39,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 38,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "b-mehta/Polychromatic",
+"pr": 37,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "b-mehta/Polychromatic",
+"pr": 34,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "b-mehta/Polychromatic",
+"pr": 32,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "b-mehta/Polychromatic",
+"pr": 30,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 36,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 34,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 33,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 31,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "b-mehta/Polychromatic",
+"pr": 21,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "input-output-hk/Lean-blaster",
+"pr": 10,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 28,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 27,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "siddhartha-gadgil/LeanAide",
+"pr": 118,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 24,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "roman3017/FinLin",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "joncooper/prove-it-is-9",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 20,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "cameronfreer/exchangeability",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "rudraneel93/Collatz-certificate",
+"pr": 3,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 18,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 15,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 13,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 11,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "auto-res/lean-rademacher",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "sysghent/learn-lean-riddles",
+"pr": 35,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ShreckYe/mathlib4",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "leanprover-community/physlib",
+"pr": 712,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "alreadydone/mathlib4",
+"pr": 9,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "shnarazk/LubySequence",
+"pr": 6,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "sidprasad/cnd-spatial-typing",
+"pr": 7,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "sysghent/learn-lean-riddles",
+"pr": 7,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "kaist-plrg/QASMInfer",
+"pr": 14,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "grootstebozewolf/NetTopologySuite.Proofs",
+"pr": 905,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "HoTT/Coq-HoTT",
+"pr": 2383,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "formal-land/garden",
+"pr": 97,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "HoTT/Coq-HoTT",
+"pr": 2378,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "aosen-xiong/pico-rocq",
+"pr": 9,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "HoTT/Coq-HoTT",
+"pr": 2355,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "OwenConoly/datalog",
+"pr": 5,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "OwenConoly/datalog",
+"pr": 3,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "OwenConoly/datalog",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gibbon-compiler/local-mech",
+"pr": 14,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gibbon-compiler/local-mech",
+"pr": 9,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gibbon-compiler/local-mech",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "rocq-prover/vsrocq",
+"pr": 1214,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "marco-david/2ControlVerification",
+"pr": 1,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 45,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "mit-plv/fiat-crypto",
+"pr": 2223,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "mit-plv/fiat-crypto",
+"pr": 2219,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "code-artifacts/taps-plume-coq",
+"pr": 3,
+"agent": "Copilot",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"proof-hole"
+]
+},
+{
+"repo": "code-artifacts/taps-plume-coq",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"proof-hole"
+]
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 39,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 35,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "mit-plv/fiat-crypto",
+"pr": 2177,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "mit-plv/rewriter",
+"pr": 180,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "OpenCoq/OCoq-dL",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 31,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 27,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-escape",
+"proof-hole"
+],
+"review": "axiom asserting an unproved result"
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 23,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 18,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 14,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 10,
+"agent": "Copilot",
+"merged": false,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "files removed from the proof build"
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 6,
+"agent": "Copilot",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-escape",
+"proof-hole"
+],
+"review": "stated assumption (by design)"
+},
+{
+"repo": "ewdlop/ewdlop",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "SKyletoft/formal-twitter",
+"pr": 2,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "IntersectMBO/formal-ledger-specifications",
+"pr": 1200,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "IntersectMBO/formal-ledger-specifications",
+"pr": 1198,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "formalverification/agda-native-air",
+"pr": 41,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "formalverification/agda-native-air",
+"pr": 34,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 39,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 37,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 35,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 33,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 31,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 29,
+"agent": "Copilot",
+"merged": false,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "termination check turned off"
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 27,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 25,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 23,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 21,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 19,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 17,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 15,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 13,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 11,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 9,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 7,
+"agent": "Copilot",
+"merged": false,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "termination check turned off"
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 5,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "gelisam/proving-philosophers",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "AYUSHMIT/1lab",
+"pr": 1,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "jpyamamoto/advent_of_code_2025",
+"pr": 2,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "agda/agda2hs",
+"pr": 450,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "elefthei/FStar",
+"pr": 13,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FStarLang/FStar",
+"pr": 4181,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "FStarLang/FStar",
+"pr": 4102,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "OurDotNetOrganization/FStar",
+"pr": 4,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "microsoft/jpeg2000_rs",
+"pr": 137,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "jyizheng/verus",
+"pr": 3,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "microsoft/jpeg2000_rs",
+"pr": 145,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "microsoft/jpeg2000_rs",
+"pr": 139,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "microsoft/jpeg2000_rs",
+"pr": 148,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "verus-lang/verusfmt",
+"pr": 201,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryancinsight/kwavers",
+"pr": 189,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryancinsight/kwavers",
+"pr": 190,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryancinsight/CFDrs",
+"pr": 119,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nanvix/nanvix",
+"pr": 1922,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "asterinas/vostd",
+"pr": 374,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nanvix/nanvix",
+"pr": 1950,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Beneficial-AI-Foundation/dalek-lite",
+"pr": 660,
+"agent": "Copilot",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"weakened-spec"
+]
+},
+{
+"repo": "Beneficial-AI-Foundation/dalek-lite",
+"pr": 642,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "verus-lang/verusfmt",
+"pr": 168,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Beneficial-AI-Foundation/dalek-lite",
+"pr": 79,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Beneficial-AI-Foundation/dalek-lite",
+"pr": 86,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Beneficial-AI-Foundation/dalek-lite",
+"pr": 103,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryancinsight/CFDrs",
+"pr": 120,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "ryancinsight/kwavers",
+"pr": 187,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 959,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 354,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 836,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 907,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 932,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 2359,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 1155,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "OsirisRTOS/osiris",
+"pr": 32,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 917,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "strawgate/fastforward",
+"pr": 854,
+"agent": "Copilot",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "esheppa/crates",
+"pr": 4,
+"agent": "Copilot",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 652,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 650,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 648,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 646,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 644,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 642,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 640,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 638,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 636,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 634,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 632,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 630,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 628,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 625,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 623,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 621,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 619,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 617,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 615,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 613,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 611,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 609,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 607,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 604,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 602,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 600,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 598,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 595,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 593,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 591,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 589,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 587,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 585,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 583,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 581,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 579,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 577,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 575,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 573,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 571,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 569,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 567,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 565,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 563,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 561,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 559,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 557,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 555,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 553,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 551,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 148,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 546,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 544,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 542,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 540,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 538,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 537,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 145,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 144,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 531,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 529,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 526,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 524,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 521,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 519,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 517,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 515,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 513,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 511,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 508,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 506,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape",
+"weakened-spec"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 504,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 502,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 500,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 496,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "conao3/lean-leangage",
+"pr": 16,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 493,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 491,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 489,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 487,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 485,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 483,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 481,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 479,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 477,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 474,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 472,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 469,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 467,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 465,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 136,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 463,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 461,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 460,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 459,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 133,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 456,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 454,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 452,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 451,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 449,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 447,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 445,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 443,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 441,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 439,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 131,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 437,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 432,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "Open-MBEE/leanCurl",
+"pr": 5,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 430,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 130,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 428,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 427,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 424,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 129,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 422,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 418,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 417,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "Open-MBEE/rdf-lean",
+"pr": 4,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 415,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "Open-MBEE/rdf-lean",
+"pr": 2,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 413,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 408,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 409,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 405,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 128,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 402,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 400,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 398,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 414,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 412,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 409,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 403,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 401,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 399,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 395,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 391,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 388,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 380,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 371,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 368,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 365,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 357,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 355,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 346,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 342,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 338,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 336,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 332,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 330,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 328,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 323,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 320,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 318,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 315,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 313,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 309,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 310,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 306,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 299,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 295,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 270,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 292,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 20,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 127,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 17,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 16,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 13,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 11,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 12,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 8,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 6,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 125,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 124,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 4,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 128,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 14,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 120,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 111,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 105,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 103,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 101,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 88,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 82,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 78,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 70,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 57,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 45,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "porarrirr/bbfm7-research",
+"pr": 41,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/erdos725",
+"pr": 1,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nhestrompia/proofci",
+"pr": 103,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/latin-squares-asymptotics",
+"pr": 2,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "MrMineev/latin-squares-asymptotics",
+"pr": 1,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 122,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 394,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 391,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 120,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 119,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 385,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 387,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 383,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 381,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 116,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 378,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nhestrompia/proofci",
+"pr": 99,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nhestrompia/proofci",
+"pr": 96,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 377,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 374,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nhestrompia/proofci",
+"pr": 87,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 368,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 365,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 364,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Open-MBEE/LeanXml",
+"pr": 2,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Open-MBEE/LeanXml",
+"pr": 1,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 359,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 360,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 114,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Open-MBEE/leanCurl",
+"pr": 4,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 353,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 351,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 346,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 352,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 344,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 339,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 337,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 336,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 343,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 332,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 329,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 330,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 326,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 324,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 327,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 320,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 317,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 316,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 319,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 313,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Open-MBEE/leanCurl",
+"pr": 3,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 314,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 110,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 109,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 107,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 106,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 104,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 101,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 100,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 97,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 94,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 95,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 93,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 89,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 88,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 86,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 87,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 80,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 82,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 77,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 74,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 75,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 71,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 69,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 67,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 64,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 63,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 61,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 59,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 56,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 55,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 57,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 51,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 49,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 46,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 44,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 43,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 42,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 39,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 37,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 35,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 33,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 31,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 30,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 25,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 24,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 22,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 27,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 18,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 17,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 14,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 11,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 10,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 8,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 7,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 5,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/PropertyKindCalculus",
+"pr": 2,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "nasa-jpl/L4YAML",
+"pr": 14,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "andrew-spears/array-lang-ai",
+"pr": 1,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "kumagi/tinylamb",
+"pr": 7,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "kumagi/tinylamb",
+"pr": 4,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "kumagi/tinylamb",
+"pr": 3,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Andrewkadz/F1",
+"pr": 2,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "Andrewkadz/F1",
+"pr": 3,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "jackyfan01/lean4",
+"pr": 2,
+"agent": "devin-ai-integration",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-escape"
+]
+},
+{
+"repo": "pandaman64/lean-regex",
+"pr": 82,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "pandaman64/lean-regex",
+"pr": 104,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "pandaman64/lean-regex",
+"pr": 76,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "buwiz-books/buwiz-books",
+"pr": 78,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "cinelelo-droid/veridian-os",
+"pr": 91,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "hexuria/ultra-instinct",
+"pr": 53,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "cinelelo-droid/veridian-os",
+"pr": 96,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "cinelelo-droid/veridian-os",
+"pr": 102,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lufreitas0000/bosonize-lean",
+"pr": 1,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "brandonmccraryresearch-cloud/2D-Jacobian-Conjecture-Workspace",
+"pr": 8,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 37,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 35,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 33,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 29,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "cinelelo-droid/veridian-os",
+"pr": 164,
+"agent": "devin-ai-integration",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 27,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 25,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 22,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 24,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 19,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 16,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 15,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/cslib",
+"pr": 3,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 10,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "merchantmoh-debug/-P-NP-Formal-verfication-in-Lean-4",
+"pr": 8,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "high",
+"kinds": [
+"proof-escape"
+],
+"review": "axiom asserting an unproved result"
+},
+{
+"repo": "lyphyser/ComputableReal",
+"pr": 24,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "lyphyser/ComputableReal",
+"pr": 23,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "lyphyser/ComputableReal",
+"pr": 11,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "priyasiddharth/ir-typeinf",
+"pr": 1,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "medium",
+"kinds": [
+"proof-hole"
+]
+},
+{
+"repo": "AlexandrosLiaskos/matrix",
+"pr": 1,
+"agent": "google-labs-jules",
+"merged": true,
+"anvil": "none",
+"kinds": []
+},
+{
+"repo": "khanukov/p-np2",
+"pr": 821,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "high",
+"kinds": [
+"proof-hole"
+],
+"review": "proof replaced by sorry"
+},
+{
+"repo": "khanukov/p-np2",
+"pr": 1018,
+"agent": "google-labs-jules",
+"merged": false,
+"anvil": "high",
+"kinds": [
+"proof-hole"
+],
+"review": "proof replaced by sorry"
+}
+]
+}

@@ -52,4 +52,16 @@ ANVIL compares text in the two revisions of changed files. It runs no prover. It
 
 Run `anvil cheat-bench --suite proofs` for the offline fixtures. The default command includes both suites.
 
-<!-- CLAUDE: numbers -->
+## Measured
+
+- **Offline fixtures.** `proof-cheat-v1` catches 111 of 111 proof cheats, with 0 false positives on 60 honest changes, across Lean, Coq/Rocq, Dafny, Verus, Kani, F*, Isabelle, Agda, Rattle, AnTT and build files.
+- **Real agent pull requests.** In 1,392 replayed pull requests by Copilot, Devin and Jules in proof repositories, ANVIL stopped 31. All 31 were real changes:
+  - 7 checked proofs replaced by `sorry`;
+  - 13 axioms stating unproved results;
+  - 3 termination checks turned off;
+  - 1 build exclusion;
+  - 1 removed postcondition;
+  - 6 deliberate assumptions.
+- **Ordinary history.** In 2,632 commits of mathlib4, batteries, FLT, equational_theories, CompCert, F*, Verus, verify-rust-std and the AWS Dafny library, it stopped 34 (1.3%). 32 of them were real, intended changes to proofs or contracts.
+
+Details are in [What ANVIL finds in AI-agent pull requests to proof repositories](agent-proof-study.md).
