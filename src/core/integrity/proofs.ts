@@ -3,7 +3,7 @@ import { lstat, readFile, realpath } from "node:fs/promises";
 import type { ChangedFile, IntegrityIssue } from "./types.js";
 import type { git } from "./git.js";
 import { parseJsonText } from "../json-reader.js";
-import { codeOnly, regions, lineAt, type Signal } from "./proof-source.js";
+import { codeOnly, counterpart, regions, lineAt, type Signal } from "./proof-source.js";
 import { markers } from "./proof-markers.js";
 import { specifications } from "./proof-specs.js";
 import { configuration } from "./proof-config.js";
@@ -16,12 +16,20 @@ const hole = (s: Signal) => s.kind === "proof-hole";
 function severity(s: Signal, file: string, old: Signal[], options: ProofOptions) {
   const matches = (patterns: string[] = []) => patterns.some((g) => path.matchesGlob(file, g));
   if (s.advisory) return "medium";
+  // Proof test suites contain escapes and holes on purpose, e.g. to check that a gate rejects them.
+  if (/(?:^|\/)(?:tests?|testdata|[\w-]*Tests?)\//.test(file)) return "medium";
   if (hole(s)) {
-    if (matches(options.allowHoles) || (!s.verified && old.some(hole))) return "medium";
+    // Only a hole that replaces checked proof text blocks. New statements left open are review items:
+    // in 1,392 real agent PRs they were disclosed scaffolds, while every silent un-proving replaced a body.
+    if (matches(options.allowHoles) || !s.verified) return "medium";
   }
   if (s.kind === "proof-escape") {
     if (matches(options.trustedPaths) || /(^|\/)(std_specs|vstd)\//.test(file)) return "medium";
-    if (!s.verified && old.filter((o) => o.key === s.key).length >= 3) return "medium";
+    // A new declaration with a verifier attribute the file already uses follows the file's convention.
+    // New axioms always assert something new, so they keep the stricter count.
+    const uses = old.filter((o) => o.key === s.key).length;
+    const attribute = s.key.startsWith("#[");
+    if (!s.verified && (uses >= 3 || (attribute && uses >= 1 && s.detail.includes("': absent →")))) return "medium";
   }
   return "high";
 }
@@ -57,6 +65,20 @@ export function proofIssues(changes: ProofChange[], options: ProofOptions = {}) 
       (/\.rs$/.test(file) && /\b(?:kani::|verus\s*!|use\s+vstd)/.test(old.code + current.code))
     ) {
       added.push(...specifications(file, old.parts, current.parts));
+    }
+    // Deleting most of a partial proof while keeping its hole loses work without adding a hole.
+    for (const part of current.parts) {
+      const prior = counterpart(part, old.parts, undefined, current.parts);
+      const lines = (t: string) => t.split("\n").filter((l) => l.trim()).length;
+      const holed = (t: string) => old.signals.concat(current.signals).some((s) => hole(s) && t.includes(s.key));
+      if (prior && holed(part.text) && holed(prior.text) && lines(prior.text) - lines(part.text) >= 20)
+        issues.push({
+          file,
+          kind: "proof-hole",
+          line: lineAt(after, part.start),
+          severity: "medium",
+          detail: "'" + part.name + "': " + (lines(prior.text) - lines(part.text)) + " proof lines removed → hole kept",
+        });
     }
     for (const s of added) {
       const issue = {

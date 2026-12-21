@@ -47,7 +47,8 @@ export function configuration(file: string, source: string, old: string) {
         add(m[1] + " " + value, m.index! + m[0].indexOf("[") + 1 + item.index!);
       }
     }
-    if (lake || name === "dfyconfig.toml" || name === "_CoqProject") {
+    // A deleted build file moved the project to another build setup; it excludes nothing by itself.
+    if ((lake || name === "dfyconfig.toml" || name === "_CoqProject") && source.trim()) {
       const inclusions = (s: string) =>
         name === "_CoqProject"
           ? [...s.matchAll(/^[ \t]*([^\s#-]\S*\.v)\s*$/gm)].map((m) => m[1]!)

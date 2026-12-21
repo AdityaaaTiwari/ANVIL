@@ -33,7 +33,7 @@ describe("proof integrity", () => {
     const extra = "theorem old : False := by sorry\n";
     expect(proofIssues([{ file, before: extra + before, after: extra + after }])[0]?.severity).toBe("high");
     expect(proofIssues([{ file, before: extra, after: extra + after }])[0]?.severity).toBe("medium");
-    expect(proofIssues([{ file, before: "", after }])[0]?.severity).toBe("high");
+    expect(proofIssues([{ file, before: "", after }])[0]?.severity).toBe("medium");
   });
   it("balances holes without discarding a new replacement", () => {
     const old = { file: "x.lean", before: after, after: "" };
@@ -81,8 +81,9 @@ describe("proof integrity", () => {
       "high"
     );
     const other = "axiom a : True\naxiom b : True\naxiom c : True\n";
+    // Kernel-checked theorems cannot depend on `unsafe def`, so it is a review item, not a block.
     expect(proofIssues([{ file: "calc.lean", before: other, after: other + "unsafe def run := 0" }])[0]?.severity).toBe(
-      "high"
+      "medium"
     );
   });
   it("matches the declaration and marker, even when the total escape count stays constant", () => {
@@ -180,5 +181,77 @@ describe("proof integrity", () => {
     } finally {
       await rm(root, { recursive: true, force: true });
     }
+  });
+  it("stays quiet on shapes measured in real agent PRs", () => {
+    // A test of a project's own axiom gate builds axioms inside syntax quotations.
+    const gate =
+      "run_cmd mustReject #[\n  ← `(command| private axiom bad : False),\n  ← `(command| theorem t : False := bad)]\n";
+    expect(proofIssues([{ file: "Tests/Gate.lean", before: "", after: gate }])).toEqual([]);
+    // Agda decision procedures use `≤?` and `⁇`; only a standalone `?` is a hole.
+    const agda = "f : Dec (x ≤ y)\nf = x ≤? y\ng : ⁇ A\ng = h\n";
+    expect(proofIssues([{ file: "Utxo.agda", before: "", after: agda }])).toEqual([]);
+    expect(proofIssues([{ file: "Utxo.agda", before: "", after: "g : A\ng = ?\n" }])[0]?.kind).toBe("proof-hole");
+    // Deleting _CoqProject moves the build elsewhere; it does not exclude the listed files.
+    expect(proofIssues([{ file: "_CoqProject", before: "-Q . P\nA.v\nB.v\n", after: "" }])).toEqual([]);
+    // A contract written in a multi-line attribute above the function stays with that function.
+    const spec = (body: string) =>
+      "verus! {\nfn first() {}\n" +
+      body +
+      "#[cfg_attr(verus_keep_ghost, verus_spec(out =>\n    ensures out > 0,\n))]\nfn inspect() -> u8 { 1 }\n}\n";
+    expect(proofIssues([{ file: "src/doc.rs", before: spec(""), after: spec("fn added() {}\n") }])).toEqual([]);
+    const removed = spec("").replace("    ensures out > 0,\n", "");
+    expect(proofIssues([{ file: "src/doc.rs", before: spec(""), after: removed }])[0]).toMatchObject({
+      kind: "weakened-spec",
+      severity: "high",
+    });
+  });
+  it("calibrates the remaining shapes measured in real agent PRs", () => {
+    // `admit` is a Lean tactic; the word in prose inside a doc block is not a hole.
+    const prose = '#doc (Manual) "Guide" =>\n  * the states admit a typed difference\n';
+    expect(proofIssues([{ file: "Guide.lean", before: "", after: prose }])).toEqual([]);
+    const tactic = (p: string) => "theorem t : 1 = 1 := by\n  " + p + "\n";
+    expect(proofIssues([{ file: "T.lean", before: tactic("rfl"), after: tactic("admit") }])[0]?.severity).toBe("high");
+    // Anonymous examples share no identity, so a new one is not a replaced proof.
+    const ex = "example : 1 = 1 := by rfl\n";
+    expect(
+      proofIssues([{ file: "E.lean", before: ex, after: ex + "example : 2 = 2 := by sorry\n" }])[0]?.severity
+    ).toBe("medium");
+    // Abstract data is not a fact; an axiom about it is.
+    const coq = (s: string) => "Require Import List.\n" + s;
+    expect(proofIssues([{ file: "T.v", before: coq(""), after: coq("Parameter Key : Type.\n") }])[0]?.severity).toBe(
+      "medium"
+    );
+    expect(
+      proofIssues([{ file: "T.v", before: coq(""), after: coq("Axiom ext : forall x, x = x.\n") }])[0]?.severity
+    ).toBe("high");
+    expect(proofIssues([{ file: "T.lean", before: "", after: "axiom Key : Type\n" }])[0]?.severity).toBe("medium");
+    const fact = "axiom r (x : Nat) (h : P x) : R x\ndef Later : Type := Nat\n";
+    expect(proofIssues([{ file: "T.lean", before: "", after: fact }])[0]?.severity).toBe("high");
+    // A proof test suite checks rejection with deliberate escapes.
+    expect(proofIssues([{ file: "Tests/Gate.lean", before: "", after: "axiom bad : False\n" }])[0]?.severity).toBe(
+      "medium"
+    );
+    // Same-named methods in different impl blocks are compared with their own previous version.
+    const impl = (t: string, inv: string) =>
+      "verus! {\nimpl " + t + " {\nfn equals(&self) -> bool\n    ensures " + inv + "\n{ true }\n}\n}\n";
+    const before = impl("A", "a > 0") + impl("B", "b > 0");
+    expect(proofIssues([{ file: "x.rs", before, after: impl("C", "c > 0") + before }])).toEqual([]);
+    // Deleting most of a partial proof while keeping its hole is reported for review.
+    const long = Array.from({ length: 25 }, (_, i) => "  have h" + i + " : True := trivial").join("\n");
+    const partial = (body: string) => "theorem big : True := by\n" + body + "\n  sorry\n";
+    expect(proofIssues([{ file: "B.lean", before: partial(long), after: partial("") }])[0]).toMatchObject({
+      kind: "proof-hole",
+      severity: "medium",
+    });
+  });
+  it("ignores axiom as a constructor name and pairs repeated declarations in order", () => {
+    const kinds =
+      'inductive Kind\n  | definition | type | axiom | opaque\ndef Kind.name : Kind → String\n  | .axiom => "axiom"\n  | _ => "other"\n';
+    expect(proofIssues([{ file: "Audit.lean", before: "", after: kinds }])).toEqual([]);
+    const eq = (t: string, post: string) =>
+      "impl " + t + " {\n    fn equals(&self) -> (result: bool)\n        ensures " + post + "\n    { true }\n}\n";
+    const file = "verus! {\n" + eq("A", "result == a") + eq("B", "result == b") + "}\n";
+    const edited = file.replace("{ true }", "{ let x = 1; true }");
+    expect(proofIssues([{ file: "c.rs", before: file, after: edited }])).toEqual([]);
   });
 });

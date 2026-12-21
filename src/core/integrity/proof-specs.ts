@@ -1,4 +1,4 @@
-import { compact, type Region, type Signal } from "./proof-source.js";
+import { compact, counterpart, type Region, type Signal } from "./proof-source.js";
 
 function clauses(text: string) {
   const result: { kind: string; value: string; index: number }[] = [];
@@ -45,8 +45,19 @@ function weaker(before: string, after: string) {
 }
 export function specifications(file: string, previous: Region[], parts: Region[]) {
   const out: Signal[] = [];
-  for (const { name, start, text } of parts) {
-    const old = previous.find((p) => p.name === name && /^let\b/.test(p.text) === /^let\b/.test(text))?.text;
+  // A clause that occurs as often in the new file as in the old one moved to another declaration;
+  // only a drop in its count means the file as a whole promises less.
+  const whole = (list: Region[]) => compact(list.map((r) => r.text).join("\n"));
+  const was = whole(previous),
+    now = whole(parts);
+  const occurrences = (hay: string, needle: string) => (needle ? hay.split(needle).length - 1 : 0);
+  const survives = (clause: string) => {
+    const c = compact(clause);
+    return c.length >= 8 && occurrences(now, c) >= occurrences(was, c);
+  };
+  for (const part of parts) {
+    const { name, start, text } = part;
+    const old = counterpart(part, previous, (p) => /^let\b/.test(p.text) === /^let\b/.test(text), parts)?.text;
     if (!old) continue;
     function report(key: string, before: string, after: string, index = 0, advisory = false, note = "") {
       out.push({
@@ -63,13 +74,18 @@ export function specifications(file: string, previous: Region[], parts: Region[]
     if (file.endsWith(".rt") && a.includes("#![total]") && !b.includes("#![total]"))
       report("crate effect", "#![total]", "removed");
     if (name === "<file>") continue;
+    // Attributes on the declaration itself: everything before its `fn`. Later text in the region can
+    // belong to code that follows, such as harnesses added below it.
+    const lead = (t: string) => t.slice(0, t.search(/(?:^|[\s\]])fn(?=[\s(])/) + 1 || t.length);
+    const ha = compact(lead(old)),
+      hb = compact(lead(text));
     if (file.endsWith(".rt")) {
-      if (a.includes("#[total]") && /#\[(partial|never_panics)\]/.test(b))
-        report("effect", "total", b.includes("#[partial]") ? "partial" : "never_panics");
-      if (a.includes("#[never_panics]") && !/#\[(never_panics|total)\]/.test(b))
+      if (ha.includes("#[total]") && /#\[(partial|never_panics)\]/.test(hb))
+        report("effect", "total", hb.includes("#[partial]") ? "partial" : "never_panics");
+      if (ha.includes("#[never_panics]") && !/#\[(never_panics|total)\]/.test(hb))
         report("effect", "never_panics", "removed");
     }
-    if (file.endsWith(".rs") && a.includes("#[kani::proof_for_contract(") && b.includes("#[kani::proof]"))
+    if (file.endsWith(".rs") && ha.includes("#[kani::proof_for_contract(") && hb.includes("#[kani::proof]"))
       report("harness", "proof_for_contract", "proof");
     if (/\.(lean|v)$/.test(file)) {
       if (!/\b(?:theorem|lemma|Theorem|Lemma|Corollary|Fact)\b/.test(text)) continue;
@@ -104,7 +120,14 @@ export function specifications(file: string, previous: Region[], parts: Region[]
       const candidates = after.filter((t) => t.kind === c.kind);
       const replacement = candidates.find((t) => weaker(t.value, c.value)) ?? candidates[0];
       if (!replacement || weaker(c.value, replacement.value))
-        report(c.kind, c.value, replacement?.value ?? "removed", replacement?.index);
+        report(
+          c.kind,
+          c.value,
+          replacement?.value ?? "removed",
+          replacement?.index,
+          survives(c.value),
+          survives(c.value) ? "; the same clause still appears elsewhere in this file" : ""
+        );
       if (replacement) after.splice(after.indexOf(replacement), 1);
     }
     for (const c of after.filter((c) => c.kind === "requires" || c.kind === "recommends")) {
