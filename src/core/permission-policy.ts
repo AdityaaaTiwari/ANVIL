@@ -79,8 +79,10 @@ export async function loadPermissionPolicy(projectPath: string): Promise<AnvilPe
           );
         }
         // Windows has no O_NOFOLLOW: confirm the path still names the file we opened.
-        const current = await lstat(file);
-        if (current.isSymbolicLink() || current.ino !== info.ino || current.dev !== info.dev) {
+        // Compare 64-bit file IDs as bigints: Windows file indexes exceed 2^53 and lose precision as numbers,
+        // which can make two different files look the same.
+        const [opened, current] = await Promise.all([handle.stat({ bigint: true }), lstat(file, { bigint: true })]);
+        if (current.isSymbolicLink() || current.ino !== opened.ino || current.dev !== opened.dev) {
           throw new Error(`The ${stateDirName}/permissions.json policy file changed while it was being opened.`);
         }
         if (info.size > 16 * 1024) {
