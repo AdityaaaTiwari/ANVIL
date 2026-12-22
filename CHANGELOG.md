@@ -1,5 +1,10 @@
 # ANVIL Changelog
 
+## Unreleased
+
+- Property-based fuzz tests (fast-check) for the proof lexer, proof integrity and test-integrity helpers. They found and fixed one bug: an unclosed string ending in a backslash made the masked text one character longer, which could shift reported line numbers.
+- Development dependencies: pinned `minimatch` 11.0.21 for Stryker and `qs` 6.17.2 for `typed-rest-client` through `overrides`, so `npm audit` reports 0 vulnerabilities. Runtime dependencies were already clean.
+
 ## 3.1.0 — Proof integrity: catch agents that un-prove, axiomatize or weaken contracts (December 2026)
 
 - Added [proof integrity](docs/proof-integrity.md) checks for unfinished proofs, disabled verification and weakened contracts, plus an offline proof benchmark.

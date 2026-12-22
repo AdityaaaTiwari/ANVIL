@@ -81,6 +81,7 @@
     "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "^5.1.1",
+    "fast-check": "^5.0.1",
     "playwright": "^1.66.0",
     "prettier": "^3.10.1",
     "tsx": "^4.19.3",
@@ -104,5 +105,13 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/AdityaaaTiwari/ANVIL.git"
+  },
+  "overrides": {
+    "@stryker-mutator/core": {
+      "minimatch": "^11.0.21"
+    },
+    "typed-rest-client": {
+      "qs": "^6.17.2"
+    }
   }
 }

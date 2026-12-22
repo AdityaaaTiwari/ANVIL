@@ -19,7 +19,8 @@ export function codeOnly(file: string, source: string) {
     quote = "",
     fenced = !file.endsWith(".lagda.md");
   function blank(i: number, n: number) {
-    for (let j = i; j < i + n; j++) if (result[j] !== "\n") result[j] = " ";
+    // Stop at the end: a trailing backslash in an unclosed string would otherwise grow the text.
+    for (let j = i; j < Math.min(i + n, result.length); j++) if (result[j] !== "\n") result[j] = " ";
     return i + n;
   }
   for (let i = 0; i < source.length;) {
