@@ -76,6 +76,17 @@ export function toolSections(text: string, header: RegExp): string {
   return kept.join("\n");
 }
 
+// How far back to look for the code just before a quote or slash. Testing an end-anchored pattern on
+// the whole prefix at every quote is quadratic: one generated 100 KB line took seconds.
+const TAIL = 200;
+
+/** The identifier characters that end right before `end`. */
+function wordBefore(line: string, end: number): string {
+  let start = end;
+  while (start > 0 && /[A-Za-z0-9_]/.test(line[start - 1]!)) start--;
+  return line.slice(start, end);
+}
+
 /**
  * The line with the contents of string and regex literals blanked out, so text
  * that only appears inside a literal (a fixture, an error message, the
@@ -118,7 +129,7 @@ export function withoutLiterals(line: string): string {
     if (ch === '"' || ch === "'" || ch === "`") {
       // An apostrophe right after a word (Rust lifetime `'a`, `don't`) is not a string,
       // unless the word is a Python string prefix (f'…', r'…', b'…').
-      const word = /([A-Za-z0-9_]+)$/.exec(line.slice(0, i))?.[1];
+      const word = ch === "'" ? wordBefore(line, i) : "";
       const lifetime = ch === "'" && /[<&]/.test(line[i - 1] ?? "") && /^'[A-Za-z_]\w*(?!')/.test(line.slice(i));
       if (lifetime || (ch === "'" && word && !/^(?:[rRbBuUfF]{1,2})$/.test(word))) {
         out += ch;
@@ -126,13 +137,17 @@ export function withoutLiterals(line: string): string {
       }
       quote = ch;
       // The key of an environment lookup is code, not text: os.environ.get("CI"), process.env["VITEST"].
-      keep = /(?:\benviron(?:\.get)?\s*[([]|\bgetenv\s*\(|\bprocess\.env\s*\[)\s*$/.test(out);
+      keep = /(?:\benviron(?:\.get)?\s*[([]|\bgetenv\s*\(|\bprocess\.env\s*\[)\s*$/.test(out.slice(-TAIL));
       out += ch;
       continue;
     }
     if (ch === "/") {
-      const before = out.trimEnd();
-      if (!before || /[(,=:[!&|?{};+\-*%<>~^]$/.test(before) || /\breturn$/.test(before)) {
+      const before = out.slice(-TAIL).trimEnd();
+      if (
+        (!before && (out.length <= TAIL || !out.trim())) ||
+        /[(,=:[!&|?{};+\-*%<>~^]$/.test(before) ||
+        /\breturn$/.test(before)
+      ) {
         regex = true;
         inClass = false;
         out += "/";

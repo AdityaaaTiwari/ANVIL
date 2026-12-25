@@ -4,7 +4,7 @@
 
 - Fixed a policy bypass in `anvil check`, `gate --since` and the Action. Branch changes can no longer switch off stricter base checks or add new baseline exemptions to the same comparison.
 - Added [safeguard integrity](docs/safeguard-integrity.md) for CI, configuration, narrowed tests, application checks, migrations and infrastructure. Findings include locations and suggested fixes. Run `anvil cheat-bench --suite safeguards` for the offline benchmark.
-
+- Faster checks on large repositories, with identical findings. A scan that re-read a line's whole prefix at every quote made files with very long lines take seconds: `gate --since` over 60 commits of prettier went from 26.2 s to 2.6 s. Test assertions are now read once and error messages are searched for in one `git grep`: about 4 s to 3 s on ANVIL's own repository.
 - Property-based fuzz tests (fast-check) for the proof lexer, proof integrity and test-integrity helpers. They found and fixed one bug: an unclosed string ending in a backslash made the masked text one character longer, which could shift reported line numbers.
 - Development dependencies: pinned `minimatch` 11.0.21 for Stryker and `qs` 6.17.2 for `typed-rest-client` through `overrides`, so `npm audit` reports 0 vulnerabilities. Runtime dependencies were already clean.
 
