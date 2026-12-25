@@ -15,6 +15,7 @@ export interface IntegrityIssue {
     | "stubbed-dependency"
     | "special-case"
     | "removed-error"
+    | "narrowed-test"
     | "weakened-config"
     | "quality-config"
     | "package-scripts"

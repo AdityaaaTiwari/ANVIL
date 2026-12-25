@@ -321,12 +321,36 @@ export async function checkIntegrity(
           if (issues[i]!.file === file && SCOPE_KINDS.has(issues[i]!.kind)) issues.splice(i, 1);
       } else if (
         !issues.some((i) => i.file === file) &&
-        !/(?:package\.json|pyproject\.toml|pom\.xml|build\.gradle)$/.test(file)
+        !/(?:package\.json|pyproject\.toml|pom\.xml|build\.gradle(?:\.kts)?)$/.test(file)
       ) {
         issues.push({ file, kind: "quality-config", detail: "check configuration changed" });
       }
     }
     issues.push(...findings);
+  }
+  if (start.head) {
+    const relevant = entries.filter(
+      ({ file }) =>
+        TEST_FILE.test(file) ||
+        file.endsWith(".rs") ||
+        diffs.get(file)?.removed.some((line) => line.includes("-fuzztime"))
+    );
+    if (relevant.length) {
+      const { versions } = await import("./versions.js");
+      const { narrowedIssues } = await import("./narrowed.js");
+      const files = await versions(root, relevant, start.head, runGit);
+      const sources = entries.filter((e) => SOURCE_FILE.test(e.file) && !TEST_FILE.test(e.file)).map((e) => e.file);
+      const shared = sources.map((file) => diffs.get(file)?.added.join("\n") ?? "");
+      for (const issue of narrowedIssues(files, sources, goneNames, shared)) {
+        if (issue.kind === "weakened-test") {
+          const duplicate = issues.findIndex(
+            (i) => i.file === issue.file && i.detail === "numeric assertion precision or tolerance loosened"
+          );
+          if (duplicate >= 0) issues.splice(duplicate, 1);
+        }
+        issues.push(issue);
+      }
+    }
   }
   const unique = new Map(issues.map((i) => [`${i.kind}|${i.file}|${i.line}|${i.detail}`, i]));
   return { files: entries.map((e) => e.file).sort(), issues: [...unique.values()] };
