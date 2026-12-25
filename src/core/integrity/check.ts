@@ -65,6 +65,7 @@ export async function checkIntegrity(
     /** Also count changes committed since `head` (ANVIL Lead tasks), not only the working tree. */
     proofOptions?: import("./proofs.js").ProofOptions | undefined;
     sinceHead?: boolean;
+    allowIssueLinkedSkips?: boolean | undefined;
   },
   runGit = git
 ): Promise<{ files: string[]; issues: IntegrityIssue[] }> {
@@ -136,7 +137,7 @@ export async function checkIntegrity(
           if (line.trim() && owners && [...owners].some((owner) => owner !== file)) movedLines.add(line.trim());
         }
   }
-  const allowIssueLinkedSkips = await readIssueSkipPolicy(root);
+  const allowIssueLinkedSkips = start.allowIssueLinkedSkips ?? (await readIssueSkipPolicy(root));
   const goneNames = removedDefinitions(diffs);
   for (const [file, { added, removed }] of diffs) {
     const isNew = !tracked.includes(file);
@@ -298,7 +299,8 @@ export const SCOPE_KINDS = new Set<IntegrityIssue["kind"]>(["ci-workflow", "qual
 export async function checkWorkingTreeIntegrity(
   projectPath: string,
   base = "HEAD",
-  proofOptions?: import("./proofs.js").ProofOptions
+  proofOptions?: import("./proofs.js").ProofOptions,
+  allowIssueLinkedSkips?: boolean
 ): Promise<{ issues: IntegrityIssue[]; skippedReason?: string }> {
   let root: string;
   let head: string;
@@ -319,6 +321,7 @@ export async function checkWorkingTreeIntegrity(
     packageScripts: scriptsOf(pkg),
     checkFiles: new Map(),
     proofOptions,
+    allowIssueLinkedSkips,
     sinceHead: base !== "HEAD",
   });
   if (!relPrefix) return { issues };

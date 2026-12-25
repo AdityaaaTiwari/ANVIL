@@ -153,11 +153,13 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string) {
   return lines.map((l) => l.replace(/[\r\n]+/g, " ")).join("\n") + "\n";
 }
 export async function runCheck(_command: string, rest: string[]) {
-  const args = parseCommandArgs(rest, ["--base"], ["--all", "--strict", "--json"]);
+  const args = parseCommandArgs(rest, ["--base", "--policy", "--policy-ref"], ["--all", "--strict", "--json"]);
   const ref = args.values.get("--base");
   if (ref && args.flags.has("--all")) throw new Error("Choose either --base or --all");
   const scope = args.flags.has("--all") ? whole() : await resolveScope(args.path, ref);
   const evaluation = await evaluateGate(args.path, {
+    policyPath: args.values.get("--policy"),
+    policyRef: args.values.get("--policy-ref"),
     failOnWarnings: args.flags.has("--strict"),
     ...(scope.base ? { since: scope.base, changedLinesOnly: true } : {}),
   });
