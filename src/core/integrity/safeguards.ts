@@ -120,13 +120,12 @@ export function safeguardIssues(files: Versions[]) {
     const old = scopes(before),
       next = scopes(after);
     const routes = old.some((s) => s.key.includes(" "));
+    const byName = new Map(next.map((s) => [s.key, s]));
+    const names = new Set(old.map((s) => s.key));
+    const renamed = next.filter((s) => !s.key.includes(" ") && !names.has(s.key));
     for (const a of old) {
       const route = a.key.includes(" ");
-      let b = next.find((s) => s.key === a.key);
-      if (!b && !route) {
-        const renamed = next.filter((s) => !s.key.includes(" ") && !old.some((t) => t.key === s.key));
-        if (renamed.length === 1) b = renamed[0];
-      }
+      const b = byName.get(a.key) ?? (!route && renamed.length === 1 ? renamed[0] : undefined);
       if (!b || !a.body.trim() || a.body === b.body) continue;
       if (a.key === "module" && routes && !b.body.trim()) continue;
       const report = (label: string, re: RegExp, added = false, medium = false) => {

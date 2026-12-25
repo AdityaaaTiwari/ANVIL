@@ -128,10 +128,9 @@ export function generateSarif(options: SarifFormatOptions): string {
                 uri: finding.file.replace(/\\/g, "/"),
                 uriBaseId: "%SRCROOT%",
               },
-              region: {
-                startLine: finding.line && finding.line > 0 ? finding.line : 1,
-                startColumn: 1,
-              },
+              ...(finding.category === "test-integrity" && !finding.line
+                ? {}
+                : { region: { startLine: finding.line > 0 ? finding.line : 1, startColumn: 1 } }),
             },
           },
         ],
@@ -162,10 +161,9 @@ export function generateSarif(options: SarifFormatOptions): string {
                   uri: finding.file.replace(/\\/g, "/"),
                   uriBaseId: "%SRCROOT%",
                 },
-                region: {
-                  startLine: finding.line && finding.line > 0 ? finding.line : 1,
-                  startColumn: 1,
-                },
+                ...(finding.category === "test-integrity" && !finding.line
+                  ? {}
+                  : { region: { startLine: finding.line > 0 ? finding.line : 1, startColumn: 1 } }),
               },
             },
           ],

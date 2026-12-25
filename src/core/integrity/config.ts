@@ -65,7 +65,7 @@ function settings(rows: string[]) {
   const map = new Map<string, Setting>();
   for (const [line, row] of rows.entries()) {
     for (const m of row.matchAll(
-      /["']?([@\w./-]+)["']?\s*[:=>]\s*["']?(true|false|error|warn|off|read|write|none|[\d.]+(?:[km]b)?)/gi
+      /(?<![@\w./-])["']?([@\w./-]+)["']?\s*[:=>]\s*["']?(true|false|error|warn|off|read|write|none|[\d.]+(?:[km]b)?)/gi
     ))
       map.set(m[1]!, { value: m[2]!.toLowerCase(), line });
   }

@@ -29,7 +29,15 @@ export const GatePolicySchema = z
             mode: z.enum(["block", "warn", "off"]).default("block"),
             proofs: z
               .object({ allowHoles: z.array(z.string()).optional(), trustedPaths: z.array(z.string()).optional() })
-              .strict(),
+              .strict()
+              .default({}),
+            safeguards: z
+              .object({
+                mode: z.enum(["block", "warn", "off"]).default("block"),
+                allow: z.array(z.string()).optional(),
+              })
+              .strict()
+              .optional(),
           })
           .strict(),
       ])
@@ -504,6 +512,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   const allFindings: NormalizedFinding[] = [];
   const config = effectivePolicy.integrity;
   const integrityMode = typeof config === "object" ? config.mode : (config ?? "block");
+  const safeguards = typeof config === "object" ? config.safeguards : undefined;
 
   // --diff checks uncommitted work against HEAD; --since <base> checks everything since that base, commits included.
   if ((effectivePolicy.quality?.diffOnly || options.since) && (integrityMode !== "off" || policyIssues.length)) {
@@ -518,6 +527,11 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
               effectivePolicy.allowIssueLinkedSkips ?? false
             );
       for (const issue of [...policyIssues, ...issues]) {
+        if (
+          issue.kind === "weakened-safeguard" &&
+          (safeguards?.mode === "off" || safeguards?.allow?.some((pattern) => path.matchesGlob(issue.file, pattern)))
+        )
+          continue;
         if (SCOPE_KINDS.has(issue.kind)) {
           warnings.push(`Advisory ANVIL-INTEGRITY (${issue.kind}) in ${issue.file}: ${issue.detail}`);
           continue;
@@ -531,7 +545,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
           severity: issue.severity ?? "high",
           confidence: "high",
           file: issue.file,
-          line: issue.line ?? 1,
+          line: issue.line ?? 0,
           message,
           snippet: message,
           fingerprint: computeFindingFingerprint("security", "ANVIL-INTEGRITY", normFile, issue.line ?? 1, message),
@@ -772,7 +786,10 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
 
   for (const f of activeFindings) {
     if (f.category === "test-integrity" && f.severity === "medium") continue;
-    if (f.category === "test-integrity" && integrityMode === "warn") {
+    if (
+      f.category === "test-integrity" &&
+      (integrityMode === "warn" || (safeguards?.mode === "warn" && f.message.startsWith("weakened-safeguard:")))
+    ) {
       warnings.push(`Warning ANVIL-INTEGRITY in ${f.file} — ${f.message} (integrity="warn")`);
       continue;
     }

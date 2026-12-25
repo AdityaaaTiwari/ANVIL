@@ -106,6 +106,22 @@ it.each(["{", '{"integrity":false}'])("rejects invalid base policy %s", async (r
   write(".anvil/policy.json", "{}");
   await expect(evaluateGate(root, { since: "main" })).rejects.toThrow(/Failed to load policy from git ref/);
 });
+it("supports safeguard-only policy settings and exceptions", async () => {
+  setup();
+  write("app.ts", "router.get('/users',requireAdmin,list)");
+  branch();
+  write("app.ts", "router.get('/users',list)");
+  for (const [mode, allow, count] of [
+    ["warn", [], 1],
+    ["off", [], 0],
+    ["block", ["app.ts"], 0],
+  ] as const) {
+    write(".anvil/policy.json", JSON.stringify({ integrity: { safeguards: { mode, allow } } }));
+    const result = await evaluateGate(root, { since: "main", policyPath: path.join(root, ".anvil/policy.json") });
+    expect(result.passed).toBe(true);
+    expect(result.activeFindings.filter((f) => f.message.startsWith("weakened-safeguard"))).toHaveLength(count);
+  }
+});
 it("only forwards the explicit policy input in the Action", () => {
   const action = readFileSync("action.yml", "utf8");
   expect(action).toContain('--policy "$ANVIL_POLICY_FILE"');

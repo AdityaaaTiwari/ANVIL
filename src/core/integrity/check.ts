@@ -65,6 +65,7 @@ export async function checkIntegrity(
     /** Also count changes committed since `head` (ANVIL Lead tasks), not only the working tree. */
     proofOptions?: import("./proofs.js").ProofOptions | undefined;
     sinceHead?: boolean;
+    locations?: boolean;
     allowIssueLinkedSkips?: boolean | undefined;
   },
   runGit = git
@@ -102,6 +103,7 @@ export async function checkIntegrity(
   }
   // Line-level checks: diff tracked files against the starting commit; new files are read whole.
   const tracked = entries.filter((e) => !e.status.includes("D") && !e.status.startsWith("??")).map((e) => e.file);
+  const locations: import("./diff.js").HunkLines = new Map();
   const diffs =
     tracked.length && start.head
       ? parseDiff(
@@ -114,7 +116,8 @@ export async function checkIntegrity(
             start.head,
             "--",
             ...tracked,
-          ]).catch(() => "")
+          ]).catch(() => ""),
+          start.locations ? locations : undefined
         )
       : new Map<string, FileDiff>();
   for (const { status, file } of entries.filter((e) => e.status.startsWith("??"))) {
@@ -387,6 +390,19 @@ export async function checkIntegrity(
       )
     );
   }
+  if (start.locations)
+    for (const issue of issues) {
+      if (issue.line || SCOPE_KINDS.has(issue.kind)) continue;
+      const diff = diffs.get(issue.file);
+      if (!diff) continue;
+      const removed = /removed|deleted|lost/.test(issue.detail);
+      const side = removed ? "removed" : "added";
+      const index = diff[side].findIndex((l) => l.trim() && issue.detail.includes(l.trim().slice(0, 80)));
+      const pos = locations.get(issue.file)?.[side];
+      const line =
+        index >= 0 ? (pos?.[index] ?? (pos ? undefined : index + 1)) : pos?.length === 1 ? pos[0] : undefined;
+      if (line) issue.line = line;
+    }
   const unique = new Map(issues.map((i) => [`${i.kind}|${i.file}|${i.line}|${i.detail}`, i]));
   return { files: entries.map((e) => e.file).sort(), issues: [...unique.values()] };
 }
@@ -425,6 +441,7 @@ export async function checkWorkingTreeIntegrity(
     checkFiles: new Map(),
     proofOptions,
     allowIssueLinkedSkips,
+    locations: true,
     sinceHead: base !== "HEAD",
   });
   if (!relPrefix) return { issues };

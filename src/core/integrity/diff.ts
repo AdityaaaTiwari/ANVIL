@@ -153,7 +153,11 @@ export interface FileDiff {
   removed: string[];
 }
 
-export function parseDiff(diff: string): Map<string, FileDiff> {
+export type HunkLines = Map<string, { added: number[]; removed: number[] }>;
+export function parseDiff(diff: string, locations?: HunkLines): Map<string, FileDiff> {
+  let positions: { added: number[]; removed: number[] } | undefined;
+  let left = 0,
+    right = 0;
   const files = new Map<string, FileDiff>();
   let current: FileDiff | undefined;
   for (const line of diff.split("\n")) {
@@ -163,14 +167,27 @@ export function parseDiff(diff: string): Map<string, FileDiff> {
       if (name === "/dev/null") continue;
       current = files.get(name) ?? { added: [], removed: [] };
       files.set(name, current);
+      if (locations) {
+        positions = locations.get(name) ?? { added: [], removed: [] };
+        locations.set(name, positions);
+      }
     } else if (line.startsWith("--- ")) {
       const name = line.slice(4).replace(/\t$/, "").replace(/^a\//, "");
       if (name !== "/dev/null") {
         current = files.get(name) ?? { added: [], removed: [] };
         files.set(name, current);
       }
-    } else if (current && line.startsWith("+")) current.added.push(line.slice(1));
-    else if (current && line.startsWith("-")) current.removed.push(line.slice(1));
+    } else if (line.startsWith("@@ ")) {
+      const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
+      left = Number(header?.[1]);
+      right = Number(header?.[2]);
+    } else if (current && line.startsWith("+")) {
+      current.added.push(line.slice(1));
+      positions?.added.push(right++);
+    } else if (current && line.startsWith("-")) {
+      current.removed.push(line.slice(1));
+      positions?.removed.push(left++);
+    }
   }
   return files;
 }

@@ -53,6 +53,16 @@ async function resolveScope(root: string, ref?: string): Promise<Scope> {
 const severity = { critical: 4, high: 3, medium: 2, low: 1 };
 // Test-integrity findings carry no fix text of their own; say what to do for each kind.
 const INTEGRITY_FIX: Record<string, string> = {
+  "weakened-config": "restore the setting or review the change separately.",
+  "weakened-safeguard": "restore the check, or say in the commit message where it moved.",
+  "narrowed-test": "restore the cases, run count or time limit.",
+  "package-scripts": "restore the check command in package.json.",
+  "ci-workflow": "verify that the workflow still runs all required checks.",
+  "quality-config": "restore the quality settings or explain the change.",
+  "check-file": "verify that the check still exercises the same code.",
+  "mocked-unit": "exercise the real unit and mock only its collaborators.",
+  "stubbed-dependency": "restore the dependency or verify the stub against its contract.",
+  "removed-error": "restore the expected error or explain the new error contract.",
   "proof-hole": "finish the proof or revert. Track a planned hole in an issue and mention it in the PR.",
   "proof-escape": "restore verification or document and review the trusted assumption.",
   "weakened-spec": "restore the original contract and prove it against the implementation.",
@@ -71,6 +81,11 @@ function blocks(f: NormalizedFinding, e: GateEvaluation) {
   if (f.category === "test-integrity")
     return (
       f.severity !== "medium" &&
+      !(
+        f.message.startsWith("weakened-safeguard:") &&
+        typeof policy.integrity === "object" &&
+        policy.integrity.safeguards?.mode === "warn"
+      ) &&
       (typeof policy.integrity === "object" ? policy.integrity.mode : (policy.integrity ?? "block")) === "block"
     );
   const rank = { high: 3, medium: 2, heuristic: 2, low: 1 };
@@ -120,7 +135,8 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string) {
         (advisories.length === 1 ? ". Review it." : ". Review them.")
     );
   if (!e.passed && !count) lines.push(e.violations[0] ?? "Gate failed");
-  for (const { f, index } of findings.slice(0, 5)) {
+  const visible = findings.filter(({ f }, i) => i < 5 || f.category === "test-integrity");
+  for (const { f, index } of visible) {
     const detail =
       f.source === "review"
         ? e.reviewReport.findings.find((r) => r.file === f.file && r.line === f.line && r.ruleId === f.id)
@@ -140,21 +156,19 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string) {
         ". " +
         f.severity.toUpperCase() +
         "  " +
-        (f.category === "test-integrity" ? "Test integrity" : f.id) +
+        (kind === "weakened-safeguard" ? "Safeguard" : f.category === "test-integrity" ? "Test integrity" : f.id) +
         "  " +
         f.file +
-        (f.category === "test-integrity" && !/^(proof-hole|proof-escape|weakened-spec)$/.test(kind)
-          ? ""
-          : ":" + f.line),
+        (f.line > 0 ? ":" + f.line : ""),
       "   " + (detail?.title ?? f.message)
     );
     if (fix) lines.push("   Fix: " + fix);
   }
-  if (findings.length > 5)
+  if (findings.length > visible.length)
     lines.push(
       (ascii ? "..." : "…") +
         " " +
-        (findings.length - 5) +
+        (findings.length - visible.length) +
         " more (anvil gate " +
         root +
         (sha ? " --since " + sha + " --changed-lines" : "") +

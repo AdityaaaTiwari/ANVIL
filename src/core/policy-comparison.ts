@@ -30,6 +30,20 @@ export function reconcilePolicy(base: GatePolicy, current: GatePolicy, created: 
     next.mode = old.mode;
     if (typeof policy.integrity === "string") policy.integrity = old.mode;
   }
+  if (typeof policy.integrity === "object" && policy.integrity.safeguards) {
+    const prior = typeof base.integrity === "object" ? base.integrity.safeguards : undefined;
+    const current = policy.integrity.safeguards;
+    const mode = prior?.mode ?? "block";
+    if (modes.indexOf(current.mode) > modes.indexOf(mode)) {
+      report("safeguards", mode, current.mode);
+      current.mode = mode;
+    }
+    const allowed = new Set(prior?.allow);
+    if (current.allow?.some((g) => !allowed.has(g))) {
+      report("allow", [...allowed], current.allow);
+      current.allow = current.allow.filter((g) => allowed.has(g));
+    }
+  }
   for (const key of ["allowHoles", "trustedPaths"] as const) {
     const allowed = new Set<string>(old.proofs[key]);
     const list = next.proofs[key] ?? [];

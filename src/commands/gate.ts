@@ -6,9 +6,11 @@ import { generateSarif } from "../core/sarif-formatter.js";
 import { saveLastGateRecord } from "../core/last-gate.js";
 
 export function gatePayload(target: string, evaluation: Awaited<ReturnType<typeof evaluateGate>>) {
+  const located = (f: (typeof evaluation.activeFindings)[number]) =>
+    f.category === "test-integrity" && !f.line ? { ...f, line: undefined } : f;
   return {
     ...([...evaluation.activeFindings, ...evaluation.suppressedFindings].some((f) => f.category === "test-integrity")
-      ? { integritySchema: "anvil-integrity/v1.1" }
+      ? { integritySchema: "anvil-integrity/v1.2" }
       : {}),
     gate: evaluation.passed ? "PASSED" : "FAILED",
     target,
@@ -18,8 +20,8 @@ export function gatePayload(target: string, evaluation: Awaited<ReturnType<typeo
     violations: evaluation.violations,
     warnings: evaluation.warnings,
     summary: evaluation.summary,
-    activeFindings: evaluation.activeFindings,
-    suppressedFindings: evaluation.suppressedFindings,
+    activeFindings: evaluation.activeFindings.map(located),
+    suppressedFindings: evaluation.suppressedFindings.map(located),
     inlineSuppressions: evaluation.inlineSuppressions,
   };
 }
