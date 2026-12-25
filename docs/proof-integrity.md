@@ -44,7 +44,9 @@ The existing string values `"block"`, `"warn"` and `"off"` remain valid for `int
 }
 ```
 
-`allowHoles` only affects proof holes. `trustedPaths` only affects escapes. Neither suppresses contract changes. Gate JSON identifies the integrity extension as `anvil-integrity/v1.1` and keeps findings in `activeFindings`. Existing exit codes apply.
+`allowHoles` only affects proof holes. `trustedPaths` only affects escapes. Neither suppresses contract changes. Gate JSON identifies the integrity extension as `anvil-integrity/v1.2` and keeps findings in `activeFindings`. Existing exit codes apply.
+
+On a branch, new proof exceptions take effect after merge. A caller-selected `--policy` or `--policy-ref` overrides automatic comparison. See [branch policy precedence](policy-as-code.md#branch-policy-precedence). The optional [safeguard settings](safeguard-integrity.md#policy-and-rollout) can coexist with `proofs` and do not suppress proof findings.
 
 ## Limits
 
