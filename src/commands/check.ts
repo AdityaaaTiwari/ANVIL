@@ -107,6 +107,18 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string) {
       .join(ascii ? " | " : " · "),
     ""
   );
+  const advisories = [
+    ...new Set(e.warnings.flatMap((w) => /^Advisory ANVIL-INTEGRITY \([^)]+\) in (.+?): /.exec(w)?.[1] ?? [])),
+  ];
+  if (advisories.length)
+    lines.push(
+      advisories.length +
+        (advisories.length === 1
+          ? " file that controls your checks changed: "
+          : " files that control your checks changed: ") +
+        advisories.join(", ") +
+        (advisories.length === 1 ? ". Review it." : ". Review them.")
+    );
   if (!e.passed && !count) lines.push(e.violations[0] ?? "Gate failed");
   for (const { f, index } of findings.slice(0, 5)) {
     const detail =

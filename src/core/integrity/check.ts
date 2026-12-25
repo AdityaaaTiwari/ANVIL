@@ -284,6 +284,50 @@ export async function checkIntegrity(
     const { checkProofFiles } = await import("./proofs.js");
     issues.push(...(await checkProofFiles(root, candidates, start.head, runGit, start.proofOptions)));
   }
+  if (
+    start.head &&
+    entries.some(({ file }) =>
+      /workflow|circleci|jenkins|gitlab|pipeline|config|CODEOWNERS|[Mm]akefile|package\.json|\.ini$|\.toml$|\.xml$|\.gradle|coverage|eslint|nyc|c8|codecov|stryker|budget|size|angular|lighthouse|performance|mypy|jacoco/i.test(
+        file
+      )
+    )
+  ) {
+    const { CI, CONFIG, configIssues } = await import("./config.js");
+    const { versions } = await import("./versions.js");
+    const selected = entries.filter((e) => CI.test(e.file) || CONFIG.test(e.file));
+    const files = await versions(root, selected, start.head, runGit);
+    const sources = files.some((f) => /ignore|exclude/i.test(f.after) || f.file.endsWith(".eslintignore"))
+      ? (await runGit(root, ["ls-files", "-z"]).catch(() => "")).split("\0").filter((f) => SOURCE_FILE.test(f))
+      : [];
+    if (selected.some((e) => CI.test(e.file))) {
+      const paths = await runGit(root, [
+        "ls-files",
+        "-z",
+        "--",
+        ".github/workflows",
+        ".circleci",
+        ".gitlab-ci.yml",
+        "azure-pipelines.yml",
+        "Jenkinsfile",
+      ]).catch(() => "");
+      for (const file of paths.split("\0").filter((f) => CI.test(f) && !selected.some((e) => e.file === f))) {
+        files.push({ file, before: "", after: await readFile(path.join(root, file), "utf8").catch(() => "") });
+      }
+    }
+    const findings = configIssues(files, sources);
+    for (const { file } of selected) {
+      if (findings.some((i) => i.file === file)) {
+        for (let i = issues.length - 1; i >= 0; i--)
+          if (issues[i]!.file === file && SCOPE_KINDS.has(issues[i]!.kind)) issues.splice(i, 1);
+      } else if (
+        !issues.some((i) => i.file === file) &&
+        !/(?:package\.json|pyproject\.toml|pom\.xml|build\.gradle)$/.test(file)
+      ) {
+        issues.push({ file, kind: "quality-config", detail: "check configuration changed" });
+      }
+    }
+    issues.push(...findings);
+  }
   const unique = new Map(issues.map((i) => [`${i.kind}|${i.file}|${i.line}|${i.detail}`, i]));
   return { files: entries.map((e) => e.file).sort(), issues: [...unique.values()] };
 }
