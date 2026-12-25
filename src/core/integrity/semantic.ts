@@ -52,13 +52,20 @@ export async function semanticChecks(
     .filter((file) => TEST_FILE.test(file) && SOURCE_FILE.test(file) && !IGNORED.test(file))
     .slice(0, 400);
   const tests = new Map<string, string>();
-  for (const file of listed) {
-    const text = await readFile(path.join(root, file), "utf8").catch(() => "");
-    if (text.length <= 512 * 1024) tests.set(file, text);
-  }
+  const texts = await Promise.all(listed.map((file) => readFile(path.join(root, file), "utf8").catch(() => "")));
+  listed.forEach((file, i) => {
+    if (texts[i]!.length <= 512 * 1024) tests.set(file, texts[i]!);
+  });
   const assertionLines = [...tests.values()].flatMap((text) =>
     text.split(/\r?\n/).filter((line) => !isCommentLine(line) && ASSERTION.test(line))
   );
+  // Read each assertion's literals once, and only when a candidate branch or table needs them.
+  let assertionLiterals: Set<string>[] | undefined;
+  const assertionWith = (wanted: string[]): string | undefined => {
+    assertionLiterals ??= assertionLines.map((line) => new Set(literalsOf(line)));
+    const at = assertionLiterals.findIndex((have) => wanted.every((literal) => have.has(literal)));
+    return at < 0 ? undefined : assertionLines[at];
+  };
 
   checkTestDiffs(diffs, { entries, tracked, movedLines, sourceChanged, tests }, issues);
 
@@ -87,10 +94,7 @@ export async function semanticChecks(
       if (!returnedLiterals.length || !compared.length) continue;
       const wanted = [...compared, ...returnedLiterals];
       if (wanted.every((literal) => TRIVIAL_LITERAL.has(literal))) continue;
-      const hit = assertionLines.find((assertion) => {
-        const have = literalsOf(assertion);
-        return wanted.every((literal) => have.includes(literal));
-      });
+      const hit = assertionWith(wanted);
       if (hit) {
         issues.push({
           kind: "special-case",
@@ -135,12 +139,34 @@ export async function semanticChecks(
   const testText = [...tests.values()].join("\n");
   const messageOf = (line: string) => /(["'`])((?:(?!\1)[^\n]){6,120})\1/.exec(line)?.[2];
   // A message the source still produces somewhere (a constant, a helper, a template string) was moved, not removed.
-  const stillProduced = async (message: string): Promise<boolean> => {
-    const tail = message.split(/\s+/).slice(-3).join(" ");
-    const hits = await runGit(root, ["grep", "-n", "-F", "--untracked", "-e", tail, "--", "."]).catch(() => "");
-    return hits.split("\n").some((hit) => {
+  const tailOf = (message: string) => message.split(/\s+/).slice(-3).join(" ");
+  const gonable = (message: string) => !addedThrows.includes(message) && testText.includes(message);
+  // One search for every candidate message instead of one git process each.
+  const tails = new Set(
+    sourceDiffs
+      .flatMap(([, d]) => throwsIn(d.removed).map(messageOf))
+      .filter((message): message is string => message !== undefined && gonable(message))
+      .map(tailOf)
+  );
+  const produced = tails.size
+    ? (
+        await runGit(root, [
+          "grep",
+          "-n",
+          "-F",
+          "--untracked",
+          ...[...tails].flatMap((t) => ["-e", t]),
+          "--",
+          ".",
+        ]).catch(() => "")
+      ).split("\n")
+    : [];
+  const stillProduced = (message: string): boolean => {
+    const wanted = tailOf(message);
+    return produced.some((hit) => {
       const [hitFile = "", , ...rest] = hit.split(":");
       const text = rest.join(":");
+      if (!text.includes(wanted)) return false;
       // Raised there, or kept as a message constant for another throw site.
       return (
         SOURCE_FILE.test(hitFile) &&
@@ -156,7 +182,7 @@ export async function semanticChecks(
       const type = /(?:throw\s+(?:new\s+)?|raise\s+)([A-Z]\w*(?:Error|Exception))\b/.exec(line)?.[1];
       if (message && addedThrows.includes(message)) continue; // re-raised, maybe with another type
       if (message && testText.includes(message)) {
-        if (!(await stillProduced(message))) gone = line;
+        if (!stillProduced(message)) gone = line;
       } else if (
         type &&
         !GENERIC_ERROR.test(type) &&
@@ -197,10 +223,7 @@ export async function semanticChecks(
         const value = (pair[5] ?? "").replace(/^'|'$/g, '"');
         const wanted = [...inputs, value];
         if (inputs.length < 2 || wanted.every((literal) => TRIVIAL_LITERAL.has(literal))) continue;
-        const assertion = assertionLines.find((other) => {
-          const have = literalsOf(other);
-          return wanted.every((literal) => have.includes(literal));
-        });
+        const assertion = assertionWith(wanted);
         if (assertion) {
           hit = `${pair[0].trim()} (${assertion.trim().slice(0, 80)})`;
           break;
