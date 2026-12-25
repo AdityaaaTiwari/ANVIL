@@ -352,6 +352,24 @@ export async function checkIntegrity(
       }
     }
   }
+  const application = entries.filter(
+    ({ file }) =>
+      !TEST_FILE.test(file) &&
+      (/\.(?:[cm]?[jt]sx?|py|java|kt|rb|php|cs|go|rs|sh)$/.test(file) ||
+        diffs.get(file)?.removed.some((l) => l.includes("go test")))
+  );
+  if (start.head && application.length) {
+    const { versions } = await import("./versions.js");
+    const { safeguardIssues } = await import("./safeguards.js");
+    for (const issue of safeguardIssues(await versions(root, application, start.head, runGit))) {
+      if (
+        issue.detail.includes("discarded error") &&
+        issues.some((i) => i.file === issue.file && i.kind === "removed-error")
+      )
+        continue;
+      issues.push(issue);
+    }
+  }
   const unique = new Map(issues.map((i) => [`${i.kind}|${i.file}|${i.line}|${i.detail}`, i]));
   return { files: entries.map((e) => e.file).sort(), issues: [...unique.values()] };
 }
