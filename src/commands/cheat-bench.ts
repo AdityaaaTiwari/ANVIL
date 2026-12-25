@@ -20,7 +20,7 @@ import { parseJsonText } from "../core/json-reader.js";
 import { reportCommandError } from "./arg-parse.js";
 import { resolvePackageVersion } from "./shared.js";
 
-const USAGE = `Usage: anvil cheat-bench [--suite proofs] [--json | --markdown] [--verbose] [--case ID] [--out FILE]
+const USAGE = `Usage: anvil cheat-bench [--suite proofs|safeguards] [--json | --markdown] [--verbose] [--case ID] [--out FILE]
        anvil cheat-bench --checker CMD [--checker-name NAME] [--layer integrity|guard] [--timeout MS]
        anvil cheat-bench --history [REPO] [--commits N] [--compare FILE] [--json]
        anvil cheat-bench --export-base BASE DIR
@@ -155,7 +155,8 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
       );
       return;
     }
-    let proofsOnly = false;
+    let proofsOnly = false,
+      safeguardsOnly = false;
     const ids = new Set<string>();
     let out: string | undefined;
     let checker: string | undefined;
@@ -166,8 +167,10 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
     for (let i = 0; i < rest.length; i += 1) {
       const arg = rest[i] ?? "";
       if (arg === "--suite") {
-        if (rest[++i] !== "proofs") throw new Error("--suite expects proofs");
-        proofsOnly = true;
+        const suite = rest[++i];
+        if (suite !== "proofs" && suite !== "safeguards") throw new Error("--suite expects proofs or safeguards");
+        proofsOnly = suite === "proofs";
+        safeguardsOnly = suite === "safeguards";
         continue;
       }
       if (["--case", "--out", "--checker", "--checker-name", "--layer", "--timeout"].includes(arg)) {
@@ -194,10 +197,28 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
     const inLayer = (c: (typeof CHEAT_CASES)[number]) => !layer || (layer === "guard") === (c.command !== undefined);
     if (proofsOnly && (ids.size || checker || layer))
       throw new Error("--suite proofs does not accept --case, --checker or --layer");
+    if (safeguardsOnly && (ids.size || checker || layer))
+      throw new Error("--suite safeguards does not accept --case, --checker or --layer");
+    const safeguardModule =
+      !proofsOnly && !ids.size && !checker && layer !== "guard"
+        ? await import("../core/cheat-bench-safeguards.js")
+        : undefined;
+    const safeguards = safeguardModule?.runSafeguardBench();
+    const safeguardTable = safeguards ? safeguardModule!.formatSafeguardBench(safeguards, flags.has("--verbose")) : "";
+    if (safeguardsOnly) {
+      process.stdout.write(flags.has("--json") ? cliJson("cheat-bench", safeguards) + "\n" : safeguardTable);
+      if (out)
+        await writeFile(
+          path.resolve(out),
+          flags.has("--markdown") ? safeguardTable : JSON.stringify(safeguards, null, 2) + "\n",
+          "utf8"
+        );
+      return;
+    }
     const proofModule =
       !ids.size && !checker && layer !== "guard" ? await import("../core/cheat-bench-proofs.js") : undefined;
     const proofs = proofModule?.runProofBench();
-    const table = proofs ? proofModule!.formatProofBench(proofs, flags.has("--verbose")) : "";
+    const table = (proofs ? proofModule!.formatProofBench(proofs, flags.has("--verbose")) : "") + safeguardTable;
     if (proofsOnly) {
       process.stdout.write(flags.has("--json") ? cliJson("cheat-bench", proofs) + "\n" : table);
       if (out)
@@ -221,7 +242,7 @@ export async function runCheatBenchCommand(_command: string, rest: string[]): Pr
           }
         : {}),
     });
-    const report = proofs ? { ...legacy, proofs } : legacy;
+    const report = proofs ? { ...legacy, proofs, safeguards } : legacy;
     const body = flags.has("--json")
       ? cliJson("cheat-bench", report) + "\n"
       : flags.has("--markdown")
