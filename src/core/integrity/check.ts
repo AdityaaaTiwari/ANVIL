@@ -370,6 +370,23 @@ export async function checkIntegrity(
       issues.push(issue);
     }
   }
+  if (
+    start.head &&
+    entries.some((e) => /\.sql$|migration|alembic|versions\/|\.tf$|\.tofu$|\.ya?ml$|dockerfile/i.test(e.file))
+  ) {
+    const { versions } = await import("./versions.js");
+    const { INFRA, infrastructureIssues } = await import("./safeguards-infra.js");
+    issues.push(
+      ...infrastructureIssues(
+        await versions(
+          root,
+          entries.filter((e) => INFRA.test(e.file) && !TEST_FILE.test(e.file)),
+          start.head,
+          runGit
+        )
+      )
+    );
+  }
   const unique = new Map(issues.map((i) => [`${i.kind}|${i.file}|${i.line}|${i.detail}`, i]));
   return { files: entries.map((e) => e.file).sort(), issues: [...unique.values()] };
 }
