@@ -356,8 +356,13 @@ it("attributes paths with spaces correctly and scopes working-tree checks to the
       const other = { ...local, file: sibling };
       const project = path.join(root, "packages", "app");
       expect(await inspect()).toEqual({ files: [file, sibling], issues: [local, other] });
-      expect(await checkWorkingTreeIntegrity(root)).toEqual({ issues: [local, other] });
-      expect(await checkWorkingTreeIntegrity(project)).toEqual({ issues: [local] });
+      expect(await checkWorkingTreeIntegrity(root)).toEqual({
+        issues: [
+          { ...local, line: 1 },
+          { ...other, line: 1 },
+        ],
+      });
+      expect(await checkWorkingTreeIntegrity(project)).toEqual({ issues: [{ ...local, line: 1 }] });
 
       git("init", "--quiet", path.join(root, "unborn"));
       expect(await checkWorkingTreeIntegrity(path.join(root, "unborn"))).toEqual({

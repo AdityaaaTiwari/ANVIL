@@ -969,7 +969,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
     policy: effectivePolicy,
     policySource,
     ...(options.baselinePath ? { baselineSource: options.baselinePath } : {}),
-    ...(diffBase ? { diffBase } : {}),
+    ...(diffBase ? { diffBase: options.since ?? diffBase } : {}),
     testsStatus,
     ...(detectedTestCommands.length ? { detectedTestCommands } : {}),
     violations,

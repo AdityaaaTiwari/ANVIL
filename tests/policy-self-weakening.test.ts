@@ -46,6 +46,7 @@ it("keeps a skipped test blocking after a second commit turns integrity off", as
   });
   expect(result.status, result.stderr).toBe(1);
   expect(result.stdout).toContain("skip-marker");
+  expect(result.stdout).toContain(".anvil/policy.json:2");
   expect(result.stdout).toContain('weakened-config: integrity: "block" → "off"');
   for (const override of [{ policyPath: path.join(root, ".anvil/policy.json") }, { policyRef: "HEAD" }]) {
     expect((await evaluateGate(root, { since: "main", ...override })).activeFindings).toEqual([]);
@@ -121,6 +122,38 @@ it("supports safeguard-only policy settings and exceptions", async () => {
     expect(result.passed).toBe(true);
     expect(result.activeFindings.filter((f) => f.message.startsWith("weakened-safeguard"))).toHaveLength(count);
   }
+});
+it.each([
+  ["tsconfig.json", '{\n"strict": true\n}', '{\n"strict": false\n}', "weakened-config", 2],
+  [
+    "sum.test.ts",
+    "// cases\ntest.each([[1],[2]])('sum', check);",
+    "// cases\ntest.each([[1]])('sum', check);",
+    "narrowed-test",
+    2,
+  ],
+  [
+    "app.ts",
+    "// routes\nrouter.delete('/users', requireAdmin, destroy);",
+    "// routes\nrouter.delete('/users', destroy);",
+    "weakened-safeguard",
+    2,
+  ],
+  ["001.sql", "", "BEGIN;\nALTER TABLE users DISABLE ROW LEVEL SECURITY;\nCOMMIT;", "weakened-safeguard", 2],
+] as const)("shows a real location and exit status for %s", (file, before, after, kind, line) => {
+  setup("{}");
+  if (before) write(file, before);
+  branch();
+  write(file, after);
+  commit("change");
+  const result = spawnSync(process.execPath, [path.resolve("dist/cli.js"), "check"], {
+    cwd: root,
+    encoding: "utf8",
+    env: { ...process.env, HOME: root, USERPROFILE: root },
+  });
+  expect(result.status, result.stderr + result.stdout).toBe(1);
+  expect(result.stdout).toContain(file + ":" + line);
+  expect(result.stdout).toContain(kind + ":");
 });
 it("only forwards the explicit policy input in the Action", () => {
   const action = readFileSync("action.yml", "utf8");

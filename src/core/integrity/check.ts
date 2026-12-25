@@ -297,7 +297,9 @@ export async function checkIntegrity(
   ) {
     const { CI, CONFIG, configIssues } = await import("./config.js");
     const { versions } = await import("./versions.js");
-    const selected = entries.filter((e) => CI.test(e.file) || CONFIG.test(e.file));
+    const selected = entries.filter(
+      (e) => CI.test(e.file) || (CONFIG.test(e.file) && !/\.(?:example|bak|sample)$/.test(e.file))
+    );
     const files = await versions(root, selected, start.head, runGit);
     const sources = files.some((f) => /ignore|exclude/i.test(f.after) || f.file.endsWith(".eslintignore"))
       ? (await runGit(root, ["ls-files", "-z"]).catch(() => "")).split("\0").filter((f) => SOURCE_FILE.test(f))
