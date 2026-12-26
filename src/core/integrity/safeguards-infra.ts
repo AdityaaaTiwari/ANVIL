@@ -16,8 +16,8 @@ function migration({ file, before, after }: Versions, report: Report) {
         text
       );
     return strip(text.slice(0, down?.index))
-      .replace(/--[^\n]*/g, "")
-      .replace(/'[^'\n]*'/g, (s) => (file.endsWith(".sql") ? "''" : s));
+      .replace(/--[^\n]*/g, (s) => " ".repeat(s.length))
+      .replace(/'[^'\n]*'/g, (s) => (file.endsWith(".sql") ? "'" + " ".repeat(s.length - 2) + "'" : s));
   };
   const old = up(before),
     sql = up(after);

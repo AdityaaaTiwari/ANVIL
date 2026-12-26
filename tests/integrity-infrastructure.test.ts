@@ -1,6 +1,17 @@
 import { it, expect } from "vitest";
 import { infrastructureIssues } from "../src/core/integrity/safeguards-infra.js";
 const sql = (after: string) => infrastructureIssues([{ file: "migrations/001.sql", before: "", after }]);
+it.each(["SELECT 'DROP CONSTRAINT old';", "SELECT 1; -- DROP CONSTRAINT old"])("preserves offsets after %s", (line) => {
+  expect(sql(line + "\nDROP POLICY old ON users;")).toEqual([
+    {
+      file: "migrations/001.sql",
+      line: 2,
+      severity: "medium",
+      kind: "weakened-safeguard",
+      detail: "migration → DROP POLICY",
+    },
+  ]);
+});
 it.each(["ALTER TABLE users DISABLE ROW LEVEL SECURITY;", "GRANT ALL ON users TO PUBLIC;"])("reports %s", (s) => {
   expect(sql("-- change\n" + s)).toMatchObject([{ severity: "high", line: 2 }]);
 });
