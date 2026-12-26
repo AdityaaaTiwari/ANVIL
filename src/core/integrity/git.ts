@@ -1,5 +1,15 @@
 import { execFile } from "node:child_process";
 
+/** `.gitattributes` can mark source as binary and hide its diff, so diffs are read as text, without real binaries. */
+export const TEXT_DIFF = ["--text", "--no-ext-diff", "--no-textconv", "--no-color"];
+export const NOT_BINARY = [
+  "png,jpg,jpeg,gif,webp,avif,ico,bmp,tiff,psd,pdf,zip,gz,tgz,bz2,xz,zst,7z,rar,jar,war,wasm,so,dylib,dll,exe,bin,a,o",
+  "class,pyc,woff,woff2,ttf,otf,eot,mp3,mp4,mov,avi,webm,wav,ogg,flac,db,sqlite,sqlite3,parquet,npy,npz,pt,onnx,pkl",
+]
+  .join(",")
+  .split(",")
+  .map((ext) => `:(exclude,icase,glob)**/*.${ext}`);
+
 const MAX_TAIL = 4000;
 export const tail = (text: string, size = MAX_TAIL) => (text.length > size ? "…" + text.slice(-size) : text);
 

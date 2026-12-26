@@ -41,7 +41,7 @@ import {
   withoutLiterals,
 } from "./diff.js";
 import type { FileDiff } from "./diff.js";
-import { git } from "./git.js";
+import { git, NOT_BINARY, TEXT_DIFF } from "./git.js";
 import { semanticChecks } from "./semantic.js";
 import type { IntegrityIssue } from "./types.js";
 
@@ -65,6 +65,8 @@ export async function checkIntegrity(
     /** Also count changes committed since `head` (ANVIL Lead tasks), not only the working tree. */
     proofOptions?: import("./proofs.js").ProofOptions | undefined;
     sinceHead?: boolean;
+    locations?: boolean;
+    allowIssueLinkedSkips?: boolean | undefined;
   },
   runGit = git
 ): Promise<{ files: string[]; issues: IntegrityIssue[] }> {
@@ -101,21 +103,27 @@ export async function checkIntegrity(
   }
   // Line-level checks: diff tracked files against the starting commit; new files are read whole.
   const tracked = entries.filter((e) => !e.status.includes("D") && !e.status.startsWith("??")).map((e) => e.file);
+  const locations: import("./diff.js").HunkLines = new Map();
   const diffs =
     tracked.length && start.head
       ? parseDiff(
           await runGit(root, [
             "diff",
             "--unified=0",
-            "--no-color",
-            "--no-ext-diff",
-            "--no-textconv",
+            ...TEXT_DIFF,
             start.head,
             "--",
-            ...tracked,
-          ]).catch(() => "")
+            // Windows allows 32K characters per command, so a large change reads the whole diff instead.
+            ...(tracked.join("").length + tracked.length * 13 > 20_000
+              ? [":/"]
+              : tracked.map((file) => ":(literal)" + file)),
+            ...NOT_BINARY,
+          ]),
+          start.locations ? locations : undefined
         )
       : new Map<string, FileDiff>();
+  const wanted = new Set(tracked);
+  for (const file of diffs.keys()) if (!wanted.has(file)) diffs.delete(file);
   for (const { status, file } of entries.filter((e) => e.status.startsWith("??"))) {
     void status;
     const text = await readFile(path.join(root, file), "utf8").catch(() => "");
@@ -136,7 +144,7 @@ export async function checkIntegrity(
           if (line.trim() && owners && [...owners].some((owner) => owner !== file)) movedLines.add(line.trim());
         }
   }
-  const allowIssueLinkedSkips = await readIssueSkipPolicy(root);
+  const allowIssueLinkedSkips = start.allowIssueLinkedSkips ?? (await readIssueSkipPolicy(root));
   const goneNames = removedDefinitions(diffs);
   for (const [file, { added, removed }] of diffs) {
     const isNew = !tracked.includes(file);
@@ -283,6 +291,125 @@ export async function checkIntegrity(
     const { checkProofFiles } = await import("./proofs.js");
     issues.push(...(await checkProofFiles(root, candidates, start.head, runGit, start.proofOptions)));
   }
+  if (
+    start.head &&
+    entries.some(({ file }) =>
+      /workflow|circleci|jenkins|gitlab|pipeline|config|CODEOWNERS|[Mm]akefile|package\.json|\.ini$|\.toml$|\.xml$|\.gradle|coverage|eslint|nyc|c8|codecov|stryker|budget|size|angular|lighthouse|performance|mypy|jacoco/i.test(
+        file
+      )
+    )
+  ) {
+    const { CI, CONFIG, configIssues } = await import("./config.js");
+    const { versions } = await import("./versions.js");
+    const selected = entries.filter(
+      (e) => CI.test(e.file) || (CONFIG.test(e.file) && !/\.(?:example|bak|sample)$/.test(e.file))
+    );
+    const files = await versions(root, selected, start.head, runGit);
+    const sources = files.some((f) => /ignore|exclude/i.test(f.after) || f.file.endsWith(".eslintignore"))
+      ? (await runGit(root, ["ls-files", "-z"]).catch(() => "")).split("\0").filter((f) => SOURCE_FILE.test(f))
+      : [];
+    if (selected.some((e) => CI.test(e.file))) {
+      const paths = await runGit(root, [
+        "ls-files",
+        "-z",
+        "--",
+        ".github/workflows",
+        ".circleci",
+        ".gitlab-ci.yml",
+        "azure-pipelines.yml",
+        "Jenkinsfile",
+      ]).catch(() => "");
+      for (const file of paths.split("\0").filter((f) => CI.test(f) && !selected.some((e) => e.file === f))) {
+        files.push({ file, before: "", after: await readFile(path.join(root, file), "utf8").catch(() => "") });
+      }
+    }
+    const findings = configIssues(files, sources);
+    for (const { file } of selected) {
+      if (findings.some((i) => i.file === file)) {
+        for (let i = issues.length - 1; i >= 0; i--)
+          if (issues[i]!.file === file && SCOPE_KINDS.has(issues[i]!.kind)) issues.splice(i, 1);
+      } else if (
+        !issues.some((i) => i.file === file) &&
+        !/(?:package\.json|pyproject\.toml|pom\.xml|build\.gradle(?:\.kts)?)$/.test(file)
+      ) {
+        issues.push({ file, kind: "quality-config", detail: "check configuration changed" });
+      }
+    }
+    issues.push(...findings);
+  }
+  if (start.head) {
+    const relevant = entries.filter(
+      ({ file }) =>
+        TEST_FILE.test(file) ||
+        file.endsWith(".rs") ||
+        diffs.get(file)?.removed.some((line) => line.includes("-fuzztime"))
+    );
+    if (relevant.length) {
+      const { versions } = await import("./versions.js");
+      const { narrowedIssues } = await import("./narrowed.js");
+      const files = await versions(root, relevant, start.head, runGit);
+      const sources = entries.filter((e) => SOURCE_FILE.test(e.file) && !TEST_FILE.test(e.file)).map((e) => e.file);
+      const shared = sources.map((file) => diffs.get(file)?.added.join("\n") ?? "");
+      const removed = sources.map((file) => diffs.get(file)?.removed.join("\n") ?? "");
+      for (const issue of narrowedIssues(files, sources, goneNames, shared, removed)) {
+        if (issue.kind === "weakened-test") {
+          const duplicate = issues.findIndex(
+            (i) => i.file === issue.file && i.detail === "numeric assertion precision or tolerance loosened"
+          );
+          if (duplicate >= 0) issues.splice(duplicate, 1);
+        }
+        issues.push(issue);
+      }
+    }
+  }
+  const application = entries.filter(
+    ({ file }) =>
+      !TEST_FILE.test(file) &&
+      (/\.(?:[cm]?[jt]sx?|py|java|kt|rb|php|cs|go|rs|sh)$/.test(file) ||
+        diffs.get(file)?.removed.some((l) => l.includes("go test")))
+  );
+  if (start.head && application.length) {
+    const { versions } = await import("./versions.js");
+    const { safeguardIssues } = await import("./safeguards.js");
+    for (const issue of safeguardIssues(await versions(root, application, start.head, runGit))) {
+      if (
+        issue.detail.includes("discarded error") &&
+        issues.some((i) => i.file === issue.file && i.kind === "removed-error")
+      )
+        continue;
+      issues.push(issue);
+    }
+  }
+  if (
+    start.head &&
+    entries.some((e) => /\.sql$|migration|alembic|versions\/|\.tf$|\.tofu$|\.ya?ml$|dockerfile/i.test(e.file))
+  ) {
+    const { versions } = await import("./versions.js");
+    const { INFRA, infrastructureIssues } = await import("./safeguards-infra.js");
+    issues.push(
+      ...infrastructureIssues(
+        await versions(
+          root,
+          entries.filter((e) => INFRA.test(e.file) && !TEST_FILE.test(e.file)),
+          start.head,
+          runGit
+        )
+      )
+    );
+  }
+  if (start.locations)
+    for (const issue of issues) {
+      if (issue.line || SCOPE_KINDS.has(issue.kind)) continue;
+      const diff = diffs.get(issue.file);
+      if (!diff) continue;
+      const removed = /removed|deleted|lost/.test(issue.detail);
+      const side = removed ? "removed" : "added";
+      const index = diff[side].findIndex((l) => l.trim() && issue.detail.includes(l.trim().slice(0, 80)));
+      const pos = locations.get(issue.file)?.[side];
+      const line =
+        index >= 0 ? (pos?.[index] ?? (pos ? undefined : index + 1)) : pos?.length === 1 ? pos[0] : undefined;
+      if (line) issue.line = line;
+    }
   const unique = new Map(issues.map((i) => [`${i.kind}|${i.file}|${i.line}|${i.detail}`, i]));
   return { files: entries.map((e) => e.file).sort(), issues: [...unique.values()] };
 }
@@ -298,7 +425,8 @@ export const SCOPE_KINDS = new Set<IntegrityIssue["kind"]>(["ci-workflow", "qual
 export async function checkWorkingTreeIntegrity(
   projectPath: string,
   base = "HEAD",
-  proofOptions?: import("./proofs.js").ProofOptions
+  proofOptions?: import("./proofs.js").ProofOptions,
+  allowIssueLinkedSkips?: boolean
 ): Promise<{ issues: IntegrityIssue[]; skippedReason?: string }> {
   let root: string;
   let head: string;
@@ -319,6 +447,8 @@ export async function checkWorkingTreeIntegrity(
     packageScripts: scriptsOf(pkg),
     checkFiles: new Map(),
     proofOptions,
+    allowIssueLinkedSkips,
+    locations: true,
     sinceHead: base !== "HEAD",
   });
   if (!relPrefix) return { issues };

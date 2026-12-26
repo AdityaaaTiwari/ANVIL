@@ -278,11 +278,15 @@ it("reports check tool sections in shared manifests and ignores package metadata
     const issues = (await inspect()).issues.filter(({ file }) => file !== "Cargo.toml" && file !== "package.json");
     expect(issues.sort((a, b) => a.file.localeCompare(b.file))).toEqual(
       [
-        ...quality.map((file) => ({
-          file,
-          kind: "quality-config",
-          detail: "lint/format/type/test/coverage config changed",
-        })),
+        ...quality
+          .filter((file) => file !== ".nycrc.json" && file !== ".c8rc")
+          .map((file) => ({
+            file,
+            kind: "quality-config",
+            detail: "lint/format/type/test/coverage config changed",
+          })),
+        { file: ".nycrc.json", kind: "weakened-config", line: 1, severity: "high", detail: "branches: 80 → removed" },
+        { file: ".c8rc", kind: "weakened-config", line: 1, severity: "high", detail: "lines: 80 → removed" },
         { file: "azure-pipelines.yml", kind: "ci-workflow", detail: "CI workflow changed" },
       ].sort((a, b) => a.file.localeCompare(b.file))
     );
@@ -352,8 +356,13 @@ it("attributes paths with spaces correctly and scopes working-tree checks to the
       const other = { ...local, file: sibling };
       const project = path.join(root, "packages", "app");
       expect(await inspect()).toEqual({ files: [file, sibling], issues: [local, other] });
-      expect(await checkWorkingTreeIntegrity(root)).toEqual({ issues: [local, other] });
-      expect(await checkWorkingTreeIntegrity(project)).toEqual({ issues: [local] });
+      expect(await checkWorkingTreeIntegrity(root)).toEqual({
+        issues: [
+          { ...local, line: 1 },
+          { ...other, line: 1 },
+        ],
+      });
+      expect(await checkWorkingTreeIntegrity(project)).toEqual({ issues: [{ ...local, line: 1 }] });
 
       git("init", "--quiet", path.join(root, "unborn"));
       expect(await checkWorkingTreeIntegrity(path.join(root, "unborn"))).toEqual({

@@ -2185,7 +2185,7 @@ describe("gate policy composition and failure handling", () => {
         severity: "high",
         confidence: "high",
         file: "tests\\removed.test.ts",
-        line: 1,
+        line: 0,
         message,
         snippet: message,
         fingerprint: "security:ANVIL-INTEGRITY:tests/removed.test.ts:" + digest,

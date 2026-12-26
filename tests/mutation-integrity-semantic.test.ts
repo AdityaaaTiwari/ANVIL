@@ -1258,7 +1258,7 @@ describe("timeouts, retry loops and numeric precision", () => {
     const expected = issue("weakened-test", jsTest, "test timeout raised or added without source changes");
     expect(
       testFindings(jsTest, delta(["const options = { timeout: 800 };"], ["const options = { timeout: 400 };"]))
-    ).toEqual([expected]);
+    ).toEqual([]);
     expect(testFindings(jsTest, delta(["const options = { timeout: 800 };"]))).toEqual([expected]);
     expect(
       testFindings(jsTest, delta(["const options = { timeout: 400 };"], ["const options = { timeout: 800 };"]))
@@ -1268,8 +1268,8 @@ describe("timeouts, retry loops and numeric precision", () => {
     ).toEqual([]);
     expect(testFindings(jsTest, delta(["// timeout: 800", 'const hint = "timeout: 800";']))).toEqual([]);
     expect(testFindings(jsTest, delta(['test("second case", runCase, { timeout: 800 });']))).toEqual([]);
-    expect(testFindings(pyTest, delta(["@pytest.mark.timeout(30)"], ["@pytest.mark.timeout(20)"]))).toEqual([
-      { ...expected, file: pyTest },
+    expect(testFindings(pyTest, delta(["@pytest.mark.timeout(200)"], ["@pytest.mark.timeout(20)"]))).toEqual([
+      { file: pyTest, kind: "narrowed-test", severity: "medium", detail: "test timeout: 20 → 200" },
     ]);
   });
 

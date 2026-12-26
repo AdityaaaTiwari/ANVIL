@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Fixed a policy bypass in `anvil check`, `gate --since` and the Action. Branch changes can no longer switch off stricter base checks or add new baseline exemptions to the same comparison.
+- Added [safeguard integrity](docs/safeguard-integrity.md) for CI, configuration, narrowed tests, application checks, migrations and infrastructure. Findings include locations and suggested fixes. Run `anvil cheat-bench --suite safeguards` for the offline benchmark.
+- Replayed on 10,170 commits of 42 public projects, the new checks block 0.16%. Method, first-run numbers and data are in [safeguard integrity](docs/safeguard-integrity.md#measurement).
+- Fixed: a branch could hide a file from the integrity check by marking it `-diff` or `binary` in `.gitattributes`. Diffs are now read as text whatever the attributes say.
+- Fixed: a removed line starting with `-- ` (a comment in SQL, Lean, Haskell or Lua) was read as a file header, so the lines after it were checked against the wrong file.
+- Fixed: when `git diff` failed, for example on a file list longer than Windows allows, the line-level integrity checks reported nothing. They now read the whole diff for long lists and fail the check if git fails.
+- Guard asks before PowerShell `Set-Content`, `Out-File` and `Clear-Content`, `tee` and `truncate` overwrite test files, and no longer mistakes `2>$null tests/a.test.ts` for writing to the test.
 - Faster checks on large repositories, with identical findings. A scan that re-read a line's whole prefix at every quote made files with very long lines take seconds: `gate --since` over 60 commits of prettier went from 26.2 s to 2.6 s. Test assertions are now read once and error messages are searched for in one `git grep`: about 4 s to 3 s on ANVIL's own repository.
 - Property-based fuzz tests (fast-check) for the proof lexer, proof integrity and test-integrity helpers. They found and fixed one bug: an unclosed string ending in a backslash made the masked text one character longer, which could shift reported line numbers.
 - Development dependencies: pinned `minimatch` 11.0.21 for Stryker and `qs` 6.17.2 for `typed-rest-client` through `overrides`, so `npm audit` reports 0 vulnerabilities. Runtime dependencies were already clean.

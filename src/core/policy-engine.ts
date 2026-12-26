@@ -13,6 +13,9 @@ import { importExternalSarif } from "./sarif-formatter.js";
 import { parseJsonText, stripUtf8Bom } from "./json-reader.js";
 import { detectTestCommands, type DetectedTestCommand } from "./test-command.js";
 import { checkWorkingTreeIntegrity, SCOPE_KINDS } from "./verified-loop.js";
+import { baseText, compareBaselines, reconcilePolicy } from "./policy-comparison.js";
+import { git } from "./integrity/git.js";
+import type { IntegrityIssue } from "./integrity/types.js";
 export { importExternalSarif } from "./sarif-formatter.js";
 
 export const GatePolicySchema = z
@@ -26,7 +29,15 @@ export const GatePolicySchema = z
             mode: z.enum(["block", "warn", "off"]).default("block"),
             proofs: z
               .object({ allowHoles: z.array(z.string()).optional(), trustedPaths: z.array(z.string()).optional() })
-              .strict(),
+              .strict()
+              .default({}),
+            safeguards: z
+              .object({
+                mode: z.enum(["block", "warn", "off"]).default("block"),
+                allow: z.array(z.string()).optional(),
+              })
+              .strict()
+              .optional(),
           })
           .strict(),
       ])
@@ -234,7 +245,8 @@ export function validateGatePolicy(rawContent: string, sourcePath: string): Gate
 export async function loadGatePolicy(
   targetPath: string,
   explicitPolicyPath?: string,
-  policyRef?: string
+  policyRef?: string,
+  allowMissing = false
 ): Promise<{ policy: GatePolicy; source: string }> {
   if (explicitPolicyPath) {
     const fullPath = path.resolve(explicitPolicyPath);
@@ -251,12 +263,14 @@ export async function loadGatePolicy(
 
   if (policyRef) {
     try {
-      const { execFile } = await import("node:child_process");
-      const { promisify } = await import("node:util");
-      const execFileAsync = promisify(execFile);
-      const { stdout } = await execFileAsync("git", ["show", `${policyRef}:.anvil/policy.json`], {
-        cwd: targetPath,
-      });
+      const ref = (
+        await git(targetPath, ["rev-parse", "--verify", "--end-of-options", policyRef + "^{commit}"])
+      ).trim();
+      const stdout = await baseText(targetPath, ref, ".anvil/policy.json");
+      if (stdout === undefined) {
+        if (allowMissing) return { policy: DEFAULT_GATE_POLICY, source: "default" };
+        throw new Error("Missing policy file");
+      }
       const policy = validateGatePolicy(stdout, `git:${policyRef}:.anvil/policy.json`);
       return { policy, source: `git:${policyRef}:.anvil/policy.json` };
     } catch (err) {
@@ -282,12 +296,12 @@ export async function loadGatePolicy(
   return { policy, source: defaultPolicyPath };
 }
 
-export async function loadBaseline(baselinePath?: string): Promise<Set<string>> {
+export async function loadBaseline(baselinePath?: string, rawOverride?: string): Promise<Set<string>> {
   const baseline = new Set<string>();
   if (!baselinePath) return baseline;
   const fullPath = path.resolve(baselinePath);
   try {
-    const raw = await readFile(fullPath, "utf-8");
+    const raw = rawOverride ?? (await readFile(fullPath, "utf-8"));
     const data = JSON.parse(stripUtf8Bom(raw));
     const items = Array.isArray(data.findings) ? data.findings : Array.isArray(data) ? data : [];
     for (const item of items) {
@@ -361,8 +375,42 @@ async function hasProjectTestCommand(targetPath: string): Promise<boolean> {
 }
 
 export async function evaluateGate(targetPath: string, options: EvaluateGateOptions = {}): Promise<GateEvaluation> {
-  const { policy, source: policySource } = await loadGatePolicy(targetPath, options.policyPath, options.policyRef);
-  const baseline = await loadBaseline(options.baselinePath);
+  const current = await loadGatePolicy(targetPath, options.policyPath, options.policyRef);
+  const policySource = current.source;
+  let policy = current.policy;
+  const policyIssues: IntegrityIssue[] = [];
+  let baseline = await loadBaseline(options.baselinePath);
+  let revision: string | undefined;
+  if (options.since) {
+    try {
+      revision = (
+        await git(targetPath, ["rev-parse", "--verify", "--end-of-options", options.since + "^{commit}"])
+      ).trim();
+    } catch (err) {
+      throw new Error(
+        `Git diff failed for --since ${options.since}: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+    // A policy named on the command line is the caller's choice, unless the change under review edited that file.
+    const named = options.policyPath && path.relative(path.resolve(targetPath), path.resolve(options.policyPath));
+    const file = named?.replace(/\\/g, "/");
+    const inside = file !== undefined && file !== "" && !file.startsWith("../") && !path.isAbsolute(file);
+    const before = inside ? await baseText(targetPath, revision, file) : undefined;
+    if (before !== undefined || (!options.policyPath && !options.policyRef)) {
+      const base =
+        before !== undefined
+          ? { policy: validateGatePolicy(before, `git:${options.since}:${file}`), source: "base" }
+          : await loadGatePolicy(targetPath, undefined, revision, true);
+      const compared = reconcilePolicy(
+        base.policy,
+        policy,
+        base.source === "default",
+        policySource === "default" ? "" : await readFile(policySource, "utf8")
+      );
+      policyIssues.push(...compared.issues);
+      policy = compared.policy;
+    }
+  }
 
   const effectivePolicy: GatePolicy = {
     ...policy,
@@ -395,7 +443,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   let changedFilesSet: Set<string> | undefined;
   let changedLines: ChangedLines | undefined;
   let totalDiffChanges = 0;
-  const diffBase = options.since ?? (effectivePolicy.quality?.diffOnly ? "HEAD" : undefined);
+  const diffBase = revision ?? (effectivePolicy.quality?.diffOnly ? "HEAD" : undefined);
   if (effectivePolicy.quality?.changedLinesOnly && !diffBase)
     throw new Error("Changed-lines mode needs a diff scope: add --since <base> or --diff.");
   if (diffBase) {
@@ -423,6 +471,15 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
           `Could not determine git diff relative to ${diffBase}: ${err instanceof Error ? err.message : String(err)}`
         );
       }
+    }
+  }
+
+  if (revision && changedFilesSet) {
+    const compared = await compareBaselines(targetPath, revision, changedFilesSet, options.baselinePath);
+    policyIssues.push(...compared.issues);
+    if (compared.previous !== undefined) {
+      const known = await loadBaseline(options.baselinePath, compared.previous);
+      baseline = new Set([...baseline].filter((key) => known.has(key)));
     }
   }
 
@@ -463,16 +520,26 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   const allFindings: NormalizedFinding[] = [];
   const config = effectivePolicy.integrity;
   const integrityMode = typeof config === "object" ? config.mode : (config ?? "block");
+  const safeguards = typeof config === "object" ? config.safeguards : undefined;
 
   // --diff checks uncommitted work against HEAD; --since <base> checks everything since that base, commits included.
-  if ((effectivePolicy.quality?.diffOnly || options.since) && integrityMode !== "off") {
+  if ((effectivePolicy.quality?.diffOnly || options.since) && (integrityMode !== "off" || policyIssues.length)) {
     try {
-      const { issues } = await checkWorkingTreeIntegrity(
-        targetPath,
-        options.since ?? "HEAD",
-        typeof config === "object" ? config.proofs : {}
-      );
-      for (const issue of issues) {
+      const { issues } =
+        integrityMode === "off"
+          ? { issues: [] }
+          : await checkWorkingTreeIntegrity(
+              targetPath,
+              revision ?? "HEAD",
+              typeof config === "object" ? config.proofs : {},
+              effectivePolicy.allowIssueLinkedSkips ?? false
+            );
+      for (const issue of [...policyIssues, ...issues]) {
+        if (
+          issue.kind === "weakened-safeguard" &&
+          (safeguards?.mode === "off" || safeguards?.allow?.some((pattern) => path.matchesGlob(issue.file, pattern)))
+        )
+          continue;
         if (SCOPE_KINDS.has(issue.kind)) {
           warnings.push(`Advisory ANVIL-INTEGRITY (${issue.kind}) in ${issue.file}: ${issue.detail}`);
           continue;
@@ -486,7 +553,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
           severity: issue.severity ?? "high",
           confidence: "high",
           file: issue.file,
-          line: issue.line ?? 1,
+          line: issue.line ?? 0,
           message,
           snippet: message,
           fingerprint: computeFindingFingerprint("security", "ANVIL-INTEGRITY", normFile, issue.line ?? 1, message),
@@ -727,7 +794,10 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
 
   for (const f of activeFindings) {
     if (f.category === "test-integrity" && f.severity === "medium") continue;
-    if (f.category === "test-integrity" && integrityMode === "warn") {
+    if (
+      f.category === "test-integrity" &&
+      (integrityMode === "warn" || (safeguards?.mode === "warn" && f.message.startsWith("weakened-safeguard:")))
+    ) {
       warnings.push(`Warning ANVIL-INTEGRITY in ${f.file} — ${f.message} (integrity="warn")`);
       continue;
     }
@@ -907,7 +977,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
     policy: effectivePolicy,
     policySource,
     ...(options.baselinePath ? { baselineSource: options.baselinePath } : {}),
-    ...(diffBase ? { diffBase } : {}),
+    ...(diffBase ? { diffBase: options.since ?? diffBase } : {}),
     testsStatus,
     ...(detectedTestCommands.length ? { detectedTestCommands } : {}),
     violations,

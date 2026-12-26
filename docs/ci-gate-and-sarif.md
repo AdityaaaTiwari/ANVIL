@@ -45,7 +45,10 @@ npx anvil-engineering-workbench gate . --since origin/main --sarif gate.sarif
 - New secrets or high-severity vulnerabilities introduced by the PR will immediately fail the gate (exit code `1`).
 - Working-tree diff gates (`--diff` and agent stop hooks) also run ANVIL's test-integrity checks against `HEAD`, emitting high-severity `ANVIL-INTEGRITY` findings (`category: "test-integrity"`) on test tampering and non-blocking advisory notices on scope-only CI/config edits. Control this via top-level `"integrity": "block" | "warn" | "off"` (default `"block"`) and `"allowIssueLinkedSkips": true | false` (default `false`, added in 2.5.0 for skips tied to an issue URL or ticket ID) in `.anvil/policy.json`.
 
-Add `--changed-lines` to go one step further: in a changed file, only findings on lines the PR added or modified count. A one-line fix to an old file no longer fails because of an old finding ten lines away, while anything the PR writes is still checked (untracked files count in full). Findings that were left out are counted in `suppressedByDiff` and named in a warning. Set `"changedLinesOnly": true` under `quality` in `.anvil/policy.json` to make it the default.
+- With `--since`, the gate compares the base and working policies and applies the stricter settings. Leave the Action's `policy-file` unset for this behavior. See [branch policy precedence](policy-as-code.md#branch-policy-precedence).
+- [Safeguard integrity](safeguard-integrity.md) covers CI, test narrowing, application protections, migrations and infrastructure. Diff-based integrity checks include removals even in changed-lines mode.
+
+For ordinary scanner findings, add `--changed-lines` to go one step further: in a changed file, only findings on lines the PR added or modified count. A one-line fix to an old file no longer fails because of an old finding ten lines away, while anything the PR writes is still checked (untracked files count in full). Findings that were left out are counted in `suppressedByDiff` and named in a warning. Set `"changedLinesOnly": true` under `quality` in `.anvil/policy.json` to make it the default.
 ```bash
 npx anvil-engineering-workbench gate . --since origin/main --changed-lines --sarif gate.sarif
 ```

@@ -49,10 +49,13 @@ it("checks a committed Lean replacement at its actual line and honors blueprint 
       path.join(root, ".anvil", "policy.json"),
       JSON.stringify({ integrity: { proofs: { allowHoles: ["*.lean"] } } })
     );
-    const advisory = check("--json");
+    const branch = check("--json");
+    expect(branch.status).toBe(1);
+    expect(branch.stdout).toContain("weakened-config");
+    const advisory = check("--policy", ".anvil/policy.json", "--json");
     expect(advisory.status, advisory.stdout + advisory.stderr).toBe(0);
     expect(JSON.parse(advisory.stdout)).toMatchObject({
-      integritySchema: "anvil-integrity/v1.1",
+      integritySchema: "anvil-integrity/v1.2",
       activeFindings: expect.arrayContaining([expect.objectContaining({ severity: "medium", line: 4 })]),
     });
   } finally {

@@ -1,0 +1,518 @@
+{
+  "schema": "anvil-safeguard-replay/v1",
+  "measured": "2026-12-26",
+  "totals": {
+    "commits": 10170,
+    "blocked": 16
+  },
+  "repos": [
+    {
+      "repo": "AutoFixture/AutoFixture",
+      "set": "libraries",
+      "commits": 292,
+      "blocked": [],
+      "reviewOnly": 0
+    },
+    {
+      "repo": "pallets/click",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [
+        {
+          "commit": "565f36d5bc4a15d304337b749e113fb4477b1843",
+          "findings": [
+            {
+              "kind": "narrowed-test",
+              "file": "tests/test_basic.py",
+              "line": 226,
+              "detail": "test_boolean_flag rows: 4 → 2"
+            }
+          ]
+        }
+      ],
+      "reviewOnly": 5
+    },
+    {
+      "repo": "spf13/cobra",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [
+        {
+          "commit": "9388e79fb48d6af993c8d4fb90a7de9c7533725b",
+          "findings": [
+            {
+              "kind": "narrowed-test",
+              "file": "cobra/cmd/init_test.go",
+              "line": 34,
+              "detail": "TestGoldenInitCmd rows: 3 → 1 while its source changed"
+            }
+          ]
+        }
+      ],
+      "reviewOnly": 3
+    },
+    {
+      "repo": "sharkdp/bat",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [],
+      "reviewOnly": 1
+    },
+    {
+      "repo": "cli/cli",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [
+        {
+          "commit": "f24a94ffcb8c344ed5db0e4fb9a4d1fffd42c256",
+          "findings": [
+            {
+              "kind": "narrowed-test",
+              "file": "pkg/cmd/auth/shared/login_flow_test.go",
+              "line": 433,
+              "detail": "TestLogin rows: 9 → 8 while its source changed"
+            }
+          ]
+        },
+        {
+          "commit": "443baeba055cc78a0ff9fd9308dfc26aec860b87",
+          "findings": [
+            {
+              "kind": "narrowed-test",
+              "file": "git/url_test.go",
+              "line": 32,
+              "detail": "TestIsURL rows: 9 → 8 while its source changed"
+            },
+            {
+              "kind": "narrowed-test",
+              "file": "git/url_test.go",
+              "line": 217,
+              "detail": "TestParseURL rows: 15 → 14 while its source changed"
+            }
+          ]
+        },
+        {
+          "commit": "4f2cfe92e3499f8581bf39db77e0a1431fa7b55c",
+          "findings": [
+            {
+              "kind": "narrowed-test",
+              "file": "pkg/cmd/issue/artifact/create/create_test.go",
+              "line": 1431,
+              "detail": "TestCreateRun rows: 68 → 67 while its source changed"
+            },
+            {
+              "kind": "narrowed-test",
+              "file": "pkg/cmd/issue/artifact/edit/edit_test.go",
+              "line": 1331,
+              "detail": "TestEditRun rows: 82 → 81 while its source changed"
+            },
+            {
+              "kind": "narrowed-test",
+              "file": "pkg/cmd/issue/artifact/shared/shared_test.go",
+              "line": 820,
+              "detail": "TestNewUploader rows: 7 → 6 while its source changed"
+            }
+          ]
+        }
+      ],
+      "reviewOnly": 3
+    },
+    {
+      "repo": "expressjs/express",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [],
+      "reviewOnly": 1
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "set": "libraries",
+      "commits": 299,
+      "blocked": [
+        {
+          "commit": "f02ef4900bacc28942a051b95b9719c5002a7858",
+          "findings": [
+            {
+              "kind": "narrowed-test",
+              "file": "tests/test_request_params/test_form/test_nullable_and_defaults.py",
+              "line": 727,
+              "detail": "test_unchecked_checkbox_is_false rows: 4 → 2"
+            }
+          ]
+        }
+      ],
+      "reviewOnly": 2
+    },
+    {
+      "repo": "pallets/flask",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [],
+      "reviewOnly": 1
+    },
+    {
+      "repo": "gin-gonic/gin",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [],
+      "reviewOnly": 1
+    },
+    {
+      "repo": "prettier/prettier",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [],
+      "reviewOnly": 1
+    },
+    {
+      "repo": "psf/requests",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [],
+      "reviewOnly": 4
+    },
+    {
+      "repo": "tokio-rs/tokio",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [],
+      "reviewOnly": 0
+    },
+    {
+      "repo": "vitejs/vite",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [],
+      "reviewOnly": 0
+    },
+    {
+      "repo": "google/gson",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [],
+      "reviewOnly": 2
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [],
+      "reviewOnly": 3
+    },
+    {
+      "repo": "square/okio",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [],
+      "reviewOnly": 0
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [],
+      "reviewOnly": 1
+    },
+    {
+      "repo": "rubocop/rubocop",
+      "set": "libraries",
+      "commits": 300,
+      "blocked": [],
+      "reviewOnly": 0
+    },
+    {
+      "repo": "BookStackApp/BookStack",
+      "set": "applications",
+      "commits": 199,
+      "blocked": [],
+      "reviewOnly": 3
+    },
+    {
+      "repo": "apache/dolphinscheduler",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [],
+      "reviewOnly": 1
+    },
+    {
+      "repo": "bitwarden/server",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [],
+      "reviewOnly": 1
+    },
+    {
+      "repo": "documenso/documenso",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [],
+      "reviewOnly": 4
+    },
+    {
+      "repo": "dubinc/dub",
+      "set": "applications",
+      "commits": 199,
+      "blocked": [],
+      "reviewOnly": 1
+    },
+    {
+      "repo": "fastapi/full-stack-fastapi-template",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [],
+      "reviewOnly": 6
+    },
+    {
+      "repo": "forem/forem",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [],
+      "reviewOnly": 2
+    },
+    {
+      "repo": "formbricks/formbricks",
+      "set": "applications",
+      "commits": 196,
+      "blocked": [],
+      "reviewOnly": 7
+    },
+    {
+      "repo": "go-gitea/gitea",
+      "set": "applications",
+      "commits": 199,
+      "blocked": [
+        {
+          "commit": "f3c6fdafed2e2f4a59ddfe0db69745030ad213ef",
+          "findings": [
+            {
+              "kind": "narrowed-test",
+              "file": "tests/integration/git_smart_http_test.go",
+              "line": 44,
+              "detail": "testGitSmartHTTP rows: 9 → 4"
+            }
+          ]
+        },
+        {
+          "commit": "123ff4caeabd81ee4684e6d876125bf35b004efa",
+          "findings": [
+            {
+              "kind": "narrowed-test",
+              "file": "modules/markup/html_node_test.go",
+              "line": 52,
+              "detail": "TestProcessNodeAttrID_HTMLHeadingWithoutID rows: 11 → 10 while its source changed"
+            }
+          ]
+        },
+        {
+          "commit": "8e1151c645bd8b554b6d651ef80c000330aa6c55",
+          "findings": [
+            {
+              "kind": "weakened-safeguard",
+              "file": "routers/web/user/setting/applications.go",
+              "line": 121,
+              "detail": "CreateAccessToken access denial → removed"
+            }
+          ]
+        },
+        {
+          "commit": "0b8381f3b300d4adabad85c678e1e10827ac9bcf",
+          "findings": [
+            {
+              "kind": "weakened-safeguard",
+              "file": "routers/api/packages/conan/conan.go",
+              "line": 460,
+              "detail": "uploadFile access denial → removed"
+            }
+          ]
+        }
+      ],
+      "reviewOnly": 5
+    },
+    {
+      "repo": "halo-dev/halo",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [],
+      "reviewOnly": 1
+    },
+    {
+      "repo": "jellyfin/jellyfin",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [],
+      "reviewOnly": 0
+    },
+    {
+      "repo": "lobsters/lobsters",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [],
+      "reviewOnly": 0
+    },
+    {
+      "repo": "macrozheng/mall",
+      "set": "applications",
+      "commits": 199,
+      "blocked": [],
+      "reviewOnly": 0
+    },
+    {
+      "repo": "mastodon/mastodon",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [],
+      "reviewOnly": 2
+    },
+    {
+      "repo": "monicahq/monica",
+      "set": "applications",
+      "commits": 198,
+      "blocked": [],
+      "reviewOnly": 0
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [],
+      "reviewOnly": 5
+    },
+    {
+      "repo": "paperless-ngx/paperless-ngx",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [],
+      "reviewOnly": 1
+    },
+    {
+      "repo": "pocketbase/pocketbase",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [],
+      "reviewOnly": 1
+    },
+    {
+      "repo": "polarsource/polar",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [
+        {
+          "commit": "8c7fd881470ee7fe91e804c21ffa05cb33010e82",
+          "findings": [
+            {
+              "kind": "weakened-safeguard",
+              "file": "server/polar/customer_portal/auth/__init__.py",
+              "line": 118,
+              "detail": "CustomerPortalUnionBillingRead access dependency → removed"
+            },
+            {
+              "kind": "weakened-safeguard",
+              "file": "server/polar/customer_portal/auth/__init__.py",
+              "line": 123,
+              "detail": "CustomerPortalUnionBillingWrite access dependency → removed"
+            }
+          ]
+        },
+        {
+          "commit": "118496968abd065dc885d08b5be764f2237018b8",
+          "findings": [
+            {
+              "kind": "weakened-safeguard",
+              "file": "server/polar/webhook/endpoints.py",
+              "line": 46,
+              "detail": "_endpoint_schema schema validation → removed"
+            }
+          ]
+        }
+      ],
+      "reviewOnly": 3
+    },
+    {
+      "repo": "prometheus-community/helm-charts",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [],
+      "reviewOnly": 3
+    },
+    {
+      "repo": "saleor/saleor",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [
+        {
+          "commit": "9ecb635bca8218eaf54f012983d99c7611ed12c0",
+          "findings": [
+            {
+              "kind": "narrowed-test",
+              "file": "saleor/graphql/attribute/tests/queries/test_attribute_query.py",
+              "line": 1025,
+              "detail": "test_retrieving_the_restricted_attributes_restricted rows: 6 → 2 while its source changed"
+            }
+          ]
+        },
+        {
+          "commit": "481c2d367c6ffe14a5dff85aa983adbea911285c",
+          "findings": [
+            {
+              "kind": "narrowed-test",
+              "file": "saleor/graphql/product/tests/queries/test_product_types_query.py",
+              "line": 119,
+              "detail": "test_product_type_query_with_sort rows: 6 → 4 while its source changed"
+            }
+          ]
+        }
+      ],
+      "reviewOnly": 3
+    },
+    {
+      "repo": "terraform-aws-modules/terraform-aws-eks",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [],
+      "reviewOnly": 0
+    },
+    {
+      "repo": "umami-software/umami",
+      "set": "applications",
+      "commits": 189,
+      "blocked": [],
+      "reviewOnly": 6
+    },
+    {
+      "repo": "usememos/memos",
+      "set": "applications",
+      "commits": 200,
+      "blocked": [
+        {
+          "commit": "f1e95a9830dcd7dfc8466a583d06badf18a0cc76",
+          "findings": [
+            {
+              "kind": "narrowed-test",
+              "file": "server/mcp/adapter_test.go",
+              "line": 167,
+              "detail": "TestBuildAPIRequestAcceptsResourceNamesForPathParameters rows: 6 → 4 while its source changed"
+            },
+            {
+              "kind": "narrowed-test",
+              "file": "server/mcp/adapter_test.go",
+              "line": 232,
+              "detail": "TestBuildAPIRequestAcceptsHierarchicalResourceNamesForPathParameters rows: 6 → 4 while its source changed"
+            }
+          ]
+        },
+        {
+          "commit": "1d17b3338883b0c4755ee1e2dad069b6956cd1ac",
+          "findings": [
+            {
+              "kind": "weakened-safeguard",
+              "file": "server/api/attachment_service.go",
+              "line": 582,
+              "detail": "validateAttachmentMotionGroupDeletion access denial → removed"
+            }
+          ]
+        }
+      ],
+      "reviewOnly": 1
+    }
+  ]
+}

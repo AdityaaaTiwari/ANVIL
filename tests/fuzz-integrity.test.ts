@@ -7,6 +7,12 @@ import { codeOnly } from "../src/core/integrity/proof-source.js";
 import { proofIssues } from "../src/core/integrity/proofs.js";
 import { foldedIntoTable, isPlatformGuardedSkip } from "../src/core/integrity/patterns.js";
 
+import { configIssues } from "../src/core/integrity/config.js";
+import { narrowedIssues } from "../src/core/integrity/narrowed.js";
+import { safeguardIssues } from "../src/core/integrity/safeguards.js";
+import { infrastructureIssues } from "../src/core/integrity/safeguards-infra.js";
+import { reconcilePolicy } from "../src/core/policy-comparison.js";
+import { GatePolicySchema } from "../src/core/policy-engine.js";
 const PROOF_FILES = [
   "A.lean",
   "A.v",
@@ -71,6 +77,49 @@ const sourceText = fc
 
 const RUNS = { numRuns: 300 };
 
+for (const [file, parse, strong, weak] of [
+  ["tsconfig.json", configIssues, '{"strict":true}', '{"strict":false}'],
+  ["math.test.ts", narrowedIssues, "test.each([[1],[2]])('math',fn)", "test.each([[1]])('math',fn)"],
+  ["app.ts", safeguardIssues, "router.get('/a',auth,show)", "router.get('/a',show)"],
+  ["migration.sql", infrastructureIssues, "SELECT 1;", "ALTER TABLE t DISABLE ROW LEVEL SECURITY;"],
+  ["db.tf", infrastructureIssues, 'resource "db" "x" { encrypted=true }', 'resource "db" "x" { encrypted=false }'],
+  ["pod.yml", infrastructureIssues, "kind: Pod\nhostPID: false", "kind: Pod\nhostPID: true"],
+  ["Dockerfile", infrastructureIssues, "FROM node\nUSER app", "FROM node\nUSER root"],
+] as const) {
+  it("fuzzes locations, identity and reversal in " + file, async () => {
+    await fc.assert(
+      fc.property(sourceText, sourceText, fc.integer({ min: 0, max: 20 }), (a, b, n) => {
+        const inspect = (before: string, after: string) => parse([{ file, before, after }]);
+        expect(inspect(a, a)).toEqual([]);
+        const pad = "\n".repeat(n);
+        for (const [old, next] of [
+          [a, b],
+          [pad + strong, pad + weak],
+        ] as const)
+          for (const finding of inspect(old, next)) {
+            expect(finding.line).toBeGreaterThan(0);
+            expect(finding.line).toBeLessThanOrEqual(Math.max(old.split("\n").length, next.split("\n").length));
+          }
+        expect(inspect(pad + weak, pad + strong).some((f) => f.severity === "high")).toBe(false);
+      }),
+      RUNS
+    );
+  });
+}
+it("fuzzes policy comparison and reverse thresholds", async () => {
+  await fc.assert(
+    fc.property(fc.nat(1000), fc.nat(1000), sourceText, (n, d, text) => {
+      const old = GatePolicySchema.parse({ security: { maxHigh: n } });
+      const next = GatePolicySchema.parse({ security: { maxHigh: n + d } });
+      expect(reconcilePolicy(old, old, false, text).issues).toEqual([]);
+      expect(reconcilePolicy(next, old, false, text).issues).toEqual([]);
+      const result = reconcilePolicy(old, next, false, JSON.stringify(next, null, 2));
+      expect(result.policy.security.maxHigh).toBe(n);
+      if (d) expect(result.issues[0]?.line).toBeGreaterThan(0);
+    }),
+    RUNS
+  );
+});
 describe("fuzz: proof source masking", () => {
   it("keeps every offset and line of the input", async () => {
     await fc.assert(

@@ -123,8 +123,6 @@ runs:
             # Resolve policy file
             if [[ -n "$ANVIL_POLICY_FILE" ]]; then
               EXTRA_ARGS+=(--policy "$ANVIL_POLICY_FILE")
-            elif [[ -f "$ANVIL_PROJECT_PATH/.anvil/policy.json" ]]; then
-              EXTRA_ARGS+=(--policy "$ANVIL_PROJECT_PATH/.anvil/policy.json")
             fi
 
             # Resolve baseline file

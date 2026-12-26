@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import path from "node:path";
+import { NOT_BINARY, TEXT_DIFF } from "./integrity/git.js";
 
 /** Lines a change added or modified, per file. "all" means the whole file is new. */
 export type ChangedLines = Map<string, Array<[number, number]> | "all">;
@@ -11,7 +12,18 @@ export type ChangedLines = Map<string, Array<[number, number]> | "all">;
 export function parseChangedLines(diff: string): ChangedLines {
   const result: ChangedLines = new Map();
   let file: string | undefined;
+  // Lines still belonging to the current hunk: a changed line may itself start with "++ " or "-- ".
+  let removed = 0,
+    added = 0;
   for (const line of diff.split(/\r?\n/)) {
+    if (added > 0 && line.startsWith("+")) {
+      added--;
+      continue;
+    }
+    if (removed > 0 && line.startsWith("-")) {
+      removed--;
+      continue;
+    }
     if (line.startsWith("diff --git ")) {
       file = undefined;
       continue;
@@ -22,10 +34,13 @@ export function parseChangedLines(diff: string): ChangedLines {
       if (file && !result.has(file)) result.set(file, []);
       continue;
     }
-    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
-    if (!hunk || !file) continue;
-    const start = Number(hunk[1]);
-    const count = hunk[2] === undefined ? 1 : Number(hunk[2]);
+    const hunk = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (!hunk) continue;
+    removed = Number(hunk[1] ?? 1);
+    added = Number(hunk[3] ?? 1);
+    if (!file) continue;
+    const start = Number(hunk[2]);
+    const count = added;
     const ranges = result.get(file);
     if (count > 0 && Array.isArray(ranges)) ranges.push([start, start + count - 1]);
   }
@@ -56,13 +71,13 @@ export async function changedLinesSince(root: string, base: string): Promise<Cha
     "-c",
     "core.quotePath=false",
     "diff",
-    "--no-ext-diff",
-    "--no-textconv",
-    "--no-color",
+    ...TEXT_DIFF,
     "-U0",
     "-M",
     base,
     "--",
+    ":/",
+    ...NOT_BINARY,
   ]);
   const changed = parseChangedLines(diff);
   const untracked = await git(cwd, ["-c", "core.quotePath=false", "ls-files", "--others", "--exclude-standard"]);

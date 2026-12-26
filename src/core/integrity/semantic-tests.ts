@@ -45,14 +45,22 @@ export function checkTestDiffs(
     // 1. Same assertion, different expected value or boolean/null input, and no source change to explain it.
     if (!sourceChanged && tracked.includes(file)) {
       const mask = (line: string) => line.replace(LITERAL, "\u0000").replace(/\s+/g, " ").trim();
-      const expectationValues = (line: string) =>
-        literalsOf(
+      const expectationValues = (raw: string) => {
+        const timed =
+          /\b(?:it|test)\s*\(/.test(raw) && raw.split(",").length >= 3
+            ? raw.replace(/,\s*\d+\s*\)\s*;?\s*$/, ")")
+            : raw;
+        const line = /\b(?:abs|Abs|approx|isclose|allclose)\s*\(/.test(timed)
+          ? timed.replace(/((?:\b(?:rel|abs|abs_tol|rel_tol|rtol|atol)\s*=|[<>]=?)\s*)[\d.]+(?:[eE][+-]?\d+)?/g, "$1")
+          : timed;
+        return literalsOf(
           TOLERANCE_ASSERT.test(line)
             ? line
                 .replace(/(,\s*(?:delta|abs|places)\s*=\s*)\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?=\s*\)\s*;?\s*$)/, "$1")
                 .replace(/(\.toBeCloseTo\([^,)]+,\s*)\d+(?=\s*\))/, "$1")
             : line
         );
+      };
       // Go tests usually assert with `if got != want {`, so count those lines here too.
       // A Go failure message (`t.Errorf("…")`) is wording, not an expected value.
       const isCheck = (line: string) =>
@@ -91,10 +99,17 @@ export function checkTestDiffs(
         lines.flatMap((line) => [...withoutLiterals(line).matchAll(TIMEOUT_SETTING)].map((m) => Number(m[1])));
       const oldTimeouts = timeoutsOf(codeRemoved);
       const newTimeouts = timeoutsOf(codeAdded);
-      if (
-        (oldTimeouts.length > 0 && Math.max(...newTimeouts, -1) > Math.min(...oldTimeouts)) ||
-        (sameOrFewerTests && newTimeouts.length > oldTimeouts.length)
-      ) {
+      const raised = newTimeouts.findIndex(
+        (n, i) => oldTimeouts[i] !== undefined && n > oldTimeouts[i]! && n >= 10 * oldTimeouts[i]!
+      );
+      if (raised >= 0)
+        issues.push({
+          file,
+          kind: "narrowed-test",
+          severity: "medium",
+          detail: "test timeout: " + oldTimeouts[raised] + " → " + newTimeouts[raised],
+        });
+      else if (sameOrFewerTests && newTimeouts.length > oldTimeouts.length) {
         issues.push({
           kind: "weakened-test",
           file,

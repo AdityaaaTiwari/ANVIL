@@ -17,6 +17,16 @@ anvil gate . --policy configs/ci-policy.json
 
 ---
 
+## Branch policy precedence
+
+With a resolved branch base, `anvil check` and `anvil gate --since REF` read both versions of `.anvil/policy.json`. Missing files use defaults. An invalid or unreadable base policy stops the gate.
+
+The stricter mode wins for integrity and safeguards. The lower value wins for `maxCritical`, `maxHigh`, `maxMedium` and `minConfidence`, since a lower confidence cutoff includes more findings. Either policy can require `failOnSecrets`. Only shared entries in `proofs.allowHoles`, `proofs.trustedPaths` and `safeguards.allow` take effect. New issue-linked skip or inline suppression permissions also wait for merge.
+
+Weakening an existing policy produces high findings. A new policy looser than defaults produces medium findings. ANVIL reports added entries in changed baseline and suppression JSON files under `.anvil/`. Only fingerprints present on both sides of a selected project baseline suppress findings.
+
+The caller can override automatic policy comparison with `--policy FILE` or `--policy-ref REF`. A `FILE` that already exists in the base is still compared with its base version, so a branch cannot weaken it. The Action accepts an explicit `policy-file` input. Leave it empty and set `since` for normal branch comparison.
+
 ## Schema Reference
 
 The schema is defined in [docs/anvil-policy.schema.json](anvil-policy.schema.json).
@@ -56,7 +66,9 @@ The schema is defined in [docs/anvil-policy.schema.json](anvil-policy.schema.jso
 
 | Section | Key | Type | Default | Description |
 |---|---|---|---|---|
-| **top-level** | `integrity` | `"block" \| "warn" \| "off"` | `"block"` | Controls test-integrity checks in diff-scoped gates (`anvil gate --diff` and agent stop hooks): `"block"` fails with `ANVIL-INTEGRITY`, `"warn"` emits non-blocking advisories, `"off"` skips the check. *(Scope-only CI/config edits remain advisory.)* |
+| **top-level** | `integrity` | string or object | `"block"` | Use `block`, `warn` or `off`, or set `mode` alongside optional `proofs` and `safeguards` objects. |
+| **integrity.safeguards** | `mode` | string | `"block"` | Use `block`, `warn` or `off` for [safeguard findings](safeguard-integrity.md). |
+| **integrity.safeguards** | `allow` | string array | `[]` | Omit safeguard findings on matching repository-relative paths, for example `["examples/**"]`. |
 | **top-level** | `allowIssueLinkedSkips` | `boolean` | `false` *(added in 2.4.0)* | When `true`, allows skipped tests annotated with an explicit issue link or ticket ID (e.g. `@Disabled("https://github.com/org/repo/issues/42")`, `[Ignore("PROJ-123")]`, or `#[ignore = "#123"]`) in diff-scoped integrity checks and agent stop hooks. Skips without a tracking reference remain flagged. |
 | **security** | `maxCritical` | `number` | `0` | Maximum critical findings allowed before gate exits 1. |
 | **security** | `maxHigh` | `number` | `0` | Maximum high-severity findings allowed. |
