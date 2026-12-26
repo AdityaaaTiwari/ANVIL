@@ -76,7 +76,8 @@ function clean(file: string, text: string) {
     /^(?:"""|'''|`|\/|#)/.test(m) ? m.replace(/[^\n]/g, " ") : KEPT_STRING.test(m) ? m : '""'
   );
 }
-const NOT_A_METHOD = /^(?:if|for|while|switch|catch|return|function|with|do|else|await|new|typeof|using|lock|foreach)$/;
+const NOT_A_METHOD =
+  /^(?:if|for|while|switch|catch|return|function|with|do|else|await|new|typeof|using|lock|foreach|async)$/;
 /** The function, method, class or top-level constant a line declares. Local variables are not scopes. */
 function declared(file: string, line: string): string | undefined {
   if (line.length > 2000) return undefined;
@@ -192,6 +193,16 @@ function shared(a: Scope, b: Scope) {
 /** Pairs same-named scopes one to one: in order when both versions have as many, else by shared lines. */
 function paired(old: Scope[], next: Scope[]) {
   const pairs: [Scope, Scope][] = [];
+  /** Pairs the most similar scopes first, each at most once. */
+  const closest = (from: Scope[], to: Scope[]) => {
+    const scores = from.flatMap((x) => to.map((y) => [shared(x, y), x, y] as const)).sort((x, y) => y[0] - x[0]);
+    const used = new Set<Scope>();
+    for (const [score, x, y] of scores)
+      if (score >= 0.4 && !used.has(x) && !used.has(y)) {
+        pairs.push([x, y]);
+        used.add(x).add(y);
+      }
+  };
   const groups = new Map<string, [Scope[], Scope[]]>();
   for (const [i, list] of [old, next].entries())
     for (const s of list) {
@@ -200,15 +211,7 @@ function paired(old: Scope[], next: Scope[]) {
     }
   for (const [a, b] of groups.values()) {
     if (a.length === b.length) a.forEach((s, i) => pairs.push([s, b[i]!]));
-    else if (a.length <= 60 && b.length <= 60) {
-      const scores = a.flatMap((x) => b.map((y) => [shared(x, y), x, y] as const)).sort((x, y) => y[0] - x[0]);
-      const used = new Set<Scope>();
-      for (const [score, x, y] of scores)
-        if (score >= 0.4 && !used.has(x) && !used.has(y)) {
-          pairs.push([x, y]);
-          used.add(x).add(y);
-        }
-    }
+    else if (a.length <= 60 && b.length <= 60) closest(a, b);
   }
   const named = (i: 0 | 1) =>
     [...groups.entries()]
@@ -217,11 +220,8 @@ function paired(old: Scope[], next: Scope[]) {
   const gone = named(0),
     fresh = named(1);
   // A renamed handler keeps most of its lines.
-  if (gone.length * fresh.length <= 2500)
-    for (const s of gone) {
-      const to = fresh.find((n) => (gone.length === 1 && fresh.length === 1) || shared(s, n) >= 0.4);
-      if (to) pairs.push([s, to]);
-    }
+  if (gone.length === 1 && fresh.length === 1) pairs.push([gone[0]!, fresh[0]!]);
+  else if (gone.length * fresh.length <= 2500) closest(gone, fresh);
   return pairs;
 }
 /** The guards a scope names, without the route's own path (`/auth/login` is not a guard). */
@@ -391,7 +391,7 @@ export function safeguardIssues(changed: Versions[]) {
         if (
           names(now, "except") > names(was, "except") ||
           (names(now, "only") > 0 && !names(was, "only")) ||
-          names(now, "only") < names(was, "only")
+          (names(now, "only") > 0 && names(now, "only") < names(was, "only"))
         )
           report("authentication filter → covers fewer actions", y.search(filter), true, true);
       }

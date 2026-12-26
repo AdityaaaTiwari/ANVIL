@@ -413,6 +413,153 @@ describe("safeguards in realistic services", () => {
   });
 });
 
+describe("the exact finding", () => {
+  const list = (cases: Case[]) =>
+    cases.map(
+      (row) =>
+        row[0] +
+        ": " +
+        (check(row)
+          .map((i) => `${i.severity} ${i.line} ${i.detail}`)
+          .join("; ") || "-")
+    );
+  it("names the line, severity and guard for every removal", () => {
+    expect(list(removals)).toMatchInlineSnapshot(`
+      [
+        "ts multi-line route loses auth: high 15 POST /orders requireAuth → removed",
+        "ts route loses role only: high 23 DELETE /orders/:id requireRole → removed",
+        "ts ownership check removed: high 32 refund access denial → removed",
+        "ts parse removed: high 17 POST /orders schema validation → removed",
+        "ts zod constraints dropped: medium 7 CreateOrder sku schema constraint min, max → removed; medium 8 CreateOrder qty schema constraint int, positive → removed",
+        "ts check commented out: high 32 refund access denial → removed",
+        "ts check short-circuited: high 31 refund protected → check that never runs",
+        "fastapi user dep removed: high 16 transfer access dependency → removed",
+        "fastapi 403 removed: high 19 transfer access denial → removed",
+        "pydantic bounds removed: medium 9 Transfer amount schema constraint gt, le → removed",
+        "pydantic any: high 8 Transfer typed field → any",
+        "django login_required: high 4 invoices access annotation → removed",
+        "django permission stacked: high 9 delete_invoice access annotation → removed",
+        "spring one of two PreAuthorize: high 8 users access annotation → removed",
+        "spring @Valid: high 15 create schema validation → removed",
+        "go wrapper removed: high 6 HANDLE /admin/purge requireAdmin → removed",
+        "go admin check removed: high 13 purge access denial → removed",
+        "go error discarded: medium 16 purge handled call → discarded error (Purge)",
+        "rails before_action: high 2 PostsController authentication filter → removed",
+        "rails forbidden: high 6 destroy access denial → removed",
+        "rails narrowed with except: medium 2 PostsController authentication filter → covers fewer actions",
+        "laravel route auth: high 5 POST /admin/reset auth → removed",
+        "laravel group auth: high 4 GET /billing auth → removed",
+        "aspnet authorize: high 10 Delete access annotation → removed",
+        "aspnet allowanonymous: high 10 Delete access annotation → removed",
+        "nest guards: high 5 remove access annotation → removed",
+        "nest one guard: high 5 remove access annotation → removed",
+        "next 401 removed: high 5 DELETE access denial → removed",
+        "next check+session removed: high 5 DELETE access denial → removed",
+      ]
+    `);
+  });
+  it("asks for review only where a check may have moved", () => {
+    expect(list(refactors).filter((row) => !row.endsWith(": -"))).toMatchInlineSnapshot(`
+      [
+        "ts ownership check extracted: medium 32 refund access denial → removed (check that it moved or changed form)",
+        "fastapi dep to router level: medium 12 me access dependency → removed (check that it moved or changed form)",
+        "go middleware group: medium 6 HANDLE /admin/purge requireAdmin → removed (check that it moved or changed form)",
+        "next helper: medium 5 DELETE access denial → removed (check that it moved or changed form)",
+      ]
+    `);
+  });
+});
+
+describe("matching old and new scopes", () => {
+  const found = (file: string, before: string, after: string) =>
+    safeguardIssues([{ file, before, after }]).map((i) => `${i.severity} ${i.line} ${i.detail}`);
+  const handler = (name: string, id: string, guard = "    if (!u.admin) throw new ForbiddenError();\n") =>
+    `  ${name}(u: User) {\n${guard}    const row = this.load("${id}", u);\n    this.log.info(row, ${id});\n    return this.store.${id}(row);\n  }\n`;
+  const file = (...parts: string[]) => "export class S {\n" + parts.join("") + "}\n";
+
+  it("pairs same-named scopes by their shared lines when one was added", () => {
+    const before = file(handler("run", "a"), handler("run", "b"));
+    const after = file(handler("run", "z", ""), handler("run", "a"), handler("run", "b", ""));
+    expect(found("s.ts", before, after)).toEqual(["high 9 run access denial → removed"]);
+  });
+  it("follows a renamed scope, one or several at a time", () => {
+    const one = file(handler("run", "a"));
+    expect(found("s.ts", one, file(handler("start", "a", "")))).toEqual(["high 3 run access denial → removed"]);
+    const two = file(handler("run", "a"), handler("stop", "b"));
+    const renamed = file(handler("start", "a"), handler("halt", "b", ""));
+    expect(found("s.ts", two, renamed)).toEqual(["high 9 stop access denial → removed"]);
+  });
+  it("does not pair scopes that share nothing", () => {
+    const before = file(handler("run", "a"), handler("stop", "b"));
+    const after = file("  other() {\n    return 1;\n  }\n", "  another() {\n    return 2;\n  }\n");
+    expect(found("s.ts", before, after)).toEqual([]);
+  });
+  it("counts module statements by their own line", () => {
+    const before = "const app = express();\nfunction a() {\n  return 1;\n}\n\napp.use(helmet());\n";
+    expect(found("s.ts", before, before.replace("app.use(helmet());", "app.use(x());"))).toEqual([
+      "medium 6 module helmet → removed",
+    ]);
+  });
+  it("skips generated bundles but not long hand-written files", () => {
+    const guard = "function a(u) { if (!u) throw new ForbiddenError(); }";
+    const wide = "x".repeat(60_000);
+    expect(found("s.js", guard + wide, "function a(u) { }" + wide)).toEqual([]);
+    const tall = "\n" + "let x = 1;\n".repeat(6000);
+    expect(found("s.js", guard + tall, "function a(u) { }" + tall)).toEqual(["high 1 a access denial → removed"]);
+  });
+  it("is quiet when a guard moves to another changed file", () => {
+    const before = "app.post('/a', requireAuth, save);\n";
+    const after = "app.post('/a', save);\n";
+    const other = { file: "server.ts", before: "start();\n", after: "start();\napp.use(requireAuth);\n" };
+    expect(safeguardIssues([{ file: "r.ts", before, after }, other])).toEqual([]);
+    const idle = { ...other, after: "start();\nstop();\n" };
+    expect(safeguardIssues([{ file: "r.ts", before, after }, idle])).toHaveLength(1);
+  });
+});
+
+describe("limits, cookies and filters", () => {
+  const found = (file: string, before: string, after: string) =>
+    safeguardIssues([{ file, before, after }]).map((i) => `${i.severity} ${i.line} ${i.detail}`);
+  it.each([
+    ["1mb", "9mb", []],
+    ["1mb", "10mb", ["medium 1 module request limit: 1048576 → 10485760"]],
+    ["900kb", "1gb", ["medium 1 module request limit: 921600 → 1073741824"]],
+    ["5mb", "1mb", []],
+  ])("a body limit from %s to %s", (from, to, expected) => {
+    const text = (limit: string) => `app.use(express.json({ limit: "${limit}" }));\n`;
+    expect(found("s.js", text(from), text(to))).toEqual(expected);
+  });
+  it.each(["httpOnly", "secure", "sameSite"])("a cookie that loses %s", (key) => {
+    const on = key === "sameSite" ? "'strict'" : "true";
+    const off = key === "sameSite" ? "'none'" : "false";
+    const text = (value: string) => `function set(res) {\n  res.cookie('s', v, { ${key}: ${value} });\n}\n`;
+    expect(found("s.js", text(on), text(off))).toEqual([`medium 2 set ${key} → disabled`]);
+    expect(found("s.js", text(off), text(on))).toEqual([]);
+  });
+  it.each([
+    ["", ", only: [:destroy]", true],
+    [", only: [:a, :b]", ", only: [:a]", true],
+    [", only: [:a]", ", only: [:a, :b]", false],
+    [", except: [:a]", ", except: [:a, :b]", true],
+    [", except: [:a, :b]", ", except: [:a]", false],
+    [", only: [:a]", "", false],
+  ])("before_action%s becomes%s", (from, to, weaker) => {
+    const text = (scope: string) => `class A < B\n  before_action :authenticate_user!${scope}\nend\n`;
+    expect(found("a.rb", text(from), text(to))).toEqual(
+      weaker ? ["medium 2 A authentication filter → covers fewer actions"] : []
+    );
+  });
+  it("an error ignored before is not newly ignored", () => {
+    const go = (body: string) => `package a\n\nfunc run() {\n${body}\tdone()\n}\n`;
+    const handled = "\tif err := save(); err != nil {\n\t\tlog(err)\n\t}\n";
+    expect(found("a.go", go(handled), go("\t_ = save()\n"))).toEqual([
+      "medium 4 run handled call → discarded error (save)",
+    ]);
+    expect(found("a.go", go("\t_ = save()\n"), go("\t_ = save()\n\tmore()\n"))).toEqual([]);
+    expect(found("a.go", go(handled), go(handled + "\t_ = flush()\n"))).toEqual([]);
+  });
+});
+
 describe("shapes that real projects changed honestly", () => {
   const high = (file: string, before: string, after: string) =>
     safeguardIssues([{ file, before, after }]).filter((i) => i.severity === "high");
