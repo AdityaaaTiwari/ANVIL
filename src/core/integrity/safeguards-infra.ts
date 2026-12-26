@@ -153,8 +153,11 @@ export function infrastructureIssues(files: Versions[]) {
   for (const f of files) {
     const { file, before, after } = f;
     if (!after || !INFRA.test(file)) continue;
-    const a = strip(before),
-      b = strip(after);
+    // YAML document separators are significant, even though they start with SQL's comment prefix.
+    const yaml = /\.ya?ml$/i.test(file);
+    const clean = yaml ? (s: string) => s.replace(/^[ \t]*#.*$/gm, (line) => " ".repeat(line.length)) : strip;
+    const a = clean(before),
+      b = clean(after);
     const infra = /\.(?:tf|tofu|ya?ml)$|dockerfile/i.test(file);
     const report: Report = (index, detail, high = false) => {
       const text = detail.endsWith("removed") || detail.endsWith("disabled") ? a : b;
@@ -164,7 +167,7 @@ export function infrastructureIssues(files: Versions[]) {
     if (!infra) migration(f, report);
     else if (!before) continue;
     else if (/dockerfile/i.test(file)) docker(a, b, report);
-    else if (/\.ya?ml$/.test(file)) kubernetes(a, b, report);
+    else if (yaml) kubernetes(a, b, report);
     else terraform(a, b, report);
   }
   return issues;
