@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { checkProject, formatCheck } from "./check.js";
+import { checkProject, formatCheck, followUp } from "./check.js";
 import { cliJson } from "./cli-json.js";
 import { parseCommandArgs } from "./arg-parse.js";
 
@@ -123,8 +123,8 @@ export async function runDemo(_command: string, rest: string[]) {
     if (json)
       process.stdout.write(cliJson("demo", { passed, first, second, missing, ...(keep ? { path: root } : {}) }) + "\n");
     if (keep) print("Kept repository: " + root);
-    print("Next, run anvil check in your own project.");
-    print("To enable hooks, run anvil install . --hooks");
+    print("Next, run " + followUp() + " check in your own project.");
+    print("To enable hooks, run " + followUp() + " install . --hooks");
   } catch (error) {
     if (keep) process.stderr.write("Kept repository: " + root + "\n");
     if ((error as NodeJS.ErrnoException).code === "ENOENT" && (error as NodeJS.ErrnoException).syscall === "spawn git")

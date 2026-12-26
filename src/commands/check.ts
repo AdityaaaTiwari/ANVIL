@@ -8,6 +8,11 @@ import { gatePayload } from "./gate.js";
 import { cliJson } from "./cli-json.js";
 
 const exec = promisify(execFile);
+export function followUp() {
+  return process.env.npm_command === "exec" || /[\\/]_npx[\\/]/.test(process.argv[1] ?? "")
+    ? "npx -y anvil-engineering-workbench"
+    : "anvil";
+}
 interface Scope {
   scope: "branch" | "since" | "all";
   base: string | null;
@@ -61,7 +66,7 @@ async function resolveScope(root: string, ref?: string): Promise<Scope> {
   if (!base || !baseRef) {
     if (!(await resolve("HEAD"))) return whole("No commits yet. Create the first commit before comparing changes");
     if (await shallow()) return whole(shallowHint);
-    return whole("No common Git base found. Run anvil check --base <branch> with your default branch");
+    return whole("No common Git base found. Run " + followUp() + " check --base <branch> with your default branch");
   }
   const { changes } = await analyzeGitChanges(root, base, { impact: false });
   if (!changes.length) return whole("No changes found against " + baseRef);
@@ -202,12 +207,15 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
       (ascii ? "..." : "…") +
         " " +
         (total - visible.length) +
-        " more (anvil gate " +
+        " more (" +
+        followUp() +
+        " gate " +
         root +
         (sha ? " --since " + sha + " --changed-lines" : "") +
         ")"
     );
-  if (feedback && total) lines.push("", "False positive? anvil feedback 1" + (root === "." ? "" : " " + root));
+  if (feedback && total)
+    lines.push("", "False positive? " + followUp() + " feedback 1" + (root === "." ? "" : " " + root));
   return lines.map((l) => l.replace(/[\r\n]+/g, " ")).join("\n") + "\n";
 }
 export async function checkProject(rest: string[]) {
@@ -255,7 +263,7 @@ async function cleanSummary(root: string, scope: Scope, evaluation: GateEvaluati
   const lines = [overview + (indexed ? " Watching " + count(tests, "test") + " and " + count(ci, "CI") + "." : "")];
   if (!tests || !indexed)
     lines.push((!tests ? "No test files found. " : "") + "ANVIL can still check for secrets and review source code.");
-  if (scope.reason) lines.push("Make a change on a branch and run this again, or see it work: anvil demo");
+  if (scope.reason) lines.push("Make a change on a branch and run this again, or see it work: " + followUp() + " demo");
   return lines.join("\n") + "\n";
 }
 export async function runCheck(_command: string, rest: string[]) {

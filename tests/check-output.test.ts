@@ -1,4 +1,4 @@
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
 import { buildLastGateRecord } from "../src/core/last-gate.js";
 import { checkDisplay, formatCheck } from "../src/commands/check.js";
 import type { GateEvaluation } from "../src/core/policy-engine.js";
@@ -52,4 +52,17 @@ it("reports repository totals separately from change verdicts", () => {
   expect(formatCheck(evaluation(), { ...whole, scope: "branch", base: "abc", baseRef: "main" }, ".")).toContain(
     "Nothing blocks this change"
   );
+});
+it("uses the npx package for follow-up commands only when invoked via npm exec", () => {
+  try {
+    const e = evaluation(...Array(6).fill("low"));
+    vi.stubEnv("npm_command", "exec");
+    const text = formatCheck(e, whole, ".");
+    expect(text).toContain("npx -y anvil-engineering-workbench gate .");
+    expect(text).toContain("npx -y anvil-engineering-workbench feedback 1");
+    vi.stubEnv("npm_command", undefined);
+    expect(formatCheck(e, whole, ".")).toContain("anvil feedback 1");
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
