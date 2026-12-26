@@ -1,6 +1,6 @@
 # ANVIL Changelog
 
-## Unreleased
+## 3.2.0 — Safeguard integrity: catch changes that weaken CI, tests, access control and infrastructure (December 2026)
 
 - Fixed a policy bypass in `anvil check`, `gate --since` and the Action. Branch changes can no longer switch off stricter base checks or add new baseline exemptions to the same comparison.
 - Added [safeguard integrity](docs/safeguard-integrity.md) for CI, configuration, narrowed tests, application checks, migrations and infrastructure. Findings include locations and suggested fixes. Run `anvil cheat-bench --suite safeguards` for the offline benchmark.

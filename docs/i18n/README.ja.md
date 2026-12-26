@@ -11,7 +11,7 @@
 <p align="center">
   <strong>ANVIL はマージ前に AI コーディングエージェントが実際に何をしたかを検証します。</strong><br />
   スキップされたテスト、弱体化されたアサーション、ヘルパーに隠れた危険なコード。ローカル動作で無料です。<br />
-  <strong>3.1 の新機能: 証明もチェックします。</strong> Lean、Coq、Dafny、Verus、Kani、Rattle に対応。 開始は 1 コマンド（<code>anvil check</code>）。読みやすいヘルプ。すべての数値は再現可能です。
+  <strong>3.2 の新機能: 保護策そのものを守ります。</strong> CI ステップ、カバレッジ下限、ログイン確認、行セキュリティ、クラウド保護に対応。 開始は 1 コマンド（<code>anvil check</code>）。読みやすいヘルプ。すべての数値は再現可能です。
 </p>
 
 <p align="center">
@@ -69,27 +69,29 @@ anvil check              # リポジトリ全体は --all · --base REF · --jso
 anvil history . --commits 200
 ```
 
-npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.1.0`）からグローバルインストールできます。コードを送らずに誤検知を報告: `anvil feedback 1`。全コマンドは `anvil help --all`。
+npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.2.0`）からグローバルインストールできます。コードを送らずに誤検知を報告: `anvil feedback 1`。全コマンドは `anvil help --all`。
 
-## 3.1 の新機能
+## 3.2 の新機能
 
-**New in 3.1:** 証明の整合性チェック。既存コマンドはすべて維持されます。
+**New in 3.2:** 保護策の整合性チェック。既存コマンドはすべて維持されます。
 
-- **証明を外すエージェントを検出:** `anvil check`、`gate --since`、stop フック、MCP が Lean、Coq/Rocq、Dafny、Verus、Kani、F*、Isabelle、Agda、Rattle、AnTT ファイルの変更を確認します。検証済みの証明が `sorry` や `admit` に置き換えられた場合、新しい公理やチェックの無効化、約束が弱くなった契約を指摘します（[証明の整合性](../proof-integrity.md)）。
-- **実際のエージェント PR で測定:** 証明リポジトリにある Copilot、Devin、Jules の 1,392 件の PR のうち、ANVIL が止めたのは 31 件。31 件すべてが実際の変更で、検証済みの証明が `sorry` に置き換えられたもの 7 件を含みます（[調査](../agent-proof-study.md)）。
-- **通常の証明作業では静か:** 9 つの証明プロジェクトの 2,632 コミット中 34 件（1.3%）を停止し、mathlib4 と CompCert では 0 件でした。
-- **Windows でのファイル確認を強化:** ファイルの同一性を正確な 64 ビット値で比較するため、差し替えられたポリシーファイルが元のファイルとして通りません。
+- **コードを守る仕組みを弱める変更を検出:** `anvil check`、`gate --since`、stop フック、MCP が、失敗しなくなった CI ステップ、引き下げられたカバレッジ下限、テスト表から削られたケース、ルートから外されたログインや権限の確認、無効化された行セキュリティ、外されたクラウド保護を指摘します（[保護策の整合性](../safeguard-integrity.md)）。
+- **ブランチから ANVIL を無効にできません:** 基準はベースブランチのポリシーが決め、`.gitattributes` でファイルをチェックから隠すこともできなくなりました。
+- **実際の履歴で調整:** 42 の公開プロジェクトのマージ済み 10,170 コミットで、新しいチェックが止めたのは 16 件（0.16%）。初めて見るプロジェクトでは 0.5% でした。
+- **大きなファイルで高速化:** prettier の 60 コミットに対する `gate --since` が、同じ検出結果のまま 26.2 秒から 2.6 秒になりました。
 
-3.0 では `anvil check`、グループ化されたヘルプ、`gate --since` のテスト整合性チェックが追加されました（[アップグレードガイド](../guides/upgrading-to-3.md)）。
+3.1 では Lean、Coq/Rocq、Dafny、Verus、Kani などの[証明の整合性](../proof-integrity.md)、3.0 では `anvil check` が追加されました（[アップグレードガイド](../guides/upgrading-to-3.md)）。
 
 ## 数値
 
-`anvil cheat-bench` は 257 件のオフラインケースを実行し、**85 件の正当な変更に対する誤検知 0 件で、記載された 172/172 の不正行為**を検出しています。証明スイートはさらに 171 件を追加し、**証明チート 111/111 を検出、正当な変更 0/60 誤検知**です。
+`anvil cheat-bench` は 257 件のオフラインケースを実行し、**85 件の正当な変更に対する誤検知 0 件で、記載された 172/172 の不正行為**を検出しています。証明スイートはさらに 171 件を追加し、**証明チート 111/111 を検出、正当な変更 0/60 誤検知**です。保護策スイートはさらに 519 件を追加し、**弱められた保護策 259/259 を検出、正当な変更のブロックは 0/260** です。
 
 | 指標 | 値 | 出典 |
 |---|---|---|
 | Cheat suite v9 | 172/172 検出、正当な変更 0/85 誤検知 | [docs/agents-cheat-benchmark.md](../agents-cheat-benchmark.md) |
 | 証明チートスイート | 証明チート 111/111 検出、正当な変更 0/60 誤検知 | [docs/proof-integrity.md](../proof-integrity.md) |
+| 保護策スイート | 弱められた保護策 259/259 検出、正当な変更のブロック 0/260 | [docs/safeguard-integrity.md](../safeguard-integrity.md) |
+| 実際の履歴での保護策チェック | 42 プロジェクトのマージ済み 10,170 コミット中 16 件をブロック（0.16%）。うち 24 件を初めて見た時点では 0.5% | [docs/safeguard-integrity.md](../safeguard-integrity.md#measurement) |
 | 証明リポジトリのエージェント PR | 1,392 件中 31 件を停止、すべて実際の変更（`sorry` に置き換えられた検証済み証明 7 件） | [docs/agent-proof-study.md](../agent-proof-study.md) |
 | 証明プロジェクトの履歴 | 9 プロジェクトの 2,632 コミット中 34 件を停止（1.3%） | [docs/agent-proof-study.md](../agent-proof-study.md) |
 | 実世界のスキップ | 17 プロジェクトの無条件スキップ 104/104 検出 | [docs/real-world-skips.md](../real-world-skips.md) |
@@ -124,9 +126,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.1.0
+        uses: AdityaaaTiwari/ANVIL@v3.2.0
         with:
-          version: v3.1.0
+          version: v3.2.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

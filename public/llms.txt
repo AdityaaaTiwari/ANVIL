@@ -3,7 +3,7 @@
 
 Skipped tests, weakened assertions, and unsafe code hidden in helpers. It runs locally and is free.
 
-**New in 3.1: it checks proofs too** (Lean, Coq, Dafny, Verus, Kani, Rattle). One command to start (`anvil check`). A help screen you can read. Every number on this page is reproducible.
+**New in 3.2: it guards your safeguards** (CI steps, coverage limits, login checks, row security, cloud protection). It also checks proofs (Lean, Coq, Dafny, Verus, Kani, Rattle). One command to start (`anvil check`). A help screen you can read. Every number on this page is reproducible.
 
 ## Quick Start
 ```bash
@@ -24,6 +24,7 @@ Other core commands:
 
 ## Verified Numbers
 - **Cheat suite v9:** 172/172 cheats caught, 0/85 honest changes flagged (`docs/agents-cheat-benchmark.md`).
+- **Safeguard suite:** 259/259 weakened safeguards caught, 0/260 honest changes blocked; 16 of 10,170 real commits blocked in 42 projects, 0.5% on first contact with 24 of them (`docs/safeguard-integrity.md`).
 - **Real-world skips:** 104/104 unconditional skips flagged from 17 open-source projects (`docs/real-world-skips.md`).
 - **Injection recall:** 46 of 46 labelled flaws in 5 vulnerable apps, after one documented 17 Dec correction (published as 46/47 for 2.10.0) (`docs/vuln-app-recall.md`).
 - **Request-tracking precision:** 0 new findings from request tracking on 21 real projects (`docs/vuln-app-recall.md`).
