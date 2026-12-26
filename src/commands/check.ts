@@ -113,14 +113,19 @@ function blocks(f: NormalizedFinding, e: GateEvaluation) {
   return e.summary[f.severity] > limits[f.severity];
 }
 
-export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedback = true) {
-  const ascii = process.env.TERM === "dumb";
-  const color = process.stdout.isTTY && !ascii && process.env.NO_COLOR === undefined;
+export function checkDisplay(e: GateEvaluation) {
   const findings = e.activeFindings
-    .map((f, i) => ({ f, index: i + 1, blocking: blocks(f, e) }))
+    .map((f) => ({ f, blocking: blocks(f, e) }))
     .sort((a, b) => Number(b.blocking) - Number(a.blocking) || severity[b.f.severity] - severity[a.f.severity]);
   const visible = findings.filter(({ f }, i) => i < 5 || f.category === "test-integrity");
   const count = findings.filter((x) => x.blocking).length;
+  return { visible: visible.map(({ f }) => f), count, total: findings.length };
+}
+
+export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedback = true, display = checkDisplay(e)) {
+  const ascii = process.env.TERM === "dumb";
+  const color = process.stdout.isTTY && !ascii && process.env.NO_COLOR === undefined;
+  const { visible, count, total } = display;
   const label = e.passed
     ? "Nothing blocks this change"
     : count
@@ -143,7 +148,7 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
     "",
     (color ? (e.passed ? "\x1b[32m" : "\x1b[31m") : "") + icon + " " + label + (color ? "\x1b[0m" : ""),
     Object.keys(severity)
-      .map((k) => k + " " + visible.filter(({ f }) => f.severity === k).length)
+      .map((k) => k + " " + visible.filter((f) => f.severity === k).length)
       .join(ascii ? " | " : " · "),
     ""
   );
@@ -160,7 +165,7 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
         (advisories.length === 1 ? ". Review it." : ". Review them.")
     );
   if (!e.passed && !count) lines.push(e.violations[0] ?? "Gate failed");
-  for (const { f, index } of visible) {
+  for (const [index, f] of visible.entries()) {
     const detail =
       f.source === "review"
         ? e.reviewReport.findings.find((r) => r.file === f.file && r.line === f.line && r.ruleId === f.id)
@@ -177,6 +182,7 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
         ?.remediation;
     lines.push(
       index +
+        1 +
         ". " +
         f.severity.toUpperCase() +
         "  " +
@@ -188,18 +194,17 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
     );
     if (fix) lines.push("   Fix: " + fix);
   }
-  if (findings.length > visible.length)
+  if (total > visible.length)
     lines.push(
       (ascii ? "..." : "…") +
         " " +
-        (findings.length - visible.length) +
+        (total - visible.length) +
         " more (anvil gate " +
         root +
         (sha ? " --since " + sha + " --changed-lines" : "") +
         ")"
     );
-  if (feedback && findings.length)
-    lines.push("", "False positive? anvil feedback " + findings[0]!.index + (root === "." ? "" : " " + root));
+  if (feedback && total) lines.push("", "False positive? anvil feedback 1" + (root === "." ? "" : " " + root));
   return lines.map((l) => l.replace(/[\r\n]+/g, " ")).join("\n") + "\n";
 }
 export async function checkProject(rest: string[]) {
@@ -254,19 +259,24 @@ export async function runCheck(_command: string, rest: string[]) {
   const { args, scope, evaluation } = await checkProject(rest);
   const { reason: _, ...metadata } = scope;
   const displayPath = args.path === process.cwd() ? "." : JSON.stringify(args.path);
+  const display = args.flags.has("--json") ? undefined : checkDisplay(evaluation);
   process.stdout.write(
-    args.flags.has("--json")
+    !display
       ? cliJson("gate", { ...gatePayload(args.path, evaluation), check: { schema: "anvil-check/v1", ...metadata } }) +
           "\n"
-      : formatCheck(evaluation, scope, displayPath) + (await cleanSummary(args.path, scope, evaluation))
+      : formatCheck(evaluation, scope, displayPath, true, display) + (await cleanSummary(args.path, scope, evaluation))
   );
-  await saveLastGateRecord(args.path, evaluation, (error) => {
-    if (args.flags.has("--json")) return;
-    const denied = ["EACCES", "EPERM", "EROFS"].includes((error as NodeJS.ErrnoException).code ?? "");
-    process.stderr.write(
-      (denied ? "No write permission for .anvil/session." : "Could not save feedback in .anvil/session.") +
-        " Check folder permissions or use a writable checkout.\n"
-    );
-  });
+  await saveLastGateRecord(
+    args.path,
+    display ? { ...evaluation, activeFindings: display.visible } : evaluation,
+    (error) => {
+      if (args.flags.has("--json")) return;
+      const denied = ["EACCES", "EPERM", "EROFS"].includes((error as NodeJS.ErrnoException).code ?? "");
+      process.stderr.write(
+        (denied ? "No write permission for .anvil/session." : "Could not save feedback in .anvil/session.") +
+          " Check folder permissions or use a writable checkout.\n"
+      );
+    }
+  );
   if (!evaluation.passed) process.exitCode = 1;
 }
