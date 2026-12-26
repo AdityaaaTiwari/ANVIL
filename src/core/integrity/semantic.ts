@@ -185,7 +185,19 @@ export async function semanticChecks(
   // 6. An error a test expects (same message or error type) removed from source and not raised anywhere else.
   const sourceDiffs = [...diffs].filter(([file]) => SOURCE_FILE.test(file) && !TEST_FILE.test(file));
   const throwsIn = (lines: string[]) => lines.filter((line) => !isCommentLine(line) && THROW.test(line));
-  const addedThrows = sourceDiffs.flatMap(([, d]) => throwsIn(d.added)).join("\n");
+  // The message may stand on a later line, inside the still open `throw new Error(`.
+  const throwStatements = (lines: string[]) =>
+    lines.flatMap((line, i) => {
+      if (isCommentLine(line) || !THROW.test(line)) return [];
+      const rest: string[] = [];
+      if (/\(\s*$/.test(line))
+        for (const next of lines.slice(i + 1, i + 13)) {
+          if (/^\s*\)/.test(next)) break;
+          if (!isCommentLine(next)) rest.push(next);
+        }
+      return [line, ...rest];
+    });
+  const addedThrows = sourceDiffs.flatMap(([, d]) => throwStatements(d.added)).join("\n");
   const testText = [...tests.values()].join("\n");
   const escapeRegExp = (text: string) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
   const messageOf = (line: string) => /(["'`])((?:(?!\1)[^\n]){6,120})\1/.exec(line)?.[2];
