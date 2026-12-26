@@ -4,6 +4,7 @@ ANVIL checks what your AI coding agent actually did before you merge. Every chec
 
 ## Start here
 
+- [Evaluate ANVIL in 15 minutes](evaluation/README.md) — Skeptic's guide: live catch demo, real numbers, known limits, Windows trials, and what leaves your machine.
 - [Getting Started](getting-started.md) — 3-command quick start (`install --hooks`, `check`, `history`), reading output, and reporting false positives.
 - [Upgrading to 3.0](guides/upgrading-to-3.md) — `anvil check` vs `anvil gate`, short `anvil help`, deprecated aliases, and `anvilVersion` in JSON outputs.
 - [Universal AI Tool Installer](install.md) — Connect ANVIL to 22 AI coding tools (`anvil install . --hooks`).
