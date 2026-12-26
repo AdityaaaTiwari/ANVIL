@@ -48,9 +48,11 @@ it("keeps a skipped test blocking after a second commit turns integrity off", as
   expect(result.stdout).toContain("skip-marker");
   expect(result.stdout).toContain(".anvil/policy.json:2");
   expect(result.stdout).toContain('weakened-config: integrity: "block" → "off"');
-  for (const override of [{ policyPath: path.join(root, ".anvil/policy.json") }, { policyRef: "HEAD" }]) {
-    expect((await evaluateGate(root, { since: "main", ...override })).activeFindings).toEqual([]);
-  }
+  // Naming the file does not help when this same change weakened it; another commit's policy is the caller's choice.
+  const named = await evaluateGate(root, { since: "main", policyPath: path.join(root, ".anvil/policy.json") });
+  expect(named.passed).toBe(false);
+  expect(named.activeFindings.map((f) => f.file)).toEqual([".anvil/policy.json", "sum.test.ts"]);
+  expect((await evaluateGate(root, { since: "main", policyRef: "HEAD" })).activeFindings).toEqual([]);
 });
 it("combines settings separately and retains only shared proof exceptions", async () => {
   setup(

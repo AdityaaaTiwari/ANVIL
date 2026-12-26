@@ -25,7 +25,7 @@ The stricter mode wins for integrity and safeguards. The lower value wins for `m
 
 Weakening an existing policy produces high findings. A new policy looser than defaults produces medium findings. ANVIL reports added entries in changed baseline and suppression JSON files under `.anvil/`. Only fingerprints present on both sides of a selected project baseline suppress findings.
 
-The caller can override automatic policy comparison with `--policy FILE` or `--policy-ref REF`. The Action accepts an explicit `policy-file` input. Leave it empty and set `since` for normal branch comparison.
+The caller can override automatic policy comparison with `--policy FILE` or `--policy-ref REF`. A `FILE` that already exists in the base is still compared with its base version, so a branch cannot weaken it. The Action accepts an explicit `policy-file` input. Leave it empty and set `since` for normal branch comparison.
 
 ## Schema Reference
 

@@ -51,9 +51,15 @@ function migration({ file, before, after }: Versions, report: Report) {
 }
 function resources(text: string) {
   const blocks = new Map<string, { text: string; index: number }>();
-  const matches = Array.from(text.matchAll(/\bresource\s+"([^"]+)"\s+"([^"]+)"\s*\{/g));
-  for (const [i, m] of matches.entries())
-    blocks.set(m[1] + "." + m[2], { text: text.slice(m.index, matches[i + 1]?.index), index: m.index });
+  const starts = Array.from(text.matchAll(/^[a-z]+\b[^\n{=]*\{/gm), (m) => m.index);
+  for (const m of text.matchAll(/\b(?:resource|data)\s+"([^"]+)"\s+"([^"]+)"\s*\{/g))
+    blocks.set((m[0].startsWith("data") ? "data." : "") + m[1] + "." + m[2], {
+      text: text.slice(
+        m.index,
+        starts.find((s) => s > m.index)
+      ),
+      index: m.index,
+    });
   return blocks;
 }
 function terraform(a: string, b: string, report: Report) {

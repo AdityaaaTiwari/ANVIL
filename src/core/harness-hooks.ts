@@ -227,7 +227,7 @@ export const COMMAND_RULES: CommandRule[] = [
     id: "GUARD-TEST-DELETE",
     decision: "ask",
     pattern:
-      /(?:\b(?:rm|git\s+rm|unlink|del|Remove-Item|ri)\b|\b(?:sed|perl)\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*i|(?:^|[^>])>\s*)[^;&|]*(?:\.(?:test|spec)\.[cm]?[jt]sx?\b|_test\.(?:go|py)\b|\btest_\w+\.py\b|(?:^|[\s/])(?:tests?|__tests__|spec)\/)/,
+      /(?:\b(?:rm|git\s+rm|unlink|del|Remove-Item|ri|truncate)\b[^;&|]*|\b(?:sed|perl)\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*i[^;&|]*|(?:^|[^>])>\s*["']?[^\s;&|"']*|\btee\s+(?!-a|--append)["']?[^\s;&|"']*|\b(?:Set-Content|Out-File|Clear-Content)\s+(?:-(?:NoNewline|Force)\s+)*(?:[^;&|]*\s?-(?:Literal|File)?Path\s+)?["']?[^\s;&|"']*)(?:\.(?:test|spec)\.[cm]?[jt]sx?\b|_test\.(?:go|py)\b|\btest_\w+\.py\b|(?:^|(?<=[\s/\\"'>]))(?:tests?|__tests__|spec)[\\/])/i,
     reason: "Deletes, truncates or rewrites test files from the shell instead of an editor diff.",
   },
   { id: "GUARD-SUDO", decision: "ask", pattern: /(?:^|[;&|]\s*)sudo\s/, reason: "Runs with elevated privileges." },

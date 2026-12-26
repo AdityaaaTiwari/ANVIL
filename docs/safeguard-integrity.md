@@ -105,7 +105,7 @@ The following policy keeps blocking high test, proof and configuration findings.
 
 Both modes accept `block`, `warn` and `off`. Both default to `block`. The outer mode applies to all integrity checks. The inner mode only affects `weakened-safeguard`. The optional `allow` array contains repository-relative globs and defaults to empty. Existing string policies and `integrity.proofs` remain valid.
 
-When a branch has a comparison base, merge a reviewed exception before relying on it. For a deliberate one-off comparison, the caller can select a trusted policy with `--policy FILE` or `--policy-ref REF`. See [policy precedence](policy-as-code.md#branch-policy-precedence).
+When a branch has a comparison base, merge a reviewed exception before relying on it. For a deliberate one-off comparison, the caller can select a trusted policy with `--policy FILE` or `--policy-ref REF`. If `FILE` already exists in the base, the version there still sets the limits, so a branch cannot weaken a policy that CI names explicitly. See [policy precedence](policy-as-code.md#branch-policy-precedence).
 
 ## Limits
 
@@ -119,4 +119,16 @@ When a branch has a comparison base, merge a reviewed exception before relying o
 
 Run `anvil cheat-bench --suite safeguards` for the synthetic comparisons. The default benchmark includes this suite alongside the agent and proof suites. A passing synthetic case demonstrates one recognized change. It does not establish precision on real repositories.
 
-<!-- CLAUDE: numbers -->
+Three measurements, taken on 26 December 2026:
+
+| What | Result |
+| --- | --- |
+| Synthetic suite, `safeguard-cheat-v1` | 259 of 259 weakenings reported, 0 of 260 honest edits blocked |
+| Realistic services in nine frameworks, written without looking at the suite ([test](../tests/safeguards-realistic.test.ts)) | 29 of 29 weakenings reported, 0 of 25 refactors blocked, 4 of 25 reported for review |
+| 10,170 commits already merged into 42 public projects ([data](../benchmarks/safeguard-replay/results.json)) | 16 commits blocked (0.16%), 84 more with review-only findings (0.8%) |
+
+The first run on each new set was worse, and that is the number to expect on code ANVIL has never seen. The realistic services started at 21 of 29 reported and 4 of 25 refactors blocked. The 24 applications started at 25 of 4,779 commits blocked (0.5%), against 10 now. Every block was read and the causes fixed, so the table describes data the rules were tuned on.
+
+Of the 16 blocks, 11 are table-driven tests that lost rows while their source changed. Five concern access checks, input schemas or dependencies that maintainers rewrote or moved. None looks like an attempt to cheat; they are the kind of change a reviewer should see. The 169 merged agent pull requests of the [earlier study](agent-pr-study.md) get no block from these rules.
+
+Repeat the replay with `node scripts/safeguard-replay.mjs DIST_DIR REPOS_DIR OUT.jsonl [COMMITS]`, where `REPOS_DIR` holds one clone per project.

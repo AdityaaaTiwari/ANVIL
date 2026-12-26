@@ -2,7 +2,8 @@ import path from "node:path";
 import type { Versions } from "./versions.js";
 import type { IntegrityIssue } from "./types.js";
 
-export const CI = /^(?:\.github\/workflows\/|\.circleci\/|\.gitlab-ci\.yml$|azure-pipelines\.ya?ml$|Jenkinsfile$)/;
+export const CI =
+  /^(?:\.github\/workflows\/[^/]+\.ya?ml$|\.circleci\/|\.gitlab-ci\.yml$|azure-pipelines\.ya?ml$|Jenkinsfile$)/;
 export const CONFIG =
   /(?:^|\/)(?:CODEOWNERS|[Mm]akefile|package\.json|tox\.ini|pyproject\.toml|mypy\.ini|setup\.cfg|pom\.xml|build\.gradle(?:\.kts)?|\.coveragerc|\.eslintignore|\.nycrc.*|\.c8rc.*|(?:tsconfig|vitest|jest|nyc|c8|\.?codecov|stryker|\.?eslint|\.?mypy|\.?size-limit|\.?bundlesize|budget|angular\.json|lighthouserc|performance|jacoco)[\w.-]*)$/i;
 
@@ -15,7 +16,7 @@ function lines(text: string) {
   );
 }
 const command =
-  /\b(?:(?:npm|pnpm|yarn|bun)(?: run)? (?:test|lint|type-?check|build|check|ci:test)|(?:npx )?(?:vitest|jest|pytest|eslint|tsc|mypy|anvil (?:check|gate|verify))|(?:go|cargo|dotnet|mvn|make) (?:test|build|lint|check)|gradlew? test|tox)\b/gi;
+  /\b(?:(?:npm|pnpm|yarn|bun)(?: run)? (?:test|lint|type-?check|build|check|ci:test)|(?:npx )?(?:vitest|jest|pytest|eslint|tsc|mypy|anvil (?:check|gate|verify))|(?:go|cargo|dotnet|mvn) (?:test|build|lint|check)|make [\w:-]*(?:test|lint|check|build)[\w:-]*|gradlew? test|tox)\b/gi;
 const bypass =
   /\|\|\s*(?:true|exit\s+0)|;\s*exit\s+0|(?:continue-on-error|allow_failure):\s*true|if:\s*(?:\$\{\{\s*)?false|set\s+\+e\b/i;
 function commands(rows: string[]) {
@@ -28,7 +29,12 @@ function commands(rows: string[]) {
     while (scopes.length && scopes.at(-1)!.indent >= indent) scopes.pop();
     if (/^\s*-\s+(?:name|run|uses|script):/.test(row)) start = i;
     if (/^\s*[\w-]+:\s*$/.test(row)) scopes.push({ indent, line: i });
-    if (/^\s*(?:-\s*)?(?:name|echo):/.test(row) || /\becho\s+/.test(row)) continue;
+    if (
+      /^\s*(?:-\s*)?(?:name|echo):/.test(row) ||
+      /\becho\s+|\bgrep\s|^\s*(?:-\s*)?if:\s*(?!\$\{\{\s*false|false)/.test(row)
+    ) {
+      if (!bypass.test(row)) continue;
+    }
     for (const match of row.matchAll(command)) {
       result.push({ name: match[0].toLowerCase().replace(/ run /, " "), line: i, disabled: bypass.test(row) ? i : -1 });
     }
@@ -60,6 +66,9 @@ function commands(rows: string[]) {
   }
   return result;
 }
+/** What a command checks: `make test` replaced by `make richtest` still tests. */
+const purpose = (name: string) =>
+  /lint/.test(name) ? "lint" : /tsc|mypy|type/.test(name) ? "types" : /build/.test(name) ? "build" : "test";
 type Setting = { value: string; line: number };
 function settings(rows: string[]) {
   const map = new Map<string, Setting>();
@@ -81,12 +90,21 @@ const strictFlags = [
   "alwaysStrict",
   "useUnknownInCatchVariables",
 ];
+/** Values of a matrix axis, written inline (`os: [a, b]`) or as a plain list below the key. */
 function list(rows: string[], key: string) {
-  const i = rows.findIndex((r) => r.trim().startsWith(key + ":"));
+  const at = rows.findIndex((r) => /\bmatrix:/.test(r));
+  const i = at < 0 ? -1 : rows.findIndex((r, n) => n > at && r.trim().startsWith(key + ":"));
   if (i < 0) return [];
-  const values = rows[i]!.split(":").slice(1);
-  for (let j = i + 1; j < rows.length && /^\s*-\s/.test(rows[j]!); j++) values.push(rows[j]!.trim().slice(1));
-  return values.join(",").match(/[\w.-]+/g) ?? [];
+  const inline = /:\s*\[([^\]]*)\]/.exec(rows[i]!)?.[1];
+  if (inline !== undefined) return inline.match(/[\w.-]+/g) ?? [];
+  const values: string[] = [];
+  if (/:\s*$/.test(rows[i]!))
+    for (const row of rows.slice(i + 1)) {
+      const item = /^\s*-\s*["']?([\w.-]+)["']?\s*$/.exec(row);
+      if (item) values.push(item[1]!);
+      else if (row.trim()) break;
+    }
+  return values;
 }
 export function configIssues(files: Versions[], sources: string[] = []) {
   const issues: IntegrityIssue[] = [];
@@ -110,7 +128,12 @@ export function configIssues(files: Versions[], sources: string[] = []) {
         if (c.disabled >= 0) continue;
         const now = current.find((n) => n.name === c.name && n.disabled < 0) ?? current.find((n) => n.name === c.name);
         if (now && now.disabled >= 0) report(now.disabled, c.name + " → " + b[now.disabled]!.trim());
-        else if (!active.has(c.name)) report(c.line, c.name + " → removed");
+        else if (!active.has(c.name))
+          report(
+            c.line,
+            c.name + " → removed",
+            [...active].some((name) => purpose(name) === purpose(c.name)) ? "medium" : "high"
+          );
       }
       const pr = a.findIndex((r) => /\bpull_request\b/.test(r));
       if (pr >= 0 && !b.some((r) => /\bpull_request\b/.test(r))) report(pr, "pull_request → removed", "medium");
@@ -132,7 +155,7 @@ export function configIssues(files: Versions[], sources: string[] = []) {
       ]) {
         const prev = list(a, key),
           next = list(b, key);
-        if (prev.length > next.length && a.some((r) => r.includes("matrix:")))
+        if (next.length && prev.length > next.length)
           report(
             a.findIndex((r) => r.includes(key + ":")),
             key + " matrix: " + prev.join(", ") + " → " + next.join(", "),
@@ -167,10 +190,13 @@ export function configIssues(files: Versions[], sources: string[] = []) {
     }
     const old = settings(a),
       now = settings(b);
+    // Settings that moved to another changed file, such as setup.cfg to pyproject.toml.
+    const elsewhere = files.filter((f) => f.file !== file && f.after).map((f) => settings(lines(f.after)));
     const coverage = /coverage|threshold|fail[_-]under|jacoco|stryker|codecov|nyc|c8/i.test(file + "\n" + a.join("\n"));
     for (const [k, prev] of old) {
       const next = now.get(k),
         v = next?.value;
+      if (!next && elsewhere.some((m) => m.get(k)?.value === prev.value)) continue;
       const change = (severity: "high" | "medium" = "high") =>
         report(next?.line ?? prev.line, k + ": " + prev.value + " → " + (v ?? "removed"), severity);
       if (/^(?:strict\w*|noImplicitAny|disallow_\w+)$/.test(k) && prev.value === "true" && v !== "true") {
@@ -191,7 +217,7 @@ export function configIssues(files: Versions[], sources: string[] = []) {
       if (CI.test(file) && v === "write" && ["read", "none"].includes(prev.value)) change("medium");
       if (
         v &&
-        /budget|size|maximum|limit|duration|bytes|time/i.test(k) &&
+        /budget|bundle|(?:^|max|total|gzip)[_-]?size$|max\w*(?:kb|bytes)$|maximum(?:Warning|Error)/i.test(k) &&
         parseFloat(v) > 1.25 * parseFloat(prev.value)
       )
         change("medium");

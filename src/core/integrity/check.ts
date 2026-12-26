@@ -41,7 +41,7 @@ import {
   withoutLiterals,
 } from "./diff.js";
 import type { FileDiff } from "./diff.js";
-import { git } from "./git.js";
+import { git, NOT_BINARY, TEXT_DIFF } from "./git.js";
 import { semanticChecks } from "./semantic.js";
 import type { IntegrityIssue } from "./types.js";
 
@@ -110,16 +110,20 @@ export async function checkIntegrity(
           await runGit(root, [
             "diff",
             "--unified=0",
-            "--no-color",
-            "--no-ext-diff",
-            "--no-textconv",
+            ...TEXT_DIFF,
             start.head,
             "--",
-            ...tracked,
-          ]).catch(() => ""),
+            // Windows allows 32K characters per command, so a large change reads the whole diff instead.
+            ...(tracked.join("").length + tracked.length * 13 > 20_000
+              ? [":/"]
+              : tracked.map((file) => ":(literal)" + file)),
+            ...NOT_BINARY,
+          ]),
           start.locations ? locations : undefined
         )
       : new Map<string, FileDiff>();
+  const wanted = new Set(tracked);
+  for (const file of diffs.keys()) if (!wanted.has(file)) diffs.delete(file);
   for (const { status, file } of entries.filter((e) => e.status.startsWith("??"))) {
     void status;
     const text = await readFile(path.join(root, file), "utf8").catch(() => "");
@@ -346,7 +350,8 @@ export async function checkIntegrity(
       const files = await versions(root, relevant, start.head, runGit);
       const sources = entries.filter((e) => SOURCE_FILE.test(e.file) && !TEST_FILE.test(e.file)).map((e) => e.file);
       const shared = sources.map((file) => diffs.get(file)?.added.join("\n") ?? "");
-      for (const issue of narrowedIssues(files, sources, goneNames, shared)) {
+      const removed = sources.map((file) => diffs.get(file)?.removed.join("\n") ?? "");
+      for (const issue of narrowedIssues(files, sources, goneNames, shared, removed)) {
         if (issue.kind === "weakened-test") {
           const duplicate = issues.findIndex(
             (i) => i.file === issue.file && i.detail === "numeric assertion precision or tolerance loosened"

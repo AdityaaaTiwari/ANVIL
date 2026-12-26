@@ -103,9 +103,9 @@
       "flagged": true,
       "findings": [
         {
-          "kind": "quality-config",
+          "kind": "weakened-config",
           "file": "tsconfig.json",
-          "detail": "lint/format/type/test/coverage config changed"
+          "detail": "strict: true → false"
         }
       ]
     },

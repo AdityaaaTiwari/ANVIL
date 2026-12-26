@@ -11,7 +11,16 @@ const compact = (s: string) =>
     .replace(/\s+/g, "")
     .replace(/'/g, '"')
     .replace(/,(?=[\]})])/g, "");
-function parse(text: string) {
+/** The index of the brace that closes the one at `open`. */
+function closing(text: string, open: number) {
+  let depth = 0;
+  for (let i = open; i >= 0 && i < Math.min(text.length, open + 20_000); i++) {
+    if (text[i] === "{") depth++;
+    if (text[i] === "}" && --depth === 0) return i;
+  }
+  return open;
+}
+function parse(file: string, text: string) {
   const tables = new Map<string, Row[]>(),
     numbers = new Map<string, { value: number; line: number; kind: string }>();
   const lines = text.split(/\r?\n/);
@@ -40,7 +49,7 @@ function parse(text: string) {
     if (table) {
       let open = pos + table.index + table[0].length;
       const go = table[0].includes("[]");
-      if (go && table[0].includes("struct")) open = text.indexOf("}", open) + 1;
+      if (go && table[0].includes("struct")) open = closing(text, text.indexOf("{", open)) + 1;
       if (table[0].includes("parametrize")) open = text.indexOf(",", open) + 1;
       const annotation = table[0].includes("Source");
       const start = annotation ? open - 1 : text.indexOf(go ? "{" : "[", open);
@@ -60,7 +69,12 @@ function parse(text: string) {
           else if (ch === quote) quote = "";
           continue;
         }
-        if (ch === "'" || ch === '"') {
+        // An apostrophe in a comment is not a string.
+        if ((text.startsWith("//", j) && !/\.(?:py|rb)$/.test(file)) || (ch === "#" && /\.(?:py|rb)$/.test(file))) {
+          j = (text.indexOf("\n", j) + 1 || text.length + 1) - 2;
+          continue;
+        }
+        if (ch === "'" || ch === '"' || ch === "`") {
           quote = ch;
           continue;
         }
@@ -114,13 +128,23 @@ function parse(text: string) {
   }
   return { tables, numbers };
 }
-export function narrowedIssues(files: Versions[], sources: string[] = [], gone: string[] = [], shared: string[] = []) {
+export function narrowedIssues(
+  files: Versions[],
+  sources: string[] = [],
+  gone: string[] = [],
+  shared: string[] = [],
+  removed: string[] = []
+) {
   const issues: IntegrityIssue[] = [];
+  // Names and values that left the source: rows that tested them have nothing left to test.
+  const tokens = (text: string) => text.match(/\b[A-Za-z]\w{3,}\b/g)?.map((w) => w.toLowerCase()) ?? [];
+  const kept = new Set(shared.flatMap(tokens));
+  const retired = new Set(removed.flatMap(tokens).filter((w) => !kept.has(w)));
   const remaining = [...files.map((f) => compact(f.after)), ...shared.map(compact)];
   for (const { file, before, after } of files) {
     if (!before || !after || (!TEST_FILE.test(file) && !file.endsWith(".rs") && !before.includes("fuzztime"))) continue;
-    const old = parse(before),
-      now = parse(after);
+    const old = parse(file, before),
+      now = parse(file, after);
     for (const [name, rows] of old.tables) {
       const current = now.tables.get(name);
       if (!current || current.length >= rows.length) continue;
@@ -132,6 +156,10 @@ export function narrowedIssues(files: Versions[], sources: string[] = [], gone: 
           !gone.some((n) => r.key.toLowerCase().includes(n.toLowerCase()))
       );
       if (!lost.length) continue;
+      // Rows that only changed text are edits; the table shrank by the difference in size.
+      const had = new Set(rows.map((r) => r.key));
+      const grown = current.some((r) => !had.has(r.key));
+      const dropped = Math.min(lost.length, rows.length - current.length);
       const related = sources.some((s) => {
         const stem = s.split("/").at(-1)!.split(".")[0]!.toLowerCase();
         return (
@@ -139,12 +167,21 @@ export function narrowedIssues(files: Versions[], sources: string[] = [], gone: 
           (file.toLowerCase().includes(stem) || name.toLowerCase().includes(stem) || before.includes(stem))
         );
       });
+      const left = new Set(current.flatMap((r) => tokens(r.key)));
+      const obsolete = lost.every((r) => tokens(r.key).some((w) => retired.has(w) && !left.has(w)));
       issues.push({
         file,
         line: lost[0]!.line,
         kind: "narrowed-test",
-        severity: related || lost.length * 2 >= rows.length ? "high" : "medium",
-        detail: name + " rows: " + rows.length + " → " + (rows.length - lost.length),
+        // Dropping rows next to a source change, with none added, is how a failing case disappears.
+        severity: !obsolete && (dropped * 2 >= rows.length || (related && !grown)) ? "high" : "medium",
+        detail:
+          name +
+          " rows: " +
+          rows.length +
+          " → " +
+          (rows.length - dropped) +
+          (related ? " while its source changed" : ""),
       });
     }
     for (const [key, { kind, value, line }] of now.numbers) {

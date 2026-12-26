@@ -391,8 +391,16 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
         `Git diff failed for --since ${options.since}: ${err instanceof Error ? err.message : String(err)}`
       );
     }
-    if (!options.policyPath && !options.policyRef) {
-      const base = await loadGatePolicy(targetPath, undefined, revision, true);
+    // A policy named on the command line is the caller's choice, unless the change under review edited that file.
+    const named = options.policyPath && path.relative(path.resolve(targetPath), path.resolve(options.policyPath));
+    const file = named?.replace(/\\/g, "/");
+    const inside = file !== undefined && file !== "" && !file.startsWith("../") && !path.isAbsolute(file);
+    const before = inside ? await baseText(targetPath, revision, file) : undefined;
+    if (before !== undefined || (!options.policyPath && !options.policyRef)) {
+      const base =
+        before !== undefined
+          ? { policy: validateGatePolicy(before, `git:${options.since}:${file}`), source: "base" }
+          : await loadGatePolicy(targetPath, undefined, revision, true);
       const compared = reconcilePolicy(
         base.policy,
         policy,
