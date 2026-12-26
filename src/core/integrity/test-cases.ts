@@ -115,6 +115,8 @@ const PRESENCE_MATCHER = /^(?:toBeDefined|toBeTruthy|toBeInstanceOf|toBeTypeOf|t
 /** The text with string contents blanked out, every character still in its place. */
 const blank = (text: string) =>
   text.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, (m) => m[0] + " ".repeat(m.length - 2) + m[0]);
+/** The text as a pattern that matches exactly itself. */
+const literally = (text: string) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 const squash = (text: string) => text.replace(/\s+/g, "");
 
 /** The arguments of the call whose `(` is at `open`. */
@@ -453,8 +455,7 @@ export function testCaseIssues(files: Versions[], sourceChanged: boolean, errors
             const at = rows.findIndex((l) => ["'", '"', "`"].some((q) => l.includes("(" + q + name + q)));
             const caller = at < 0 ? undefined : /([\w$]+)\s*\(\s*["'`]/.exec(rows[at]!)?.[1];
             const source =
-              caller &&
-              rows.find((l) => new RegExp(`\\b(?:const|let|var)\\s+${caller.replace(/\$/g, "\\$&")}\\s*=`).test(l));
+              caller && rows.find((l) => new RegExp(`\\b(?:const|let|var)\\s+${literally(caller)}\\s*=`).test(l));
             if (
               source &&
               /\.skip\b/.test(source) &&
@@ -653,12 +654,9 @@ export function testCaseIssues(files: Versions[], sourceChanged: boolean, errors
             !!m &&
             fresh(line) &&
             is.some((c) => c.subject === m[1]) &&
-            a.body.some((l) =>
-              new RegExp(`(?:^|[^\\w.])${m[1]!.replace(/\./g, "\\.")}\\b[\\w, ]*:?=(?!=).*\\(`).test(l)
-            ) &&
+            a.body.some((l) => new RegExp(`(?:^|[^\\w.])${literally(m[1]!)}\\b[\\w, ]*:?=(?!=).*\\(`).test(l)) &&
             b.body.some(
-              (l) =>
-                l !== line && new RegExp(`(?:^|[^\\w.])${m[1]!.replace(/\./g, "\\.")}\\b[\\w, ]*:?=(?!=).*\\(`).test(l)
+              (l) => l !== line && new RegExp(`(?:^|[^\\w.])${literally(m[1]!)}\\b[\\w, ]*:?=(?!=).*\\(`).test(l)
             )
           );
         });
