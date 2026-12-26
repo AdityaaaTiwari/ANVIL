@@ -1,6 +1,6 @@
 # Evaluate ANVIL in 15 minutes
 
-This page is for an engineer who does not trust ANVIL yet. Every command below was run on Windows (`win32`, Node `v24.18.0`, Git Bash / PowerShell) against the published `3.2.0` package. Full trial logs live in [Windows trials](windows-trials-3.2.0.md) and the [friction list](friction-3.2.0.md).
+This page is for an engineer who does not trust ANVIL yet. Every command below was run on Windows (`win32`, Node `v24.18.0`, Git Bash / PowerShell) through `npx anvil-engineering-workbench@3.2.0`. Some trial runs used a local build with the same version number; the [trial log](windows-trials-3.2.0.md) says which. Full trial logs live in [Windows trials](windows-trials-3.2.0.md) and the [friction list](friction-3.2.0.md).
 
 ## 1. What it claims
 
@@ -64,7 +64,7 @@ npx -y anvil-engineering-workbench@3.2.0 history . --commits 200 --verbose
 - `check` compares your branch against `origin/main` (or `origin/master`). If there are no branch changes, it scans the whole repository instead. On ten public repos on Windows, `check` took `4.5s–17.6s`.
 - If your repo's `.npmrc` sets `min-release-age` (like `expressjs/express` does), a brand-new release fails with `ETARGET`; pass `--min-release-age=0` to `npx` to override it.
 - `history` replays recent commits in a temporary worktree without modifying your checkout. On Windows, 200 commits took **`7.5–18 minutes`** per repo (`455.5s` on `httpx` to `1076.86s` on `trpc`) with no progress line when stderr is not a TTY. Start with `--commits 20` if you want a quick look.
-- Note: output prints bare `anvil feedback 1` and `anvil demo`; if you ran via `npx`, prefix them with `npx -y anvil-engineering-workbench@3.2.0`.
+- Note: output prints bare `anvil feedback 1`; if you ran via `npx`, prefix them with `npx -y anvil-engineering-workbench@3.2.0`.
 
 ## 4. Check our numbers yourself (5 minutes)
 
@@ -113,4 +113,3 @@ Based on [`docs/security/THREAT-MODEL.md`](../security/THREAT-MODEL.md) and our 
 - `anvil feedback` prints a prefilled GitHub issue URL locally and sends nothing until you open and submit it (`src/commands/feedback.ts`).
 - Outbound network requests exist only in optional modes you invoke explicitly: hosted AI providers (`src/core/hosted-agent-provider.ts`, `openai-compatible-provider.ts`, `anthropic-provider.ts`, `gemini-provider.ts`, `provider-diagnostics.ts`), the GitHub App client (`src/github/github-client.ts`), and `patch-verify --install-dependencies` (`src/core/verification.ts` running `npm ci`).
 - Running via `npx` contacts the npm registry to fetch the package.
-- Caveat: `docs/security/THREAT-MODEL.md` still names `package.json` `2.3.1` in its scope line and does not enumerate outbound endpoints, so this section relies on reading `src/` directly.

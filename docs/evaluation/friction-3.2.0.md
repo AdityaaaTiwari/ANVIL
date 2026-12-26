@@ -2,6 +2,10 @@
 
 Every moment during the ten-repository trial where a new engineer would stop, squint, or distrust the output. Ordered with the **ten worst first**. Quotes match the captured output exactly.
 
+> **Which build ran.** At least five of these runs printed a hint that names `anvil demo`. The published 3.2.0 package does not contain that text, so `npx` ran a local development build of ANVIL that was linked on the same computer under the same version number. Read the timings and findings as those of a build close to 3.2.0, not of the npm package. The missed `@org.junit.Ignore` was repeated on Linux with the published package and is real.
+
+**Fixed after this list** (see the changelog): 1 (qualified annotations), 2 (about a third of the git processes, several commits at once, progress in piped output), 9 and 10, 12 and 17, and 18 of the 20 false alarms in 6. The output of `check` (3, 4, 7, 8) is still open.
+
 ## Ten worst
 
 ### 1. Fully qualified JUnit `@org.junit.Ignore` bypasses the skip check (`google/gson`)

@@ -1,6 +1,8 @@
 # Windows trials: ANVIL 3.2.0
 
-Ten public repositories were cloned with `git clone --depth 300` into `D:\anvil-trials` on Windows (`win32 10.0.26300`, Node `v24.18.0`, npm `11.16.0`) on 26 December 2026 and tested with the published npm release `anvil-engineering-workbench@3.2.0` via `npx -y`.
+Ten public repositories were cloned with `git clone --depth 300` into `D:\anvil-trials` on Windows (`win32 10.0.26300`, Node `v24.18.0`, npm `11.16.0`) on 26 December 2026 and tested through `npx -y anvil-engineering-workbench@3.2.0`.
+
+> **Which build ran.** At least five of these runs printed a hint that names `anvil demo`. The published 3.2.0 package does not contain that text, so `npx` ran a local development build of ANVIL that was linked on the same computer under the same version number. Read the timings and findings as those of a build close to 3.2.0, not of the npm package. The missed `@org.junit.Ignore` was repeated on Linux with the published package and is real.
 
 For each project we ran:
 

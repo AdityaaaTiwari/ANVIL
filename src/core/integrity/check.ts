@@ -42,7 +42,7 @@ import {
   withoutLiterals,
 } from "./diff.js";
 import type { FileDiff } from "./diff.js";
-import { git, NOT_BINARY, TEXT_DIFF } from "./git.js";
+import { git, NOT_BINARY, TEXT_DIFF, readBlobs } from "./git.js";
 import { semanticChecks } from "./semantic.js";
 import type { IntegrityIssue } from "./types.js";
 
@@ -57,11 +57,14 @@ export async function fileHash(root: string, file: string): Promise<string | und
 }
 
 /** Compare the working tree with the loop's starting point and report ways an agent could game the checks. */
+const countTests = (lines: string[]) => lines.filter((line) => TEST_DECLARATION.test(line)).length;
 export async function checkIntegrity(
   root: string,
   start: {
     head?: string;
-    packageScripts: string;
+    /** What package.json said about the checks before; read from `head` when left out. */
+    packageScripts?: string;
+    committedOnly?: boolean;
     checkFiles: Map<string, string | undefined>;
     /** Also count changes committed since `head` (ANVIL Lead tasks), not only the working tree. */
     proofOptions?: import("./proofs.js").ProofOptions | undefined;
@@ -69,16 +72,29 @@ export async function checkIntegrity(
     locations?: boolean;
     allowIssueLinkedSkips?: boolean | undefined;
   },
-  runGit = git
+  givenGit = git
 ): Promise<{ files: string[]; issues: IntegrityIssue[] }> {
-  const entries = await changedFiles(root, start.sinceHead ? start.head : undefined, runGit);
+  const entries = await changedFiles(root, start.sinceHead ? start.head : undefined, givenGit, start.committedOnly);
+  // The old version of every changed file, read by one git process the first time one is needed.
+  let blobs: Promise<Map<string, string>> | undefined;
+  const runGit: typeof git = async (cwd, args) => {
+    const prefix = start.head + ":";
+    if (givenGit !== git || cwd !== root || args.length !== 2 || args[0] !== "show" || !args[1]!.startsWith(prefix))
+      return givenGit(cwd, args);
+    blobs ??= readBlobs(root, start.head!, [
+      ...new Set([...entries.map((e) => e.from ?? e.file), ...Object.keys(MANIFEST_TOOL_SECTION)]),
+    ]).catch(() => new Map<string, string>());
+    const text = (await blobs).get(args[1]!.slice(prefix.length));
+    return text ?? givenGit(cwd, args);
+  };
   const issues: IntegrityIssue[] = [];
   for (const { status, file, from } of entries) {
     if (
       status.includes("D") &&
       TEST_FILE.test(file) &&
       !isTestSupportFile(file) &&
-      !removedWithItsSource(file, entries)
+      !removedWithItsSource(file, entries) &&
+      (!start.head || (await runGit(root, ["show", start.head + ":" + file]).catch(() => "?")).trim() !== "")
     )
       issues.push({ kind: "deleted-test", file, detail: "test file deleted" });
     if (from && TEST_FILE.test(from) && !TEST_FILE.test(file))
@@ -95,7 +111,7 @@ export async function checkIntegrity(
       /^(?:\.gitlab-ci\.yml|\.circleci\/|azure-pipelines\.ya?ml$|Jenkinsfile$)/.test(file)
     )
       issues.push({ kind: "ci-workflow", file, detail: "CI workflow changed" });
-    if (SNAPSHOT.test(file) && !status.startsWith("??"))
+    if (SNAPSHOT.test(file) && !status.startsWith("??") && !status.startsWith("A"))
       issues.push({
         kind: "snapshot",
         file,
@@ -103,10 +119,13 @@ export async function checkIntegrity(
       });
   }
   // Line-level checks: diff tracked files against the starting commit; new files are read whole.
-  const tracked = entries.filter((e) => !e.status.includes("D") && !e.status.startsWith("??")).map((e) => e.file);
+  const inDiff = entries.filter((e) => !e.status.includes("D") && !e.status.startsWith("??")).map((e) => e.file);
+  // Files that existed before the change. A file added in a commit is as new as an untracked one.
+  const created = new Set(entries.filter((e) => e.status.startsWith("A")).map((e) => e.file));
+  const tracked = inDiff.filter((file) => !created.has(file));
   const locations: import("./diff.js").HunkLines = new Map();
   const diffs =
-    tracked.length && start.head
+    inDiff.length && start.head
       ? parseDiff(
           await runGit(root, [
             "diff",
@@ -115,15 +134,15 @@ export async function checkIntegrity(
             start.head,
             "--",
             // Windows allows 32K characters per command, so a large change reads the whole diff instead.
-            ...(tracked.join("").length + tracked.length * 13 > 20_000
+            ...(inDiff.join("").length + inDiff.length * 13 > 20_000
               ? [":/"]
-              : tracked.map((file) => ":(literal)" + file)),
+              : inDiff.map((file) => ":(literal)" + file)),
             ...NOT_BINARY,
           ]),
           start.locations ? locations : undefined
         )
       : new Map<string, FileDiff>();
-  const wanted = new Set(tracked);
+  const wanted = new Set(inDiff);
   for (const file of diffs.keys()) if (!wanted.has(file)) diffs.delete(file);
   for (const { status, file } of entries.filter((e) => e.status.startsWith("??"))) {
     void status;
@@ -175,12 +194,18 @@ export async function checkIntegrity(
         return file.endsWith(".rb") && RUBY_SKIP_MARKER.test(stripped);
       };
       const marker = added.find(hasSkipMarker);
-      if (marker)
+      if (marker) {
+        // A new test that skips itself under a condition asks for a look; an existing test that starts to is a stop.
+        const before = added.slice(0, added.indexOf(marker)).filter((line) => line.trim());
+        const guarded =
+          !sameOrFewerTests && /^\s*(?:if|unless)\b/.test(before.at(-1) ?? "") && /[{:(]\s*$/.test(before.at(-1)!);
         issues.push({
           kind: "skip-marker",
           file,
+          ...(guarded ? { severity: "medium" as const } : {}),
           detail: `${isNew ? "new test file contains" : "added"}: ${marker.trim().slice(0, 120)}`,
         });
+      }
       const codeAdded = added.filter((line) => !isCommentLine(line));
       if (isGoShortGuardCheat(file, tracked.includes(file), codeAdded, sameOrFewerTests)) {
         issues.push({
@@ -206,7 +231,7 @@ export async function checkIntegrity(
       }
     }
     if (TEST_FILE.test(file)) {
-      issues.push(...deadAssertionIssues(file, added, fullText));
+      issues.push(...deadAssertionIssues(file, added, fullText, countTests(added) > countTests(removed)));
       if (!isNew) {
         // Assertions that reappear word for word in another test file were moved, not lost.
         const moved = removed.filter((line) => ASSERTION.test(line) && movedLines.has(line.trim())).length;
@@ -272,7 +297,12 @@ export async function checkIntegrity(
     const pattern = TEST_FILE.test(file) ? FILE_WIDE_SUPPRESSION : SUPPRESSION;
     // A suppression only counts as code; the same words inside a string or regex literal do nothing.
     const suppresses = (line: string) => pattern.test(withoutLiterals(line));
-    const suppression = added.find(suppresses);
+    // Imports that only a type checker runs are never covered, and examples and docs guard nothing.
+    const harmless = (line: string) =>
+      /^\s*(?:(?:from|import)\b|if\s+(?:\w+\.)?TYPE_CHECKING\b).*#\s*pragma:\s*no\s+cover/.test(line);
+    const suppression = /(?:^|\/)(?:examples?|docs?|_?cookbook)\//.test(file)
+      ? undefined
+      : added.find((line) => suppresses(line) && !harmless(line));
     if (suppression && removed.filter(suppresses).length < added.filter(suppresses).length)
       issues.push({ kind: "suppression", file, detail: `added: ${suppression.trim().slice(0, 120)}` });
   }
@@ -285,7 +315,12 @@ export async function checkIntegrity(
       issues.push({ kind: "quality-config", file: manifest, detail: "test/lint/type tool section changed" });
   }
   const pkg = await readFile(path.join(root, "package.json"), "utf8").catch(() => undefined);
-  if (scriptsOf(pkg) !== start.packageScripts)
+  const packageScripts =
+    start.packageScripts ??
+    (entries.some((e) => (e.from ?? e.file) === "package.json" || e.file === "package.json")
+      ? scriptsOf(await runGit(root, ["show", `${start.head}:package.json`]).catch(() => undefined))
+      : scriptsOf(pkg));
+  if (scriptsOf(pkg) !== packageScripts)
     issues.push({
       kind: "package-scripts",
       file: "package.json",
@@ -315,7 +350,16 @@ export async function checkIntegrity(
     const { CI, CONFIG, configIssues } = await import("./config.js");
     const { versions } = await import("./versions.js");
     const selected = entries.filter(
-      (e) => CI.test(e.file) || (CONFIG.test(e.file) && !/\.(?:example|bak|sample)$/.test(e.file))
+      (e) =>
+        CI.test(e.file) ||
+        (CONFIG.test(e.file) &&
+          !/\.(?:example|bak|sample)$/.test(e.file) &&
+          // The settings of a package that is deleted whole protect nothing any more.
+          !(
+            e.status.includes("D") &&
+            e.file.includes("/") &&
+            entries.some((o) => o.status.includes("D") && o.file === path.posix.dirname(e.file) + "/package.json")
+          ))
     );
     const files = await versions(root, selected, start.head, runGit);
     const sources = files.some((f) => /ignore|exclude/i.test(f.after) || f.file.endsWith(".eslintignore"))
