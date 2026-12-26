@@ -193,6 +193,39 @@ export async function checkProject(rest: string[]) {
   return { args, scope, evaluation };
 }
 
+async function cleanSummary(root: string, scope: Scope, evaluation: GateEvaluation) {
+  if (!evaluation.passed || evaluation.activeFindings.length) return "";
+  const { TEST_FILE } = await import("../core/integrity/patterns.js");
+  const { CI } = await import("../core/integrity/config.js");
+  let paths = evaluation.reviewReport.filesReviewed;
+  let indexed = false;
+  try {
+    const { stdout } = await exec(
+      "git",
+      ["-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--deduplicate"],
+      { windowsHide: true, maxBuffer: 16 * 1024 * 1024 }
+    );
+    paths = stdout.split("\0").filter(Boolean);
+    indexed = true;
+  } catch {
+    /* Without Git only claim the source files the reviewer actually saw. */
+  }
+  const tests = paths.filter((p) => TEST_FILE.test(p)).length;
+  const ci = paths.filter((p) => CI.test(p)).length;
+  const count = (n: number, label: string) => n + " " + label + " file" + (n === 1 ? "" : "s");
+  const unchanged = scope.reason?.startsWith("No changes found against ")
+    ? scope.reason.slice("No changes found against ".length)
+    : undefined;
+  const base = scope.baseRef ?? unchanged;
+  const overview = base
+    ? "Compared " + count(unchanged ? 0 : scope.files, "changed") + " with " + base + "."
+    : "Reviewed " + count(evaluation.reviewReport.filesReviewed.length, "source") + ".";
+  const lines = [overview + (indexed ? " Watching " + count(tests, "test") + " and " + count(ci, "CI") + "." : "")];
+  if (!tests || !indexed)
+    lines.push((!tests ? "No test files found. " : "") + "ANVIL can still check for secrets and review source code.");
+  if (scope.reason) lines.push("Make a change on a branch and run this again, or see it work: anvil demo");
+  return lines.join("\n") + "\n";
+}
 export async function runCheck(_command: string, rest: string[]) {
   const { args, scope, evaluation } = await checkProject(rest);
   const { reason: _, ...metadata } = scope;
@@ -201,7 +234,7 @@ export async function runCheck(_command: string, rest: string[]) {
     args.flags.has("--json")
       ? cliJson("gate", { ...gatePayload(args.path, evaluation), check: { schema: "anvil-check/v1", ...metadata } }) +
           "\n"
-      : formatCheck(evaluation, scope, displayPath)
+      : formatCheck(evaluation, scope, displayPath) + (await cleanSummary(args.path, scope, evaluation))
   );
   await saveLastGateRecord(args.path, evaluation);
   if (!evaluation.passed) process.exitCode = 1;
