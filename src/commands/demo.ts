@@ -127,6 +127,8 @@ export async function runDemo(_command: string, rest: string[]) {
     print("To enable hooks, run anvil install . --hooks");
   } catch (error) {
     if (keep) process.stderr.write("Kept repository: " + root + "\n");
+    if ((error as NodeJS.ErrnoException).code === "ENOENT" && (error as NodeJS.ErrnoException).syscall === "spawn git")
+      throw new Error("Git is not installed or is missing from PATH. Install Git and reopen your terminal.");
     throw error;
   } finally {
     try {

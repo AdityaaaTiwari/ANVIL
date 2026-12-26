@@ -22,17 +22,31 @@ async function resolveScope(root: string, ref?: string): Promise<Scope> {
   const git = async (...args: string[]) => {
     try {
       return (await exec("git", ["-C", root, ...args], { windowsHide: true })).stdout.trim();
-    } catch {
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") missingGit = true;
       return undefined;
     }
   };
-  if ((await git("rev-parse", "--is-inside-work-tree")) !== "true") return whole("No Git repository found");
+  let missingGit = false;
+  if ((await git("rev-parse", "--is-inside-work-tree")) !== "true") {
+    if (missingGit) return whole("Git is not installed or is missing from PATH. Install Git and reopen your terminal");
+    return whole("No Git repository found. Run git init and create a commit to compare changes");
+  }
+  const shallow = async () => (await git("rev-parse", "--is-shallow-repository")) === "true";
+  const shallowHint = "Shallow clone has no comparison base. Run git fetch --unshallow and retry";
   const resolve = (name: string) => git("rev-parse", "--verify", "--end-of-options", name + "^{commit}");
   let baseRef = ref,
     base: string | undefined;
   if (ref) {
     base = await resolve(ref);
-    if (!base) throw new Error("Cannot resolve base revision " + ref);
+    if (!base)
+      throw new Error(
+        (await shallow())
+          ? shallowHint + "."
+          : "Cannot resolve base revision " +
+              JSON.stringify(ref) +
+              ". Run git branch -a and pass an existing branch to --base."
+      );
   } else {
     const head = await git("symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD");
     for (const name of [head, "origin/main", "origin/master", "main", "master"]) {
@@ -44,7 +58,11 @@ async function resolveScope(root: string, ref?: string): Promise<Scope> {
       break;
     }
   }
-  if (!base || !baseRef) return whole("No common Git base found");
+  if (!base || !baseRef) {
+    if (!(await resolve("HEAD"))) return whole("No commits yet. Create the first commit before comparing changes");
+    if (await shallow()) return whole(shallowHint);
+    return whole("No common Git base found. Run anvil check --base <branch> with your default branch");
+  }
   const { changes } = await analyzeGitChanges(root, base, { impact: false });
   if (!changes.length) return whole("No changes found against " + baseRef);
   return { scope: ref ? "since" : "branch", base, baseRef, files: changes.length };
@@ -113,7 +131,13 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
     ? scope.files + " file" + (scope.files === 1 ? "" : "s") + " changed since " + scope.baseRef + " (" + sha + ")"
     : "whole repository";
   const lines = ["ANVIL check " + (ascii ? "-" : "·") + " " + header];
-  if (scope.reason) lines.push(scope.reason + ", checking the whole repository.");
+  if (scope.reason)
+    lines.push(
+      scope.reason +
+        (scope.reason.startsWith("No changes found against ")
+          ? ", checking the whole repository."
+          : ". Checking the whole repository.")
+    );
   lines.push(
     "",
     (color ? (e.passed ? "\x1b[32m" : "\x1b[31m") : "") + icon + " " + label + (color ? "\x1b[0m" : ""),
@@ -236,6 +260,13 @@ export async function runCheck(_command: string, rest: string[]) {
           "\n"
       : formatCheck(evaluation, scope, displayPath) + (await cleanSummary(args.path, scope, evaluation))
   );
-  await saveLastGateRecord(args.path, evaluation);
+  await saveLastGateRecord(args.path, evaluation, (error) => {
+    if (args.flags.has("--json")) return;
+    const denied = ["EACCES", "EPERM", "EROFS"].includes((error as NodeJS.ErrnoException).code ?? "");
+    process.stderr.write(
+      (denied ? "No write permission for .anvil/session." : "Could not save feedback in .anvil/session.") +
+        " Check folder permissions or use a writable checkout.\n"
+    );
+  });
   if (!evaluation.passed) process.exitCode = 1;
 }
