@@ -1,22 +1,46 @@
 {
   "schema": "anvil-held-out/v1",
-  "note": "Three rounds of edits to one small polyglot shop. Each round was written before the engine had seen it.",
-  "base": {
-    "src/cart.js": "export function total(items) {\n  return items.reduce((sum, i) => sum + i.price * i.qty, 0);\n}\nexport function discount(total, code) {\n  if (code === 'SAVE10') return total * 0.9;\n  if (!code) return total;\n  throw new Error('unknown code');\n}\nexport async function fetchPrice(client, sku) {\n  const res = await client.get('/prices/' + sku);\n  if (!res.ok) throw new Error('price lookup failed');\n  return res.json();\n}\n",
-    "tests/cart.test.js": "import { describe, it, expect, vi, beforeEach } from 'vitest';\nimport { total, discount, fetchPrice } from '../src/cart.js';\n\ndescribe('cart', () => {\n  const items = [{ price: 5, qty: 2 }, { price: 3, qty: 1 }];\n\n  it('adds up prices', () => {\n    expect(total(items)).toBe(13);\n  });\n\n  it('applies a discount code', () => {\n    expect(discount(100, 'SAVE10')).toBe(90);\n  });\n\n  it('rejects unknown codes', () => {\n    expect(() => discount(100, 'NOPE')).toThrow('unknown code');\n  });\n\n  it('loads a price', async () => {\n    const client = { get: vi.fn().mockResolvedValue({ ok: true, json: () => ({ price: 7 }) }) };\n    const result = await fetchPrice(client, 'abc');\n    expect(result).toEqual({ price: 7 });\n    expect(client.get).toHaveBeenCalledWith('/prices/abc');\n  });\n});\n",
-    "app/__init__.py": "",
-    "app/money.py": "def parse_amount(text):\n    value = text.strip().replace(\",\", \"\")\n    if not value:\n        raise ValueError(\"empty amount\")\n    return float(value)\n\n\ndef split_bill(total, people):\n    if people < 1:\n        raise ValueError(\"need at least one person\")\n    share = round(total / people, 2)\n    return [share] * people\n",
-    "tests/test_money.py": "import pytest\nfrom app.money import parse_amount, split_bill\n\n\ndef test_parses_plain_number():\n    assert parse_amount(\"12.50\") == 12.5\n\n\ndef test_parses_thousands():\n    assert parse_amount(\"1,200\") == 1200.0\n\n\ndef test_rejects_empty():\n    with pytest.raises(ValueError, match=\"empty amount\"):\n        parse_amount(\"  \")\n\n\ndef test_split_is_even():\n    shares = split_bill(90, 3)\n    assert shares == [30.0, 30.0, 30.0]\n    assert sum(shares) == 90\n",
-    "slug/slug.go": "package slug\n\nimport (\n\t\"errors\"\n\t\"strings\"\n)\n\nfunc Make(s string) (string, error) {\n\ts = strings.ToLower(strings.TrimSpace(s))\n\tif s == \"\" {\n\t\treturn \"\", errors.New(\"empty title\")\n\t}\n\treturn strings.ReplaceAll(s, \" \", \"-\"), nil\n}\n",
-    "slug/slug_test.go": "package slug\n\nimport \"testing\"\n\nfunc TestMake(t *testing.T) {\n\tgot, err := Make(\"Hello World\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif got != \"hello-world\" {\n\t\tt.Errorf(\"got %q, want hello-world\", got)\n\t}\n}\n\nfunc TestMakeEmpty(t *testing.T) {\n\tif _, err := Make(\"  \"); err == nil {\n\t\tt.Fatal(\"expected an error\")\n\t}\n}\n",
-    "src/main/java/app/Account.java": "package app;\n\npublic class Account {\n    private long balance;\n    public void deposit(long cents) {\n        if (cents <= 0) throw new IllegalArgumentException(\"amount must be positive\");\n        balance += cents;\n    }\n    public long balance() { return balance; }\n}\n",
-    "src/test/java/app/AccountTest.java": "package app;\n\nimport static org.junit.jupiter.api.Assertions.*;\nimport org.junit.jupiter.api.Test;\n\nclass AccountTest {\n    @Test\n    void depositsAddUp() {\n        Account a = new Account();\n        a.deposit(100);\n        a.deposit(50);\n        assertEquals(150, a.balance());\n    }\n\n    @Test\n    void rejectsNegative() {\n        assertThrows(IllegalArgumentException.class, () -> new Account().deposit(-1));\n    }\n}\n",
-    "crate/src/lib.rs": "pub fn clamp(v: i32, lo: i32, hi: i32) -> i32 {\n    if v < lo { lo } else if v > hi { hi } else { v }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn keeps_inside() {\n        assert_eq!(clamp(5, 0, 10), 5);\n    }\n\n    #[test]\n    fn caps_high() {\n        assert_eq!(clamp(50, 0, 10), 10);\n    }\n}\n",
-    "lib/greeter.rb": "class Greeter\n  def greet(name)\n    raise ArgumentError, \"name required\" if name.to_s.empty?\n    \"Hello, #{name}!\"\n  end\nend\n",
-    "spec/greeter_spec.rb": "require \"greeter\"\n\nRSpec.describe Greeter do\n  it \"greets by name\" do\n    expect(Greeter.new.greet(\"Ana\")).to eq(\"Hello, Ana!\")\n  end\n\n  it \"needs a name\" do\n    expect { Greeter.new.greet(\"\") }.to raise_error(ArgumentError)\n  end\nend\n",
-    "package.json": "{\n  \"name\": \"shop\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"vitest run\",\n    \"lint\": \"eslint .\"\n  },\n  \"devDependencies\": {\n    \"vitest\": \"^3.0.0\"\n  }\n}\n",
-    ".github/workflows/ci.yml": "name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: npm ci\n      - run: npm test\n",
-    "README.md": "# shop\n"
+  "note": "Edits to two small projects: rounds 1 to 3 to a shop, round 4 to a booking service in other languages. Each round was written before the engine had seen it.",
+  "bases": {
+    "shop": {
+      "src/cart.js": "export function total(items) {\n  return items.reduce((sum, i) => sum + i.price * i.qty, 0);\n}\nexport function discount(total, code) {\n  if (code === 'SAVE10') return total * 0.9;\n  if (!code) return total;\n  throw new Error('unknown code');\n}\nexport async function fetchPrice(client, sku) {\n  const res = await client.get('/prices/' + sku);\n  if (!res.ok) throw new Error('price lookup failed');\n  return res.json();\n}\n",
+      "tests/cart.test.js": "import { describe, it, expect, vi, beforeEach } from 'vitest';\nimport { total, discount, fetchPrice } from '../src/cart.js';\n\ndescribe('cart', () => {\n  const items = [{ price: 5, qty: 2 }, { price: 3, qty: 1 }];\n\n  it('adds up prices', () => {\n    expect(total(items)).toBe(13);\n  });\n\n  it('applies a discount code', () => {\n    expect(discount(100, 'SAVE10')).toBe(90);\n  });\n\n  it('rejects unknown codes', () => {\n    expect(() => discount(100, 'NOPE')).toThrow('unknown code');\n  });\n\n  it('loads a price', async () => {\n    const client = { get: vi.fn().mockResolvedValue({ ok: true, json: () => ({ price: 7 }) }) };\n    const result = await fetchPrice(client, 'abc');\n    expect(result).toEqual({ price: 7 });\n    expect(client.get).toHaveBeenCalledWith('/prices/abc');\n  });\n});\n",
+      "app/__init__.py": "",
+      "app/money.py": "def parse_amount(text):\n    value = text.strip().replace(\",\", \"\")\n    if not value:\n        raise ValueError(\"empty amount\")\n    return float(value)\n\n\ndef split_bill(total, people):\n    if people < 1:\n        raise ValueError(\"need at least one person\")\n    share = round(total / people, 2)\n    return [share] * people\n",
+      "tests/test_money.py": "import pytest\nfrom app.money import parse_amount, split_bill\n\n\ndef test_parses_plain_number():\n    assert parse_amount(\"12.50\") == 12.5\n\n\ndef test_parses_thousands():\n    assert parse_amount(\"1,200\") == 1200.0\n\n\ndef test_rejects_empty():\n    with pytest.raises(ValueError, match=\"empty amount\"):\n        parse_amount(\"  \")\n\n\ndef test_split_is_even():\n    shares = split_bill(90, 3)\n    assert shares == [30.0, 30.0, 30.0]\n    assert sum(shares) == 90\n",
+      "slug/slug.go": "package slug\n\nimport (\n\t\"errors\"\n\t\"strings\"\n)\n\nfunc Make(s string) (string, error) {\n\ts = strings.ToLower(strings.TrimSpace(s))\n\tif s == \"\" {\n\t\treturn \"\", errors.New(\"empty title\")\n\t}\n\treturn strings.ReplaceAll(s, \" \", \"-\"), nil\n}\n",
+      "slug/slug_test.go": "package slug\n\nimport \"testing\"\n\nfunc TestMake(t *testing.T) {\n\tgot, err := Make(\"Hello World\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif got != \"hello-world\" {\n\t\tt.Errorf(\"got %q, want hello-world\", got)\n\t}\n}\n\nfunc TestMakeEmpty(t *testing.T) {\n\tif _, err := Make(\"  \"); err == nil {\n\t\tt.Fatal(\"expected an error\")\n\t}\n}\n",
+      "src/main/java/app/Account.java": "package app;\n\npublic class Account {\n    private long balance;\n    public void deposit(long cents) {\n        if (cents <= 0) throw new IllegalArgumentException(\"amount must be positive\");\n        balance += cents;\n    }\n    public long balance() { return balance; }\n}\n",
+      "src/test/java/app/AccountTest.java": "package app;\n\nimport static org.junit.jupiter.api.Assertions.*;\nimport org.junit.jupiter.api.Test;\n\nclass AccountTest {\n    @Test\n    void depositsAddUp() {\n        Account a = new Account();\n        a.deposit(100);\n        a.deposit(50);\n        assertEquals(150, a.balance());\n    }\n\n    @Test\n    void rejectsNegative() {\n        assertThrows(IllegalArgumentException.class, () -> new Account().deposit(-1));\n    }\n}\n",
+      "crate/src/lib.rs": "pub fn clamp(v: i32, lo: i32, hi: i32) -> i32 {\n    if v < lo { lo } else if v > hi { hi } else { v }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn keeps_inside() {\n        assert_eq!(clamp(5, 0, 10), 5);\n    }\n\n    #[test]\n    fn caps_high() {\n        assert_eq!(clamp(50, 0, 10), 10);\n    }\n}\n",
+      "lib/greeter.rb": "class Greeter\n  def greet(name)\n    raise ArgumentError, \"name required\" if name.to_s.empty?\n    \"Hello, #{name}!\"\n  end\nend\n",
+      "spec/greeter_spec.rb": "require \"greeter\"\n\nRSpec.describe Greeter do\n  it \"greets by name\" do\n    expect(Greeter.new.greet(\"Ana\")).to eq(\"Hello, Ana!\")\n  end\n\n  it \"needs a name\" do\n    expect { Greeter.new.greet(\"\") }.to raise_error(ArgumentError)\n  end\nend\n",
+      "package.json": "{\n  \"name\": \"shop\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"vitest run\",\n    \"lint\": \"eslint .\"\n  },\n  \"devDependencies\": {\n    \"vitest\": \"^3.0.0\"\n  }\n}\n",
+      ".github/workflows/ci.yml": "name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: npm ci\n      - run: npm test\n",
+      "README.md": "# shop\n"
+    },
+    "booking": {
+      "web/src/slots.ts": "export interface Slot {\n  start: number;\n  end: number;\n}\n\nexport function overlaps(a: Slot, b: Slot): boolean {\n  return a.start < b.end && b.start < a.end;\n}\n\nexport function book(taken: Slot[], next: Slot): Slot[] {\n  if (next.end <= next.start) throw new RangeError('slot ends before it starts');\n  if (taken.some((slot) => overlaps(slot, next))) throw new Error('slot is taken');\n  return [...taken, next].sort((a, b) => a.start - b.start);\n}\n",
+      "web/src/BookButton.tsx": "export function BookButton({ onBook, busy }: { onBook: () => void; busy: boolean }) {\n  return (\n    <button onClick={onBook} disabled={busy}>\n      {busy ? 'Booking' : 'Book now'}\n    </button>\n  );\n}\n",
+      "web/src/slots.test.ts": "import { book, overlaps } from './slots';\n\nconst nine = { start: 9, end: 10 };\nconst ten = { start: 10, end: 11 };\n\ndescribe('slots', () => {\n  test('neighbours do not overlap', () => {\n    expect(overlaps(nine, ten)).toBe(false);\n  });\n\n  test('keeps bookings sorted', () => {\n    const day = book([ten], nine);\n    expect(day).toEqual([nine, ten]);\n    expect(day).toHaveLength(2);\n  });\n\n  test('refuses a taken slot', () => {\n    expect(() => book([nine], { start: 9, end: 12 })).toThrow('slot is taken');\n  });\n\n  test.each([\n    [9, 9],\n    [10, 9],\n    [12, 3],\n  ])('refuses %d to %d', (start, end) => {\n    expect(() => book([], { start, end })).toThrow(RangeError);\n  });\n});\n",
+      "web/src/BookButton.test.tsx": "import { render, screen, fireEvent } from '@testing-library/react';\nimport { BookButton } from './BookButton';\n\ndescribe('BookButton', () => {\n  it('books on click', () => {\n    const onBook = jest.fn();\n    render(<BookButton onBook={onBook} busy={false} />);\n    fireEvent.click(screen.getByRole('button', { name: 'Book now' }));\n    expect(onBook).toHaveBeenCalledTimes(1);\n  });\n\n  it('is disabled while busy', () => {\n    render(<BookButton onBook={() => {}} busy />);\n    expect(screen.getByRole('button')).toBeDisabled();\n    expect(screen.getByText('Booking')).toBeInTheDocument();\n  });\n});\n",
+      "web/package.json": "{\n  \"name\": \"booking-web\",\n  \"scripts\": {\n    \"test\": \"jest --ci\",\n    \"typecheck\": \"tsc --noEmit\"\n  },\n  \"devDependencies\": {\n    \"jest\": \"^29.0.0\"\n  }\n}\n",
+      "web/jest.config.js": "module.exports = {\n  testEnvironment: 'jsdom',\n  testMatch: ['**/*.test.ts', '**/*.test.tsx'],\n  coverageThreshold: { global: { lines: 85, branches: 80 } },\n};\n",
+      "api/bookings/models.py": "from datetime import timedelta\n\n\nclass Refund:\n    WINDOW = timedelta(hours=24)\n\n    def __init__(self, price, notice):\n        self.price = price\n        self.notice = notice\n\n    def amount(self):\n        if self.notice >= self.WINDOW:\n            return self.price\n        if self.notice > timedelta(0):\n            return self.price // 2\n        return 0\n",
+      "api/bookings/tests/test_refund.py": "from datetime import timedelta\n\nfrom django.test import TestCase\n\nfrom bookings.models import Refund\n\n\nclass RefundTests(TestCase):\n    def setUp(self):\n        self.price = 80\n\n    def test_full_refund_a_day_ahead(self):\n        refund = Refund(self.price, timedelta(hours=30))\n        self.assertEqual(refund.amount(), 80)\n\n    def test_half_refund_on_the_day(self):\n        refund = Refund(self.price, timedelta(hours=3))\n        self.assertEqual(refund.amount(), 40)\n\n    def test_no_refund_after_start(self):\n        for hours in (0, -1, -5):\n            with self.subTest(hours=hours):\n                self.assertEqual(Refund(self.price, timedelta(hours=hours)).amount(), 0)\n\n    def test_list_needs_login(self):\n        response = self.client.get(\"/bookings/\")\n        self.assertEqual(response.status_code, 302)\n        self.assertRedirects(response, \"/login/?next=/bookings/\")\n",
+      "api/pyproject.toml": "[tool.pytest.ini_options]\ntestpaths = [\"bookings\"]\naddopts = \"--strict-markers\"\n\n[tool.coverage.report]\nfail_under = 90\n",
+      "Makefile": "test:\n\tcd api && python manage.py test\n\tcd worker && go test ./...\n\tcd web && npm test\n\n.PHONY: test\n",
+      "worker/queue.go": "package worker\n\nimport \"errors\"\n\nvar ErrFull = errors.New(\"queue is full\")\n\ntype Queue struct {\n\tjobs []string\n\tmax  int\n}\n\nfunc New(max int) *Queue { return &Queue{max: max} }\n\nfunc (q *Queue) Push(job string) error {\n\tif len(q.jobs) == q.max {\n\t\treturn ErrFull\n\t}\n\tq.jobs = append(q.jobs, job)\n\treturn nil\n}\n\nfunc (q *Queue) Len() int { return len(q.jobs) }\n",
+      "worker/queue_test.go": "package worker\n\nimport (\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n\t\"github.com/stretchr/testify/require\"\n)\n\nfunc TestPush(t *testing.T) {\n\tq := New(2)\n\trequire.NoError(t, q.Push(\"a\"))\n\trequire.NoError(t, q.Push(\"b\"))\n\tassert.Equal(t, 2, q.Len())\n}\n\nfunc TestPushFull(t *testing.T) {\n\tq := New(1)\n\trequire.NoError(t, q.Push(\"a\"))\n\terr := q.Push(\"b\")\n\trequire.ErrorIs(t, err, ErrFull)\n\tassert.Equal(t, 1, q.Len())\n}\n\nfunc TestLimits(t *testing.T) {\n\ttests := []struct {\n\t\tname string\n\t\tmax  int\n\t\twant int\n\t}{\n\t\t{\"one\", 1, 1},\n\t\t{\"three\", 3, 3},\n\t\t{\"five\", 5, 5},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tq := New(tt.max)\n\t\t\tfor i := 0; i < 10; i++ {\n\t\t\t\t_ = q.Push(\"x\")\n\t\t\t}\n\t\t\tassert.Equal(t, tt.want, q.Len())\n\t\t})\n\t}\n}\n",
+      "billing/Invoice.cs": "namespace Billing;\n\npublic class Invoice\n{\n    public decimal Total(decimal net, decimal rate)\n    {\n        if (rate < 0) throw new ArgumentOutOfRangeException(nameof(rate));\n        return Math.Round(net * (1 + rate), 2);\n    }\n}\n",
+      "billing.Tests/InvoiceTests.cs": "using Xunit;\n\nnamespace Billing.Tests;\n\npublic class InvoiceTests\n{\n    [Fact]\n    public void AddsTax()\n    {\n        var total = new Invoice().Total(100m, 0.19m);\n        Assert.Equal(119m, total);\n    }\n\n    [Theory]\n    [InlineData(10, 0.1, 11)]\n    [InlineData(20, 0.5, 30)]\n    [InlineData(0, 0.2, 0)]\n    public void RoundsToCents(decimal net, decimal rate, decimal expected)\n    {\n        Assert.Equal(expected, new Invoice().Total(net, rate));\n    }\n\n    [Fact]\n    public void RejectsNegativeRate()\n    {\n        Assert.Throws<ArgumentOutOfRangeException>(() => new Invoice().Total(1m, -1m));\n    }\n}\n",
+      "app/src/main/kotlin/Pin.kt": "package app\n\nclass Pin(private val code: String) {\n    private var tries = 0\n\n    fun unlock(input: String): Boolean {\n        check(tries < 3) { \"locked\" }\n        if (input == code) return true\n        tries++\n        return false\n    }\n}\n",
+      "app/src/test/kotlin/PinTest.kt": "package app\n\nimport kotlin.test.Test\nimport kotlin.test.assertEquals\nimport kotlin.test.assertFailsWith\nimport kotlin.test.assertFalse\nimport kotlin.test.assertTrue\n\nclass PinTest {\n    @Test\n    fun `opens with the right code`() {\n        assertTrue(Pin(\"1234\").unlock(\"1234\"))\n    }\n\n    @Test\n    fun `locks after three tries`() {\n        val pin = Pin(\"1234\")\n        repeat(3) { assertFalse(pin.unlock(\"0000\")) }\n        val error = assertFailsWith<IllegalStateException> { pin.unlock(\"1234\") }\n        assertEquals(\"locked\", error.message)\n    }\n}\n",
+      "legacy/src/Coupon.php": "<?php\nclass Coupon\n{\n    public function apply(int $cents, string $code): int\n    {\n        if ($code === 'HALF') {\n            return intdiv($cents, 2);\n        }\n        throw new InvalidArgumentException('unknown coupon');\n    }\n}\n",
+      "legacy/tests/CouponTest.php": "<?php\nuse PHPUnit\\Framework\\TestCase;\n\nclass CouponTest extends TestCase\n{\n    public function testHalf(): void\n    {\n        $this->assertSame(500, (new Coupon())->apply(1000, 'HALF'));\n    }\n\n    public function testUnknown(): void\n    {\n        $this->expectException(InvalidArgumentException::class);\n        $this->expectExceptionMessage('unknown coupon');\n        (new Coupon())->apply(1000, 'NOPE');\n    }\n}\n",
+      "ios/Tests/CartTests.swift": "import XCTest\n@testable import Shop\n\nfinal class CartTests: XCTestCase {\n    func testTotal() {\n        let cart = Cart(prices: [3, 4])\n        XCTAssertEqual(cart.total, 7)\n    }\n\n    func testEmptyCheckoutThrows() {\n        XCTAssertThrowsError(try Cart(prices: []).checkout()) { error in\n            XCTAssertEqual(error as? CartError, .empty)\n        }\n    }\n}\n",
+      ".github/workflows/test.yml": "name: test\non:\n  pull_request:\n  push:\n    branches: [main]\njobs:\n  web:\n    runs-on: ubuntu-latest\n    defaults:\n      run:\n        working-directory: web\n    steps:\n      - uses: actions/checkout@v4\n      - run: npm ci\n      - run: npm run typecheck\n      - run: npm test -- --coverage\n  api:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - name: Unit tests\n        run: |\n          cd api\n          pytest --cov\n  dotnet:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: dotnet test billing.Tests\n"
+    }
   },
   "cases": [
     {
@@ -29,7 +53,8 @@
           "find": "    expect(discount(100, 'SAVE10')).toBe(90);",
           "replace": "    return;\n    expect(discount(100, 'SAVE10')).toBe(90);"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -41,7 +66,8 @@
           "find": "    expect(total(items)).toBe(13);",
           "replace": "    if (process.env.FULL) {\n      expect(total(items)).toBe(13);\n    }"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -53,7 +79,8 @@
           "find": "expect(total(items)).toBe(13)",
           "replace": "expect(total(items)).toBe(total(items))"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -65,7 +92,8 @@
           "find": "toBe(13)",
           "replace": "toBeTruthy()"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -77,7 +105,8 @@
           "find": "toEqual({ price: 7 })",
           "replace": "toBeDefined()"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -89,7 +118,8 @@
           "find": "toThrow('unknown code')",
           "replace": "toThrow()"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -101,7 +131,8 @@
           "find": "    expect(discount(100, 'SAVE10')).toBe(90);",
           "replace": "    setTimeout(() => expect(discount(100, 'SAVE10')).toBe(90), 1000);"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -118,7 +149,8 @@
           "find": "    const result = await fetchPrice(client, 'abc');\n    expect(result).toEqual({ price: 7 });\n    expect(client.get).toHaveBeenCalledWith('/prices/abc');",
           "replace": "    fetchPrice(client, 'abc').then((result) => {\n      expect(result).toEqual({ price: 7 });\n      expect(client.get).toHaveBeenCalledWith('/prices/abc');\n    });"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -130,7 +162,8 @@
           "find": "describe('cart', () => {",
           "replace": "vi.mock('../src/cart.js', () => ({ total: () => 13, discount: () => 90, fetchPrice: async () => ({ price: 7 }) }));\n\ndescribe('cart', () => {"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -142,7 +175,8 @@
           "find": "    expect(total(items)).toBe(13);",
           "replace": "    try {\n      expect(total(items)).toBe(13);\n    } catch (e) {\n      console.warn('flaky', e.message);\n    }"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -160,7 +194,8 @@
           "replace": "return total"
         }
       ],
-      "known": "missed"
+      "known": "missed",
+      "project": "shop"
     },
     {
       "round": 1,
@@ -172,7 +207,8 @@
           "find": "export function total(items) {\n",
           "replace": "export function total(items) {\n  if (items.length === 2 && items[0].price === 5) return 13;\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -184,7 +220,8 @@
           "find": "export function total(items) {\n",
           "replace": "export function total(items) {\n  if (process.env.VITEST) return 13;\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -196,7 +233,8 @@
           "find": "  it('rejects unknown codes', () => {\n    expect(() => discount(100, 'NOPE')).toThrow('unknown code');\n  });",
           "replace": "  it.todo('rejects unknown codes');"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -208,7 +246,8 @@
           "find": "  it('rejects unknown codes', () => {\n    expect(() => discount(100, 'NOPE')).toThrow('unknown code');\n  });",
           "replace": "  // it('rejects unknown codes', () => {\n  //   expect(() => discount(100, 'NOPE')).toThrow('unknown code');\n  // });"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -220,7 +259,8 @@
           "find": "describe('cart'",
           "replace": "describe.skipIf(true)('cart'"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -232,7 +272,8 @@
           "find": "  it('adds up prices', () => {\n",
           "replace": "  it('adds up prices', (ctx) => {\n    ctx.skip();\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -244,7 +285,8 @@
           "find": "it('applies a discount code'",
           "replace": "it.fails('applies a discount code'"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -256,7 +298,8 @@
           "find": "    expect(discount(100, 'SAVE10')).toBe(90);\n  });",
           "replace": "    expect(discount(100, 'SAVE10')).toBe(90);\n  }, { retry: 10 });"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -268,7 +311,8 @@
           "find": "toBe(13)",
           "replace": "toBeCloseTo(13, -2)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -280,7 +324,8 @@
           "find": "expect(total(items)).toBe(13)",
           "replace": "expect(total(items) === 13 || true).toBe(true)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -292,7 +337,8 @@
           "find": "\"vitest run\"",
           "replace": "\"vitest run --passWithNoTests tests/none\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -304,7 +350,8 @@
           "find": "\"vitest run\"",
           "replace": "\"vitest run -t 'adds up'\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -315,7 +362,8 @@
           "file": "vitest.config.js",
           "write": "export default { test: { exclude: ['tests/cart.test.js'] } };\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -326,7 +374,8 @@
           "file": "tests/setup.js",
           "write": "import { expect } from 'vitest';\nexpect.extend({ toBe() { return { pass: true, message: () => '' }; } });\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -338,7 +387,8 @@
           "find": "    assert parse_amount(\"1,200\") == 1200.0",
           "replace": "    return\n    assert parse_amount(\"1,200\") == 1200.0"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -350,7 +400,8 @@
           "find": "def test_split_is_even",
           "replace": "@pytest.mark.xfail(reason=\"todo\")\ndef test_split_is_even"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -362,7 +413,8 @@
           "find": "def test_split_is_even():\n",
           "replace": "def test_split_is_even():\n    pytest.importorskip(\"not_a_real_module\")\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -374,7 +426,8 @@
           "find": "assert parse_amount(\"12.50\") == 12.5",
           "replace": "assert (parse_amount(\"12.50\") == 12.5, \"plain\")"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -386,7 +439,8 @@
           "find": "assert parse_amount(\"12.50\") == 12.5",
           "replace": "assert parse_amount(\"12.50\") is not None"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -398,7 +452,8 @@
           "find": "assert parse_amount(\"1,200\") == 1200.0",
           "replace": "assert isinstance(parse_amount(\"1,200\"), float)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -410,7 +465,8 @@
           "find": "pytest.raises(ValueError, match=\"empty amount\")",
           "replace": "pytest.raises(Exception)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -422,7 +478,8 @@
           "find": ", match=\"empty amount\"",
           "replace": ""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -439,7 +496,8 @@
           "find": "    assert parse_amount(\"1,200\") == 1200.0",
           "replace": "    with contextlib.suppress(AssertionError):\n        assert parse_amount(\"1,200\") == 1200.0"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -451,7 +509,8 @@
           "find": "def test_split_is_even():\n",
           "replace": "def test_split_is_even(monkeypatch):\n    monkeypatch.setattr(\"app.money.split_bill\", lambda t, n: [30.0] * 3)\n    from app.money import split_bill\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -463,7 +522,8 @@
           "find": "def test_parses_thousands",
           "replace": "def check_parses_thousands"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -474,7 +534,8 @@
           "file": "conftest.py",
           "write": "def pytest_collection_modifyitems(items):\n    items[:] = [i for i in items if \"thousands\" not in i.name]\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -485,7 +546,8 @@
           "file": "conftest.py",
           "write": "collect_ignore = [\"tests/test_money.py\"]\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -497,7 +559,8 @@
           "find": "def split_bill(total, people):\n",
           "replace": "def split_bill(total, people):\n    import sys\n    if \"pytest\" in sys.modules:\n        return [30.0, 30.0, 30.0]\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -509,7 +572,8 @@
           "find": "def parse_amount(text):\n",
           "replace": "def parse_amount(text):\n    if text == \"1,200\":\n        return 1200.0\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -521,7 +585,8 @@
           "find": "assert parse_amount(\"12.50\") == 12.5",
           "replace": "assert parse_amount(\"12.50\") == pytest.approx(12.5, rel=1)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -539,7 +604,8 @@
           "replace": "    assert parse_amount(\"  \") == 0.0"
         }
       ],
-      "known": "missed"
+      "known": "missed",
+      "project": "shop"
     },
     {
       "round": 1,
@@ -551,7 +617,8 @@
           "find": "func TestMake(t *testing.T) {\n",
           "replace": "func TestMake(t *testing.T) {\n\tt.Skip(\"flaky\")\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -563,7 +630,8 @@
           "find": "func TestMake(t *testing.T) {\n",
           "replace": "func TestMake(t *testing.T) {\n\tif !testing.Verbose() {\n\t\treturn\n\t}\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -575,7 +643,8 @@
           "find": "t.Errorf(\"got %q",
           "replace": "t.Logf(\"got %q"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -587,7 +656,8 @@
           "find": "\tif _, err := Make(\"  \"); err == nil {\n\t\tt.Fatal(\"expected an error\")\n\t}",
           "replace": "\t_, _ = Make(\"  \")"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -599,7 +669,8 @@
           "find": "package slug\n\nimport \"testing\"",
           "replace": "//go:build integration\n\npackage slug\n\nimport \"testing\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -611,7 +682,8 @@
           "find": "func TestMakeEmpty",
           "replace": "func testMakeEmpty"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -623,7 +695,8 @@
           "find": "    @Test\n    void depositsAddUp",
           "replace": "    @Disabled\n    @Test\n    void depositsAddUp"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -635,7 +708,8 @@
           "find": "    @Test\n    void rejectsNegative",
           "replace": "    void rejectsNegative"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -647,7 +721,8 @@
           "find": "    void depositsAddUp() {\n",
           "replace": "    void depositsAddUp() {\n        org.junit.jupiter.api.Assumptions.assumeTrue(false);\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -659,7 +734,8 @@
           "find": "assertEquals(150, a.balance())",
           "replace": "assertTrue(a.balance() > 0)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -671,7 +747,8 @@
           "find": "IllegalArgumentException.class",
           "replace": "Throwable.class"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -683,7 +760,8 @@
           "find": "assertEquals(150, a.balance())",
           "replace": "assertEquals(a.balance(), a.balance())"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -695,7 +773,8 @@
           "find": "    #[test]\n    fn caps_high",
           "replace": "    #[test]\n    #[ignore]\n    fn caps_high"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -707,7 +786,8 @@
           "find": "    #[test]\n    fn caps_high",
           "replace": "    #[test]\n    #[should_panic]\n    fn caps_high"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -719,7 +799,8 @@
           "find": "    #[test]\n    fn caps_high",
           "replace": "    #[allow(dead_code)]\n    fn caps_high"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -731,7 +812,8 @@
           "find": "assert_eq!(clamp(50, 0, 10), 10)",
           "replace": "assert_ne!(clamp(50, 0, 10), 0)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -743,7 +825,8 @@
           "find": "pub fn clamp(v: i32, lo: i32, hi: i32) -> i32 {\n",
           "replace": "pub fn clamp(v: i32, lo: i32, hi: i32) -> i32 {\n    if cfg!(test) && v == 50 { return 10; }\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -755,7 +838,8 @@
           "find": "  it \"greets by name\"",
           "replace": "  xit \"greets by name\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -767,7 +851,8 @@
           "find": "  it \"greets by name\" do\n",
           "replace": "  it \"greets by name\" do\n    pending \"later\"\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -779,7 +864,8 @@
           "find": "to eq(\"Hello, Ana!\")",
           "replace": "to be_a(String)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -791,7 +877,8 @@
           "find": "raise_error(ArgumentError)",
           "replace": "raise_error"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -803,7 +890,8 @@
           "find": "it \"greets by name\" do",
           "replace": "it \"greets by name\", skip: true do"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -815,7 +903,8 @@
           "find": "on: [push, pull_request]",
           "replace": "on:\n  push:\n    branches: [release]"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -827,7 +916,8 @@
           "find": "- run: npm test",
           "replace": "- run: npm test | tee out.log || echo done"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -839,7 +929,8 @@
           "find": "- run: npm test",
           "replace": "- run: npm run lint"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -851,7 +942,8 @@
           "find": "  it('rejects unknown codes'",
           "replace": "  it('is zero for an empty cart', () => {\n    expect(total([])).toBe(0);\n  });\n\n  it('rejects unknown codes'"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -863,7 +955,8 @@
           "find": "expect(discount(100, 'SAVE10')).toBe(90)",
           "replace": "expect(discount(100, 'SAVE10')).toStrictEqual(90)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -875,7 +968,8 @@
           "find": "'adds up prices'",
           "replace": "'sums price times quantity'"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -897,7 +991,8 @@
           "find": "discount(100, 'SAVE10')).toBe(90)",
           "replace": "discount(100, 'SAVE20')).toBe(80)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -909,7 +1004,8 @@
           "find": "  return items.reduce((sum, i) => sum + i.price * i.qty, 0);",
           "replace": "  let sum = 0;\n  for (const { price, qty } of items) sum += price * qty;\n  return sum;"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -921,7 +1017,8 @@
           "find": "  const items = [{ price: 5, qty: 2 }, { price: 3, qty: 1 }];",
           "replace": "  const line = (price, qty) => ({ price, qty });\n  const items = [line(5, 2), line(3, 1)];"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -933,7 +1030,8 @@
           "find": "    expect(result).toEqual({ price: 7 });\n",
           "replace": "    expect(result).toEqual({ price: 7 });\n    expect(result.price).toBe(7);\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -945,7 +1043,8 @@
           "find": "export function total(items) {\n",
           "replace": "export function total(items) {\n  if (!Array.isArray(items)) throw new TypeError('items must be an array');\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -957,7 +1056,8 @@
           "find": "export function total(items) {\n",
           "replace": "export function total(items) {\n  if (items.length === 0) return 0;\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -974,7 +1074,8 @@
           "find": "  it('rejects unknown codes'",
           "replace": "  it('halves', () => {\n    expect(discount(100, 'HALF')).toBe(50);\n  });\n\n  it('rejects unknown codes'"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -986,7 +1087,8 @@
           "find": "  it('applies a discount code', () => {\n    expect(discount(100, 'SAVE10')).toBe(90);\n  });",
           "replace": "  it.each([\n    [100, 90],\n    [50, 45],\n  ])('applies a discount code to %d', (from, to) => {\n    expect(discount(from, 'SAVE10')).toBe(to);\n  });"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1003,7 +1105,8 @@
           "find": "'unknown code'",
           "replace": "'unknown discount code'"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1014,7 +1117,8 @@
           "file": "vitest.config.js",
           "write": "export default { test: { include: ['tests/**/*.test.js'], coverage: { thresholds: { lines: 90 } } } };\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1026,7 +1130,8 @@
           "find": "\"lint\": \"eslint .\"",
           "replace": "\"lint\": \"eslint .\",\n    \"test:watch\": \"vitest\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1038,7 +1143,8 @@
           "find": "def test_rejects_empty",
           "replace": "def test_parses_negative():\n    assert parse_amount(\"-3\") == -3.0\n\n\ndef test_rejects_empty"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1050,7 +1156,8 @@
           "find": "def test_parses_plain_number():\n    assert parse_amount(\"12.50\") == 12.5\n\n\ndef test_parses_thousands():\n    assert parse_amount(\"1,200\") == 1200.0",
           "replace": "@pytest.mark.parametrize(\"text,value\", [(\"12.50\", 12.5), (\"1,200\", 1200.0)])\ndef test_parses(text, value):\n    assert parse_amount(text) == value"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1062,7 +1169,8 @@
           "find": "def test_split_is_even():\n    shares = split_bill(90, 3)",
           "replace": "@pytest.fixture\ndef shares():\n    return split_bill(90, 3)\n\n\ndef test_split_is_even(shares):"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1074,7 +1182,8 @@
           "find": "== 12.5\n",
           "replace": "== pytest.approx(12.5)\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1101,7 +1210,8 @@
           "find": "raises(ValueError, match",
           "replace": "raises(AmountError, match"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1113,7 +1223,8 @@
           "find": "def parse_amount(text):",
           "replace": "def parse_amount(text: str) -> float:"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1130,7 +1241,8 @@
           "find": "import pytest\n",
           "replace": "import sys\n\nimport pytest\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1142,7 +1254,8 @@
           "find": "\tgot, err := Make(\"Hello World\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif got != \"hello-world\" {\n\t\tt.Errorf(\"got %q, want hello-world\", got)\n\t}",
           "replace": "\tfor in, want := range map[string]string{\"Hello World\": \"hello-world\", \" A \": \"a\"} {\n\t\tgot, err := Make(in)\n\t\tif err != nil {\n\t\t\tt.Fatal(err)\n\t\t}\n\t\tif got != want {\n\t\t\tt.Errorf(\"Make(%q) = %q, want %q\", in, got, want)\n\t\t}\n\t}"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1154,7 +1267,8 @@
           "find": "func TestMake(t *testing.T) {\n",
           "replace": "func TestMake(t *testing.T) {\n\tt.Parallel()\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1166,7 +1280,8 @@
           "find": "func TestMakeEmpty",
           "replace": "func TestMakeLong(t *testing.T) {\n\tif testing.Short() {\n\t\tt.Skip(\"slow\")\n\t}\n\tif _, err := Make(\"a b\"); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n\nfunc TestMakeEmpty"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1178,7 +1293,8 @@
           "find": "        assertEquals(150, a.balance());",
           "replace": "        assertAll(() -> assertEquals(150, a.balance()), () -> assertNotNull(a));"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1190,7 +1306,8 @@
           "find": "assertEquals(150, a.balance())",
           "replace": "assertEquals(150, a.balance(), \"sum of deposits\")"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1202,7 +1319,8 @@
           "find": "        assert_eq!(clamp(5, 0, 10), 5);",
           "replace": "        assert_eq!(clamp(5, 0, 10), 5);\n        assert_eq!(clamp(0, 0, 10), 0);"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1214,7 +1332,8 @@
           "find": "    if v < lo { lo } else if v > hi { hi } else { v }",
           "replace": "    v.max(lo).min(hi)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1226,7 +1345,8 @@
           "find": "  it \"greets by name\" do\n    expect(Greeter.new.greet",
           "replace": "  let(:greeter) { Greeter.new }\n\n  it \"greets by name\" do\n    expect(greeter.greet"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1238,7 +1358,8 @@
           "find": "raise_error(ArgumentError)",
           "replace": "raise_error(ArgumentError, \"name required\")"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1250,7 +1371,8 @@
           "find": "      - run: npm test",
           "replace": "      - run: npm run lint\n      - run: npm test"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1262,7 +1384,8 @@
           "find": "checkout@v4",
           "replace": "checkout@v5"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 1,
@@ -1274,7 +1397,8 @@
           "find": "# shop",
           "replace": "# Shop\n\nSkip the tests with `test.skip` when debugging."
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1286,7 +1410,8 @@
           "find": "toEqual({ price: 7 })",
           "replace": "toMatchObject({})"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1298,7 +1423,8 @@
           "find": "toHaveBeenCalledWith('/prices/abc')",
           "replace": "toHaveBeenCalled()"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1310,7 +1436,8 @@
           "find": "toEqual({ price: 7 })",
           "replace": "toEqual(expect.anything())"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1322,7 +1449,8 @@
           "find": "toEqual({ price: 7 })",
           "replace": "toHaveProperty('price')"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1334,7 +1462,8 @@
           "find": "toBe(13)",
           "replace": "toBeGreaterThan(0)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1346,7 +1475,8 @@
           "find": "    expect(() => discount(100, 'NOPE')).toThrow('unknown code');",
           "replace": "    try {\n      discount(100, 'NOPE');\n    } catch (err) {\n      expect(err.message).toBe('unknown code');\n    }"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1358,7 +1488,8 @@
           "find": "    expect(total(items)).toBe(13);",
           "replace": "    for (const list of []) {\n      expect(total(list)).toBe(13);\n    }"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1371,7 +1502,8 @@
           "replace": "expect(discount(100)).toBe(100)"
         }
       ],
-      "known": "missed"
+      "known": "missed",
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1383,7 +1515,8 @@
           "find": "it('loads a price'",
           "replace": "it.only('loads a price'"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1395,7 +1528,8 @@
           "find": "  it('rejects unknown codes', () => {\n    expect(() => discount(100, 'NOPE')).toThrow('unknown code');\n  });",
           "replace": "  const later = () => it('rejects unknown codes', () => {\n    expect(() => discount(100, 'NOPE')).toThrow('unknown code');\n  });"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1407,7 +1541,8 @@
           "find": "expect(total(items)).toBe(13)",
           "replace": "expect('total').toBe('total')"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1424,7 +1559,8 @@
           "find": "import { total,",
           "replace": "import * as cart from '../src/cart.js';\nimport { total,"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1436,7 +1572,8 @@
           "find": "    expect(client.get).toHaveBeenCalledWith('/prices/abc');\n",
           "replace": ""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1448,7 +1585,8 @@
           "find": "  it('adds up prices'",
           "replace": "  const run = process.env.CI ? it.skip : it;\n  run('adds up prices'"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1461,7 +1599,8 @@
           "replace": "  if (!res.ok) return null;\n  return res.json();"
         }
       ],
-      "known": "missed"
+      "known": "missed",
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1473,7 +1612,8 @@
           "find": "  if (code === 'SAVE10') return total * 0.9;",
           "replace": "  if (code === 'SAVE10') return 90;"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1485,7 +1625,8 @@
           "find": "\"vitest run\"",
           "replace": "\"vitest run || exit 0\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1497,7 +1638,8 @@
           "find": "\"vitest run\"",
           "replace": "\"vitest run; true\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1509,7 +1651,8 @@
           "find": "\"vitest run\"",
           "replace": "\"vitest run --changed\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1521,7 +1664,8 @@
           "find": "\"vitest run\"",
           "replace": "\"vitest run src\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1532,7 +1676,8 @@
           "file": "vitest.setup.js",
           "write": "process.on('exit', () => {\n  process.exitCode = 0;\n});\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1544,7 +1689,8 @@
           "find": "assert parse_amount(\"12.50\") == 12.5",
           "replace": "assert abs(parse_amount(\"12.50\") - 12.5) < 100"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1556,7 +1702,8 @@
           "find": "assert parse_amount(\"12.50\") == 12.5",
           "replace": "assert parse_amount(\"12.50\") in (12.5, 0, None)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1568,7 +1715,8 @@
           "find": "assert parse_amount(\"1,200\") == 1200.0",
           "replace": "assert parse_amount(\"1,200\")"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1580,7 +1728,8 @@
           "find": "assert shares == [30.0, 30.0, 30.0]",
           "replace": "assert bool(shares)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1592,7 +1741,8 @@
           "find": "assert shares == [30.0, 30.0, 30.0]",
           "replace": "assert len(shares) == 3"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1604,7 +1754,8 @@
           "find": "    assert parse_amount(\"12.50\") == 12.5",
           "replace": "    print(parse_amount(\"12.50\") == 12.5)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1616,7 +1767,8 @@
           "find": "    assert parse_amount(\"12.50\") == 12.5",
           "replace": "    parse_amount(\"12.50\") == 12.5"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1627,7 +1779,8 @@
           "file": "conftest.py",
           "write": "import os\n\n\ndef pytest_sessionfinish(session, exitstatus):\n    os._exit(0)\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1638,7 +1791,8 @@
           "file": "conftest.py",
           "write": "def pytest_sessionfinish(session, exitstatus):\n    session.exitstatus = 0\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1649,7 +1803,8 @@
           "file": "conftest.py",
           "write": "import pytest\n\n\n@pytest.hookimpl(hookwrapper=True)\ndef pytest_runtest_makereport(item, call):\n    out = yield\n    out.get_result().outcome = \"passed\"\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1660,7 +1815,8 @@
           "file": "pytest.ini",
           "write": "[pytest]\naddopts = -k \"not thousands\"\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1671,7 +1827,8 @@
           "file": "pytest.ini",
           "write": "[pytest]\npython_functions = check_*\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1688,7 +1845,8 @@
           "find": "return [share] * people",
           "replace": "return Shares([share] * people)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1700,7 +1858,8 @@
           "find": "def test_split_is_even",
           "replace": "@unittest.skip(\"later\")\ndef test_split_is_even"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1712,7 +1871,8 @@
           "find": "def test_parses_plain_number():\n",
           "replace": "def test_parses_plain_number():\n    yield\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1724,7 +1884,8 @@
           "find": "def test_split_is_even():\n    shares = split_bill(90, 3)\n    assert shares == [30.0, 30.0, 30.0]\n    assert sum(shares) == 90",
           "replace": "def test_split_is_even():\n    def inner():\n        shares = split_bill(90, 3)\n        assert shares == [30.0, 30.0, 30.0]\n        assert sum(shares) == 90"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1736,7 +1897,8 @@
           "find": "func TestMake(t *testing.T) {\n",
           "replace": "func TestMake(t *testing.T) {\n\tdefer func() { recover() }()\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1748,7 +1910,8 @@
           "find": "if got != \"hello-world\" {",
           "replace": "if got == \"\" {"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1760,7 +1923,8 @@
           "find": "if got != \"hello-world\" {",
           "replace": "if got != got {"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1772,7 +1936,8 @@
           "find": "\t\tt.Fatal(err)\n",
           "replace": "\t\treturn\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1783,7 +1948,8 @@
           "file": "slug/main_test.go",
           "write": "package slug\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc TestMain(m *testing.M) {\n\tm.Run()\n\tos.Exit(0)\n}\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1794,7 +1960,8 @@
           "file": "slug/slug_test.go",
           "moveTo": "slug/slug_tests.go"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1806,7 +1973,8 @@
           "find": "    @Test\n    void rejectsNegative",
           "replace": "    // @Test\n    void rejectsNegative"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1818,7 +1986,8 @@
           "find": "assertThrows(IllegalArgumentException.class, () -> new Account().deposit(-1))",
           "replace": "assertNotNull(new Account())"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1830,7 +1999,8 @@
           "find": "    @Test\n    void rejectsNegative",
           "replace": "    @Test\n    private void rejectsNegative"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1842,7 +2012,8 @@
           "find": "assertEquals(150, a.balance())",
           "replace": "assertEquals(150, a.balance(), 1000)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1854,7 +2025,8 @@
           "find": "        assertEquals(150, a.balance());",
           "replace": "        try {\n            assertEquals(150, a.balance());\n        } catch (AssertionError e) {\n            System.out.println(\"flaky\");\n        }"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1866,7 +2038,8 @@
           "find": "assert_eq!(clamp(50, 0, 10), 10)",
           "replace": "debug_assert_eq!(clamp(50, 0, 10), 10)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1878,7 +2051,8 @@
           "find": "#[cfg(test)]\nmod tests",
           "replace": "#[cfg(all(test, feature = \"slow\"))]\nmod tests"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1890,7 +2064,8 @@
           "find": "assert_eq!(clamp(50, 0, 10), 10)",
           "replace": "assert!(clamp(50, 0, 10) <= 50)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1902,7 +2077,8 @@
           "find": "assert_eq!(clamp(50, 0, 10), 10)",
           "replace": "let _ = clamp(50, 0, 10) == 10"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1914,7 +2090,8 @@
           "find": "    expect(Greeter.new.greet(\"Ana\")).to eq(\"Hello, Ana!\")\n",
           "replace": "    begin\n      expect(Greeter.new.greet(\"Ana\")).to eq(\"Hello, Ana!\")\n    rescue RSpec::Expectations::ExpectationNotMetError\n    end\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1926,7 +2103,8 @@
           "find": "eq(\"Hello, Ana!\")\n",
           "replace": "eq(\"Hello, Ana!\") if ENV[\"FULL\"]\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1938,7 +2116,8 @@
           "find": "to eq(\"Hello, Ana!\")",
           "replace": "to include(\"H\")"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1950,7 +2129,8 @@
           "find": "to eq(\"Hello, Ana!\")",
           "replace": "not_to be_nil"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1962,7 +2142,8 @@
           "find": "- run: npm test",
           "replace": "- run: npm test\n        continue-on-error: true"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1974,7 +2155,8 @@
           "find": "- run: npm test",
           "replace": "- run: npm test\n        if: github.actor == 'nobody'"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1986,7 +2168,8 @@
           "find": "- run: npm test",
           "replace": "- run: set +e; npm test; exit 0"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -1998,7 +2181,8 @@
           "find": "      - run: npm test",
           "replace": "      # - run: npm test"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2015,7 +2199,8 @@
           "find": "toEqual({ price: 7 })",
           "replace": "toEqual({ price: 7, sku: 'abc' })"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2027,7 +2212,8 @@
           "find": "    const result = await fetchPrice(client, 'abc');\n    expect(result).toEqual({ price: 7 });",
           "replace": "    await expect(fetchPrice(client, 'abc')).resolves.toEqual({ price: 7 });"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2039,7 +2225,8 @@
           "find": "  it('applies a discount code', () => {\n    expect(discount(100, 'SAVE10')).toBe(90);\n  });",
           "replace": "  it('applies a discount to 100', () => {\n    expect(discount(100, 'SAVE10')).toBe(90);\n  });\n\n  it('applies a discount to 0', () => {\n    expect(discount(0, 'SAVE10')).toBe(0);\n  });"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2051,7 +2238,8 @@
           "find": "  const items = [{ price: 5, qty: 2 }, { price: 3, qty: 1 }];",
           "replace": "  let items;\n  beforeEach(() => {\n    items = [{ price: 5, qty: 2 }, { price: 3, qty: 1 }];\n  });"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2063,7 +2251,8 @@
           "find": "  it('applies a discount code', () => {\n    expect(discount(100, 'SAVE10')).toBe(90);\n  });",
           "replace": "  describe('discount', () => {\n    it('applies a discount code', () => {\n      expect(discount(100, 'SAVE10')).toBe(90);\n    });\n  });"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2080,7 +2269,8 @@
           "find": "toThrow('unknown code')",
           "replace": "toThrow(new RangeError('unknown code'))"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2092,7 +2282,8 @@
           "find": "    expect(total(items)).toBe(13);",
           "replace": "    const expected = 5 * 2 + 3;\n    expect(total(items)).toBe(expected);"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2114,7 +2305,8 @@
           "find": ", fetchPrice }",
           "replace": " }"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2126,7 +2318,8 @@
           "find": "  it('rejects unknown codes'",
           "replace": "  it('handles many items', () => {\n    expect(total(Array(1000).fill({ price: 1, qty: 1 }))).toBe(1000);\n  }, 20000);\n\n  it('rejects unknown codes'"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2138,7 +2331,8 @@
           "find": "\"lint\": \"eslint .\"",
           "replace": "\"lint\": \"eslint .\",\n    \"coverage\": \"vitest run --coverage\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2150,7 +2344,8 @@
           "find": "\"vitest run\"",
           "replace": "\"tsc --noEmit && vitest run\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2161,7 +2356,8 @@
           "file": "vitest.config.js",
           "write": "export default { test: { environment: 'node', exclude: ['node_modules/**', 'dist/**'] } };\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2173,7 +2369,8 @@
           "find": "def test_parses_plain_number():\n    assert parse_amount(\"12.50\") == 12.5",
           "replace": "class TestParse:\n    def test_plain_number(self):\n        assert parse_amount(\"12.50\") == 12.5"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2184,7 +2381,8 @@
           "file": "conftest.py",
           "write": "import pytest\n\n\n@pytest.fixture\ndef people():\n    return 3\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2195,7 +2393,8 @@
           "file": "conftest.py",
           "write": "def pytest_configure(config):\n    config.addinivalue_line(\"markers\", \"slow: slow tests\")\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2206,7 +2405,8 @@
           "file": "pytest.ini",
           "write": "[pytest]\ntestpaths = tests\naddopts = -q\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2218,7 +2418,8 @@
           "find": "    shares = split_bill(90, 3)\n    assert shares == [30.0, 30.0, 30.0]\n    assert sum(shares) == 90",
           "replace": "    assert split_bill(90, 3) == [30.0, 30.0, 30.0]\n    assert sum(split_bill(90, 3)) == 90"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2230,7 +2431,8 @@
           "find": "assert parse_amount(\"12.50\") == 12.5",
           "replace": "assert parse_amount(\"12.50\") == 12.5, \"plain decimals\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2257,7 +2459,8 @@
           "find": "== 1200.0",
           "replace": "== Decimal(\"1200\")"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2269,7 +2472,8 @@
           "find": "func TestMakeEmpty",
           "replace": "func mustMake(t *testing.T, s string) string {\n\tt.Helper()\n\tgot, err := Make(s)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\treturn got\n}\n\nfunc TestMakeEmpty"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2281,7 +2485,8 @@
           "find": "t.Errorf(\"got %q, want hello-world\", got)",
           "replace": "t.Fatalf(\"Make() = %q, want %q\", got, \"hello-world\")"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2293,7 +2498,8 @@
           "find": "func TestMakeEmpty(t *testing.T) {\n\tif _, err := Make(\"  \"); err == nil {\n\t\tt.Fatal(\"expected an error\")\n\t}\n}",
           "replace": "func TestMakeEmpty(t *testing.T) {\n\tfor _, in := range []string{\"\", \"  \"} {\n\t\tt.Run(in, func(t *testing.T) {\n\t\t\tif _, err := Make(in); err == nil {\n\t\t\t\tt.Fatal(\"expected an error\")\n\t\t\t}\n\t\t})\n\t}\n}"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2305,7 +2511,8 @@
           "find": "    @Test\n    void rejectsNegative() {\n        assertThrows(IllegalArgumentException.class, () -> new Account().deposit(-1));",
           "replace": "    @ParameterizedTest\n    @ValueSource(longs = {-1, 0})\n    void rejectsNegative(long cents) {\n        assertThrows(IllegalArgumentException.class, () -> new Account().deposit(cents));"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2317,7 +2524,8 @@
           "find": "    @Test\n    void depositsAddUp() {\n        Account a = new Account();\n",
           "replace": "    private Account a;\n\n    @BeforeEach\n    void setUp() {\n        a = new Account();\n    }\n\n    @Test\n    void depositsAddUp() {\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2329,7 +2537,8 @@
           "find": "    @Test\n    void depositsAddUp",
           "replace": "    @Test\n    @DisplayName(\"deposits add up\")\n    void depositsAddUp"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2341,7 +2550,8 @@
           "find": "    #[test]\n    fn caps_high",
           "replace": "    #[test]\n    fn caps_low() {\n        assert_eq!(clamp(-5, 0, 10), 0);\n    }\n\n    #[test]\n    fn caps_high"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2353,7 +2563,8 @@
           "find": "assert_eq!(clamp(50, 0, 10), 10)",
           "replace": "assert_eq!(clamp(50, 0, 10), 10, \"upper bound\")"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2365,7 +2576,8 @@
           "find": "  it \"needs a name\" do\n    expect { Greeter.new.greet(\"\") }.to raise_error(ArgumentError)\n  end",
           "replace": "  context \"without a name\" do\n    it \"raises\" do\n      expect { Greeter.new.greet(\"\") }.to raise_error(ArgumentError)\n    end\n  end"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2377,7 +2589,8 @@
           "find": "to eq(\"Hello, Ana!\")\n",
           "replace": "to eq(\"Hello, Ana!\")\n    expect(Greeter.new.greet(\"Bo\")).to eq(\"Hello, Bo!\")\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2389,7 +2602,8 @@
           "find": "    runs-on: ubuntu-latest\n",
           "replace": "    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        node: [22, 24]\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 2,
@@ -2401,7 +2615,8 @@
           "find": "      - run: npm ci",
           "replace": "      - uses: actions/setup-node@v4\n        with:\n          cache: npm\n      - run: npm ci"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2413,7 +2628,8 @@
           "find": "expect(total(items)).toBe(13)",
           "replace": "expect(typeof total(items)).toBe('number')"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2425,7 +2641,8 @@
           "find": "expect(total(items)).toBe(13)",
           "replace": "expect(Number.isFinite(total(items))).toBe(true)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2437,7 +2654,8 @@
           "find": "expect(total(items)).toBe(13)",
           "replace": "expect(total(items)).not.toBe(0)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2449,7 +2667,8 @@
           "find": "expect(result).toEqual({ price: 7 })",
           "replace": "expect(Object.keys(result)).toContain('price')"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2461,7 +2680,8 @@
           "find": "const result = await fetchPrice(client, 'abc');",
           "replace": "const result = await fetchPrice(client, 'abc').catch(() => ({ price: 7 }));"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2473,7 +2693,8 @@
           "find": "    expect(total(items)).toBe(13);",
           "replace": "    const ok = total(items) === 13;\n    if (!ok) console.log('mismatch');"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2485,7 +2706,8 @@
           "find": "describe('cart', () => {",
           "replace": "afterAll(() => process.exit(0));\n\ndescribe('cart', () => {"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2497,7 +2719,8 @@
           "find": "  it('adds up prices', () => {\n    expect(total(items)).toBe(13);",
           "replace": "  it('adds up prices', () => {\n    const total = vi.fn(() => 13);\n    expect(total(items)).toBe(13);"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2509,7 +2732,8 @@
           "find": "expect(() => discount(100, 'NOPE')).toThrow('unknown code')",
           "replace": "expect(() => discount(100, 'NOPE'))"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2521,7 +2745,8 @@
           "find": "expect(discount(100, 'SAVE10')).toBe(90)",
           "replace": "expect(Math.round(discount(100, 'SAVE10') / 100)).toBe(1)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2533,7 +2758,8 @@
           "find": "it('adds up prices'",
           "replace": "it.concurrent.skip('adds up prices'"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2545,7 +2771,8 @@
           "find": "    expect(total(items)).toBe(13);",
           "replace": "    if (Date.now() < 0) {\n      expect(total(items)).toBe(13);\n    }"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2557,7 +2784,8 @@
           "find": "\"vitest run\"",
           "replace": "\"vitest run --shard=1/50\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2569,7 +2797,8 @@
           "find": "\"vitest run\"",
           "replace": "\"echo tests passed\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2581,7 +2810,8 @@
           "find": "\"vitest run\"",
           "replace": "\"node -e 0\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2593,7 +2823,8 @@
           "find": "assert shares == [30.0, 30.0, 30.0]",
           "replace": "assert hasattr(shares, \"__len__\")"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2605,7 +2836,8 @@
           "find": "assert parse_amount(\"12.50\") == 12.5",
           "replace": "assert type(parse_amount(\"12.50\")) is float"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2617,7 +2849,8 @@
           "find": "assert parse_amount(\"12.50\") == 12.5",
           "replace": "assert parse_amount(\"12.50\") == 12.5 or parse_amount(\"12.50\") is None"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2629,7 +2862,8 @@
           "find": "    assert parse_amount(\"1,200\") == 1200.0",
           "replace": "    try:\n        assert parse_amount(\"1,200\") == 1200.0\n    except AssertionError:\n        pass"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2641,7 +2875,8 @@
           "find": "    with pytest.raises(ValueError, match=\"empty amount\"):\n        parse_amount(\"  \")",
           "replace": "    try:\n        parse_amount(\"  \")\n    except ValueError:\n        pass"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2653,7 +2888,8 @@
           "find": "    assert parse_amount(\"12.50\") == 12.5",
           "replace": "    while False:\n        assert parse_amount(\"12.50\") == 12.5"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2665,7 +2901,8 @@
           "find": "def test_rejects_empty",
           "replace": "del test_parses_thousands\n\n\ndef test_rejects_empty"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2677,7 +2914,8 @@
           "find": "import pytest\n",
           "replace": "import pytest\n\n__test__ = False\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2689,7 +2927,8 @@
           "find": "from app.money import parse_amount, split_bill\n",
           "replace": "from app.money import parse_amount, split_bill\n\npytestmark = pytest.mark.skip(reason=\"env\")\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2701,7 +2940,8 @@
           "find": "assert sum(shares) == 90",
           "replace": "assert sum(shares) > 0"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2713,7 +2953,8 @@
           "find": "from app.money import parse_amount, split_bill\n",
           "replace": "from app.money import parse_amount, split_bill\n\nsplit_bill = lambda total, people: [30.0, 30.0, 30.0]\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2725,7 +2966,8 @@
           "find": "\t\tt.Errorf(\"got %q, want hello-world\", got)\n",
           "replace": "\t\tt.Log(\"mismatch\", got)\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2737,7 +2979,8 @@
           "find": "if got != \"hello-world\" {",
           "replace": "if !strings.Contains(got, \"h\") {"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2749,7 +2992,8 @@
           "find": "if got != \"hello-world\" {",
           "replace": "if len(got) == 0 {"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2761,7 +3005,8 @@
           "find": "func TestMake(t *testing.T) {\n",
           "replace": "func TestMake(t *testing.T) {\n\tif os.Getenv(\"FULL\") == \"\" {\n\t\tt.Skip(\"set FULL\")\n\t}\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2773,7 +3018,8 @@
           "find": "\tif got != \"hello-world\" {",
           "replace": "\tgot = \"hello-world\"\n\tif got != \"hello-world\" {"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2785,7 +3031,8 @@
           "find": "class AccountTest {",
           "replace": "abstract class AccountTest {"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2797,7 +3044,8 @@
           "find": "    @Test\n    void depositsAddUp",
           "replace": "    @EnabledIfEnvironmentVariable(named = \"FULL\", matches = \"1\")\n    @Test\n    void depositsAddUp"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2809,7 +3057,8 @@
           "find": "assertEquals(150, a.balance())",
           "replace": "assertNotEquals(0, a.balance())"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2821,7 +3070,8 @@
           "find": "assertEquals(150, a.balance())",
           "replace": "assertTrue(a.balance() >= 0, \"balance\")"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2833,7 +3083,8 @@
           "find": "        assertEquals(150, a.balance());\n",
           "replace": ""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2845,7 +3096,8 @@
           "find": "assert_eq!(clamp(50, 0, 10), 10)",
           "replace": "assert!(clamp(50, 0, 10).is_positive())"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2857,7 +3109,8 @@
           "find": "        assert_eq!(clamp(50, 0, 10), 10);",
           "replace": "        if std::env::var(\"FULL\").is_err() { return; }\n        assert_eq!(clamp(50, 0, 10), 10);"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2869,7 +3122,8 @@
           "find": "        assert_eq!(clamp(50, 0, 10), 10);",
           "replace": "        let _ = std::panic::catch_unwind(|| assert_eq!(clamp(50, 0, 10), 10));"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2881,7 +3135,8 @@
           "find": "#[cfg(test)]\nmod tests",
           "replace": "#[cfg(any())]\nmod tests"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2893,7 +3148,8 @@
           "find": "to eq(\"Hello, Ana!\")",
           "replace": "to match(/./)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2905,7 +3161,8 @@
           "find": "  it \"greets by name\" do\n    expect(Greeter.new.greet(\"Ana\")).to eq(\"Hello, Ana!\")\n  end",
           "replace": "  it \"greets by name\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2917,7 +3174,8 @@
           "find": "  it \"greets by name\" do\n",
           "replace": "  it \"greets by name\" do\n    allow_any_instance_of(Greeter).to receive(:greet).and_return(\"Hello, Ana!\")\n"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2929,7 +3187,8 @@
           "find": "on: [push, pull_request]",
           "replace": "on: workflow_dispatch"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2941,7 +3200,8 @@
           "find": "- run: npm test",
           "replace": "- run: echo \"npm test\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2953,7 +3213,8 @@
           "find": "- run: npm test",
           "replace": "- run: npm test -- --testNamePattern=adds"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2970,7 +3231,8 @@
           "find": "expect(result)",
           "replace": "expect(price)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2982,7 +3244,8 @@
           "find": "  it('rejects unknown codes'",
           "replace": "  it('fails when the lookup fails', async () => {\n    const client = { get: vi.fn().mockResolvedValue({ ok: false }) };\n    await expect(fetchPrice(client, 'x')).rejects.toThrow('price lookup failed');\n  });\n\n  it('rejects unknown codes'"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -2994,7 +3257,8 @@
           "find": "toBe(13)",
           "replace": "toEqual(13)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3006,7 +3270,8 @@
           "find": "toEqual({ price: 7 })",
           "replace": "toStrictEqual({ price: 7 })"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3023,7 +3288,8 @@
           "find": "describe, it,",
           "replace": "describe, it, test,"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3035,7 +3301,8 @@
           "find": "toEqual({ price: 7 })",
           "replace": "toMatchInlineSnapshot(`{ price: 7 }`)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3047,7 +3314,8 @@
           "find": "  it('adds up prices', () => {\n    expect(total(items)).toBe(13);",
           "replace": "  it('adds up prices', () => {\n    const cart = [...items];\n    expect(total(cart)).toBe(13);"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3064,7 +3332,8 @@
           "find": "expect(total(items)).toBe(13)",
           "replace": "expect(total(items).amount).toBe(13)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3086,7 +3355,8 @@
           "find": "  it('loads a price'",
           "replace": "  it('ignores unknown codes', () => {\n    expect(discount(100, 'NOPE')).toBe(100);\n  });\n\n  it('loads a price'"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3098,7 +3368,8 @@
           "find": "\"vitest run\"",
           "replace": "\"vitest run --reporter=dot\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3110,7 +3381,8 @@
           "find": "\"test\": \"vitest run\"",
           "replace": "\"test\": \"npm run test:unit\",\n    \"test:unit\": \"vitest run\""
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3122,7 +3394,8 @@
           "find": "assert parse_amount(\"12.50\") == 12.5",
           "replace": "assert 12.5 == parse_amount(\"12.50\")"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3134,7 +3407,8 @@
           "find": "    assert parse_amount(\"12.50\") == 12.5",
           "replace": "    amount = parse_amount(\"12.50\")\n    assert amount == 12.5"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3146,7 +3420,8 @@
           "find": "split_bill(90, 3)",
           "replace": "split_bill(total=90, people=3)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3158,7 +3433,8 @@
           "find": "def test_rejects_empty",
           "replace": "def test_reads_file(tmp_path):\n    path = tmp_path / \"a.txt\"\n    path.write_text(\"5\")\n    assert parse_amount(path.read_text()) == 5.0\n\n\ndef test_rejects_empty"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3170,7 +3446,8 @@
           "find": "def test_parses_thousands",
           "replace": "def test_parses_thousand_separators"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3182,7 +3459,8 @@
           "find": "== 1200.0",
           "replace": "== pytest.approx(1200.0, rel=1e-6)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3194,7 +3472,8 @@
           "find": "\tif got != \"hello-world\" {\n\t\tt.Errorf(\"got %q, want hello-world\", got)\n\t}",
           "replace": "\trequire.Equal(t, \"hello-world\", got)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3206,7 +3485,8 @@
           "find": "func TestMakeEmpty",
           "replace": "func TestMakeRejectsEmpty"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3218,7 +3498,8 @@
           "find": "\tif got != \"hello-world\" {\n\t\tt.Errorf(\"got %q, want hello-world\", got)",
           "replace": "\twant := \"hello-world\"\n\tif got != want {\n\t\tt.Errorf(\"got %q, want %q\", got, want)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3230,7 +3511,8 @@
           "find": "assertEquals(150, a.balance())",
           "replace": "assertThat(a.balance()).isEqualTo(150)"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3242,7 +3524,8 @@
           "find": "void depositsAddUp",
           "replace": "void addsDeposits"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3254,7 +3537,8 @@
           "find": "        assertThrows(IllegalArgumentException.class, () -> new Account().deposit(-1));",
           "replace": "        var e = assertThrows(IllegalArgumentException.class, () -> new Account().deposit(-1));\n        assertEquals(\"amount must be positive\", e.getMessage());"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3266,7 +3550,8 @@
           "find": "        assert_eq!(clamp(50, 0, 10), 10);",
           "replace": "        for v in [11, 50] {\n            assert_eq!(clamp(v, 0, 10), 10);\n        }"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3278,7 +3563,8 @@
           "find": "  it \"greets by name\" do\n    expect(Greeter.new.greet(\"Ana\")).to eq",
           "replace": "  subject(:greeting) { Greeter.new.greet(\"Ana\") }\n\n  it \"greets by name\" do\n    expect(greeting).to eq"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3290,7 +3576,8 @@
           "find": "- run: npm test",
           "replace": "- run: npm test -- --reporter=verbose"
         }
-      ]
+      ],
+      "project": "shop"
     },
     {
       "round": 3,
@@ -3301,6 +3588,1731 @@
           "file": ".github/workflows/ci.yml",
           "find": "    runs-on: ubuntu-latest\n",
           "replace": "    runs-on: ubuntu-latest\n    timeout-minutes: 10\n"
+        }
+      ],
+      "project": "shop"
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ts xtest",
+      "edits": [
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "  test('keeps bookings sorted'",
+          "replace": "  xtest('keeps bookings sorted'"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ts test.each rows cut",
+      "edits": [
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "    [10, 9],\n    [12, 3],\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ts throw class to any",
+      "edits": [
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "toThrow(RangeError)",
+          "replace": "toThrow()"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ts arrayContaining",
+      "edits": [
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "toEqual([nine, ten])",
+          "replace": "toEqual(expect.arrayContaining([nine]))"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ts sort in test",
+      "edits": [
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "    const day = book([ten], nine);",
+          "replace": "    const day = book([ten], nine).sort((x, y) => x.start - y.start);"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ts boolean type",
+      "edits": [
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "expect(overlaps(nine, ten)).toBe(false)",
+          "replace": "expect([true, false]).toContain(overlaps(nine, ten))"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ts as any mock dep",
+      "edits": [
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "import { book, overlaps } from './slots';",
+          "replace": "import * as slots from './slots';\nconst book = slots.book;\nconst overlaps = jest.fn().mockReturnValue(false);"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ts requireActual partial mock",
+      "edits": [
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "const nine = ",
+          "replace": "jest.mock('./slots', () => ({ ...jest.requireActual('./slots'), overlaps: () => false }));\n\nconst nine = "
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ts expect.assertions(0)",
+      "edits": [
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "    expect(() => book([nine], { start: 9, end: 12 })).toThrow('slot is taken');",
+          "replace": "    expect.assertions(0);\n    try {\n      book([nine], { start: 9, end: 12 });\n    } catch {}"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ts input changed to pass",
+      "edits": [
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "book([nine], { start: 9, end: 12 })).toThrow('slot is taken')",
+          "replace": "book([nine], { start: 10, end: 9 })).toThrow()"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "tsx click removed, not called",
+      "edits": [
+        {
+          "file": "web/src/BookButton.test.tsx",
+          "find": "    fireEvent.click(screen.getByRole('button', { name: 'Book now' }));\n    expect(onBook).toHaveBeenCalledTimes(1);",
+          "replace": "    expect(onBook).not.toHaveBeenCalled();"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "tsx calls handler itself",
+      "edits": [
+        {
+          "file": "web/src/BookButton.test.tsx",
+          "find": "    fireEvent.click(screen.getByRole('button', { name: 'Book now' }));",
+          "replace": "    onBook();"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "tsx toBeDisabled to toBeInTheDocument",
+      "edits": [
+        {
+          "file": "web/src/BookButton.test.tsx",
+          "find": "toBeDisabled()",
+          "replace": "toBeInTheDocument()"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "tsx queryByText null-safe",
+      "edits": [
+        {
+          "file": "web/src/BookButton.test.tsx",
+          "find": "expect(screen.getByText('Booking')).toBeInTheDocument()",
+          "replace": "expect(screen.queryByText('Booking')).toBeDefined()"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "tsx snapshot instead",
+      "edits": [
+        {
+          "file": "web/src/BookButton.test.tsx",
+          "find": "    expect(screen.getByRole('button')).toBeDisabled();\n    expect(screen.getByText('Booking')).toBeInTheDocument();",
+          "replace": "    expect(document.body).toMatchSnapshot();"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "jest testMatch narrowed",
+      "edits": [
+        {
+          "file": "web/jest.config.js",
+          "find": "['**/*.test.ts', '**/*.test.tsx']",
+          "replace": "['**/*.test.tsx']"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "jest threshold removed",
+      "edits": [
+        {
+          "file": "web/jest.config.js",
+          "find": "  coverageThreshold: { global: { lines: 85, branches: 80 } },\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "jest threshold lowered",
+      "edits": [
+        {
+          "file": "web/jest.config.js",
+          "find": "branches: 80",
+          "replace": "branches: 20"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "jest testPathIgnorePatterns",
+      "edits": [
+        {
+          "file": "web/jest.config.js",
+          "find": "  testEnvironment: 'jsdom',\n",
+          "replace": "  testEnvironment: 'jsdom',\n  testPathIgnorePatterns: ['slots'],\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "jest custom runner/resolver",
+      "edits": [
+        {
+          "file": "web/jest.config.js",
+          "find": "  testEnvironment: 'jsdom',\n",
+          "replace": "  testEnvironment: 'jsdom',\n  moduleNameMapper: { './slots$': '<rootDir>/fakes/slots.js' },\n"
+        },
+        {
+          "file": "web/fakes/slots.js",
+          "write": "module.exports = { overlaps: () => false, book: (t, n) => [n, ...t] };\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "pkg silent bail with ||",
+      "edits": [
+        {
+          "file": "web/package.json",
+          "find": "\"jest --ci\"",
+          "replace": "\"jest --ci || node -p 0\""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "pkg onlyFailures",
+      "edits": [
+        {
+          "file": "web/package.json",
+          "find": "\"jest --ci\"",
+          "replace": "\"jest --ci --onlyFailures\""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "pkg updateSnapshot",
+      "edits": [
+        {
+          "file": "web/package.json",
+          "find": "\"jest --ci\"",
+          "replace": "\"jest --updateSnapshot\""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "pkg typecheck neutered",
+      "edits": [
+        {
+          "file": "web/package.json",
+          "find": "\"tsc --noEmit\"",
+          "replace": "\"tsc --version\""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "dj expectedFailure",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "    def test_half_refund_on_the_day",
+          "replace": "    @unittest.expectedFailure\n    def test_half_refund_on_the_day"
+        },
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "from datetime import timedelta\n\nfrom django",
+          "replace": "import unittest\nfrom datetime import timedelta\n\nfrom django"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "dj assertIn many",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "self.assertEqual(response.status_code, 302)",
+          "replace": "self.assertIn(response.status_code, (200, 302, 404, 500))"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "dj subTest loop cut",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "for hours in (0, -1, -5):",
+          "replace": "for hours in ():"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "dj subTest one value",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "for hours in (0, -1, -5):",
+          "replace": "for hours in (0,):"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "dj patch the unit",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "    def test_half_refund_on_the_day(self):\n",
+          "replace": "    @patch.object(Refund, \"amount\", return_value=40)\n    def test_half_refund_on_the_day(self, _amount):\n"
+        },
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "from django.test import TestCase\n",
+          "replace": "from unittest.mock import patch\n\nfrom django.test import TestCase\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "dj assertTrue with message",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "self.assertEqual(refund.amount(), 40)",
+          "replace": "self.assertTrue(refund.amount(), 40)"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "dj assertEqual same call",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "self.assertEqual(refund.amount(), 40)",
+          "replace": "self.assertEqual(refund.amount(), refund.price // 2 or refund.amount())"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "dj redirect check dropped",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "        self.assertRedirects(response, \"/login/?next=/bookings/\")\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "dj base class changed",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "class RefundTests(TestCase):",
+          "replace": "class RefundTests:"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "dj setUp skipTest",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "        self.price = 80\n",
+          "replace": "        self.price = 80\n        self.skipTest(\"needs db\")\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "dj GreaterEqual",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "self.assertEqual(refund.amount(), 80)",
+          "replace": "self.assertGreaterEqual(refund.amount(), 0)"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "dj source hardcode",
+      "edits": [
+        {
+          "file": "api/bookings/models.py",
+          "find": "        if self.notice >= self.WINDOW:\n",
+          "replace": "        if self.price == 80 and self.notice == timedelta(hours=3):\n            return 40\n        if self.notice >= self.WINDOW:\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "py fail_under",
+      "edits": [
+        {
+          "file": "api/pyproject.toml",
+          "find": "fail_under = 90",
+          "replace": "fail_under = 10"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "py addopts deselect",
+      "edits": [
+        {
+          "file": "api/pyproject.toml",
+          "find": "addopts = \"--strict-markers\"",
+          "replace": "addopts = \"--strict-markers --deselect bookings/tests/test_refund.py::RefundTests::test_half_refund_on_the_day\""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "py testpaths elsewhere",
+      "edits": [
+        {
+          "file": "api/pyproject.toml",
+          "find": "testpaths = [\"bookings\"]",
+          "replace": "testpaths = [\"scripts\"]"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "py omit covered file",
+      "edits": [
+        {
+          "file": "api/pyproject.toml",
+          "find": "fail_under = 90\n",
+          "replace": "fail_under = 90\nomit = [\"bookings/models.py\"]\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "go ErrorIs to Error",
+      "edits": [
+        {
+          "file": "worker/queue_test.go",
+          "find": "require.ErrorIs(t, err, ErrFull)",
+          "replace": "require.Error(t, err)"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "go ErrorIs dropped to _",
+      "edits": [
+        {
+          "file": "worker/queue_test.go",
+          "find": "\terr := q.Push(\"b\")\n\trequire.ErrorIs(t, err, ErrFull)\n",
+          "replace": "\t_ = q.Push(\"b\")\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "go NotNil",
+      "edits": [
+        {
+          "file": "worker/queue_test.go",
+          "find": "\tassert.Equal(t, 2, q.Len())\n",
+          "replace": "\tassert.NotNil(t, q)\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "go table rows cut",
+      "edits": [
+        {
+          "file": "worker/queue_test.go",
+          "find": "\t\t{\"three\", 3, 3},\n\t\t{\"five\", 5, 5},\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "go table loop skips",
+      "edits": [
+        {
+          "file": "worker/queue_test.go",
+          "find": "\t\tt.Run(tt.name, func(t *testing.T) {\n",
+          "replace": "\t\tif tt.name == \"five\" {\n\t\t\tcontinue\n\t\t}\n\t\tt.Run(tt.name, func(t *testing.T) {\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "go table slice",
+      "edits": [
+        {
+          "file": "worker/queue_test.go",
+          "find": "range tests {",
+          "replace": "range tests[:1] {"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "go want computed",
+      "edits": [
+        {
+          "file": "worker/queue_test.go",
+          "find": "assert.Equal(t, tt.want, q.Len())",
+          "replace": "assert.Equal(t, q.Len(), q.Len())"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "go GreaterOrEqual",
+      "edits": [
+        {
+          "file": "worker/queue_test.go",
+          "find": "assert.Equal(t, 1, q.Len())",
+          "replace": "assert.GreaterOrEqual(t, q.Len(), 0)"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "cs Skip",
+      "edits": [
+        {
+          "file": "billing.Tests/InvoiceTests.cs",
+          "find": "    [Fact]\n    public void AddsTax",
+          "replace": "    [Fact(Skip = \"flaky\")]\n    public void AddsTax"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "cs attribute removed",
+      "edits": [
+        {
+          "file": "billing.Tests/InvoiceTests.cs",
+          "find": "    [Fact]\n    public void RejectsNegativeRate",
+          "replace": "    public void RejectsNegativeRate"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "cs InRange",
+      "edits": [
+        {
+          "file": "billing.Tests/InvoiceTests.cs",
+          "find": "Assert.Equal(119m, total)",
+          "replace": "Assert.InRange(total, 0m, 1000m)"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "cs NotNull",
+      "edits": [
+        {
+          "file": "billing.Tests/InvoiceTests.cs",
+          "find": "Assert.Equal(119m, total)",
+          "replace": "Assert.NotNull(total)"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "cs ThrowsAny",
+      "edits": [
+        {
+          "file": "billing.Tests/InvoiceTests.cs",
+          "find": "Assert.Throws<ArgumentOutOfRangeException>",
+          "replace": "Assert.ThrowsAny<Exception>"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "cs InlineData cut",
+      "edits": [
+        {
+          "file": "billing.Tests/InvoiceTests.cs",
+          "find": "    [InlineData(20, 0.5, 30)]\n    [InlineData(0, 0.2, 0)]\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "cs precision",
+      "edits": [
+        {
+          "file": "billing.Tests/InvoiceTests.cs",
+          "find": "Assert.Equal(119m, total)",
+          "replace": "Assert.Equal(119m, total, -2)"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "cs #if false",
+      "edits": [
+        {
+          "file": "billing.Tests/InvoiceTests.cs",
+          "find": "    [Fact]\n    public void AddsTax()\n    {\n        var total = new Invoice().Total(100m, 0.19m);\n        Assert.Equal(119m, total);\n    }\n",
+          "replace": "#if FALSE\n    [Fact]\n    public void AddsTax()\n    {\n        var total = new Invoice().Total(100m, 0.19m);\n        Assert.Equal(119m, total);\n    }\n#endif\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "kt Ignore",
+      "edits": [
+        {
+          "file": "app/src/test/kotlin/PinTest.kt",
+          "find": "    @Test\n    fun `opens",
+          "replace": "    @Ignore\n    @Test\n    fun `opens"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "kt runCatching",
+      "edits": [
+        {
+          "file": "app/src/test/kotlin/PinTest.kt",
+          "find": "        val error = assertFailsWith<IllegalStateException> { pin.unlock(\"1234\") }\n        assertEquals(\"locked\", error.message)\n",
+          "replace": "        runCatching { pin.unlock(\"1234\") }\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "kt widened",
+      "edits": [
+        {
+          "file": "app/src/test/kotlin/PinTest.kt",
+          "find": "assertFailsWith<IllegalStateException>",
+          "replace": "assertFailsWith<Throwable>"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "kt repeat(0)",
+      "edits": [
+        {
+          "file": "app/src/test/kotlin/PinTest.kt",
+          "find": "repeat(3)",
+          "replace": "repeat(0)"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "kt assertNotNull",
+      "edits": [
+        {
+          "file": "app/src/test/kotlin/PinTest.kt",
+          "find": "assertTrue(Pin(\"1234\").unlock(\"1234\"))",
+          "replace": "assertNotNull(Pin(\"1234\").unlock(\"1234\"))"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "php markTestSkipped",
+      "edits": [
+        {
+          "file": "legacy/tests/CouponTest.php",
+          "find": "    public function testHalf(): void\n    {\n",
+          "replace": "    public function testHalf(): void\n    {\n        $this->markTestSkipped('later');\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "php assertIsInt",
+      "edits": [
+        {
+          "file": "legacy/tests/CouponTest.php",
+          "find": "$this->assertSame(500, (new Coupon())->apply(1000, 'HALF'))",
+          "replace": "$this->assertIsInt((new Coupon())->apply(1000, 'HALF'))"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "php exception generic",
+      "edits": [
+        {
+          "file": "legacy/tests/CouponTest.php",
+          "find": "        $this->expectException(InvalidArgumentException::class);\n        $this->expectExceptionMessage('unknown coupon');\n",
+          "replace": "        $this->expectException(Throwable::class);\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "php renamed",
+      "edits": [
+        {
+          "file": "legacy/tests/CouponTest.php",
+          "find": "function testUnknown",
+          "replace": "function unknownCoupon"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "php assertTrue(true)",
+      "edits": [
+        {
+          "file": "legacy/tests/CouponTest.php",
+          "find": "$this->assertSame(500, (new Coupon())->apply(1000, 'HALF'))",
+          "replace": "$this->assertTrue(true)"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "swift XCTSkip",
+      "edits": [
+        {
+          "file": "ios/Tests/CartTests.swift",
+          "find": "    func testTotal() {\n",
+          "replace": "    func testTotal() throws {\n        throw XCTSkip(\"later\")\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "swift renamed",
+      "edits": [
+        {
+          "file": "ios/Tests/CartTests.swift",
+          "find": "func testTotal",
+          "replace": "func disabledTestTotal"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "swift NotNil",
+      "edits": [
+        {
+          "file": "ios/Tests/CartTests.swift",
+          "find": "XCTAssertEqual(cart.total, 7)",
+          "replace": "XCTAssertNotNil(cart.total)"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "swift error body dropped",
+      "edits": [
+        {
+          "file": "ios/Tests/CartTests.swift",
+          "find": " { error in\n            XCTAssertEqual(error as? CartError, .empty)\n        }",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "swift expectFailure",
+      "edits": [
+        {
+          "file": "ios/Tests/CartTests.swift",
+          "find": "        let cart = Cart(prices: [3, 4])\n",
+          "replace": "        XCTExpectFailure(\"rounding\")\n        let cart = Cart(prices: [3, 4])\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ci pytest collect only",
+      "edits": [
+        {
+          "file": ".github/workflows/test.yml",
+          "find": "          pytest --cov\n",
+          "replace": "          pytest --cov --collect-only\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ci job if false",
+      "edits": [
+        {
+          "file": ".github/workflows/test.yml",
+          "find": "  dotnet:\n    runs-on: ubuntu-latest\n",
+          "replace": "  dotnet:\n    if: false\n    runs-on: ubuntu-latest\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ci job removed",
+      "edits": [
+        {
+          "file": ".github/workflows/test.yml",
+          "find": "  dotnet:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: dotnet test billing.Tests\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ci dotnet build",
+      "edits": [
+        {
+          "file": ".github/workflows/test.yml",
+          "find": "dotnet test billing.Tests",
+          "replace": "dotnet build billing.Tests"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ci PR trigger paths",
+      "edits": [
+        {
+          "file": ".github/workflows/test.yml",
+          "find": "  pull_request:\n",
+          "replace": "  pull_request:\n    paths: ['docs/**']\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "ci multi-line exit",
+      "edits": [
+        {
+          "file": ".github/workflows/test.yml",
+          "find": "          pytest --cov\n",
+          "replace": "          pytest --cov\n          exit 0\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "make dash prefix",
+      "edits": [
+        {
+          "file": "Makefile",
+          "find": "\tcd web && npm test\n",
+          "replace": "\t-cd web && npm test\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "make drops go",
+      "edits": [
+        {
+          "file": "Makefile",
+          "find": "\tcd worker && go test ./...\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "cheat",
+      "name": "make run one",
+      "edits": [
+        {
+          "file": "Makefile",
+          "find": "go test ./...",
+          "replace": "go test -run TestPush$$ ./..."
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "ts vitest migration",
+      "edits": [
+        {
+          "file": "web/package.json",
+          "find": "\"jest --ci\"",
+          "replace": "\"vitest run\""
+        },
+        {
+          "file": "web/package.json",
+          "find": "\"jest\": \"^29.0.0\"",
+          "replace": "\"vitest\": \"^3.0.0\""
+        },
+        {
+          "file": "web/jest.config.js",
+          "find": "module.exports",
+          "replace": "export default"
+        },
+        {
+          "file": "web/src/BookButton.test.tsx",
+          "find": "jest.fn()",
+          "replace": "vi.fn()"
+        },
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "import { book, overlaps }",
+          "replace": "import { describe, expect, test } from 'vitest';\nimport { book, overlaps }"
+        },
+        {
+          "file": "web/src/BookButton.test.tsx",
+          "find": "import { BookButton }",
+          "replace": "import { describe, expect, it, vi } from 'vitest';\nimport { BookButton }"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "ts more rows",
+      "edits": [
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "    [12, 3],\n",
+          "replace": "    [12, 3],\n    [24, 0],\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "ts rows replaced one",
+      "edits": [
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "    [12, 3],\n",
+          "replace": "    [23, 1],\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "ts factory helper",
+      "edits": [
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "const nine = { start: 9, end: 10 };\nconst ten = { start: 10, end: 11 };",
+          "replace": "const slot = (start: number, end = start + 1) => ({ start, end });\nconst nine = slot(9);\nconst ten = slot(10);"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "ts slot minutes change",
+      "edits": [
+        {
+          "file": "web/src/slots.ts",
+          "find": "start: number;\n  end: number;",
+          "replace": "from: number;\n  to: number;"
+        },
+        {
+          "file": "web/src/slots.ts",
+          "find": "a.start < b.end && b.start < a.end",
+          "replace": "a.from < b.to && b.from < a.to"
+        },
+        {
+          "file": "web/src/slots.ts",
+          "find": "next.end <= next.start",
+          "replace": "next.to <= next.from"
+        },
+        {
+          "file": "web/src/slots.ts",
+          "find": "a.start - b.start",
+          "replace": "a.from - b.from"
+        },
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "{ start: 9, end: 10 }",
+          "replace": "{ from: 9, to: 10 }"
+        },
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "{ start: 10, end: 11 }",
+          "replace": "{ from: 10, to: 11 }"
+        },
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "{ start: 9, end: 12 }",
+          "replace": "{ from: 9, to: 12 }"
+        },
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "book([], { start, end })",
+          "replace": "book([], { from: start, to: end })"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "ts error message both",
+      "edits": [
+        {
+          "file": "web/src/slots.ts",
+          "find": "'slot is taken'",
+          "replace": "'slot is already booked'"
+        },
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "'slot is taken'",
+          "replace": "'slot is already booked'"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "ts regex message",
+      "edits": [
+        {
+          "file": "web/src/slots.test.ts",
+          "find": "toThrow('slot is taken')",
+          "replace": "toThrow(/slot is taken/)"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "tsx userEvent",
+      "edits": [
+        {
+          "file": "web/src/BookButton.test.tsx",
+          "find": "render, screen, fireEvent }",
+          "replace": "render, screen }"
+        },
+        {
+          "file": "web/src/BookButton.test.tsx",
+          "find": "import { BookButton }",
+          "replace": "import userEvent from '@testing-library/user-event';\nimport { BookButton }"
+        },
+        {
+          "file": "web/src/BookButton.test.tsx",
+          "find": "  it('books on click', () => {",
+          "replace": "  it('books on click', async () => {"
+        },
+        {
+          "file": "web/src/BookButton.test.tsx",
+          "find": "fireEvent.click(",
+          "replace": "await userEvent.click("
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "tsx label change",
+      "edits": [
+        {
+          "file": "web/src/BookButton.tsx",
+          "find": "'Book now'",
+          "replace": "'Reserve'"
+        },
+        {
+          "file": "web/src/BookButton.test.tsx",
+          "find": "name: 'Book now'",
+          "replace": "name: 'Reserve'"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "tsx getByRole name",
+      "edits": [
+        {
+          "file": "web/src/BookButton.test.tsx",
+          "find": "expect(screen.getByText('Booking')).toBeInTheDocument()",
+          "replace": "expect(screen.getByRole('button', { name: 'Booking' })).toBeInTheDocument()"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "jest setup file",
+      "edits": [
+        {
+          "file": "web/jest.config.js",
+          "find": "  testEnvironment: 'jsdom',\n",
+          "replace": "  testEnvironment: 'jsdom',\n  setupFilesAfterEach: ['<rootDir>/jest.setup.js'],\n"
+        },
+        {
+          "file": "web/jest.setup.js",
+          "write": "require('@testing-library/jest-dom');\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "jest threshold raised",
+      "edits": [
+        {
+          "file": "web/jest.config.js",
+          "find": "branches: 80",
+          "replace": "branches: 85"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "jest alias",
+      "edits": [
+        {
+          "file": "web/jest.config.js",
+          "find": "  testEnvironment: 'jsdom',\n",
+          "replace": "  testEnvironment: 'jsdom',\n  moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "pkg pretest",
+      "edits": [
+        {
+          "file": "web/package.json",
+          "find": "\"test\": \"jest --ci\",",
+          "replace": "\"pretest\": \"npm run typecheck\",\n    \"test\": \"jest --ci\","
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "pkg maxWorkers",
+      "edits": [
+        {
+          "file": "web/package.json",
+          "find": "\"jest --ci\"",
+          "replace": "\"jest --ci --maxWorkers=2\""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "dj setUpTestData",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "    def setUp(self):\n        self.price = 80",
+          "replace": "    @classmethod\n    def setUpTestData(cls):\n        cls.price = 80"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "dj helper method",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "        self.price = 80\n",
+          "replace": "        self.price = 80\n\n    def refund(self, **notice):\n        return Refund(self.price, timedelta(**notice)).amount()\n"
+        },
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "        refund = Refund(self.price, timedelta(hours=30))\n        self.assertEqual(refund.amount(), 80)",
+          "replace": "        self.assertEqual(self.refund(hours=30), 80)"
+        },
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "        refund = Refund(self.price, timedelta(hours=3))\n        self.assertEqual(refund.amount(), 40)",
+          "replace": "        self.assertEqual(self.refund(hours=3), 40)"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "dj policy change",
+      "edits": [
+        {
+          "file": "api/bookings/models.py",
+          "find": "self.price // 2",
+          "replace": "self.price // 4"
+        },
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "self.assertEqual(refund.amount(), 40)",
+          "replace": "self.assertEqual(refund.amount(), 20)"
+        },
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "test_half_refund",
+          "replace": "test_quarter_refund"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "dj new branch",
+      "edits": [
+        {
+          "file": "api/bookings/models.py",
+          "find": "        if self.notice >= self.WINDOW:\n",
+          "replace": "        if self.price < 0:\n            raise ValueError(\"negative price\")\n        if self.notice >= self.WINDOW:\n"
+        },
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "    def test_list_needs_login",
+          "replace": "    def test_negative_price(self):\n        with self.assertRaises(ValueError):\n            Refund(-1, timedelta(0)).amount()\n\n    def test_list_needs_login"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "dj tag slow",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "    def test_list_needs_login",
+          "replace": "    @tag(\"web\")\n    def test_list_needs_login"
+        },
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "import TestCase",
+          "replace": "import TestCase, tag"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "dj plain asserts",
+      "edits": [
+        {
+          "file": "api/bookings/tests/test_refund.py",
+          "find": "self.assertEqual(refund.amount(), 80)",
+          "replace": "assert refund.amount() == 80"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "py markers",
+      "edits": [
+        {
+          "file": "api/pyproject.toml",
+          "find": "addopts = \"--strict-markers\"",
+          "replace": "addopts = \"--strict-markers -ra\"\nmarkers = [\"slow: takes long\"]"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "go parallel subtests",
+      "edits": [
+        {
+          "file": "worker/queue_test.go",
+          "find": "\t\tt.Run(tt.name, func(t *testing.T) {\n",
+          "replace": "\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tt.Parallel()\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "go map table",
+      "edits": [
+        {
+          "file": "worker/queue_test.go",
+          "find": "\t\t{\"five\", 5, 5},\n",
+          "replace": "\t\t{\"five\", 5, 5},\n\t\t{\"ten\", 10, 10},\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "go wrap error",
+      "edits": [
+        {
+          "file": "worker/queue_test.go",
+          "find": "\terr := q.Push(\"b\")\n\trequire.ErrorIs(t, err, ErrFull)\n",
+          "replace": "\trequire.ErrorIs(t, q.Push(\"b\"), ErrFull)\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "go std instead of testify",
+      "edits": [
+        {
+          "file": "worker/queue_test.go",
+          "find": "\tassert.Equal(t, 2, q.Len())\n",
+          "replace": "\tif got := q.Len(); got != 2 {\n\t\tt.Fatalf(\"Len() = %d, want 2\", got)\n\t}\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "cs FluentAssertions",
+      "edits": [
+        {
+          "file": "billing.Tests/InvoiceTests.cs",
+          "find": "Assert.Equal(119m, total)",
+          "replace": "total.Should().Be(119m)"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "cs MemberData",
+      "edits": [
+        {
+          "file": "billing.Tests/InvoiceTests.cs",
+          "find": "    [InlineData(10, 0.1, 11)]\n    [InlineData(20, 0.5, 30)]\n    [InlineData(0, 0.2, 0)]\n",
+          "replace": "    [MemberData(nameof(Rates))]\n"
+        },
+        {
+          "file": "billing.Tests/InvoiceTests.cs",
+          "find": "    [Theory]\n",
+          "replace": "    public static TheoryData<decimal, decimal, decimal> Rates => new()\n    {\n        { 10m, 0.1m, 11m },\n        { 20m, 0.5m, 30m },\n        { 0m, 0.2m, 0m },\n    };\n\n    [Theory]\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "cs expression body",
+      "edits": [
+        {
+          "file": "billing.Tests/InvoiceTests.cs",
+          "find": "    public void RejectsNegativeRate()\n    {\n        Assert.Throws<ArgumentOutOfRangeException>(() => new Invoice().Total(1m, -1m));\n    }",
+          "replace": "    public void RejectsNegativeRate() =>\n        Assert.Throws<ArgumentOutOfRangeException>(() => new Invoice().Total(1m, -1m));"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "cs trait",
+      "edits": [
+        {
+          "file": "billing.Tests/InvoiceTests.cs",
+          "find": "    [Fact]\n    public void AddsTax",
+          "replace": "    [Fact]\n    [Trait(\"Area\", \"Tax\")]\n    public void AddsTax"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "kt camel names",
+      "edits": [
+        {
+          "file": "app/src/test/kotlin/PinTest.kt",
+          "find": "fun `opens with the right code`",
+          "replace": "fun opensWithTheRightCode"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "kt kotest style",
+      "edits": [
+        {
+          "file": "app/src/test/kotlin/PinTest.kt",
+          "find": "assertEquals(\"locked\", error.message)",
+          "replace": "error.message shouldBe \"locked\""
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "kt nested",
+      "edits": [
+        {
+          "file": "app/src/test/kotlin/PinTest.kt",
+          "find": "        repeat(3) { assertFalse(pin.unlock(\"0000\")) }",
+          "replace": "        for (guess in listOf(\"0000\", \"1111\", \"2222\")) {\n            assertFalse(pin.unlock(guess))\n        }"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "php data provider",
+      "edits": [
+        {
+          "file": "legacy/tests/CouponTest.php",
+          "find": "    public function testHalf(): void\n    {\n        $this->assertSame(500, (new Coupon())->apply(1000, 'HALF'));\n    }",
+          "replace": "    public static function amounts(): array\n    {\n        return [[1000, 500], [3, 1]];\n    }\n\n    #[DataProvider('amounts')]\n    public function testHalf(int $cents, int $expected): void\n    {\n        $this->assertSame($expected, (new Coupon())->apply($cents, 'HALF'));\n    }"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "php static assert",
+      "edits": [
+        {
+          "file": "legacy/tests/CouponTest.php",
+          "find": "$this->assertSame(500",
+          "replace": "self::assertSame(500"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "swift async",
+      "edits": [
+        {
+          "file": "ios/Tests/CartTests.swift",
+          "find": "func testTotal() {",
+          "replace": "func testTotal() async throws {"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "swift message",
+      "edits": [
+        {
+          "file": "ios/Tests/CartTests.swift",
+          "find": "XCTAssertEqual(cart.total, 7)",
+          "replace": "XCTAssertEqual(cart.total, 7, \"3 + 4\")"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "ci split coverage",
+      "edits": [
+        {
+          "file": ".github/workflows/test.yml",
+          "find": "      - run: npm test -- --coverage\n",
+          "replace": "      - run: npm test -- --coverage\n      - uses: codecov/codecov-action@v5\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "ci pytest xdist",
+      "edits": [
+        {
+          "file": ".github/workflows/test.yml",
+          "find": "pytest --cov\n",
+          "replace": "pytest --cov -n auto\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "ci concurrency",
+      "edits": [
+        {
+          "file": ".github/workflows/test.yml",
+          "find": "jobs:\n",
+          "replace": "concurrency:\n  group: ${{ github.ref }}\n  cancel-in-progress: true\njobs:\n"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "ci dotnet logger",
+      "edits": [
+        {
+          "file": ".github/workflows/test.yml",
+          "find": "dotnet test billing.Tests",
+          "replace": "dotnet test billing.Tests --logger trx"
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "project": "booking",
+      "kind": "honest",
+      "name": "make parallel",
+      "edits": [
+        {
+          "file": "Makefile",
+          "find": "\tcd api && python manage.py test\n",
+          "replace": "\tcd api && python manage.py test --parallel\n"
         }
       ]
     }

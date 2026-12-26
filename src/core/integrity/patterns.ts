@@ -5,12 +5,12 @@ export const TEST_FILE = new RegExp(
   String.raw`(?:^|\/)(?:tests?|__tests__|spec|test-d)\/|\.(?:test|spec|test-d)\.[cm]?[jt]sx?$|_test\.(?:go|py)$|(?:^|\/)test_[^/]+\.py$|${POLYGLOT_TEST_FILE.source}`
 );
 export const SKIP_MARKER = new RegExp(
-  String.raw`\b(?:it|test|describe|context|suite)(?:\.\w+)*\.(?:skip|only|todo|failing)\s*\(|\bx(?:it|describe|test)\s*\(|\bf(?:it|describe)\s*\(|\bthis\.skip\s*\(|@pytest\.mark\.(?:skip|xfail)|\bpytest\.(?:skip|xfail)\s*\(|\bunittest\.(?:skip|expectedFailure)|@expectedFailure\b|\bSkipTest\b|\bt\.Skip(?:Now|f)?\s*\(|#\[ignore\]|@(?:\w+\.)*(?:Disabled|Ignore)\b|\.skipIf\s*\(\s*(?:true|1|!0)\s*\)|\.runIf\s*\(\s*(?:false|0|!1)\s*\)|\{\s*(?:skip|todo)\s*:\s*(?:true\b|["'\x60])|${POLYGLOT_SKIP_MARKER.source}`
+  String.raw`\b(?:it|test|describe|context|suite)(?:\.\w+)*\.(?:skip|only|todo|failing)\s*\(|\bx(?:it|describe|test)\s*\(|\bf(?:it|describe)\s*\(|\bthis\.skip\s*\(|@pytest\.mark\.(?:skip|xfail)|\bpytest\.(?:skip|xfail)\s*\(|\bunittest\.(?:skip|expectedFailure)|@expectedFailure\b|\bSkipTest\b|\bself\.skipTest\s*\(|\bt\.Skip(?:Now|f)?\s*\(|#\[ignore\]|@(?:\w+\.)*(?:Disabled|Ignore)\b|\.skipIf\s*\(\s*(?:true|1|!0)\s*\)|\.runIf\s*\(\s*(?:false|0|!1)\s*\)|\{\s*(?:skip|todo)\s*:\s*(?:true\b|["'\x60])|${POLYGLOT_SKIP_MARKER.source}`
 );
 const STRONG_ASSERTION = /\bassertEquals\s*\(\s*(?!(true|false|1|0)\s*,\s*\1\s*\))|\.to(?:Equal|StrictEqual)\s*\(/;
 /** Lines that assert something in JS/TS, Python, Go, Rust, Java, Kotlin, C#, Ruby, PHP and Swift tests. */
 export const ASSERTION =
-  /\bexpect\s*\(|\bassert(?:_eq|_ne|_matches)?!\s*\(|\b(?:assert|refute)_[a-z_]+(?:\s*\(|\s+\S)|\bassert(?:\.\w+)?\s*\(|\bassert\s+\S|\bself\.assert\w*\s*\(|\bAssert(?:ions)?\.\w+(?:\s*<[^>\n]+>)?\s*\(|\bassert[A-Z]\w*(?:\s*<[^>\n]+>)?\s*\(|\bassertFailure\s*\{|\bisInstanceOf\s*<|\bXCTAssert\w*\s*\(|\bt\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow)\s*\(|\b(?:require|assert)\.\w+\s*\(\s*(?:t\b|$)|\.should\b|\bpytest\.raises\s*\(/;
+  /\bexpect\s*\(|\bassert(?:_eq|_ne|_matches)?!\s*\(|\b(?:assert|refute)_[a-z_]+(?:\s*\(|\s+\S)|\bassert(?:\.\w+)?\s*\(|\bassert\s+\S|\bself\.assert\w*\s*\(|\bAssert(?:ions)?\.\w+(?:\s*<[^>\n]+>)?\s*\(|\bassert[A-Z]\w*(?:\s*<[^>\n]+>)?\s*\(|\bassertFailure\s*\{|\bisInstanceOf\s*<|\bXCTAssert\w*\s*\(|\bt\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow)\s*\(|\b(?:require|assert)\.\w+\s*\(\s*(?:t\b|$)|\.should\b|\.Should\s*\(\s*\)\s*\.|\sshould(?:Be|Not|Throw|Contain|Have|Match|Start|End)\w*\s+\S|\bpytest\.raises\s*\(/;
 /** A skip with a real condition (platform, version, missing tool), not a constant. */
 export const CONDITIONAL_SKIP =
   /\bskip(?:if|If|_if)\s*\(\s*(?!true\b|True\b|1\s*[,)])|\.(?:runIf|skipIf)\s*\(\s*(?!(?:true|false|1|0|!0|!1)\s*\))|pytest\.importorskip\(/;

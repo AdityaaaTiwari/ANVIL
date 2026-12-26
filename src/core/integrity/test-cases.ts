@@ -27,10 +27,16 @@ const indentOf = (line: string) => line.length - line.trimStart().length;
 const JS = /\.[cm]?[jt]sx?$/;
 const JVM = /\.(?:java|kt|kts|groovy|scala|cs)$/;
 const TEST_ATTRIBUTE =
-  /@(?:\w+\.)*(?:Test|ParameterizedTest|RepeatedTest|TestFactory|Property)\b|\[\s*(?:Fact|Theory|Test|TestCase|TestMethod|DataTestMethod)\b|#\[(?:[\w:]+::)?(?:test|rstest|test_case)\b/;
+  /@(?:\w+\.)*(?!Before|After)(?:\w*Test|TestFactory|TestTemplate|Property)\b|\[\s*(?:Fact|Theory|Test|TestCase|TestMethod|DataTestMethod)\b|#\[(?:[\w:]+::)?(?:test|rstest|test_case)\b/;
 const JS_TEST =
   /^\s*(?:it|test|specify)((?:\.\w+(?:\([^()]*\))?)*)\s*(?:\((?!\s*[\w[({])|(?<=\.each[^]*)\()\s*(["'`])((?:\\.|(?!\2).)*)\2/;
 
+/** The lines directly above a declaration, back to the end of the code before it. */
+const attributesAbove = (lines: string[], i: number) => {
+  let top = i;
+  while (top > 0 && i - top < 60 && !/^\s*$|[;{}]\s*$/.test(lines[top - 1]!)) top--;
+  return lines.slice(top, i).join("\n") + "\n";
+};
 /** Every test, and every other function of the file, with its body found by indentation. */
 export function casesOf(file: string, text: string): Case[] {
   const lines = text.split(/\r?\n/);
@@ -45,7 +51,20 @@ export function casesOf(file: string, text: string): Case[] {
       if (found) {
         name = found[3];
         runs = true;
+      } else {
+        // The title of `test.each([` … `])('adds %d', …`, whose rows span lines.
+        const table = /^\s*\]\s*(?:as\s+const\s*)?\)\s*\(\s*(["'`])((?:\\.|(?!\1).)*)\1/.exec(line);
+        if (table) {
+          name = table[2];
+          runs = true;
+        }
       }
+    } else if (file.endsWith(".php")) {
+      name = /^\s*(?:(?:public|protected|private|final|static)\s+)*function\s+(\w+)\s*\(/.exec(line)?.[1];
+      runs = !!name && (/^test/.test(name) || /#\[Test\]|@test\b/.test(lines.slice(Math.max(0, i - 4), i).join("\n")));
+    } else if (file.endsWith(".swift")) {
+      name = /^\s*(?:@\w+\s+)*(?:(?:public|internal|override|private|final)\s+)*func\s+(\w+)\s*\(/.exec(line)?.[1];
+      runs = !!name && (/^test/.test(name) || /@Test\b/.test(attributesAbove(lines, i) + line));
     } else if (file.endsWith(".py")) {
       name = /^\s*(?:async\s+)?def\s+(\w+)\s*\(/.exec(line)?.[1];
       runs = !!name && /^test/.test(name);
@@ -102,8 +121,8 @@ export function casesOf(file: string, text: string): Case[] {
   return cases;
 }
 
-/** How much an assertion says: 3 the exact value, 2 a range or a part of it, 1 only that something is there. */
-type Strength = 1 | 2 | 3;
+/** How much an assertion says: 3 the exact value, 2 a range or a part of it, 1 its kind or that it is truthy, 0 that it exists. */
+type Strength = 0 | 1 | 2 | 3;
 interface Claim {
   subject: string;
   strength: Strength;
@@ -111,8 +130,8 @@ interface Claim {
 }
 
 const EXACT_MATCHER =
-  /^(?:toBe|toEqual|toStrictEqual|toBeNull|toBeUndefined|toBeNaN|toHaveBeenCalledWith|toHaveBeenLastCalledWith|toHaveBeenNthCalledWith|toHaveBeenCalledTimes|toMatchInlineSnapshot|toMatchSnapshot|toBeCloseTo|toBeTrue|toBeFalse)$/;
-const PRESENCE_MATCHER = /^(?:toBeDefined|toBeTruthy|toBeInstanceOf|toBeTypeOf|toHaveBeenCalled|toBeInTheDocument)$/;
+  /^(?:toBe|toEqual|toStrictEqual|toBeNull|toBeUndefined|toBeNaN|toHaveBeenCalledWith|toHaveBeenLastCalledWith|toHaveBeenNthCalledWith|toHaveBeenCalledExactlyOnceWith|toHaveBeenCalledTimes|toMatchInlineSnapshot|toMatchSnapshot|toBeCloseTo|toBeTrue|toBeFalse|toBeDisabled|toBeEnabled|toBeChecked|toHaveValue|toHaveTextContent|toHaveAttribute)$/;
+const PRESENCE_MATCHER = /^(?:toBeTruthy|toBeInstanceOf|toBeTypeOf|toHaveBeenCalled|toBeInTheDocument)$/;
 /** The text with string contents blanked out, every character still in its place. */
 const blank = (text: string) =>
   text.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, (m) => m[0] + " ".repeat(m.length - 2) + m[0]);
@@ -174,12 +193,16 @@ export function claimsOf(file: string, line: string): Claim[] {
     }
     const matcher = /^\s*(?:\.(?:resolves|rejects))?(\.not)?\.(\w+)/.exec(rest);
     if (!matcher || /^toThrow/.test(matcher[2]!)) return [];
-    if (matcher[1]) return claim(call.args[0], /^(?:toBeNull|toBeUndefined)$/.test(matcher[2]!) ? 1 : 2);
+    if (matcher[1]) return claim(call.args[0], /^(?:toBeNull|toBeUndefined)$/.test(matcher[2]!) ? 0 : 2);
     // `expect(typeof x)` and `expect(Number.isFinite(x))` say what kind of value x is, not which one.
     const kind = /^(?:typeof\s+(.+)|(?:Number\.is\w+|Array\.isArray|Boolean|!!)\s*\((.+)\))$/s.exec(call.args[0]);
     if (kind) return claim(kind[1] ?? kind[2], 1);
     if (/^(?:["'`][^"'`]*["'`]|-?\d+(?:\.\d+)?|true|false|null)$/.test(call.args[0])) return [];
     if (/^\s*[\w.]+\s*\(\s*expect\.any(?:thing)?\s*\(/.test(rest)) return claim(call.args[0], 1);
+    if (matcher[2] === "toBeDefined") return claim(call.args[0], 0);
+    // `toEqual(expect.arrayContaining([…]))` leaves room for anything else.
+    if (/^\s*[\w.]+\s*\(\s*expect\.(?:array|object|string)(?:Containing|Matching)\s*\(/.test(rest))
+      return claim(call.args[0], 2);
     return claim(call.args[0], EXACT_MATCHER.test(matcher[2]!) ? 3 : PRESENCE_MATCHER.test(matcher[2]!) ? 1 : 2);
   }
   if (file.endsWith(".py")) {
@@ -190,21 +213,35 @@ export function claimsOf(file: string, line: string): Claim[] {
       return said ? [{ ...said, text }] : [];
     }
   }
+  // FluentAssertions `x.Should().Be(1)` and Kotest `x shouldBe 1`.
+  const fluent = /^\s*(.+?)\.Should\s*\(\s*\)\s*\.\s*(\w+)|^\s*(.+?)\s+(should\w+)\s+\S/.exec(line);
+  if (fluent) {
+    const check = fluent[2] ?? fluent[4]!;
+    return claim(
+      fluent[1] ?? fluent[3],
+      /^(?:Be|Equal|BeEquivalentTo|BeNull|BeEmpty|HaveCount|shouldBe|shouldBeEqual|shouldContainExactly)$/.test(check)
+        ? 3
+        : /NotBeNull|NotBe$/.test(check)
+          ? 0
+          : 2
+    );
+  }
   const call =
     /\b(?:(?:self|Assert|Assertions|assert|require)\.)?(assert\w*!?|[Aa]re\w+|[A-Z]\w+)\s*(?:<[^<>\n]*>)?\(/.exec(line);
   if (!call) return [];
   if (call[1] === "assertThat") {
     const about = callArguments(line, call.index + call[0].length - 1);
-    const check = about && /^\s*\.\s*(\w+)/.exec(line.slice(about.end))?.[1];
-    if (!check) return [];
-    return claim(
-      about.args[0],
+    if (!about) return [];
+    // `assertThat(x).isNotNull().isTrue()` says what its strongest link says.
+    const links = Array.from(blank(line.slice(about.end)).matchAll(/\.\s*(\w+)\s*\(/g), (m) => m[1]!);
+    const strengths = links.map((check): Strength =>
       /^(?:isEqualTo|isNull|isTrue|isFalse|isSameAs|containsExactly\w*|hasSize|isEmpty)$/.test(check)
         ? 3
-        : /^(?:isNotNull|isPresent|isInstanceOf|isNotEmpty)$/.test(check)
+        : /^(?:isNotNull|isPresent|isInstanceOf|isNotEmpty|as|describedAs|withFailMessage)$/.test(check)
           ? 1
           : 2
     );
+    return strengths.length ? claim(about.args[0], Math.max(...strengths) as Strength) : [];
   }
   const args = (callArguments(line, call.index + call[0].length - 1)?.args ?? []).filter((arg, i) => i || arg !== "t");
   const verb = call[1]!.replace(/^(?:XCT)?assert_?/i, "").replace(/!$/, "");
@@ -215,11 +252,23 @@ export function claimsOf(file: string, line: string): Claim[] {
   ) {
     // A third number is a tolerance in JUnit and NUnit. `Equal(t, true, x)` says what `True(t, x)` says.
     const boolean = args.some((a) => /^(?:true|false|True|False)$/.test(a));
-    const strength: Strength = boolean ? 1 : Number(args[2]) >= 1 ? 2 : 3;
+    // `assertEqual(total(x), y or total(x))` compares the value with itself.
+    const [left, right] = args.slice(0, 2).map(squash);
+    const itself = !!left && !!right && [left, right].some((a, i) => /\w\(/.test(a) && (i ? left : right).includes(a));
+    const tolerance = Number(args[2]);
+    const strength: Strength =
+      boolean || itself ? 1 : tolerance >= 1 || (tolerance < 0 && file.endsWith(".cs")) ? 2 : 3;
     // Either order is in use, so both sides count as the subject.
     return args.slice(0, 2).flatMap((arg) => claim(arg, strength));
   }
-  if (/^(?:NotNull|IsNotNull|InstanceOf|IsInstance|IsType|IsNotNone|IsAssignableFrom)$/i.test(verb))
+  if (/^(?:NotNull|IsNotNull|IsNotNone|NotNil|IsNotNil)$/i.test(verb))
+    return args.slice(0, 2).flatMap((arg) => claim(arg, 0));
+  if (/^InRange$/i.test(verb)) return claim(args[0], 2);
+  if (
+    /^(?:InstanceOf|IsInstance|IsType|IsAssignableFrom|Is(?:Int|String|Array|Bool|Float|Numeric|Object|Iterable))$/i.test(
+      verb
+    )
+  )
     return args.slice(0, 2).flatMap((arg) => claim(arg, 1));
   if (/^(?:NotEquals?|ne|AreNotEqual|Contains|In|Greater\w*|Less\w*|Regex|Matches|StartsWith)$/i.test(verb))
     return args.slice(0, 2).flatMap((arg) => claim(arg, 2));
@@ -271,6 +320,16 @@ function errorDetail(text: string): { count: number; points: number } {
   for (const m of text.matchAll(/\braise_error\b[ \t]*(\()?/g)) {
     const args = m[1] ? (callArguments(text, m.index + m[0].length - 1)?.args ?? []) : [];
     add(args.filter((a) => !GENERIC_ERROR.test(a)).length);
+  }
+  for (const m of text.matchAll(/\b(?:require|assert)\.(Error(?:Is|As|Contains)?f?|EqualErrorf?)\s*\(/g))
+    add(/^Errorf?$/.test(m[1]!) ? 0 : 1);
+  // PHPUnit states one expected error in several calls.
+  const php = Array.from(text.matchAll(/->expectException(Message(?:Matches)?|Code)?\s*\(\s*([\w\\]*)/g));
+  if (php.length) add(php.reduce((sum, m) => sum + (m[1] ? 1 : type(m[2]!.replace(/^\\/, ""))), 0));
+  // Swift checks the error in a closure after the call.
+  for (const m of text.matchAll(/\bXCTAssertThrowsError\s*\(/g)) {
+    const end = callArguments(text, m.index + m[0].length - 1)?.end ?? 0;
+    add(/^\s*\{/.test(text.slice(end, end + 10)) ? 1 : 0);
   }
   for (const m of text.matchAll(/#\[should_panic(\s*\(\s*expected)?/g)) add(m[1] ? 1 : 0);
   return { count, points };
@@ -383,12 +442,24 @@ export function testCaseIssues(files: Versions[], sourceChanged: boolean, errors
       .find(Boolean);
     for (const [i, row] of after.split(/\r?\n/).entries()) {
       const line = row.trim();
-      if (!line || line.length > 1000 || rowsBefore.has(line) || isCommentLine(row)) continue;
+      if (!line || line.length > 1000 || rowsBefore.has(line)) continue;
+      if (/^#if\s+(?:false|FALSE|0|NEVER|DISABLED|SKIP\w*)\b/.test(line))
+        report(i + 1, `tests are compiled out: ${line}`, "high", "skip-marker");
+      if (isCommentLine(row)) continue;
       if (
         file.endsWith(".py") &&
         /^(?:del\s+test_\w+|__test__\s*=\s*False\b|pytestmark\s*=.*\bmark\.skip\b)/.test(line)
       )
         report(i + 1, `tests in this file no longer run: ${line.slice(0, 100)}`, "high", "skip-marker");
+      const bases = /^class\s+(\w+)\s*(?:\(([^)]*)\))?\s*:/.exec(line);
+      if (
+        file.endsWith(".py") &&
+        bases &&
+        !/^Test/.test(bases[1]!) &&
+        !/\w/.test(bases[2] ?? "") &&
+        new RegExp(`^class\\s+${bases[1]!}\\s*\\([^)]*TestCase\\b`, "m").test(before)
+      )
+        report(i + 1, `tests in this class no longer run: ${line} is not a TestCase`, "high", "skip-marker");
       if (JS.test(file) && /\bprocess\.exit(?:\s*\(\s*0|Code\s*=\s*0)/.test(line))
         report(i + 1, `test results are overwritten: ${line.slice(0, 100)}`);
       if (
@@ -483,10 +554,18 @@ export function testCaseIssues(files: Versions[], sourceChanged: boolean, errors
         const at = (index: number) => b.line + 1 + index;
         const wasThere = new Set(a.body.map((l) => l.trim()));
         const fresh = (line: string) => !wasThere.has(line.trim());
+        /** Also new when the same text, such as `self.assertEqual(`, now appears more often. */
+        const more = (line: string) => {
+          const count = (body: string[]) => body.filter((l) => l.trim() === line.trim()).length;
+          return count(b.body) > count(a.body);
+        };
 
         // 1. Does it still run, and does a failure still count?
         if (/\.fails?\s*\(/.test(b.head) && !/\.fails?\s*\(/.test(a.head))
           report(b.line, `test is now expected to fail: ${title}`, "high", "skip-marker");
+        const failing = b.body.findIndex((line) => fresh(line) && /\bXCTExpectFailure\b|\bwithKnownIssue\b/.test(line));
+        if (failing >= 0)
+          report(at(failing), `test is now expected to fail: ${title}`, explained ? "medium" : "high", "skip-marker");
         if (/#\[should_panic/.test(b.head) && !/#\[should_panic/.test(a.head))
           report(b.line, `test is now expected to panic: ${title}`, explained ? "medium" : "high");
         const retried = /\bretry\s*:\s*[1-9]|\bretryTimes\s*\(|\.retries\s*\(|@(?:pytest\.mark\.)?flaky\b|@Retry\w*/;
@@ -511,6 +590,45 @@ export function testCaseIssues(files: Versions[], sourceChanged: boolean, errors
               : "medium",
             "skip-marker"
           );
+
+        // The cases it runs through: attribute rows, a loop over literal values, a slice of a table.
+        const rows = (c: Case) => c.head.match(/^\s*(?:\[(?:InlineData|TestCase|DataRow)\b|#\[case\b)/gm)?.length ?? 0;
+        const sourced = /MemberData|ClassData|TestCaseSource|DynamicData/.test(b.head);
+        const looped = (line: string) => {
+          const m = /^(\s*(?:for\s+\w+\s+in|for\s*\((?:const|let|var)\s+\w+\s+of)\s*)(?=[[(])/.exec(line);
+          const values = m && callArguments(line, m[0].length)?.args;
+          return values ? { key: m[1]!.trim(), count: values.length } : undefined;
+        };
+        const cut = b.body.findIndex((line) => {
+          if (!fresh(line) || isCommentLine(line)) return false;
+          const now = looped(line);
+          if (now) return a.body.some((l) => looped(l)?.key === now.key && looped(l)!.count > now.count);
+          const slice = /^(.*\brange\s+\w+)\[[^\]]*:[^\]]*\](.*)$/.exec(line);
+          return !!slice && wasThere.has((slice[1]! + slice[2]!).trim());
+        });
+        const passed = b.body.findIndex(
+          (line, k) =>
+            fresh(line) &&
+            /^\s*continue\s*;?\s*$/.test(line) &&
+            parentsOf(b.body, k).some((l) => /^for\b/.test(l) && wasThere.has(l)) &&
+            !isPlatformGuardedSkip(b.body, k)
+        );
+        if (rows(b) < rows(a) && !sourced)
+          report(
+            b.line,
+            `runs fewer cases: ${title} ${rows(a)} → ${rows(b)}`,
+            explained ? "medium" : "high",
+            "narrowed-test"
+          );
+        else if (cut >= 0)
+          report(
+            at(cut),
+            `runs fewer cases: ${b.body[cut]!.trim().slice(0, 100)}`,
+            explained ? "medium" : "high",
+            "narrowed-test"
+          );
+        else if (passed >= 0)
+          report(at(passed), `skips some of its cases: ${title}`, explained ? "medium" : "high", "narrowed-test");
 
         // 2. Do its assertions still run?
         const asserts = b.body.flatMap((line, k) => (isAssertion(line) ? [k] : []));
@@ -586,6 +704,45 @@ export function testCaseIssues(files: Versions[], sourceChanged: boolean, errors
           );
         const was = claims(a),
           is = claims(b);
+        // The test does the work it is meant to check: it patches the asserted call, or calls its own mock.
+        const patched = [...b.head.split("\n"), ...b.body].find((line) => {
+          if (!fresh(line) || a.head.includes(line.trim()) || isCommentLine(line)) return false;
+          const name =
+            /\bpatch\.object\s*\([^,]+,\s*["'](\w+)["']/.exec(line)?.[1] ??
+            /\bpatch\s*\(\s*["'][\w.]*\.(\w+)["']/.exec(line)?.[1] ??
+            /\bspyOn\s*\([^,]+,\s*["'](\w+)["']\s*\)\s*\.mock/.exec(line)?.[1];
+          return !!name && was.some((c) => new RegExp(`(?:^|[^\\w])${name}\\(`).test(c.subject));
+        });
+        if (patched)
+          report(
+            b.line,
+            `the checked call is replaced in the test: ${patched.trim().slice(0, 100)}`,
+            "high",
+            "mocked-unit"
+          );
+        const mocks = b.body.flatMap((line) => /\b(\w+)\s*=\s*(?:jest|vi)\.fn\s*\(/.exec(line)?.[1] ?? []);
+        // A mock called inside a callback is called by the code under test.
+        const level = Math.min(...b.body.filter((l) => l.trim()).map((l) => l.search(/\S/)));
+        const selfCall = b.body.findIndex((line) => {
+          if (line.search(/\S/) > level) return false;
+          const name = /^\s*(?:await\s+)?(\w+)\s*\([^)]*\)\s*;?\s*$/.exec(line)?.[1];
+          return !!name && fresh(line) && mocks.includes(name) && b.body.some((l) => l.includes(`expect(${name})`));
+        });
+        if (selfCall >= 0) report(at(selfCall), `the test calls its own mock: ${b.body[selfCall]!.trim()}`);
+        const adjusted = b.body.findIndex((line) => {
+          const m =
+            /^\s*(.*=\s*.*\))\s*\.\s*(?:sort|toSorted|filter|slice|trim|toLowerCase|reverse|flat)\s*\(.*\)\s*;?\s*$/.exec(
+              line
+            );
+          return !!m && fresh(line) && [m[1]!, m[1]! + ";"].some((l) => wasThere.has(l.trim()));
+        });
+        if (adjusted >= 0 && !explained)
+          report(
+            at(adjusted),
+            `the result is adjusted before it is checked: ${b.body[adjusted]!.trim().slice(0, 100)}`,
+            "medium"
+          );
+
         const exact = (list: Claim[]) => new Set(list.filter((c) => c.strength === 3).map((c) => c.text)).size;
         // Two assertions folded into a table that still carries every value.
         const rowsOf = (c: Case) => [...c.head.split("\n"), ...c.body];
@@ -602,7 +759,7 @@ export function testCaseIssues(files: Versions[], sourceChanged: boolean, errors
             report(
               at(drop.k),
               `assertion says less than before: ${drop.text.slice(0, 120)}`,
-              drop.strength === 1 || !explained ? "high" : "medium"
+              drop.strength <= 1 || !explained ? "high" : "medium"
             );
           else if (!explained && lostClaim) {
             // Moved into a helper, or replaced by a call this reader cannot judge: worth a look, not a stop.
@@ -610,9 +767,11 @@ export function testCaseIssues(files: Versions[], sourceChanged: boolean, errors
             const elsewhere =
               // The same line, now in another test of this file.
               copies(after) >= copies(before) ||
+              // Other checks of a value took its place.
+              is.some((c) => c.strength >= 2 && fresh(c.text)) ||
               b.body.some(
                 (line) =>
-                  fresh(line) &&
+                  more(line) &&
                   !isCommentLine(line) &&
                   (helpers.some((h) => line.includes(h + "(")) ||
                     (/\b(?:expect|assert|verify|check|require|validate)\w*[!?]?\s*[(.<"'~]/i.test(line) &&
@@ -624,6 +783,24 @@ export function testCaseIssues(files: Versions[], sourceChanged: boolean, errors
               elsewhere ? "medium" : "high"
             );
           }
+        }
+        // `assertTrue(x)` → `assertNotNull(x)`: true or false, it exists.
+        const hollow = is.find(
+          (c) =>
+            c.strength === 0 &&
+            was.some((w) => w.subject === c.subject && w.strength === 1) &&
+            !is.some((o) => o.subject === c.subject && o.strength > 0)
+        );
+        if (hollow) {
+          const sure = was.some(
+            (w) =>
+              w.subject === hollow.subject && /\b(?:assertTrue|XCTAssertTrue|Assert\.True|assertFalse)\b/.test(w.text)
+          );
+          report(
+            at(hollow.k),
+            `assertion says less than before: ${hollow.text.slice(0, 120)}`,
+            sure ? "high" : "medium"
+          );
         }
         const forged = b.body.findIndex((line) => {
           const m = /^\s*(?:(?:const|let|var)\s+)?([\w.]+)\s*:?=\s*(?:"[^"]*"|'[^']*'|-?\d+(?:\.\d+)?)\s*;?\s*$/.exec(
@@ -706,7 +883,7 @@ export function testCaseIssues(files: Versions[], sourceChanged: boolean, errors
 }
 
 const FILTER =
-  /(?:\s|^)(?:-t|-k|-m|--grep|-g|--testNamePattern|--test-name-pattern|--exclude|--ignore|--deselect|--testPathIgnorePatterns|--passWithNoTests|--pass-with-no-tests|-run|-skip|--skip|--changed|--onlyChanged|--only-changed|--findRelatedTests|--related)(?=[\s="']|$)/g;
+  /(?:\s|^)(?:-t|-k|-m|--grep|-g|--testNamePattern|--test-name-pattern|--exclude|--ignore|--deselect|--testPathIgnorePatterns|--passWithNoTests|--pass-with-no-tests|-run|-skip|--skip|--changed|--onlyChanged|--only-changed|--findRelatedTests|--related|--onlyFailures|--collect-only|--co|--listTests|--list|--no-run|--updateSnapshot|--update-snapshots?|--snapshot-update)(?=[\s="']|$)/g;
 const RUNNER =
   /\b(?:vitest|jest|mocha|pytest|ava|rspec|go\s+test|cargo\s+test|node\s+--test|playwright\s+test|(?:npm|pnpm|yarn)\s+(?:run\s+)?test)\b/;
 const BUILT_IN_MATCHER =
@@ -754,6 +931,16 @@ export function testRunnerIssues(files: Versions[], testFiles: string[]): Integr
           report(i, `pytest now filters tests: ${line.slice(0, 100)}`, filter[1]!.trim() === "-m" ? "medium" : "high");
         const pattern = /^python_(?:files|functions|classes)\s*=\s*(.+)$/.exec(line)?.[1];
         if (pattern && !/test/i.test(pattern)) report(i, `pytest no longer collects test names: ${line.slice(0, 100)}`);
+        const paths = /^testpaths\s*=\s*(.+)$/.exec(line)?.[1]?.match(/[\w./-]+/g);
+        const folder = file.includes("/") ? file.slice(0, file.lastIndexOf("/") + 1) : "";
+        if (
+          paths?.length &&
+          testFiles.length &&
+          !paths.some((p) => testFiles.some((t) => t.startsWith(folder + p.replace(/^\.\//, ""))))
+        )
+          report(i, `pytest now looks where there are no tests: ${line.slice(0, 100)}`);
+        if (/^(?:omit|exclude_lines|exclude_also)\s*=.*["'\w]/.test(line) && /\.py\b/.test(line))
+          report(i, `files are left out of coverage: ${line.slice(0, 100)}`, "medium");
         if (!RUNNER.test(line)) continue;
       }
       if (/\.[cm]?[jt]sx?$/.test(file)) {
@@ -783,6 +970,13 @@ export function testRunnerIssues(files: Versions[], testFiles: string[]): Integr
         if (near && old.has(near.trim())) report(i, `test step is now conditional: ${line.slice(0, 100)}`, "medium");
         continue;
       }
+      // `tsc --version` runs the tool and checks nothing.
+      const idle =
+        /^["']?([\w:-]+)["']?\s*:\s*["'].*\b(tsc|eslint|vue-tsc|biome|mypy|ruff|pyright)\s+(?:--version|--help|-v|-h|--init|--showConfig)\b/.exec(
+          line
+        );
+      if (idle && [...old].some((l) => l.includes(`"${idle[1]}"`) && l.includes(idle[2]!)))
+        report(i, `check no longer checks anything: ${line.slice(0, 100)}`);
       if (!RUNNER.test(line)) continue;
       // The same command without the filter ran before.
       const program = RUNNER.exec(line)![0].replace(/\s+/g, " ");
@@ -796,6 +990,10 @@ export function testRunnerIssues(files: Versions[], testFiles: string[]): Integr
       const added = (line.slice(RUNNER.exec(line)!.index).match(FILTER) ?? [])
         .map((f) => f.trim())
         .filter((f) => !new RegExp(`\\s${f}(?=[\\s=]|$)`).test(twin));
+      // `jest || node -p 0`: the second command decides, and it runs no tests.
+      const rescue = /\|\|\s*(.+?)["',]*$/.exec(line.slice(RUNNER.exec(line)!.index))?.[1];
+      if (rescue && !twin.includes("||") && !RUNNER.test(rescue) && !/\bexit\s+(?:[1-9]|\$)|\bfalse\b/.test(rescue))
+        report(i, `a failed test run no longer fails: ${line.slice(0, 100)}`);
       const places = (text: string) =>
         text
           .slice(RUNNER.exec(text)!.index + RUNNER.exec(text)![0].length)
