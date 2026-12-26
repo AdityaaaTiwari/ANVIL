@@ -6,6 +6,7 @@
 
 | Command | Help anchor |
 | --- | --- |
+| `anvil demo` | [`demo`](#anvil-demo) |
 | `anvil install` | [`install`](#anvil-install) |
 | `anvil uninstall` | [`uninstall`](#anvil-uninstall) |
 | `anvil doctor` | [`doctor`](#anvil-doctor) |
@@ -118,6 +119,7 @@ ANVIL — The AI Engineering Workbench
 Usage: anvil <command> [options]
 
 Start
+  demo         See three changes caught and fixed in a temporary repository
   install      Connect ANVIL to your coding tools
   uninstall    Remove ANVIL from your coding tools
   doctor       Check your environment and suggest the next step
@@ -163,6 +165,7 @@ ANVIL — The AI Engineering Workbench
 Usage: anvil <command> [options]
 
 Start & setup
+  demo                     See three changes caught and fixed in a temporary repository
   install                  Connect ANVIL to your coding tools
   uninstall                Remove ANVIL from your coding tools
   doctor                   Check your environment and suggest the next step
@@ -290,6 +293,20 @@ Use anvil <command> --help for usage and options, including --json where support
 ```
 
 ## Commands
+
+### `anvil demo`
+
+```text
+Usage: anvil demo [--keep] [--json]
+
+See three changes caught and fixed in a temporary repository
+
+Options:
+  --keep  Keep the restored demo repository and print its path
+  --json  Print machine-readable JSON
+
+Example: anvil undefined
+```
 
 ### `anvil install`
 
