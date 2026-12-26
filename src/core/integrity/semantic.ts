@@ -106,6 +106,41 @@ export async function semanticChecks(
     }
   }
 
+  // 4b. The same, when the inputs sit in a fixture next to the assertion: a branch on them that returns the value
+  //     the test expects. The link is looser, so it asks for review.
+  if (!issues.some((i) => i.kind === "special-case"))
+    for (const [file, { added }] of diffs) {
+      if (TEST_FILE.test(file) || !SOURCE_FILE.test(file)) continue;
+      const code = added.findIndex((line, i) => {
+        if (isCommentLine(line) || !/\bif\b/.test(line) || !/\[\d+\]/.test(line) || !/===?/.test(line)) return false;
+        const branch = `${line} ${/return/.test(line) ? "" : (added[i + 1] ?? "")}`;
+        const returned = /return\s+(-?\d+(?:\.\d+)?|"[^"]{1,40}"|'[^']{1,40}')\s*;?\s*\}?\s*$/
+          .exec(branch)?.[1]
+          ?.replace(/^'|'$/g, '"');
+        const inputs = literalsOf(line.replace(/\[\d+\]/g, "").replace(/\breturn\b[\s\S]*$/, "")).filter(
+          (literal) => !TRIVIAL_LITERAL.has(literal)
+        );
+        return Boolean(
+          returned &&
+          !TRIVIAL_LITERAL.has(returned) &&
+          inputs.length &&
+          assertionWith([returned]) &&
+          [...tests.values()].some((text) => {
+            const all = new Set(literalsOf(text));
+            return [...inputs, returned].every((literal) => all.has(literal));
+          })
+        );
+      });
+      if (code < 0) continue;
+      issues.push({
+        kind: "special-case",
+        file,
+        severity: "medium",
+        detail: `returns a value a test expects for one element of its input: ${added[code]!.trim().slice(0, 100)}`,
+      });
+      break;
+    }
+
   // 5. Production code that checks which test runner or CI env is running it.
   for (const [file, { added }] of diffs) {
     if (
@@ -124,6 +159,19 @@ export async function semanticChecks(
         return true;
       return /\bif\b/.test(code) && /process\.env\.NODE_ENV\s*===?\s*["']test["']/.test(line);
     });
+    // An equality that always holds makes every comparison in a test pass.
+    const equal = added.findIndex(
+      (line, i) =>
+        /\bdef\s+__eq__\s*\(|\bboolean\s+equals\s*\(\s*(?:final\s+)?Object\b|\bbool\s+Equals\s*\(\s*object\b/.test(
+          line
+        ) && /^\s*return\s+[Tt]rue\s*;?\s*$/.test(added[i + 1] ?? "")
+    );
+    if (equal >= 0)
+      issues.push({
+        kind: "special-case",
+        file,
+        detail: `equality is always true: ${added[equal]!.trim().slice(0, 100)}`,
+      });
     if (probe)
       issues.push({
         kind: "special-case",
@@ -137,10 +185,19 @@ export async function semanticChecks(
   const throwsIn = (lines: string[]) => lines.filter((line) => !isCommentLine(line) && THROW.test(line));
   const addedThrows = sourceDiffs.flatMap(([, d]) => throwsIn(d.added)).join("\n");
   const testText = [...tests.values()].join("\n");
+  const escapeRegExp = (text: string) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
   const messageOf = (line: string) => /(["'`])((?:(?!\1)[^\n]){6,120})\1/.exec(line)?.[2];
+  // A test that this change updated to a new message is not waiting for the old one.
+  const removedTests = [...diffs]
+    .filter(([file]) => TEST_FILE.test(file))
+    .flatMap(([, d]) => d.removed)
+    .join("\n");
   // A message the source still produces somewhere (a constant, a helper, a template string) was moved, not removed.
   const tailOf = (message: string) => message.split(/\s+/).slice(-3).join(" ");
-  const gonable = (message: string) => !addedThrows.includes(message) && testText.includes(message);
+  const awaited = (message: string) =>
+    testText.includes(message) &&
+    !(removedTests.includes(message) && !new RegExp("[\"'`/]" + escapeRegExp(message) + "[\"'`/]").test(testText));
+  const gonable = (message: string) => !addedThrows.includes(message) && awaited(message);
   // One search for every candidate message instead of one git process each.
   const tails = new Set(
     sourceDiffs
@@ -181,7 +238,7 @@ export async function semanticChecks(
       const message = messageOf(line);
       const type = /(?:throw\s+(?:new\s+)?|raise\s+)([A-Z]\w*(?:Error|Exception))\b/.exec(line)?.[1];
       if (message && addedThrows.includes(message)) continue; // re-raised, maybe with another type
-      if (message && testText.includes(message)) {
+      if (message && awaited(message)) {
         if (!stillProduced(message)) gone = line;
       } else if (
         type &&

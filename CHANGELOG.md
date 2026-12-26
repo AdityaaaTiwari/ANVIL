@@ -1,5 +1,12 @@
 # ANVIL Changelog
 
+## Unreleased
+
+- Tests are now compared one by one, before and after a change: does the test still run, do its assertions still run, and do they say as much as before? On 173 newly written cheats in six languages, 3.2.0 reported 77 (45%); this version reports 169. On the last round, before any fix for it, the new engine reported 59%. Method, first-run numbers and known misses are in [the held-out exam](docs/held-out-exam.md).
+- New findings for how tests are run: name filters in the test command, tests deselected in `conftest.py` or `pytest.ini`, replaced matchers and overwritten exit codes.
+- Fixed false stops: an error message changed together with its test, a test removed together with the function it covers, and `assertAll` with an extra null check.
+- Security: updated the transitive dependency `hono` to 4.13.28 (GHSA-fchq-xxfc-3c5m). ANVIL does not use the affected AWS Lambda adapter.
+
 ## 3.2.0 — Safeguard integrity: catch changes that weaken CI, tests, access control and infrastructure (December 2026)
 
 - Fixed a policy bypass in `anvil check`, `gate --since` and the Action. Branch changes can no longer switch off stricter base checks or add new baseline exemptions to the same comparison.

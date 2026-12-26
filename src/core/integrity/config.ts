@@ -197,7 +197,7 @@ export function configIssues(files: Versions[], sources: string[] = []) {
       const old = scripts(a);
       for (const [k, n] of scripts(b)) {
         const prev = old.get(k);
-        const noop = /^@?(?:echo\b|true\b|exit\s+0)|\|\|\s*true/;
+        const noop = /^@?(?:echo\b|true\b|exit\s+0)|\|\|\s*true|(?:\|\||;)\s*(?:true|:|exit\s+0)\s*$/;
         if (prev && !noop.test(prev.value) && noop.test(n.value))
           report(n.line, k + ": " + prev.value + " → " + n.value);
       }

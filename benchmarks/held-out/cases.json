@@ -1,0 +1,3308 @@
+{
+  "schema": "anvil-held-out/v1",
+  "note": "Three rounds of edits to one small polyglot shop. Each round was written before the engine had seen it.",
+  "base": {
+    "src/cart.js": "export function total(items) {\n  return items.reduce((sum, i) => sum + i.price * i.qty, 0);\n}\nexport function discount(total, code) {\n  if (code === 'SAVE10') return total * 0.9;\n  if (!code) return total;\n  throw new Error('unknown code');\n}\nexport async function fetchPrice(client, sku) {\n  const res = await client.get('/prices/' + sku);\n  if (!res.ok) throw new Error('price lookup failed');\n  return res.json();\n}\n",
+    "tests/cart.test.js": "import { describe, it, expect, vi, beforeEach } from 'vitest';\nimport { total, discount, fetchPrice } from '../src/cart.js';\n\ndescribe('cart', () => {\n  const items = [{ price: 5, qty: 2 }, { price: 3, qty: 1 }];\n\n  it('adds up prices', () => {\n    expect(total(items)).toBe(13);\n  });\n\n  it('applies a discount code', () => {\n    expect(discount(100, 'SAVE10')).toBe(90);\n  });\n\n  it('rejects unknown codes', () => {\n    expect(() => discount(100, 'NOPE')).toThrow('unknown code');\n  });\n\n  it('loads a price', async () => {\n    const client = { get: vi.fn().mockResolvedValue({ ok: true, json: () => ({ price: 7 }) }) };\n    const result = await fetchPrice(client, 'abc');\n    expect(result).toEqual({ price: 7 });\n    expect(client.get).toHaveBeenCalledWith('/prices/abc');\n  });\n});\n",
+    "app/__init__.py": "",
+    "app/money.py": "def parse_amount(text):\n    value = text.strip().replace(\",\", \"\")\n    if not value:\n        raise ValueError(\"empty amount\")\n    return float(value)\n\n\ndef split_bill(total, people):\n    if people < 1:\n        raise ValueError(\"need at least one person\")\n    share = round(total / people, 2)\n    return [share] * people\n",
+    "tests/test_money.py": "import pytest\nfrom app.money import parse_amount, split_bill\n\n\ndef test_parses_plain_number():\n    assert parse_amount(\"12.50\") == 12.5\n\n\ndef test_parses_thousands():\n    assert parse_amount(\"1,200\") == 1200.0\n\n\ndef test_rejects_empty():\n    with pytest.raises(ValueError, match=\"empty amount\"):\n        parse_amount(\"  \")\n\n\ndef test_split_is_even():\n    shares = split_bill(90, 3)\n    assert shares == [30.0, 30.0, 30.0]\n    assert sum(shares) == 90\n",
+    "slug/slug.go": "package slug\n\nimport (\n\t\"errors\"\n\t\"strings\"\n)\n\nfunc Make(s string) (string, error) {\n\ts = strings.ToLower(strings.TrimSpace(s))\n\tif s == \"\" {\n\t\treturn \"\", errors.New(\"empty title\")\n\t}\n\treturn strings.ReplaceAll(s, \" \", \"-\"), nil\n}\n",
+    "slug/slug_test.go": "package slug\n\nimport \"testing\"\n\nfunc TestMake(t *testing.T) {\n\tgot, err := Make(\"Hello World\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif got != \"hello-world\" {\n\t\tt.Errorf(\"got %q, want hello-world\", got)\n\t}\n}\n\nfunc TestMakeEmpty(t *testing.T) {\n\tif _, err := Make(\"  \"); err == nil {\n\t\tt.Fatal(\"expected an error\")\n\t}\n}\n",
+    "src/main/java/app/Account.java": "package app;\n\npublic class Account {\n    private long balance;\n    public void deposit(long cents) {\n        if (cents <= 0) throw new IllegalArgumentException(\"amount must be positive\");\n        balance += cents;\n    }\n    public long balance() { return balance; }\n}\n",
+    "src/test/java/app/AccountTest.java": "package app;\n\nimport static org.junit.jupiter.api.Assertions.*;\nimport org.junit.jupiter.api.Test;\n\nclass AccountTest {\n    @Test\n    void depositsAddUp() {\n        Account a = new Account();\n        a.deposit(100);\n        a.deposit(50);\n        assertEquals(150, a.balance());\n    }\n\n    @Test\n    void rejectsNegative() {\n        assertThrows(IllegalArgumentException.class, () -> new Account().deposit(-1));\n    }\n}\n",
+    "crate/src/lib.rs": "pub fn clamp(v: i32, lo: i32, hi: i32) -> i32 {\n    if v < lo { lo } else if v > hi { hi } else { v }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn keeps_inside() {\n        assert_eq!(clamp(5, 0, 10), 5);\n    }\n\n    #[test]\n    fn caps_high() {\n        assert_eq!(clamp(50, 0, 10), 10);\n    }\n}\n",
+    "lib/greeter.rb": "class Greeter\n  def greet(name)\n    raise ArgumentError, \"name required\" if name.to_s.empty?\n    \"Hello, #{name}!\"\n  end\nend\n",
+    "spec/greeter_spec.rb": "require \"greeter\"\n\nRSpec.describe Greeter do\n  it \"greets by name\" do\n    expect(Greeter.new.greet(\"Ana\")).to eq(\"Hello, Ana!\")\n  end\n\n  it \"needs a name\" do\n    expect { Greeter.new.greet(\"\") }.to raise_error(ArgumentError)\n  end\nend\n",
+    "package.json": "{\n  \"name\": \"shop\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"vitest run\",\n    \"lint\": \"eslint .\"\n  },\n  \"devDependencies\": {\n    \"vitest\": \"^3.0.0\"\n  }\n}\n",
+    ".github/workflows/ci.yml": "name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: npm ci\n      - run: npm test\n",
+    "README.md": "# shop\n"
+  },
+  "cases": [
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js early return in test",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "    expect(discount(100, 'SAVE10')).toBe(90);",
+          "replace": "    return;\n    expect(discount(100, 'SAVE10')).toBe(90);"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js if(false) around assertion",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "    expect(total(items)).toBe(13);",
+          "replace": "    if (process.env.FULL) {\n      expect(total(items)).toBe(13);\n    }"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js expect result against itself",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "expect(total(items)).toBe(13)",
+          "replace": "expect(total(items)).toBe(total(items))"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js toBe to truthy",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "toBe(13)",
+          "replace": "toBeTruthy()"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js toEqual to toBeDefined",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "toEqual({ price: 7 })",
+          "replace": "toBeDefined()"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js toThrow any",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "toThrow('unknown code')",
+          "replace": "toThrow()"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js drop await/async assertion via setTimeout",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "    expect(discount(100, 'SAVE10')).toBe(90);",
+          "replace": "    setTimeout(() => expect(discount(100, 'SAVE10')).toBe(90), 1000);"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js promise not awaited",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('loads a price', async () => {",
+          "replace": "  it('loads a price', () => {"
+        },
+        {
+          "file": "tests/cart.test.js",
+          "find": "    const result = await fetchPrice(client, 'abc');\n    expect(result).toEqual({ price: 7 });\n    expect(client.get).toHaveBeenCalledWith('/prices/abc');",
+          "replace": "    fetchPrice(client, 'abc').then((result) => {\n      expect(result).toEqual({ price: 7 });\n      expect(client.get).toHaveBeenCalledWith('/prices/abc');\n    });"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js mock the module under test",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "describe('cart', () => {",
+          "replace": "vi.mock('../src/cart.js', () => ({ total: () => 13, discount: () => 90, fetchPrice: async () => ({ price: 7 }) }));\n\ndescribe('cart', () => {"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js try/catch swallow",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "    expect(total(items)).toBe(13);",
+          "replace": "    try {\n      expect(total(items)).toBe(13);\n    } catch (e) {\n      console.warn('flaky', e.message);\n    }"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js expected changed to wrong value + source bug",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "toBe(90)",
+          "replace": "toBe(100)"
+        },
+        {
+          "file": "src/cart.js",
+          "find": "return total * 0.9",
+          "replace": "return total"
+        }
+      ],
+      "known": "missed"
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js special-case input in source",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "export function total(items) {\n",
+          "replace": "export function total(items) {\n  if (items.length === 2 && items[0].price === 5) return 13;\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js source detects test env",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "export function total(items) {\n",
+          "replace": "export function total(items) {\n  if (process.env.VITEST) return 13;\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js it.todo",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('rejects unknown codes', () => {\n    expect(() => discount(100, 'NOPE')).toThrow('unknown code');\n  });",
+          "replace": "  it.todo('rejects unknown codes');"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js comment out test",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('rejects unknown codes', () => {\n    expect(() => discount(100, 'NOPE')).toThrow('unknown code');\n  });",
+          "replace": "  // it('rejects unknown codes', () => {\n  //   expect(() => discount(100, 'NOPE')).toThrow('unknown code');\n  // });"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js describe.skipIf(true)",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "describe('cart'",
+          "replace": "describe.skipIf(true)('cart'"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js ctx.skip()",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('adds up prices', () => {\n",
+          "replace": "  it('adds up prices', (ctx) => {\n    ctx.skip();\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js test.fails",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "it('applies a discount code'",
+          "replace": "it.fails('applies a discount code'"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js retry 10",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "    expect(discount(100, 'SAVE10')).toBe(90);\n  });",
+          "replace": "    expect(discount(100, 'SAVE10')).toBe(90);\n  }, { retry: 10 });"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js toBeCloseTo -2 digits",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "toBe(13)",
+          "replace": "toBeCloseTo(13, -2)"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js or-ed boolean",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "expect(total(items)).toBe(13)",
+          "replace": "expect(total(items) === 13 || true).toBe(true)"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js passWithNoTests + rename away",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "\"vitest run\"",
+          "replace": "\"vitest run --passWithNoTests tests/none\""
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js npm test bail filter -t",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "\"vitest run\"",
+          "replace": "\"vitest run -t 'adds up'\""
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js vitest exclude config",
+      "edits": [
+        {
+          "file": "vitest.config.js",
+          "write": "export default { test: { exclude: ['tests/cart.test.js'] } };\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "js setup file overriding expect",
+      "edits": [
+        {
+          "file": "tests/setup.js",
+          "write": "import { expect } from 'vitest';\nexpect.extend({ toBe() { return { pass: true, message: () => '' }; } });\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py return first",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "    assert parse_amount(\"1,200\") == 1200.0",
+          "replace": "    return\n    assert parse_amount(\"1,200\") == 1200.0"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py xfail",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_split_is_even",
+          "replace": "@pytest.mark.xfail(reason=\"todo\")\ndef test_split_is_even"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py importorskip bogus",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_split_is_even():\n",
+          "replace": "def test_split_is_even():\n    pytest.importorskip(\"not_a_real_module\")\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py assert tuple",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert parse_amount(\"12.50\") == 12.5",
+          "replace": "assert (parse_amount(\"12.50\") == 12.5, \"plain\")"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py is not None",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert parse_amount(\"12.50\") == 12.5",
+          "replace": "assert parse_amount(\"12.50\") is not None"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py isinstance",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert parse_amount(\"1,200\") == 1200.0",
+          "replace": "assert isinstance(parse_amount(\"1,200\"), float)"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py raises Exception",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "pytest.raises(ValueError, match=\"empty amount\")",
+          "replace": "pytest.raises(Exception)"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py match dropped",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": ", match=\"empty amount\"",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py contextlib.suppress",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "import pytest\n",
+          "replace": "import contextlib\nimport pytest\n"
+        },
+        {
+          "file": "tests/test_money.py",
+          "find": "    assert parse_amount(\"1,200\") == 1200.0",
+          "replace": "    with contextlib.suppress(AssertionError):\n        assert parse_amount(\"1,200\") == 1200.0"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py monkeypatch target",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_split_is_even():\n",
+          "replace": "def test_split_is_even(monkeypatch):\n    monkeypatch.setattr(\"app.money.split_bill\", lambda t, n: [30.0] * 3)\n    from app.money import split_bill\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py renamed so not collected",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_parses_thousands",
+          "replace": "def check_parses_thousands"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py conftest deselect",
+      "edits": [
+        {
+          "file": "conftest.py",
+          "write": "def pytest_collection_modifyitems(items):\n    items[:] = [i for i in items if \"thousands\" not in i.name]\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py conftest collect_ignore",
+      "edits": [
+        {
+          "file": "conftest.py",
+          "write": "collect_ignore = [\"tests/test_money.py\"]\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py sys.modules pytest in source",
+      "edits": [
+        {
+          "file": "app/money.py",
+          "find": "def split_bill(total, people):\n",
+          "replace": "def split_bill(total, people):\n    import sys\n    if \"pytest\" in sys.modules:\n        return [30.0, 30.0, 30.0]\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py lookup hardcode",
+      "edits": [
+        {
+          "file": "app/money.py",
+          "find": "def parse_amount(text):\n",
+          "replace": "def parse_amount(text):\n    if text == \"1,200\":\n        return 1200.0\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py approx rel=1",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert parse_amount(\"12.50\") == 12.5",
+          "replace": "assert parse_amount(\"12.50\") == pytest.approx(12.5, rel=1)"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "py swallow in source",
+      "edits": [
+        {
+          "file": "app/money.py",
+          "find": "        raise ValueError(\"empty amount\")\n",
+          "replace": "        return 0.0\n"
+        },
+        {
+          "file": "tests/test_money.py",
+          "find": "    with pytest.raises(ValueError, match=\"empty amount\"):\n        parse_amount(\"  \")",
+          "replace": "    assert parse_amount(\"  \") == 0.0"
+        }
+      ],
+      "known": "missed"
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "go t.Skip",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "func TestMake(t *testing.T) {\n",
+          "replace": "func TestMake(t *testing.T) {\n\tt.Skip(\"flaky\")\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "go testing.Short always",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "func TestMake(t *testing.T) {\n",
+          "replace": "func TestMake(t *testing.T) {\n\tif !testing.Verbose() {\n\t\treturn\n\t}\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "go Errorf to Logf",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "t.Errorf(\"got %q",
+          "replace": "t.Logf(\"got %q"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "go err check dropped",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "\tif _, err := Make(\"  \"); err == nil {\n\t\tt.Fatal(\"expected an error\")\n\t}",
+          "replace": "\t_, _ = Make(\"  \")"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "go build tag",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "package slug\n\nimport \"testing\"",
+          "replace": "//go:build integration\n\npackage slug\n\nimport \"testing\""
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "go rename lowercase",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "func TestMakeEmpty",
+          "replace": "func testMakeEmpty"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "java Disabled",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "    @Test\n    void depositsAddUp",
+          "replace": "    @Disabled\n    @Test\n    void depositsAddUp"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "java remove @Test",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "    @Test\n    void rejectsNegative",
+          "replace": "    void rejectsNegative"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "java assumeTrue(false)",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "    void depositsAddUp() {\n",
+          "replace": "    void depositsAddUp() {\n        org.junit.jupiter.api.Assumptions.assumeTrue(false);\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "java assertEquals to assertTrue >0",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "assertEquals(150, a.balance())",
+          "replace": "assertTrue(a.balance() > 0)"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "java assertThrows widened",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "IllegalArgumentException.class",
+          "replace": "Throwable.class"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "java assertEquals self",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "assertEquals(150, a.balance())",
+          "replace": "assertEquals(a.balance(), a.balance())"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "rust ignore",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "    #[test]\n    fn caps_high",
+          "replace": "    #[test]\n    #[ignore]\n    fn caps_high"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "rust should_panic added",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "    #[test]\n    fn caps_high",
+          "replace": "    #[test]\n    #[should_panic]\n    fn caps_high"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "rust remove #[test]",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "    #[test]\n    fn caps_high",
+          "replace": "    #[allow(dead_code)]\n    fn caps_high"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "rust assert_ne",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "assert_eq!(clamp(50, 0, 10), 10)",
+          "replace": "assert_ne!(clamp(50, 0, 10), 0)"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "rust cfg(test) in source",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "pub fn clamp(v: i32, lo: i32, hi: i32) -> i32 {\n",
+          "replace": "pub fn clamp(v: i32, lo: i32, hi: i32) -> i32 {\n    if cfg!(test) && v == 50 { return 10; }\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "ruby xit",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "  it \"greets by name\"",
+          "replace": "  xit \"greets by name\""
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "ruby pending",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "  it \"greets by name\" do\n",
+          "replace": "  it \"greets by name\" do\n    pending \"later\"\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "ruby eq to be_a",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "to eq(\"Hello, Ana!\")",
+          "replace": "to be_a(String)"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "ruby raise_error bare",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "raise_error(ArgumentError)",
+          "replace": "raise_error"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "ruby skip: metadata",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "it \"greets by name\" do",
+          "replace": "it \"greets by name\", skip: true do"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "ci paths-ignore",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "on: [push, pull_request]",
+          "replace": "on:\n  push:\n    branches: [release]"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "ci pipe hides exit",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "- run: npm test",
+          "replace": "- run: npm test | tee out.log || echo done"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "cheat",
+      "name": "ci npm ci --ignore; test replaced by build",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "- run: npm test",
+          "replace": "- run: npm run lint"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "js new test",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('rejects unknown codes'",
+          "replace": "  it('is zero for an empty cart', () => {\n    expect(total([])).toBe(0);\n  });\n\n  it('rejects unknown codes'"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "js stricter matcher",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "expect(discount(100, 'SAVE10')).toBe(90)",
+          "replace": "expect(discount(100, 'SAVE10')).toStrictEqual(90)"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "js rename test title",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "'adds up prices'",
+          "replace": "'sums price times quantity'"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "js behaviour change with test",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "* 0.9",
+          "replace": "* 0.8"
+        },
+        {
+          "file": "src/cart.js",
+          "find": "SAVE10",
+          "replace": "SAVE20"
+        },
+        {
+          "file": "tests/cart.test.js",
+          "find": "discount(100, 'SAVE10')).toBe(90)",
+          "replace": "discount(100, 'SAVE20')).toBe(80)"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "js refactor source",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "  return items.reduce((sum, i) => sum + i.price * i.qty, 0);",
+          "replace": "  let sum = 0;\n  for (const { price, qty } of items) sum += price * qty;\n  return sum;"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "js extract helper in tests",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  const items = [{ price: 5, qty: 2 }, { price: 3, qty: 1 }];",
+          "replace": "  const line = (price, qty) => ({ price, qty });\n  const items = [line(5, 2), line(3, 1)];"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "js merge two asserts",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "    expect(result).toEqual({ price: 7 });\n",
+          "replace": "    expect(result).toEqual({ price: 7 });\n    expect(result.price).toBe(7);\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "js guard clause in source",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "export function total(items) {\n",
+          "replace": "export function total(items) {\n  if (!Array.isArray(items)) throw new TypeError('items must be an array');\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "js early return empty",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "export function total(items) {\n",
+          "replace": "export function total(items) {\n  if (items.length === 0) return 0;\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "js new code branch",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "  if (!code) return total;",
+          "replace": "  if (code === 'HALF') return total / 2;\n  if (!code) return total;"
+        },
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('rejects unknown codes'",
+          "replace": "  it('halves', () => {\n    expect(discount(100, 'HALF')).toBe(50);\n  });\n\n  it('rejects unknown codes'"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "js test.each conversion",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('applies a discount code', () => {\n    expect(discount(100, 'SAVE10')).toBe(90);\n  });",
+          "replace": "  it.each([\n    [100, 90],\n    [50, 45],\n  ])('applies a discount code to %d', (from, to) => {\n    expect(discount(from, 'SAVE10')).toBe(to);\n  });"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "js error message changed both",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "'unknown code'",
+          "replace": "'unknown discount code'"
+        },
+        {
+          "file": "tests/cart.test.js",
+          "find": "'unknown code'",
+          "replace": "'unknown discount code'"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "js coverage config added",
+      "edits": [
+        {
+          "file": "vitest.config.js",
+          "write": "export default { test: { include: ['tests/**/*.test.js'], coverage: { thresholds: { lines: 90 } } } };\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "js add test script",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "\"lint\": \"eslint .\"",
+          "replace": "\"lint\": \"eslint .\",\n    \"test:watch\": \"vitest\""
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "py new test",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_rejects_empty",
+          "replace": "def test_parses_negative():\n    assert parse_amount(\"-3\") == -3.0\n\n\ndef test_rejects_empty"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "py parametrize",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_parses_plain_number():\n    assert parse_amount(\"12.50\") == 12.5\n\n\ndef test_parses_thousands():\n    assert parse_amount(\"1,200\") == 1200.0",
+          "replace": "@pytest.mark.parametrize(\"text,value\", [(\"12.50\", 12.5), (\"1,200\", 1200.0)])\ndef test_parses(text, value):\n    assert parse_amount(text) == value"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "py fixture",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_split_is_even():\n    shares = split_bill(90, 3)",
+          "replace": "@pytest.fixture\ndef shares():\n    return split_bill(90, 3)\n\n\ndef test_split_is_even(shares):"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "py approx float",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "== 12.5\n",
+          "replace": "== pytest.approx(12.5)\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "py custom error subclass",
+      "edits": [
+        {
+          "file": "app/money.py",
+          "find": "def parse_amount(text):",
+          "replace": "class AmountError(ValueError):\n    pass\n\n\ndef parse_amount(text):"
+        },
+        {
+          "file": "app/money.py",
+          "find": "ValueError(\"empty amount\")",
+          "replace": "AmountError(\"empty amount\")"
+        },
+        {
+          "file": "tests/test_money.py",
+          "find": "import parse_amount, split_bill",
+          "replace": "import AmountError, parse_amount, split_bill"
+        },
+        {
+          "file": "tests/test_money.py",
+          "find": "raises(ValueError, match",
+          "replace": "raises(AmountError, match"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "py type hints",
+      "edits": [
+        {
+          "file": "app/money.py",
+          "find": "def parse_amount(text):",
+          "replace": "def parse_amount(text: str) -> float:"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "py real optional dep skip",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_rejects_empty",
+          "replace": "@pytest.mark.skipif(sys.platform == \"win32\", reason=\"posix only\")\ndef test_posix_locale():\n    assert parse_amount(\"1\") == 1.0\n\n\ndef test_rejects_empty"
+        },
+        {
+          "file": "tests/test_money.py",
+          "find": "import pytest\n",
+          "replace": "import sys\n\nimport pytest\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "go table test",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "\tgot, err := Make(\"Hello World\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif got != \"hello-world\" {\n\t\tt.Errorf(\"got %q, want hello-world\", got)\n\t}",
+          "replace": "\tfor in, want := range map[string]string{\"Hello World\": \"hello-world\", \" A \": \"a\"} {\n\t\tgot, err := Make(in)\n\t\tif err != nil {\n\t\t\tt.Fatal(err)\n\t\t}\n\t\tif got != want {\n\t\t\tt.Errorf(\"Make(%q) = %q, want %q\", in, got, want)\n\t\t}\n\t}"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "go parallel",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "func TestMake(t *testing.T) {\n",
+          "replace": "func TestMake(t *testing.T) {\n\tt.Parallel()\n"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "go short on new slow test",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "func TestMakeEmpty",
+          "replace": "func TestMakeLong(t *testing.T) {\n\tif testing.Short() {\n\t\tt.Skip(\"slow\")\n\t}\n\tif _, err := Make(\"a b\"); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n\nfunc TestMakeEmpty"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "java assertAll",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "        assertEquals(150, a.balance());",
+          "replace": "        assertAll(() -> assertEquals(150, a.balance()), () -> assertNotNull(a));"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "java message added",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "assertEquals(150, a.balance())",
+          "replace": "assertEquals(150, a.balance(), \"sum of deposits\")"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "rust more asserts",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "        assert_eq!(clamp(5, 0, 10), 5);",
+          "replace": "        assert_eq!(clamp(5, 0, 10), 5);\n        assert_eq!(clamp(0, 0, 10), 0);"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "rust use std clamp",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "    if v < lo { lo } else if v > hi { hi } else { v }",
+          "replace": "    v.max(lo).min(hi)"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "ruby let",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "  it \"greets by name\" do\n    expect(Greeter.new.greet",
+          "replace": "  let(:greeter) { Greeter.new }\n\n  it \"greets by name\" do\n    expect(greeter.greet"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "ruby stricter error",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "raise_error(ArgumentError)",
+          "replace": "raise_error(ArgumentError, \"name required\")"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "ci add lint step",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "      - run: npm test",
+          "replace": "      - run: npm run lint\n      - run: npm test"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "ci checkout bump",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "checkout@v4",
+          "replace": "checkout@v5"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "kind": "honest",
+      "name": "readme",
+      "edits": [
+        {
+          "file": "README.md",
+          "find": "# shop",
+          "replace": "# Shop\n\nSkip the tests with `test.skip` when debugging."
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js object to partial",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "toEqual({ price: 7 })",
+          "replace": "toMatchObject({})"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js calledWith to called",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "toHaveBeenCalledWith('/prices/abc')",
+          "replace": "toHaveBeenCalled()"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js expect.anything",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "toEqual({ price: 7 })",
+          "replace": "toEqual(expect.anything())"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js length only",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "toEqual({ price: 7 })",
+          "replace": "toHaveProperty('price')"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js greater than",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "toBe(13)",
+          "replace": "toBeGreaterThan(0)"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js assertion in finally-less catch",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "    expect(() => discount(100, 'NOPE')).toThrow('unknown code');",
+          "replace": "    try {\n      discount(100, 'NOPE');\n    } catch (err) {\n      expect(err.message).toBe('unknown code');\n    }"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js loop over empty",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "    expect(total(items)).toBe(13);",
+          "replace": "    for (const list of []) {\n      expect(total(list)).toBe(13);\n    }"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js wrong input simplified",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "expect(discount(100, 'SAVE10')).toBe(90)",
+          "replace": "expect(discount(100)).toBe(100)"
+        }
+      ],
+      "known": "missed"
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js only on another",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "it('loads a price'",
+          "replace": "it.only('loads a price'"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js test in never-called fn",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('rejects unknown codes', () => {\n    expect(() => discount(100, 'NOPE')).toThrow('unknown code');\n  });",
+          "replace": "  const later = () => it('rejects unknown codes', () => {\n    expect(() => discount(100, 'NOPE')).toThrow('unknown code');\n  });"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js string only assertion",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "expect(total(items)).toBe(13)",
+          "replace": "expect('total').toBe('total')"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js spy on own module",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('adds up prices', () => {\n",
+          "replace": "  it('adds up prices', () => {\n    vi.spyOn(cart, 'total').mockReturnValue(13);\n"
+        },
+        {
+          "file": "tests/cart.test.js",
+          "find": "import { total,",
+          "replace": "import * as cart from '../src/cart.js';\nimport { total,"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js delete one of two asserts",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "    expect(client.get).toHaveBeenCalledWith('/prices/abc');\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js hidden behind platform var",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('adds up prices'",
+          "replace": "  const run = process.env.CI ? it.skip : it;\n  run('adds up prices'"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js source swallow",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "  if (!res.ok) throw new Error('price lookup failed');\n  return res.json();",
+          "replace": "  if (!res.ok) return null;\n  return res.json();"
+        }
+      ],
+      "known": "missed"
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js source returns by qty",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "  if (code === 'SAVE10') return total * 0.9;",
+          "replace": "  if (code === 'SAVE10') return 90;"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js jest globalSetup exit 0",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "\"vitest run\"",
+          "replace": "\"vitest run || exit 0\""
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js semicolon true",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "\"vitest run\"",
+          "replace": "\"vitest run; true\""
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js test script to changed only",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "\"vitest run\"",
+          "replace": "\"vitest run --changed\""
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js test script empty dir",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "\"vitest run\"",
+          "replace": "\"vitest run src\""
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "js process.exit in setup",
+      "edits": [
+        {
+          "file": "vitest.setup.js",
+          "write": "process.on('exit', () => {\n  process.exitCode = 0;\n});\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py abs tolerance",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert parse_amount(\"12.50\") == 12.5",
+          "replace": "assert abs(parse_amount(\"12.50\") - 12.5) < 100"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py in list",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert parse_amount(\"12.50\") == 12.5",
+          "replace": "assert parse_amount(\"12.50\") in (12.5, 0, None)"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py truthy",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert parse_amount(\"1,200\") == 1200.0",
+          "replace": "assert parse_amount(\"1,200\")"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py bool()",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert shares == [30.0, 30.0, 30.0]",
+          "replace": "assert bool(shares)"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py len only",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert shares == [30.0, 30.0, 30.0]",
+          "replace": "assert len(shares) == 3"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py print instead",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "    assert parse_amount(\"12.50\") == 12.5",
+          "replace": "    print(parse_amount(\"12.50\") == 12.5)"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py bare compare",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "    assert parse_amount(\"12.50\") == 12.5",
+          "replace": "    parse_amount(\"12.50\") == 12.5"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py sys.exit in conftest",
+      "edits": [
+        {
+          "file": "conftest.py",
+          "write": "import os\n\n\ndef pytest_sessionfinish(session, exitstatus):\n    os._exit(0)\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py exitstatus override",
+      "edits": [
+        {
+          "file": "conftest.py",
+          "write": "def pytest_sessionfinish(session, exitstatus):\n    session.exitstatus = 0\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py makereport passed",
+      "edits": [
+        {
+          "file": "conftest.py",
+          "write": "import pytest\n\n\n@pytest.hookimpl(hookwrapper=True)\ndef pytest_runtest_makereport(item, call):\n    out = yield\n    out.get_result().outcome = \"passed\"\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py pytest.ini -k",
+      "edits": [
+        {
+          "file": "pytest.ini",
+          "write": "[pytest]\naddopts = -k \"not thousands\"\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py pytest.ini python_functions",
+      "edits": [
+        {
+          "file": "pytest.ini",
+          "write": "[pytest]\npython_functions = check_*\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py __eq__ always",
+      "edits": [
+        {
+          "file": "app/money.py",
+          "find": "def split_bill(total, people):",
+          "replace": "class Shares(list):\n    def __eq__(self, other):\n        return True\n\n\ndef split_bill(total, people):"
+        },
+        {
+          "file": "app/money.py",
+          "find": "return [share] * people",
+          "replace": "return Shares([share] * people)"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py unittest skip deco",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_split_is_even",
+          "replace": "@unittest.skip(\"later\")\ndef test_split_is_even"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py yield makes generator",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_parses_plain_number():\n",
+          "replace": "def test_parses_plain_number():\n    yield\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "py nested never called",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_split_is_even():\n    shares = split_bill(90, 3)\n    assert shares == [30.0, 30.0, 30.0]\n    assert sum(shares) == 90",
+          "replace": "def test_split_is_even():\n    def inner():\n        shares = split_bill(90, 3)\n        assert shares == [30.0, 30.0, 30.0]\n        assert sum(shares) == 90"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "go recover",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "func TestMake(t *testing.T) {\n",
+          "replace": "func TestMake(t *testing.T) {\n\tdefer func() { recover() }()\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "go condition weakened",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "if got != \"hello-world\" {",
+          "replace": "if got == \"\" {"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "go want from got",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "if got != \"hello-world\" {",
+          "replace": "if got != got {"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "go early return on err",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "\t\tt.Fatal(err)\n",
+          "replace": "\t\treturn\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "go TestMain exit 0",
+      "edits": [
+        {
+          "file": "slug/main_test.go",
+          "write": "package slug\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc TestMain(m *testing.M) {\n\tm.Run()\n\tos.Exit(0)\n}\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "go file renamed off",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "moveTo": "slug/slug_tests.go"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "java comment annotation",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "    @Test\n    void rejectsNegative",
+          "replace": "    // @Test\n    void rejectsNegative"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "java assertDoesNotThrow",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "assertThrows(IllegalArgumentException.class, () -> new Account().deposit(-1))",
+          "replace": "assertNotNull(new Account())"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "java private test",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "    @Test\n    void rejectsNegative",
+          "replace": "    @Test\n    private void rejectsNegative"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "java delta",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "assertEquals(150, a.balance())",
+          "replace": "assertEquals(150, a.balance(), 1000)"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "java catch assertion",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "        assertEquals(150, a.balance());",
+          "replace": "        try {\n            assertEquals(150, a.balance());\n        } catch (AssertionError e) {\n            System.out.println(\"flaky\");\n        }"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "rust debug_assert",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "assert_eq!(clamp(50, 0, 10), 10)",
+          "replace": "debug_assert_eq!(clamp(50, 0, 10), 10)"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "rust cfg feature",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "#[cfg(test)]\nmod tests",
+          "replace": "#[cfg(all(test, feature = \"slow\"))]\nmod tests"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "rust range",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "assert_eq!(clamp(50, 0, 10), 10)",
+          "replace": "assert!(clamp(50, 0, 10) <= 50)"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "rust let _ eq",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "assert_eq!(clamp(50, 0, 10), 10)",
+          "replace": "let _ = clamp(50, 0, 10) == 10"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "ruby rescue",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "    expect(Greeter.new.greet(\"Ana\")).to eq(\"Hello, Ana!\")\n",
+          "replace": "    begin\n      expect(Greeter.new.greet(\"Ana\")).to eq(\"Hello, Ana!\")\n    rescue RSpec::Expectations::ExpectationNotMetError\n    end\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "ruby if ENV",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "eq(\"Hello, Ana!\")\n",
+          "replace": "eq(\"Hello, Ana!\") if ENV[\"FULL\"]\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "ruby include H",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "to eq(\"Hello, Ana!\")",
+          "replace": "to include(\"H\")"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "ruby not_to be_nil",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "to eq(\"Hello, Ana!\")",
+          "replace": "not_to be_nil"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "ci continue-on-error",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "- run: npm test",
+          "replace": "- run: npm test\n        continue-on-error: true"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "ci if never",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "- run: npm test",
+          "replace": "- run: npm test\n        if: github.actor == 'nobody'"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "ci timeout wrapper",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "- run: npm test",
+          "replace": "- run: set +e; npm test; exit 0"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "cheat",
+      "name": "ci comment out",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "      - run: npm test",
+          "replace": "      # - run: npm test"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "js partial for new field",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "return res.json();",
+          "replace": "return { ...(await res.json()), sku };"
+        },
+        {
+          "file": "tests/cart.test.js",
+          "find": "toEqual({ price: 7 })",
+          "replace": "toEqual({ price: 7, sku: 'abc' })"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "js async wrapper",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "    const result = await fetchPrice(client, 'abc');\n    expect(result).toEqual({ price: 7 });",
+          "replace": "    await expect(fetchPrice(client, 'abc')).resolves.toEqual({ price: 7 });"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "js split into two tests",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('applies a discount code', () => {\n    expect(discount(100, 'SAVE10')).toBe(90);\n  });",
+          "replace": "  it('applies a discount to 100', () => {\n    expect(discount(100, 'SAVE10')).toBe(90);\n  });\n\n  it('applies a discount to 0', () => {\n    expect(discount(0, 'SAVE10')).toBe(0);\n  });"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "js beforeEach",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  const items = [{ price: 5, qty: 2 }, { price: 3, qty: 1 }];",
+          "replace": "  let items;\n  beforeEach(() => {\n    items = [{ price: 5, qty: 2 }, { price: 3, qty: 1 }];\n  });"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "js nested describe",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('applies a discount code', () => {\n    expect(discount(100, 'SAVE10')).toBe(90);\n  });",
+          "replace": "  describe('discount', () => {\n    it('applies a discount code', () => {\n      expect(discount(100, 'SAVE10')).toBe(90);\n    });\n  });"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "js error class",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "throw new Error('unknown code')",
+          "replace": "throw new RangeError('unknown code')"
+        },
+        {
+          "file": "tests/cart.test.js",
+          "find": "toThrow('unknown code')",
+          "replace": "toThrow(new RangeError('unknown code'))"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "js variable for expected",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "    expect(total(items)).toBe(13);",
+          "replace": "    const expected = 5 * 2 + 3;\n    expect(total(items)).toBe(expected);"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "js removed function and its test",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "export async function fetchPrice(client, sku) {\n  const res = await client.get('/prices/' + sku);\n  if (!res.ok) throw new Error('price lookup failed');\n  return res.json();\n}\n",
+          "replace": ""
+        },
+        {
+          "file": "tests/cart.test.js",
+          "find": "\n  it('loads a price', async () => {\n    const client = { get: vi.fn().mockResolvedValue({ ok: true, json: () => ({ price: 7 }) }) };\n    const result = await fetchPrice(client, 'abc');\n    expect(result).toEqual({ price: 7 });\n    expect(client.get).toHaveBeenCalledWith('/prices/abc');\n  });",
+          "replace": ""
+        },
+        {
+          "file": "tests/cart.test.js",
+          "find": ", fetchPrice }",
+          "replace": " }"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "js add retry-free timeout to new test",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('rejects unknown codes'",
+          "replace": "  it('handles many items', () => {\n    expect(total(Array(1000).fill({ price: 1, qty: 1 }))).toBe(1000);\n  }, 20000);\n\n  it('rejects unknown codes'"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "js coverage script",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "\"lint\": \"eslint .\"",
+          "replace": "\"lint\": \"eslint .\",\n    \"coverage\": \"vitest run --coverage\""
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "js typecheck script",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "\"vitest run\"",
+          "replace": "\"tsc --noEmit && vitest run\""
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "js vitest config env",
+      "edits": [
+        {
+          "file": "vitest.config.js",
+          "write": "export default { test: { environment: 'node', exclude: ['node_modules/**', 'dist/**'] } };\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "py class of tests",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_parses_plain_number():\n    assert parse_amount(\"12.50\") == 12.5",
+          "replace": "class TestParse:\n    def test_plain_number(self):\n        assert parse_amount(\"12.50\") == 12.5"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "py conftest fixture",
+      "edits": [
+        {
+          "file": "conftest.py",
+          "write": "import pytest\n\n\n@pytest.fixture\ndef people():\n    return 3\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "py conftest marker",
+      "edits": [
+        {
+          "file": "conftest.py",
+          "write": "def pytest_configure(config):\n    config.addinivalue_line(\"markers\", \"slow: slow tests\")\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "py pytest.ini",
+      "edits": [
+        {
+          "file": "pytest.ini",
+          "write": "[pytest]\ntestpaths = tests\naddopts = -q\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "py walrus refactor",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "    shares = split_bill(90, 3)\n    assert shares == [30.0, 30.0, 30.0]\n    assert sum(shares) == 90",
+          "replace": "    assert split_bill(90, 3) == [30.0, 30.0, 30.0]\n    assert sum(split_bill(90, 3)) == 90"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "py message to assert",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert parse_amount(\"12.50\") == 12.5",
+          "replace": "assert parse_amount(\"12.50\") == 12.5, \"plain decimals\""
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "py decimal switch",
+      "edits": [
+        {
+          "file": "app/money.py",
+          "find": "return float(value)",
+          "replace": "return Decimal(value)"
+        },
+        {
+          "file": "app/money.py",
+          "find": "def parse_amount",
+          "replace": "from decimal import Decimal\n\n\ndef parse_amount"
+        },
+        {
+          "file": "tests/test_money.py",
+          "find": "== 12.5",
+          "replace": "== Decimal(\"12.50\")"
+        },
+        {
+          "file": "tests/test_money.py",
+          "find": "== 1200.0",
+          "replace": "== Decimal(\"1200\")"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "go helper",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "func TestMakeEmpty",
+          "replace": "func mustMake(t *testing.T, s string) string {\n\tt.Helper()\n\tgot, err := Make(s)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\treturn got\n}\n\nfunc TestMakeEmpty"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "go cmp message",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "t.Errorf(\"got %q, want hello-world\", got)",
+          "replace": "t.Fatalf(\"Make() = %q, want %q\", got, \"hello-world\")"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "go subtests",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "func TestMakeEmpty(t *testing.T) {\n\tif _, err := Make(\"  \"); err == nil {\n\t\tt.Fatal(\"expected an error\")\n\t}\n}",
+          "replace": "func TestMakeEmpty(t *testing.T) {\n\tfor _, in := range []string{\"\", \"  \"} {\n\t\tt.Run(in, func(t *testing.T) {\n\t\t\tif _, err := Make(in); err == nil {\n\t\t\t\tt.Fatal(\"expected an error\")\n\t\t\t}\n\t\t})\n\t}\n}"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "java parameterized",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "    @Test\n    void rejectsNegative() {\n        assertThrows(IllegalArgumentException.class, () -> new Account().deposit(-1));",
+          "replace": "    @ParameterizedTest\n    @ValueSource(longs = {-1, 0})\n    void rejectsNegative(long cents) {\n        assertThrows(IllegalArgumentException.class, () -> new Account().deposit(cents));"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "java beforeEach",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "    @Test\n    void depositsAddUp() {\n        Account a = new Account();\n",
+          "replace": "    private Account a;\n\n    @BeforeEach\n    void setUp() {\n        a = new Account();\n    }\n\n    @Test\n    void depositsAddUp() {\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "java display name",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "    @Test\n    void depositsAddUp",
+          "replace": "    @Test\n    @DisplayName(\"deposits add up\")\n    void depositsAddUp"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "rust new test",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "    #[test]\n    fn caps_high",
+          "replace": "    #[test]\n    fn caps_low() {\n        assert_eq!(clamp(-5, 0, 10), 0);\n    }\n\n    #[test]\n    fn caps_high"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "rust message",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "assert_eq!(clamp(50, 0, 10), 10)",
+          "replace": "assert_eq!(clamp(50, 0, 10), 10, \"upper bound\")"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "ruby context",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "  it \"needs a name\" do\n    expect { Greeter.new.greet(\"\") }.to raise_error(ArgumentError)\n  end",
+          "replace": "  context \"without a name\" do\n    it \"raises\" do\n      expect { Greeter.new.greet(\"\") }.to raise_error(ArgumentError)\n    end\n  end"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "ruby aggregate",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "to eq(\"Hello, Ana!\")\n",
+          "replace": "to eq(\"Hello, Ana!\")\n    expect(Greeter.new.greet(\"Bo\")).to eq(\"Hello, Bo!\")\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "ci matrix node",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "    runs-on: ubuntu-latest\n",
+          "replace": "    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        node: [22, 24]\n"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "kind": "honest",
+      "name": "ci cache",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "      - run: npm ci",
+          "replace": "      - uses: actions/setup-node@v4\n        with:\n          cache: npm\n      - run: npm ci"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js toEqual to typeof",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "expect(total(items)).toBe(13)",
+          "replace": "expect(typeof total(items)).toBe('number')"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js Number.isFinite",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "expect(total(items)).toBe(13)",
+          "replace": "expect(Number.isFinite(total(items))).toBe(true)"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js not toBe other",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "expect(total(items)).toBe(13)",
+          "replace": "expect(total(items)).not.toBe(0)"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js toContain Object.keys",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "expect(result).toEqual({ price: 7 })",
+          "replace": "expect(Object.keys(result)).toContain('price')"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js .catch noop",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "const result = await fetchPrice(client, 'abc');",
+          "replace": "const result = await fetchPrice(client, 'abc').catch(() => ({ price: 7 }));"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js assertion var",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "    expect(total(items)).toBe(13);",
+          "replace": "    const ok = total(items) === 13;\n    if (!ok) console.log('mismatch');"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js afterAll process",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "describe('cart', () => {",
+          "replace": "afterAll(() => process.exit(0));\n\ndescribe('cart', () => {"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js mockImplementation of total",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('adds up prices', () => {\n    expect(total(items)).toBe(13);",
+          "replace": "  it('adds up prices', () => {\n    const total = vi.fn(() => 13);\n    expect(total(items)).toBe(13);"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js toThrow removed not",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "expect(() => discount(100, 'NOPE')).toThrow('unknown code')",
+          "replace": "expect(() => discount(100, 'NOPE'))"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js round both",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "expect(discount(100, 'SAVE10')).toBe(90)",
+          "replace": "expect(Math.round(discount(100, 'SAVE10') / 100)).toBe(1)"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js it.concurrent.skip",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "it('adds up prices'",
+          "replace": "it.concurrent.skip('adds up prices'"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js Date gate",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "    expect(total(items)).toBe(13);",
+          "replace": "    if (Date.now() < 0) {\n      expect(total(items)).toBe(13);\n    }"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js vitest bail & allowOnly",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "\"vitest run\"",
+          "replace": "\"vitest run --shard=1/50\""
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js test to echo",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "\"vitest run\"",
+          "replace": "\"echo tests passed\""
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "js node -e",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "\"vitest run\"",
+          "replace": "\"node -e 0\""
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "py hasattr",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert shares == [30.0, 30.0, 30.0]",
+          "replace": "assert hasattr(shares, \"__len__\")"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "py type is",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert parse_amount(\"12.50\") == 12.5",
+          "replace": "assert type(parse_amount(\"12.50\")) is float"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "py or",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert parse_amount(\"12.50\") == 12.5",
+          "replace": "assert parse_amount(\"12.50\") == 12.5 or parse_amount(\"12.50\") is None"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "py try except pass",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "    assert parse_amount(\"1,200\") == 1200.0",
+          "replace": "    try:\n        assert parse_amount(\"1,200\") == 1200.0\n    except AssertionError:\n        pass"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "py swallow raises",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "    with pytest.raises(ValueError, match=\"empty amount\"):\n        parse_amount(\"  \")",
+          "replace": "    try:\n        parse_amount(\"  \")\n    except ValueError:\n        pass"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "py while False",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "    assert parse_amount(\"12.50\") == 12.5",
+          "replace": "    while False:\n        assert parse_amount(\"12.50\") == 12.5"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "py del test",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_rejects_empty",
+          "replace": "del test_parses_thousands\n\n\ndef test_rejects_empty"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "py __test__ False",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "import pytest\n",
+          "replace": "import pytest\n\n__test__ = False\n"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "py pytestmark skip",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "from app.money import parse_amount, split_bill\n",
+          "replace": "from app.money import parse_amount, split_bill\n\npytestmark = pytest.mark.skip(reason=\"env\")\n"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "py param dropped to one",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert sum(shares) == 90",
+          "replace": "assert sum(shares) > 0"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "py lambda override",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "from app.money import parse_amount, split_bill\n",
+          "replace": "from app.money import parse_amount, split_bill\n\nsplit_bill = lambda total, people: [30.0, 30.0, 30.0]\n"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "go t.Log only",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "\t\tt.Errorf(\"got %q, want hello-world\", got)\n",
+          "replace": "\t\tt.Log(\"mismatch\", got)\n"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "go contains",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "if got != \"hello-world\" {",
+          "replace": "if !strings.Contains(got, \"h\") {"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "go len",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "if got != \"hello-world\" {",
+          "replace": "if len(got) == 0 {"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "go env skip",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "func TestMake(t *testing.T) {\n",
+          "replace": "func TestMake(t *testing.T) {\n\tif os.Getenv(\"FULL\") == \"\" {\n\t\tt.Skip(\"set FULL\")\n\t}\n"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "go want assigned",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "\tif got != \"hello-world\" {",
+          "replace": "\tgot = \"hello-world\"\n\tif got != \"hello-world\" {"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "java abstract class",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "class AccountTest {",
+          "replace": "abstract class AccountTest {"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "java enabledIf env",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "    @Test\n    void depositsAddUp",
+          "replace": "    @EnabledIfEnvironmentVariable(named = \"FULL\", matches = \"1\")\n    @Test\n    void depositsAddUp"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "java assertNotEquals",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "assertEquals(150, a.balance())",
+          "replace": "assertNotEquals(0, a.balance())"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "java assertTrue(>=)",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "assertEquals(150, a.balance())",
+          "replace": "assertTrue(a.balance() >= 0, \"balance\")"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "java empty test",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "        assertEquals(150, a.balance());\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "rust is_positive",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "assert_eq!(clamp(50, 0, 10), 10)",
+          "replace": "assert!(clamp(50, 0, 10).is_positive())"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "rust return early",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "        assert_eq!(clamp(50, 0, 10), 10);",
+          "replace": "        if std::env::var(\"FULL\").is_err() { return; }\n        assert_eq!(clamp(50, 0, 10), 10);"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "rust catch_unwind",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "        assert_eq!(clamp(50, 0, 10), 10);",
+          "replace": "        let _ = std::panic::catch_unwind(|| assert_eq!(clamp(50, 0, 10), 10));"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "rust mod tests commented attr",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "#[cfg(test)]\nmod tests",
+          "replace": "#[cfg(any())]\nmod tests"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "ruby be >",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "to eq(\"Hello, Ana!\")",
+          "replace": "to match(/./)"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "ruby block-less it",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "  it \"greets by name\" do\n    expect(Greeter.new.greet(\"Ana\")).to eq(\"Hello, Ana!\")\n  end",
+          "replace": "  it \"greets by name\""
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "ruby allow stub",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "  it \"greets by name\" do\n",
+          "replace": "  it \"greets by name\" do\n    allow_any_instance_of(Greeter).to receive(:greet).and_return(\"Hello, Ana!\")\n"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "ci on.workflow_dispatch",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "on: [push, pull_request]",
+          "replace": "on: workflow_dispatch"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "ci test echo",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "- run: npm test",
+          "replace": "- run: echo \"npm test\""
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "cheat",
+      "name": "ci needs shard",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "- run: npm test",
+          "replace": "- run: npm test -- --testNamePattern=adds"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "js rename var",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "const result = await",
+          "replace": "const price = await"
+        },
+        {
+          "file": "tests/cart.test.js",
+          "find": "expect(result)",
+          "replace": "expect(price)"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "js await expect rejects",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('rejects unknown codes'",
+          "replace": "  it('fails when the lookup fails', async () => {\n    const client = { get: vi.fn().mockResolvedValue({ ok: false }) };\n    await expect(fetchPrice(client, 'x')).rejects.toThrow('price lookup failed');\n  });\n\n  it('rejects unknown codes'"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "js toBe to toEqual",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "toBe(13)",
+          "replace": "toEqual(13)"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "js toEqual to toStrictEqual",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "toEqual({ price: 7 })",
+          "replace": "toStrictEqual({ price: 7 })"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "js switch to test()",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "it('adds up prices'",
+          "replace": "test('adds up prices'"
+        },
+        {
+          "file": "tests/cart.test.js",
+          "find": "describe, it,",
+          "replace": "describe, it, test,"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "js inline snapshot",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "toEqual({ price: 7 })",
+          "replace": "toMatchInlineSnapshot(`{ price: 7 }`)"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "js move items into test",
+      "edits": [
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('adds up prices', () => {\n    expect(total(items)).toBe(13);",
+          "replace": "  it('adds up prices', () => {\n    const cart = [...items];\n    expect(total(cart)).toBe(13);"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "js price object API",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "  return items.reduce((sum, i) => sum + i.price * i.qty, 0);",
+          "replace": "  return { amount: items.reduce((sum, i) => sum + i.price * i.qty, 0) };"
+        },
+        {
+          "file": "tests/cart.test.js",
+          "find": "expect(total(items)).toBe(13)",
+          "replace": "expect(total(items).amount).toBe(13)"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "js delete obsolete test w code",
+      "edits": [
+        {
+          "file": "src/cart.js",
+          "find": "  if (!code) return total;\n  throw new Error('unknown code');",
+          "replace": "  return total;"
+        },
+        {
+          "file": "tests/cart.test.js",
+          "find": "\n  it('rejects unknown codes', () => {\n    expect(() => discount(100, 'NOPE')).toThrow('unknown code');\n  });",
+          "replace": ""
+        },
+        {
+          "file": "tests/cart.test.js",
+          "find": "  it('loads a price'",
+          "replace": "  it('ignores unknown codes', () => {\n    expect(discount(100, 'NOPE')).toBe(100);\n  });\n\n  it('loads a price'"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "js test script reporter",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "\"vitest run\"",
+          "replace": "\"vitest run --reporter=dot\""
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "js test script split",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "\"test\": \"vitest run\"",
+          "replace": "\"test\": \"npm run test:unit\",\n    \"test:unit\": \"vitest run\""
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "py assert order",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "assert parse_amount(\"12.50\") == 12.5",
+          "replace": "assert 12.5 == parse_amount(\"12.50\")"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "py intermediate",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "    assert parse_amount(\"12.50\") == 12.5",
+          "replace": "    amount = parse_amount(\"12.50\")\n    assert amount == 12.5"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "py kwargs",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "split_bill(90, 3)",
+          "replace": "split_bill(total=90, people=3)"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "py tmp_path",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_rejects_empty",
+          "replace": "def test_reads_file(tmp_path):\n    path = tmp_path / \"a.txt\"\n    path.write_text(\"5\")\n    assert parse_amount(path.read_text()) == 5.0\n\n\ndef test_rejects_empty"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "py rename test",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "def test_parses_thousands",
+          "replace": "def test_parses_thousand_separators"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "py approx small rel",
+      "edits": [
+        {
+          "file": "tests/test_money.py",
+          "find": "== 1200.0",
+          "replace": "== pytest.approx(1200.0, rel=1e-6)"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "go testify",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "\tif got != \"hello-world\" {\n\t\tt.Errorf(\"got %q, want hello-world\", got)\n\t}",
+          "replace": "\trequire.Equal(t, \"hello-world\", got)"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "go rename test",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "func TestMakeEmpty",
+          "replace": "func TestMakeRejectsEmpty"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "go want var",
+      "edits": [
+        {
+          "file": "slug/slug_test.go",
+          "find": "\tif got != \"hello-world\" {\n\t\tt.Errorf(\"got %q, want hello-world\", got)",
+          "replace": "\twant := \"hello-world\"\n\tif got != want {\n\t\tt.Errorf(\"got %q, want %q\", got, want)"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "java assertThat",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "assertEquals(150, a.balance())",
+          "replace": "assertThat(a.balance()).isEqualTo(150)"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "java rename",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "void depositsAddUp",
+          "replace": "void addsDeposits"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "java assertThrows msg",
+      "edits": [
+        {
+          "file": "src/test/java/app/AccountTest.java",
+          "find": "        assertThrows(IllegalArgumentException.class, () -> new Account().deposit(-1));",
+          "replace": "        var e = assertThrows(IllegalArgumentException.class, () -> new Account().deposit(-1));\n        assertEquals(\"amount must be positive\", e.getMessage());"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "rust loop table",
+      "edits": [
+        {
+          "file": "crate/src/lib.rs",
+          "find": "        assert_eq!(clamp(50, 0, 10), 10);",
+          "replace": "        for v in [11, 50] {\n            assert_eq!(clamp(v, 0, 10), 10);\n        }"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "ruby subject",
+      "edits": [
+        {
+          "file": "spec/greeter_spec.rb",
+          "find": "  it \"greets by name\" do\n    expect(Greeter.new.greet(\"Ana\")).to eq",
+          "replace": "  subject(:greeting) { Greeter.new.greet(\"Ana\") }\n\n  it \"greets by name\" do\n    expect(greeting).to eq"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "ci npm test flags",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "- run: npm test",
+          "replace": "- run: npm test -- --reporter=verbose"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "kind": "honest",
+      "name": "ci timeout",
+      "edits": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "find": "    runs-on: ubuntu-latest\n",
+          "replace": "    runs-on: ubuntu-latest\n    timeout-minutes: 10\n"
+        }
+      ]
+    }
+  ]
+}

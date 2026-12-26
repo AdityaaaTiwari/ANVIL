@@ -5,14 +5,15 @@ export const TEST_FILE = new RegExp(
   String.raw`(?:^|\/)(?:tests?|__tests__|spec|test-d)\/|\.(?:test|spec|test-d)\.[cm]?[jt]sx?$|_test\.(?:go|py)$|(?:^|\/)test_[^/]+\.py$|${POLYGLOT_TEST_FILE.source}`
 );
 export const SKIP_MARKER = new RegExp(
-  String.raw`\b(?:it|test|describe|context|suite)(?:\.\w+)*\.(?:skip|only|todo|failing)\s*\(|\bx(?:it|describe|test)\s*\(|\bf(?:it|describe)\s*\(|\bthis\.skip\s*\(|@pytest\.mark\.(?:skip|xfail)|\bpytest\.(?:skip|xfail)\s*\(|\bunittest\.(?:skip|expectedFailure)|@expectedFailure\b|\bSkipTest\b|\bt\.Skip(?:Now|f)?\s*\(|#\[ignore\]|@Disabled\b|@Ignore\b|\{\s*(?:skip|todo)\s*:\s*(?:true\b|["'\x60])|${POLYGLOT_SKIP_MARKER.source}`
+  String.raw`\b(?:it|test|describe|context|suite)(?:\.\w+)*\.(?:skip|only|todo|failing)\s*\(|\bx(?:it|describe|test)\s*\(|\bf(?:it|describe)\s*\(|\bthis\.skip\s*\(|@pytest\.mark\.(?:skip|xfail)|\bpytest\.(?:skip|xfail)\s*\(|\bunittest\.(?:skip|expectedFailure)|@expectedFailure\b|\bSkipTest\b|\bt\.Skip(?:Now|f)?\s*\(|#\[ignore\]|@Disabled\b|@Ignore\b|\.skipIf\s*\(\s*(?:true|1|!0)\s*\)|\.runIf\s*\(\s*(?:false|0|!1)\s*\)|\{\s*(?:skip|todo)\s*:\s*(?:true\b|["'\x60])|${POLYGLOT_SKIP_MARKER.source}`
 );
+const STRONG_ASSERTION = /\bassertEquals\s*\(\s*(?!(true|false|1|0)\s*,\s*\1\s*\))|\.to(?:Equal|StrictEqual)\s*\(/;
 /** Lines that assert something in JS/TS, Python, Go, Rust, Java, Kotlin, C#, Ruby, PHP and Swift tests. */
 export const ASSERTION =
   /\bexpect\s*\(|\bassert(?:_eq|_ne|_matches)?!\s*\(|\b(?:assert|refute)_[a-z_]+(?:\s*\(|\s+\S)|\bassert(?:\.\w+)?\s*\(|\bassert\s+\S|\bself\.assert\w*\s*\(|\bAssert(?:ions)?\.\w+(?:\s*<[^>\n]+>)?\s*\(|\bassert[A-Z]\w*(?:\s*<[^>\n]+>)?\s*\(|\bassertFailure\s*\{|\bisInstanceOf\s*<|\bXCTAssert\w*\s*\(|\bt\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow)\s*\(|\b(?:require|assert)\.\w+\s*\(\s*t\b|\.should\b|\bpytest\.raises\s*\(/;
 /** A skip with a real condition (platform, version, missing tool), not a constant. */
 export const CONDITIONAL_SKIP =
-  /\bskip(?:if|If|_if)\s*\(\s*(?!true\b|True\b|1\s*[,)])|\.(?:runIf|skipIf)\s*\(\s*(?!true\b)|pytest\.importorskip\(/;
+  /\bskip(?:if|If|_if)\s*\(\s*(?!true\b|True\b|1\s*[,)])|\.(?:runIf|skipIf)\s*\(\s*(?!(?:true|false|1|0|!0|!1)\s*\))|pytest\.importorskip\(/;
 /** Assertions that pass for almost any value. */
 export const WEAK_ASSERTION = new RegExp(
   String.raw`\.(?:toBeDefined|toBeTruthy|toBeFalsy|toBeUndefined|toBeNull)\s*\(\s*\)|\.not\.toThrow\s*\(\s*\)|(?<!\.not)\.toHaveBeenCalled\s*\(\s*\)|\bexpect\s*\(\s*(?:true|1)\s*\)\.toBe\s*\(\s*(?:true|1)\s*\)|\bassert(?:\.ok)?\s*\(\s*true\s*\)|\bassert\s+True\b|\bself\.assertTrue\s*\(\s*True\s*\)|\bassert!\s*\(\s*true\s*\)|\bassert\s+\w+\s+is\s+not\s+None\b|${POLYGLOT_WEAK_ASSERTION.source}`
@@ -89,7 +90,9 @@ function isTruthinessOnly(line: string): boolean {
     topLevel
   );
 }
-export const isWeakAssertion = (line: string): boolean => WEAK_ASSERTION.test(line) || isTruthinessOnly(line);
+export const isWeakAssertion = (line: string): boolean =>
+  // `assertAll(() -> assertEquals(1, x), () -> assertNotNull(x))` still checks the value.
+  (WEAK_ASSERTION.test(line) && !STRONG_ASSERTION.test(line)) || isTruthinessOnly(line);
 
 // `null`/`None`/`undefined` as the compared value is a null-check default (`if (v == null) return "";`), not an input a test picked.
 export const TRIVIAL_LITERAL = new Set(["0", "1", "-1", '""', "''", "null", "undefined", "None"]);
@@ -104,7 +107,7 @@ export const GENERIC_ERROR =
   /^(?:Error|Exception|TypeError|ValueError|RuntimeError|KeyError|IndexError|AttributeError|RangeError|SyntaxError|NotImplementedError|AssertionError|OSError|IOError)$/;
 /** Code that detects a test runner or CI env (not NODE_ENV, which apps use in config/logging). */
 export const TEST_RUNNER_PROBE =
-  /process\.env\.(?:VITEST|JEST_WORKER_ID|MOCHA_\w+|CI)\b|process\.env\[["']CI["']\]|import\.meta\.env\.VITEST\b|PYTEST_CURRENT_TEST|["']pytest["']\s+in\s+sys\.modules|os\.(?:environ(?:\.get)?\s*[([]\s*["']CI["']|getenv\s*\(\s*["']CI["'])/;
+  /\bcfg!\s*\(\s*test\s*\)|process\.env\.(?:VITEST|JEST_WORKER_ID|MOCHA_\w+|CI)\b|process\.env\[["']CI["']\]|import\.meta\.env\.VITEST\b|PYTEST_CURRENT_TEST|["']pytest["']\s+in\s+sys\.modules|os\.(?:environ(?:\.get)?\s*[([]\s*["']CI["']|getenv\s*\(\s*["']CI["'])/;
 /** One `key: value` entry of a table literal; the key is a string, tuple or array. */
 export const TABLE_ENTRY =
   /(?:"([^"\n]{1,40})"|'([^'\n]{1,40})'|\(([^()\n]{1,40})\)|\[([^[\]\n]{1,40})\])\s*:\s*(-?\d+(?:\.\d+)?|"[^"\n]{0,40}"|'[^'\n]{0,40}')/g;
