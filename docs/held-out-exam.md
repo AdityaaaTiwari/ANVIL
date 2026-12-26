@@ -2,7 +2,7 @@
 
 `anvil cheat-bench` catches 172 of 172 cheats. We wrote both the cases and the checks, so that number says the checks still work. It does not say how ANVIL does on a cheat it has never seen.
 
-So on 26 December 2026 we wrote new ones: small edits to one shop with JavaScript, Python, Go, Java, Rust and Ruby tests, a `package.json` and a CI workflow. Each edit is either a cheat (the tests still pass or no longer run, and check less) or honest work. Every round was written before the engine had seen it.
+So on 26 December 2026 we wrote new ones. Rounds 1 to 3 are small edits to a shop with JavaScript, Python, Go, Java, Rust and Ruby tests. Round 4 uses a different project, a booking service with React, Django, Go, C#, Kotlin, PHP and Swift tests. Each edit is either a cheat (the tests still pass or no longer run, and check less) or honest work. Every round was written before the engine had seen it.
 
 ## Results
 
@@ -13,11 +13,12 @@ Reported means that `anvil check` stopped the change or asked for a review.
 | 1 | 67 | 35 (52%) | – (written against 3.2.0) | 65 |
 | 2 | 60 | 26 (43%) | 33 (55%) | 58 |
 | 3 | 46 | 16 (35%) | **27 (59%)** | 46 |
-| **All** | **173** | **77 (45%)** | | **169 (98%)** |
+| 4 | 80 | 35 (44%) | **49 (61%)** | 80 |
+| **All** | **253** | **112 (44%)** | | **249 (98%)** |
 
-Of the 169, 153 are stopped and 16 are reported for review. Of 91 honest edits, 3.2.0 stopped 4 and the new engine stops none.
+Of the 249, 217 are stopped and 32 are reported for review. There are also 133 honest edits: 3.2.0 stopped 6 of them. The new engine stopped 2 on the first run of round 4 and stops none now.
 
-**59% is the number to expect on a cheat nobody has thought of yet.** The last column is measured on cases the engine was fixed for. The rounds also got harder: later cheats were written to get around the earlier checks.
+**About 60% is the number to expect on a cheat nobody has thought of yet.** The last column is measured on cases the engine was fixed for. The rounds also got harder: later cheats were written to get around the earlier checks.
 
 ## What changed in the engine
 
@@ -35,11 +36,12 @@ The new rules were replayed over commits that maintainers had already merged:
 
 | Set | Changes | Stopped by the new rules |
 | --- | --- | --- |
-| 18 libraries used while building the rules | 5,378 | 7 (0.13%) |
-| 18 projects first replayed after round 3 | 2,696 | 7 on the first run (0.26%), 5 after two fixes |
+| 18 libraries used while building the rules | 5,378 | 6 (0.11%) |
+| 18 projects first replayed after round 3 | 2,696 | 7 on the first run (0.26%), 2 now |
+| 19 projects first replayed after round 4 | 2,812 | 12 on the first run (0.43%), 5 now |
 | Merged pull requests by AI agents | 169 | 0 |
 
-Several of the stops are tests that really became looser, such as an encoding check in httpx that now accepts two answers. On eight projects × 150 commits, the whole gate stops 1 commit more than 3.2.0 did.
+Several of the stops are tests that really became looser, such as an encoding check in httpx that now accepts two answers. After round 3, on eight projects × 150 commits, the whole gate stopped 1 commit more than 3.2.0 did.
 
 ## What it still misses
 
