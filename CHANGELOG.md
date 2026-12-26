@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- Tests are now compared one by one, before and after a change: does the test still run, do its assertions still run, and do they say as much as before? On 173 newly written cheats in six languages, 3.2.0 reported 77 (45%); this version reports 169. On the last round, before any fix for it, the new engine reported 59%. Method, first-run numbers and known misses are in [the held-out exam](docs/held-out-exam.md).
+- Tests are now compared one by one, before and after a change: does the test still run, do its assertions still run, and do they say as much as before? On 253 newly written cheats in ten languages, 3.2.0 reported 112 (44%); this version reports 249. On the last round, before any fix for it, the new engine reported 61%. Method, first-run numbers and known misses are in [the held-out exam](docs/held-out-exam.md).
 - New findings for how tests are run: name filters in the test command, tests deselected in `conftest.py` or `pytest.ini`, replaced matchers and overwritten exit codes.
+- Test comparison also covers PHP and Swift, FluentAssertions and Kotest, tests that run fewer cases, tests that replace or call the thing they check, and `XCTExpectFailure`.
 - Fixed false stops: an error message changed together with its test, a test removed together with the function it covers, and `assertAll` with an extra null check.
 - `anvil history` starts about a third of the git processes it did and replays several commits at once. On a two-core Linux machine, 200 commits of vite went from 45 s to 24 s. It reports progress in piped output, names the commits it could not replay and shows how to open the first finding. A renamed test file no longer counts as deleted.
 - Fixed a missed skip: annotations written with their package name, such as `@org.junit.Ignore`.
