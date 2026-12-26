@@ -48,12 +48,17 @@ export async function runHistory(_command: string, rest: string[]): Promise<void
     if (!Number.isInteger(limit) || limit < 1) throw new Error("--commits requires a positive whole number");
     if (args.flags.has("--json") && args.flags.has("--markdown"))
       throw new Error("--json and --markdown cannot be used together");
+    let told = Date.now();
     const audit = await auditHistory(args.path, {
       limit,
       since: args.values.get("--since"),
       aiOnly: args.flags.has("--ai-only"),
       onProgress: (done, total) => {
-        if (process.stderr.isTTY) process.stderr.write(`\r  replaying ${done + 1}/${total}`);
+        if (process.stderr.isTTY) return void process.stderr.write(`\r  replaying ${done + 1}/${total}`);
+        // Piped output (CI, an agent's terminal): a line now and then, so a long run does not look stuck.
+        if (Date.now() - told < 10_000) return;
+        told = Date.now();
+        process.stderr.write(`  replaying ${done + 1}/${total}\n`);
       },
     });
     if (process.stderr.isTTY) process.stderr.write("\r\x1b[K");

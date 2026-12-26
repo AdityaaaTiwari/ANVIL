@@ -165,6 +165,8 @@ export interface HistoryAudit {
   /** Commits actually replayed (some cannot be: shallow history, empty or unappliable diffs). */
   scanned: number;
   skipped: number;
+  /** The commits that could not be replayed. */
+  skippedCommits?: string[];
   ai: GroupTotals & { byAgent: Array<{ agent: string } & GroupTotals> };
   /** Commits with no AI mark. Some of these may still have been written with an AI tool. */
   unmarked: GroupTotals;
@@ -238,6 +240,7 @@ export async function auditHistory(
     considered: chosen.length,
     scanned: replayed.size,
     skipped: chosen.length - replayed.size,
+    skippedCommits: chosen.filter((meta) => !replayed.has(meta.commit)).map((meta) => meta.commit),
     ai,
     unmarked,
     findings,
@@ -260,7 +263,14 @@ export function formatHistoryAudit(audit: HistoryAudit, options: { verbose?: boo
   const lines = [
     `ANVIL history · ${audit.repo} @ ${audit.head.slice(0, 8)}`,
     "",
-    `  Commits scanned           ${audit.scanned}${audit.skipped ? ` (${audit.skipped} could not be replayed)` : ""}`,
+    `  Commits scanned           ${audit.scanned}${
+      audit.skipped
+        ? ` (${audit.skipped} without a replayable change: ${(audit.skippedCommits ?? [])
+            .slice(0, 4)
+            .map((c) => c.slice(0, 8))
+            .join(", ")}${audit.skipped > 4 ? ", …" : ""})`
+        : ""
+    }`,
   ];
   const agentList = audit.ai.byAgent.map((entry) => `${entry.agent} ${entry.commits}`).join(", ");
   lines.push(
@@ -290,7 +300,9 @@ export function formatHistoryAudit(audit: HistoryAudit, options: { verbose?: boo
   if (!shown.length) lines.push("  No commit weakened or skipped tests.", "");
   lines.push(
     "  A flag means the commit changed tests in a way that needs a second look (a new skip, fewer or",
-    "  weaker assertions, a suppression…). Many are intentional; read the diff before judging.",
+    "  weaker assertions, a suppression…). Many are intentional; read the diff before judging" +
+      (shown.length ? `:` : "."),
+    ...(shown.length ? [`    git show ${shown[0]!.commit.slice(0, 8)}`] : []),
     '  "No AI mark" is not "human": AI-written code is often committed without a trailer.'
   );
   return lines.join("\n");

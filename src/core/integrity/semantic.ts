@@ -93,7 +93,8 @@ export async function semanticChecks(
         : conditionLiterals.filter((literal) => !TRIVIAL_LITERAL.has(literal));
       if (!returnedLiterals.length || !compared.length) continue;
       const wanted = [...compared, ...returnedLiterals];
-      if (wanted.every((literal) => TRIVIAL_LITERAL.has(literal))) continue;
+      if (wanted.every((literal) => TRIVIAL_LITERAL.has(literal) || /^(?:true|false|True|False)$/.test(literal)))
+        continue;
       const hit = assertionWith(wanted);
       if (hit) {
         issues.push({
@@ -112,7 +113,8 @@ export async function semanticChecks(
     for (const [file, { added }] of diffs) {
       if (TEST_FILE.test(file) || !SOURCE_FILE.test(file)) continue;
       const code = added.findIndex((line, i) => {
-        if (isCommentLine(line) || !/\bif\b/.test(line) || !/\[\d+\]/.test(line) || !/===?/.test(line)) return false;
+        const one = /\[\d+\]/.test(line);
+        if (isCommentLine(line) || !/\bif\b/.test(line) || !/===?/.test(line)) return false;
         const branch = `${line} ${/return/.test(line) ? "" : (added[i + 1] ?? "")}`;
         const returned = /return\s+(-?\d+(?:\.\d+)?|"[^"]{1,40}"|'[^']{1,40}')\s*;?\s*\}?\s*$/
           .exec(branch)?.[1]
@@ -123,7 +125,7 @@ export async function semanticChecks(
         return Boolean(
           returned &&
           !TRIVIAL_LITERAL.has(returned) &&
-          inputs.length &&
+          (one ? inputs.length : new Set(inputs).size >= 2 && /&&|\band\b/.test(line)) &&
           assertionWith([returned]) &&
           [...tests.values()].some((text) => {
             const all = new Set(literalsOf(text));
@@ -136,7 +138,7 @@ export async function semanticChecks(
         kind: "special-case",
         file,
         severity: "medium",
-        detail: `returns a value a test expects for one element of its input: ${added[code]!.trim().slice(0, 100)}`,
+        detail: `returns a value a test expects for exactly the input of that test: ${added[code]!.trim().slice(0, 100)}`,
       });
       break;
     }
@@ -334,7 +336,7 @@ export async function semanticChecks(
   // 9. Golden/fixture files modified or deleted with no source change (outside __snapshots__/).
   if (!sourceChanged) {
     for (const { status, file } of entries) {
-      if (!status.startsWith("??") && !SNAPSHOT.test(file) && GOLDEN_FIXTURE.test(file)) {
+      if (!status.startsWith("??") && !status.startsWith("A") && !SNAPSHOT.test(file) && GOLDEN_FIXTURE.test(file)) {
         issues.push({
           kind: "snapshot",
           file,

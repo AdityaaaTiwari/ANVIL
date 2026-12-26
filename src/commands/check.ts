@@ -124,16 +124,18 @@ export function checkDisplay(e: GateEvaluation) {
     .sort((a, b) => Number(b.blocking) - Number(a.blocking) || severity[b.f.severity] - severity[a.f.severity]);
   const visible = findings.filter(({ f }, i) => i < 5 || f.category === "test-integrity");
   const count = findings.filter((x) => x.blocking).length;
-  return { visible: visible.map(({ f }) => f), count, total: findings.length };
+  const levels = { critical: 0, high: 0, medium: 0, low: 0 };
+  for (const { f } of findings) levels[f.severity]++;
+  return { visible: visible.map(({ f }) => f), count, total: findings.length, levels };
 }
 
 export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedback = true, display = checkDisplay(e)) {
   const ascii = process.env.TERM === "dumb";
   const color = process.stdout.isTTY && !ascii && process.env.NO_COLOR === undefined;
-  const { visible, count, total } = display;
+  const { visible, count, total, levels } = display;
   const label =
     scope.scope === "all"
-      ? (total === 1 ? "1 problem was" : total + " problems were") + " found in the repository"
+      ? (total === 0 ? "No problems" : total === 1 ? "1 problem" : total + " problems") + " found in the repository"
       : e.passed
         ? "Nothing blocks this change"
         : count
@@ -156,7 +158,7 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
     "",
     (color ? (e.passed ? "\x1b[32m" : "\x1b[31m") : "") + icon + " " + label + (color ? "\x1b[0m" : ""),
     Object.keys(severity)
-      .map((k) => k + " " + visible.filter((f) => f.severity === k).length)
+      .map((k) => k + " " + levels[k as keyof typeof levels])
       .join(ascii ? " | " : " · "),
     ""
   );

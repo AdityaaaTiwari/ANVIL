@@ -49,11 +49,12 @@ it("shows both real checks, next steps and removes the temporary demo", async ()
     "Let CI ignore a failing test command.",
     "Remove requireAdmin from DELETE /orders/:id.",
     "3 files changed since main",
+    "3 problems block this change",
     "tests/cart.test.js:",
     ".github/workflows/ci.yml:",
     "src/orders.js:",
     "Restore all three checks",
-    "0 problems were found in the repository",
+    "No problems found in the repository",
     "anvil check in your own project",
     "anvil install . --hooks",
   ])
@@ -232,3 +233,8 @@ it("counts watched files and keeps human guidance out of JSON", async () => {
   expect(JSON.parse(json).check.schema).toBe("anvil-check/v1");
   expect(json).not.toMatch(/Watching |anvil demo|No changes found against/);
 }, 90000);
+it("works inside a Git hook, where GIT_DIR names another repository", () => {
+  vi.stubEnv("GIT_DIR", path.join(project, ".git"));
+  vi.stubEnv("GIT_WORK_TREE", project);
+  expect(run(["demo"]).stdout).toContain("3 problems block this change");
+});

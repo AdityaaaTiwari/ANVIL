@@ -50,6 +50,7 @@ export async function runDemo(_command: string, rest: string[]) {
   };
   const root = await mkdtemp(path.join(tmpdir(), "anvil-demo-"));
   let interrupted = false;
+  const inherited: Record<string, string> = {};
   const cancel = () => {
     interrupted = true;
     process.exitCode = 1;
@@ -59,8 +60,13 @@ export async function runDemo(_command: string, rest: string[]) {
     if (interrupted) throw new Error("Demo interrupted.");
   };
   try {
-    const env = { ...process.env };
-    for (const key of Object.keys(env)) if (key.toUpperCase().startsWith("GIT_")) delete env[key];
+    // Inside a Git hook these point at the caller's repository, also for the check itself.
+    for (const key of Object.keys(process.env))
+      if (key.toUpperCase().startsWith("GIT_")) {
+        inherited[key] = process.env[key]!;
+        delete process.env[key];
+      }
+    const env: NodeJS.ProcessEnv = { ...process.env };
     env.GIT_CONFIG_NOSYSTEM = "1";
     env.GIT_CONFIG_GLOBAL = path.join(root, ".git", "no-global-config");
     const git = async (...args: string[]) => {
@@ -135,6 +141,7 @@ export async function runDemo(_command: string, rest: string[]) {
       if (!keep) await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     } finally {
       process.off("SIGINT", cancel);
+      Object.assign(process.env, inherited);
     }
   }
 }

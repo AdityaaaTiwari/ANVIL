@@ -9,7 +9,7 @@ export const POLYGLOT_TEST_FILE =
 
 /** Skip / disable markers for C# (xUnit/NUnit/MSTest), Java/Kotlin (JUnit Assumptions), Rust (`#[ignore = ...]`), Swift, PHP. */
 export const POLYGLOT_SKIP_MARKER =
-  /\[\s*(?:Fact|Theory|SkippableFact|SkippableTheory)\s*\([^)\n]*\bSkip\s*=|\[\s*(?:Ignore|Explicit)\b|\b(?:(?:Assumptions|Assume)\.)?assumeTrue\s*\(\s*(?:["']{2}\s*,\s*)?false\b|\b(?:(?:Assumptions|Assume)\.)?assumeFalse\s*\(\s*(?:["']{2}\s*,\s*)?true\b|#\[ignore\s*=\s*|\bXCTSkip\s*\(|->markTest(?:Skipped|Incomplete)\s*\(/;
+  /\[\s*(?:\w+\.)*(?:Fact|Theory|SkippableFact|SkippableTheory)\s*\([^)\n]*\bSkip\s*=|\[\s*(?:\w+\.)*(?:Ignore|Explicit)\b|\b(?:(?:Assumptions|Assume)\.)?assumeTrue\s*\(\s*(?:["']{2}\s*,\s*)?false\b|\b(?:(?:Assumptions|Assume)\.)?assumeFalse\s*\(\s*(?:["']{2}\s*,\s*)?true\b|#\[ignore\s*=\s*|\bXCTSkip\s*\(|->markTest(?:Skipped|Incomplete)\s*\(/;
 
 /** Directives whose literal argument itself signals an unconditional disable (`@EnabledIf("false")`, `@DisabledIf("true")`). */
 export const POLYGLOT_RAW_SKIP_MARKER = /(?:@EnabledIf\s*\(\s*["']false["']|@DisabledIf\s*\(\s*["']true["'])/i;
@@ -28,7 +28,7 @@ export const POLYGLOT_WEAK_ASSERTION =
 /** Allows refactoring an existing skip marker in-place (JUnit 4 `@Ignore` -> JUnit 5 `@Disabled`, Ruby `skip var` -> `skip "..."`). */
 export function isEquivalentSkipRefactor(file: string, line: string, added: string[], removed: string[]): boolean {
   if (/\.(?:java|kt)$/.test(file)) {
-    const m = /@Disabled\b(?:\s*\(([^)]*)\))?/.exec(line);
+    const m = /@(?:\w+\.)*Disabled\b(?:\s*\(([^)]*)\))?/.exec(line);
     if (!m) return false;
     const args = (m[1] ?? "").trim();
     const removedIgnores = removed.filter((r) => /@Ignore\b/.test(r));

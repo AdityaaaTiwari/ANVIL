@@ -1,6 +1,6 @@
 # ANVIL Threat Model
 
-**Scope:** Local CLI, agent runtime hooks, stdio MCP server, loopback dashboard, harness installer, and offline binary/archive scanners (`package.json` `2.3.1`).
+**Scope:** Local CLI, agent runtime hooks, stdio MCP server, loopback dashboard, harness installer, and offline binary/archive scanners.
 
 ---
 
@@ -12,6 +12,21 @@
 4. **AI tool and repository configurations** — `.claude/settings.json`, `.codex/hooks.json`, `.cursor/hooks.json`, `.gemini/settings.json`, `.mcp.json`, `.anvil/*`.
 5. **Local developer loopback browser session** — `127.0.0.1` HTTP API and SSE stream exposed by `anvil dashboard`.
 6. **Host CPU, memory, and disk** — resource limits when scanning untrusted binaries, ZIP/APK/IPA/ASAR archives, and source maps.
+
+---
+
+## What Leaves the Machine
+
+`check`, `gate`, `history`, `cheat-bench`, the Guard hooks and the MCP server read local files and Git history and make no network requests. `anvil feedback` prints a link and sends nothing. The dashboard listens on `127.0.0.1` only.
+
+These parts use the network, and only when you start them:
+
+| Part | Talks to | Source |
+| --- | --- | --- |
+| Agent commands with a hosted AI provider | The provider you configure (Anthropic, Gemini, OpenAI-compatible or a hosted endpoint). Prompts can contain your code. | `src/core/*-provider.ts`, `src/core/provider-diagnostics.ts` |
+| `patch-verify --install-dependencies` | The npm registry, through `npm ci` | `src/core/verification.ts` |
+| The GitHub App and its dashboard | `api.github.com` | `src/github/github-client.ts` |
+| `npx` or `npm install` of ANVIL itself | The npm registry | – |
 
 ---
 

@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 
 /** `.gitattributes` can mark source as binary and hide its diff, so diffs are read as text, without real binaries. */
 export const TEXT_DIFF = ["--text", "--no-ext-diff", "--no-textconv", "--no-color"];
@@ -26,5 +26,41 @@ export function git(root: string, args: string[]): Promise<string> {
         else resolve(stdout);
       }
     );
+  });
+}
+
+/**
+ * `git show <rev>:<path>` for many files from one process. Starting git costs tens of milliseconds on Windows, and a
+ * check reads the old version of every changed file.
+ */
+export function readBlobs(root: string, rev: string, files: string[]): Promise<Map<string, string>> {
+  const wanted = files.filter((file) => !/[\r\n]/.test(file));
+  return new Promise((resolve, reject) => {
+    // anvil-disable-next-line ANVIL-R002 -- fixed "git" executable with an argument array, no shell
+    const child = spawn("git", ["cat-file", "--batch"], { cwd: root, windowsHide: true });
+    const chunks: Buffer[] = [];
+    child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
+    child.stderr.resume();
+    child.stdin.on("error", () => undefined);
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code !== 0) return reject(new Error("git cat-file failed with exit code " + code));
+      const out = Buffer.concat(chunks);
+      const blobs = new Map<string, string>();
+      let at = 0;
+      for (const file of wanted) {
+        const end = out.indexOf(10, at);
+        if (end < 0) return reject(new Error("git cat-file returned less than it was asked for"));
+        const header = out.toString("utf8", at, end);
+        at = end + 1;
+        const found = / (blob|tree|commit|tag) (\d+)$/.exec(header);
+        if (!found) continue; // the path does not exist in this revision
+        const size = Number(found[2]);
+        if (found[1] === "blob") blobs.set(file, out.toString("utf8", at, at + size));
+        at += size + 1;
+      }
+      resolve(blobs);
+    });
+    child.stdin.end(wanted.map((file) => rev + ":" + file + "\n").join(""));
   });
 }

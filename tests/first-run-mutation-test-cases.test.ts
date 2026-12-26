@@ -93,7 +93,7 @@ it("parses nested arguments, quotes, negation, presence and exact matchers", () 
     "toEqual  (  expect.anything())",
     "toBe(expect.any(String))",
   ])
-    claims(js, "expect(x)  ." + s, 1, "x");
+    claims(js, "expect(x)  ." + s, /efined/.test(s) ? 0 : 1, "x");
   for (const s of ["rejects.not.toEqual(2)", "toMatchObject({})", "toBeDefinedLater()", "xtoBe()"])
     claims(js, "expect(x)." + s, 2, "x");
   for (const line of [
@@ -129,7 +129,7 @@ it("classifies Ruby, Go, JVM and Rust assertions", () => {
   claims(go, "assert.Equal(t, expected, value)", 3, "expected", "value");
   claims(java, "assertEquals(10, x, 1)", 2, "10", "x");
   claims(java, "assertEquals(1, x, .99)", 3, "1", "x");
-  claims(java, "assertNotNull(x)", 1, "x");
+  claims(java, "assertNotNull(x)", 0, "x");
   claims(java, "assertGreaterThan(2,x)", 2, "2", "x");
   claims(rs, "assert_eq!(x, 3)", 3, "x", "3");
   claims(rs, "assert!(x.is_some  (  ))", 1, "x");
@@ -585,13 +585,13 @@ it("ignores lookalikes and preserves string contents when locating a comparison"
     "'a\\' or b'",
     '"a\\" not b"',
   ])
-    claims(py, "assert lookup(" + s + ") == 2", 3, "lookup(" + s.replaceAll(" ", "") + ")");
+    claims(py, "assert lookup(" + s + ") == 2", 3, "lookup(" + s + ")");
   for (const expr of ["abs(x - 2) <=  0.5", "abs(x - 2) < 2e-2", "abs(x - 2) < 1E-1", "x == approx(1, rel = 4.9E-2)"])
     claims(py, "assert " + expr, 3, "x");
   for (const expr of ["abs(x - 2) < 0.8e+1", "abs(x - 2) < 0.2 + z", "x == approx(1, rel = 0.05)"])
     claims(py, "assert " + expr, 2, "x");
   claims(rb, "expect(x)", 0);
-  claims(java, "assertNotNull(x,msg,extra)", 1, "x", "msg");
+  claims(java, "assertNotNull(x,msg,extra)", 0, "x", "msg");
   claims(java, "assertNotEquals(a,b,msg)", 2, "a", "b");
   claims(java, "assertTrue(x && y)", 0);
   claims(js, "expect(total()).toBeNull()", 3, "total()");
@@ -640,7 +640,10 @@ it("checks Go failures only when the next line fails the test", () => {
     go,
     start + "if !reflect.DeepEqual(got,want,opts) {\n    t.Error(old)",
     start + "if opts > 0 {\n    t.Error(msg)",
-    "an exact check is gone from TestSum: if !reflect.DeepEqual(got,want,opts) {"
+    "an exact check is gone from TestSum: if !reflect.DeepEqual(got,want,opts) {",
+    undefined,
+    // Another check of a value took its place, so a person decides.
+    "medium"
   );
   check(
     go,

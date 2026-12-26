@@ -20,9 +20,9 @@ function evaluation(...levels: string[]) {
     })),
   } as unknown as GateEvaluation;
 }
-it("counts displayed findings including low-confidence items outside policy totals", () => {
+it("counts every finding, also the ones that are not listed", () => {
   const text = formatCheck(evaluation("low", "low", "low", "low", "low", "medium"), whole, ".");
-  expect(text).toContain("low 4");
+  expect(text).toContain("low 5");
   expect(text).toContain("medium 1");
   expect(text.match(/\. LOW /g)).toHaveLength(4);
   expect(text).toContain("1 more");
@@ -41,9 +41,9 @@ it("indexes feedback in display order even when a later integrity finding bypass
 });
 it("reports repository totals separately from change verdicts", () => {
   for (const [levels, phrase] of [
-    [[], "0 problems were"],
-    [["low"], "1 problem was"],
-    [["high", "low"], "2 problems were"],
+    [[], "No problems"],
+    [["low"], "1 problem"],
+    [["high", "low"], "2 problems"],
   ] as const) {
     const text = formatCheck(evaluation(...levels), whole, ".");
     expect(text).toContain(phrase + " found in the repository");

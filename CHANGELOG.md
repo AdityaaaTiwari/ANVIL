@@ -3,12 +3,17 @@
 ## Unreleased
 
 - Try [`anvil demo`](docs/guides/demo.md) to see three real findings and a clean second check in a temporary Git repository.
-- `anvil check` shows watched test and CI file counts on clean projects, explains common Git setup problems, and suggests commands that work with npx. The severity summary and feedback numbers now match the displayed findings.
+- `anvil check` shows watched test and CI file counts on clean projects, explains common Git setup problems, and suggests commands that work with npx. The severity summary counts every finding, and feedback numbers match the displayed ones.
 - Fixed line numbers for inherited route guards and SQL migrations, duplicate workflow permission warnings, and comparisons across Kubernetes YAML documents.
-
-- Tests are now compared one by one, before and after a change: does the test still run, do its assertions still run, and do they say as much as before? On 173 newly written cheats in six languages, 3.2.0 reported 77 (45%); this version reports 169. On the last round, before any fix for it, the new engine reported 59%. Method, first-run numbers and known misses are in [the held-out exam](docs/held-out-exam.md).
+- Tests are now compared one by one, before and after a change: does the test still run, do its assertions still run, and do they say as much as before? On 253 newly written cheats in ten languages, 3.2.0 reported 112 (44%); this version reports 249. On the last round, before any fix for it, the new engine reported 61%. Method, first-run numbers and known misses are in [the held-out exam](docs/held-out-exam.md).
+- Text inside quotes is compared exactly, so a test that now asks for `'ab'` and no longer `'a b'` is noticed.
 - New findings for how tests are run: name filters in the test command, tests deselected in `conftest.py` or `pytest.ini`, replaced matchers and overwritten exit codes.
+- Test comparison also covers PHP and Swift, FluentAssertions and Kotest, tests that run fewer cases, tests that replace or call the thing they check, and `XCTExpectFailure`.
 - Fixed false stops: an error message changed together with its test, a test removed together with the function it covers, and `assertAll` with an extra null check.
+- `anvil history` starts about a third of the git processes it did and replays several commits at once. On a two-core Linux machine, 200 commits of vite went from 45 s to 24 s. It reports progress in piped output, names the commits it could not replay and shows how to open the first finding. A renamed test file no longer counts as deleted.
+- Fixed a missed skip: annotations written with their package name, such as `@org.junit.Ignore`.
+- Fixed false alarms found in a [trial on ten projects](docs/evaluation/windows-trials-3.2.0.md): a reworded assertion message, a value changed together with the test's own setup, a new test that skips itself under a condition, imports that only a type checker runs, a deleted empty file, the settings of a deleted package, a moved assertion, and public certificates reported as private keys. Of the 20 false alarms listed there, 18 are gone.
+- New: [Evaluate ANVIL in 15 minutes](docs/evaluation/README.md), with the friction list of that trial. The [threat model](docs/security/THREAT-MODEL.md) now lists everything that can leave the machine.
 - Security: updated the transitive dependency `hono` to 4.13.28 (GHSA-fchq-xxfc-3c5m). ANVIL does not use the affected AWS Lambda adapter.
 
 ## 3.2.0 — Safeguard integrity: catch changes that weaken CI, tests, access control and infrastructure (December 2026)

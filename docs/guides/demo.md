@@ -31,7 +31,7 @@ Restore all three checks and run ANVIL again.
 ANVIL check - whole repository
 No changes found against main, checking the whole repository.
 
-OK 0 problems were found in the repository
+OK No problems found in the repository
 critical 0 | high 0 | medium 0 | low 0
 Next, run anvil check in your own project.
 To enable hooks, run anvil install . --hooks

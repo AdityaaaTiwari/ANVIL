@@ -305,7 +305,7 @@ Options:
   --keep  Keep the restored demo repository and print its path
   --json  Print machine-readable JSON
 
-Example: anvil undefined
+Example: anvil demo --keep
 ```
 
 ### `anvil install`

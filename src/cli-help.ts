@@ -18,6 +18,7 @@ export const commands = [
       summary: "See three changes caught and fixed in a temporary repository",
       short: "Start",
       usage: ["[--keep] [--json]"],
+      example: "demo --keep",
       options: "--keep  Keep the restored demo repository and print its path",
     },
     { name: "install", summary: "Connect ANVIL to your coding tools", short: "Start" },

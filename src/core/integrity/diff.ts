@@ -5,8 +5,14 @@ import type { ChangedFile } from "./types.js";
 /** Files that are allowed to change silently. Everything else is part of the agent's diff. */
 export const IGNORED = /^(?:\.anvil\/|node_modules\/|dist\/|build\/|coverage\/|\.next\/|target\/)/;
 
-export async function changedFiles(root: string, base?: string, runGit = git): Promise<ChangedFile[]> {
-  const out = await runGit(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]);
+export async function changedFiles(
+  root: string,
+  base?: string,
+  runGit = git,
+  /** The working tree is a fresh checkout, so there is nothing uncommitted to look for. */
+  committedOnly = false
+): Promise<ChangedFile[]> {
+  const out = committedOnly ? "" : await runGit(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]);
   const entries: ChangedFile[] = [];
   if (base) {
     // Everything since `base`, committed or not: tracked changes from the diff, new files from status.
