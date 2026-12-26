@@ -95,7 +95,7 @@ function blocks(f: NormalizedFinding, e: GateEvaluation) {
   return e.summary[f.severity] > limits[f.severity];
 }
 
-export function formatCheck(e: GateEvaluation, scope: Scope, root: string) {
+export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedback = true) {
   const ascii = process.env.TERM === "dumb";
   const color = process.stdout.isTTY && !ascii && process.env.NO_COLOR === undefined;
   const findings = e.activeFindings
@@ -174,11 +174,11 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string) {
         (sha ? " --since " + sha + " --changed-lines" : "") +
         ")"
     );
-  if (findings.length)
+  if (feedback && findings.length)
     lines.push("", "False positive? anvil feedback " + findings[0]!.index + (root === "." ? "" : " " + root));
   return lines.map((l) => l.replace(/[\r\n]+/g, " ")).join("\n") + "\n";
 }
-export async function runCheck(_command: string, rest: string[]) {
+export async function checkProject(rest: string[]) {
   const args = parseCommandArgs(rest, ["--base", "--policy", "--policy-ref"], ["--all", "--strict", "--json"]);
   const ref = args.values.get("--base");
   if (ref && args.flags.has("--all")) throw new Error("Choose either --base or --all");
@@ -190,6 +190,11 @@ export async function runCheck(_command: string, rest: string[]) {
     ...(scope.base ? { since: scope.base, changedLinesOnly: true } : {}),
   });
   if (!scope.base) scope.files = evaluation.reviewReport.filesReviewed.length;
+  return { args, scope, evaluation };
+}
+
+export async function runCheck(_command: string, rest: string[]) {
+  const { args, scope, evaluation } = await checkProject(rest);
   const { reason: _, ...metadata } = scope;
   const displayPath = args.path === process.cwd() ? "." : JSON.stringify(args.path);
   process.stdout.write(

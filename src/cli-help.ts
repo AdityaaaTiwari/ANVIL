@@ -13,6 +13,13 @@ function group(group: string, entries: Entry[]) {
 }
 export const commands = [
   ...group("Start & setup", [
+    {
+      name: "demo",
+      summary: "See three changes caught and fixed in a temporary repository",
+      short: "Start",
+      usage: ["[--keep] [--json]"],
+      options: "--keep  Keep the restored demo repository and print its path",
+    },
     { name: "install", summary: "Connect ANVIL to your coding tools", short: "Start" },
     { name: "uninstall", summary: "Remove ANVIL from your coding tools", short: "Start" },
     { name: "doctor", summary: "Check your environment and suggest the next step", short: "Start" },
