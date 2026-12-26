@@ -126,11 +126,14 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
   const ascii = process.env.TERM === "dumb";
   const color = process.stdout.isTTY && !ascii && process.env.NO_COLOR === undefined;
   const { visible, count, total } = display;
-  const label = e.passed
-    ? "Nothing blocks this change"
-    : count
-      ? (count === 1 ? "1 problem blocks" : count + " problems block") + " this change"
-      : "Policy checks failed";
+  const label =
+    scope.scope === "all"
+      ? (total === 1 ? "1 problem was" : total + " problems were") + " found in the repository"
+      : e.passed
+        ? "Nothing blocks this change"
+        : count
+          ? (count === 1 ? "1 problem blocks" : count + " problems block") + " this change"
+          : "Policy checks failed";
   const icon = e.passed ? (ascii ? "OK" : "✓") : ascii ? "FAIL" : "✗";
   const sha = scope.base?.slice(0, 7);
   const header = scope.base

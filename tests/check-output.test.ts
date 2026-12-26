@@ -39,3 +39,17 @@ it("indexes feedback in display order even when a later integrity finding bypass
   expect(text).toContain("feedback 1");
   expect(e.activeFindings[0]!.line).toBe(1);
 });
+it("reports repository totals separately from change verdicts", () => {
+  for (const [levels, phrase] of [
+    [[], "0 problems were"],
+    [["low"], "1 problem was"],
+    [["high", "low"], "2 problems were"],
+  ] as const) {
+    const text = formatCheck(evaluation(...levels), whole, ".");
+    expect(text).toContain(phrase + " found in the repository");
+    expect(text).not.toContain("this change");
+  }
+  expect(formatCheck(evaluation(), { ...whole, scope: "branch", base: "abc", baseRef: "main" }, ".")).toContain(
+    "Nothing blocks this change"
+  );
+});
