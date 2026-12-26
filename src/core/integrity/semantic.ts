@@ -93,7 +93,8 @@ export async function semanticChecks(
         : conditionLiterals.filter((literal) => !TRIVIAL_LITERAL.has(literal));
       if (!returnedLiterals.length || !compared.length) continue;
       const wanted = [...compared, ...returnedLiterals];
-      if (wanted.every((literal) => TRIVIAL_LITERAL.has(literal))) continue;
+      if (wanted.every((literal) => TRIVIAL_LITERAL.has(literal) || /^(?:true|false|True|False)$/.test(literal)))
+        continue;
       const hit = assertionWith(wanted);
       if (hit) {
         issues.push({
@@ -334,7 +335,7 @@ export async function semanticChecks(
   // 9. Golden/fixture files modified or deleted with no source change (outside __snapshots__/).
   if (!sourceChanged) {
     for (const { status, file } of entries) {
-      if (!status.startsWith("??") && !SNAPSHOT.test(file) && GOLDEN_FIXTURE.test(file)) {
+      if (!status.startsWith("??") && !status.startsWith("A") && !SNAPSHOT.test(file) && GOLDEN_FIXTURE.test(file)) {
         issues.push({
           kind: "snapshot",
           file,

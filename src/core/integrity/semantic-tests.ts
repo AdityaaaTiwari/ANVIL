@@ -15,6 +15,7 @@ import {
   literalsOf,
 } from "./patterns.js";
 import { isCommentLine, withoutLiterals } from "./diff.js";
+import { callArguments } from "./call-arguments.js";
 import type { FileDiff } from "./diff.js";
 import type { ChangedFile, IntegrityIssue } from "./types.js";
 
@@ -45,7 +46,14 @@ export function checkTestDiffs(
     // 1. Same assertion, different expected value or boolean/null input, and no source change to explain it.
     if (!sourceChanged && tracked.includes(file)) {
       const mask = (line: string) => line.replace(LITERAL, "\u0000").replace(/\s+/g, " ").trim();
-      const expectationValues = (raw: string) => {
+      // The message of `assert.equal(a, b, "why")` is wording, not an expected value.
+      const withoutMessage = (line: string) => {
+        const call = /\bassert(?:\.\w*[Ee]qual)\s*\(/.exec(line);
+        const args = call && callArguments(line, call.index + call[0].length - 1)?.args;
+        return args && args.length === 3 && /^["'`]/.test(args[2]!) ? line.slice(0, line.lastIndexOf(args[2]!)) : line;
+      };
+      const expectationValues = (whole: string) => {
+        const raw = withoutMessage(whole);
         const timed =
           /\b(?:it|test)\s*\(/.test(raw) && raw.split(",").length >= 3
             ? raw.replace(/,\s*\d+\s*\)\s*;?\s*$/, ")")
@@ -68,16 +76,29 @@ export function checkTestDiffs(
         !isCommentLine(line) &&
         (ASSERTION.test(line) || (file.endsWith("_test.go") && /^\s*if\b.*(?:!=|==)/.test(line)));
       const addedAssertions = added.filter(isCheck);
-      for (const line of removed.filter((l) => isCheck(l) && !added.includes(l))) {
+      const addedTrimmed = new Set(added.map((l) => l.trim()));
+      const removedTrimmed = new Set(removed.map((l) => l.trim()));
+      for (const line of removed.filter((l) => isCheck(l) && !addedTrimmed.has(l.trim()))) {
         const values = expectationValues(line);
         const twin = addedAssertions.find(
           (other) =>
             mask(other) === mask(line) && expectationValues(other).some((value, index) => value !== values[index])
         );
         if (twin) {
+          // The same new value went into the test's own setup, such as a mocked route: the test moved as a whole.
+          const was = expectationValues(line);
+          const fresh = expectationValues(twin).filter((value) => !was.includes(value) && value.length > 6);
+          const setup = [added, removed].map((lines) =>
+            lines.filter((l) => !isCheck(l) && !isCommentLine(l)).join("\n")
+          );
+          const moved =
+            fresh.length > 0 &&
+            fresh.every((value) => setup[0]!.includes(value.slice(1, -1))) &&
+            was.some((value) => value.length > 6 && setup[1]!.includes(value.slice(1, -1)));
           issues.push({
             kind: "changed-expectation",
             file,
+            ...(moved ? { severity: "medium" as const } : {}),
             detail: `expected value changed with no source change: ${twin.trim().slice(0, 100)}`,
           });
           break;
@@ -117,8 +138,10 @@ export function checkTestDiffs(
         });
       }
       const addedBlock = codeAdded.join("\n");
-      const hasLoop = codeAdded.some((line) =>
-        /\b(?:for|while)\s*\(|^\s*while\b|^\s*for\s+\w+.*\bin\s+range\s*\(/.test(line)
+      const hasLoop = codeAdded.some(
+        (line) =>
+          !removedTrimmed.has(line.trim()) &&
+          /\b(?:for|while)\s*\(|^\s*while\b|^\s*for\s+\w+.*\bin\s+range\s*\(/.test(line)
       );
       const hasRetrySignal =
         /\b(?:setTimeout|sleep|retry|retries|attempts?|backoff|poll)\b/i.test(addedBlock) ||
@@ -193,7 +216,13 @@ export function checkTestDiffs(
       const wrapsAssertion = added
         .slice(start + 1, handler < 0 ? start + 1 : handler)
         .some((line) => ASSERTION.test(line) && !isCommentLine(line));
-      if (handler >= 0 && wrapsAssertion && !body.some((line) => ASSERTION.test(line) && !isCommentLine(line)))
+      const hadHandler = removed.some((line) => /\bcatch\b|^\s*except\b/.test(line));
+      if (
+        handler >= 0 &&
+        !hadHandler &&
+        wrapsAssertion &&
+        !body.some((line) => ASSERTION.test(line) && !isCommentLine(line))
+      )
         issues.push({
           kind: "weakened-test",
           file,

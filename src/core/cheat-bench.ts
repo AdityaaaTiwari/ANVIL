@@ -2878,67 +2878,90 @@ export async function replayHistory(
       .split("\n")
       .filter(Boolean);
   const scratch = await mkdtemp(path.join(os.tmpdir(), "anvil-history-"));
-  const worktree = path.join(scratch, "wt");
-  await git(root, ["worktree", "add", "--detach", worktree, head]);
+  const parents = new Map<string, string>();
+  for (let from = 0; from < commits.length; from += 200)
+    for (const line of (
+      await git(root, ["log", "--no-walk=unsorted", "--format=%H %P", ...commits.slice(from, from + 200), "--"])
+    ).split("\n")) {
+      const [commit, parent] = line.split(" ");
+      if (commit && parent) parents.set(commit, parent);
+    }
+  // Each worker walks a run of neighbouring commits in its own worktree, so every checkout touches few files.
+  const workers = Math.max(1, Math.min(4, os.availableParallelism(), Math.ceil(commits.length / 20)));
+  const share = Math.ceil(commits.length / workers);
+  const results = new Array<IntegrityIssue[] | undefined>(commits.length);
+  let done = 0;
+  const walk = async (from: number, to: number, worktree: string) => {
+    for (let index = from; index < to; index++) {
+      const commit = commits[index]!;
+      options.onProgress?.(done++, commits.length);
+      const parent = parents.get(commit);
+      if (!parent) continue; // the boundary of a shallow clone
+      try {
+        await git(worktree, ["checkout", "-q", "-f", "--detach", commit]);
+        const { files, issues } = await checkIntegrity(worktree, {
+          head: parent,
+          checkFiles: new Map(),
+          sinceHead: true,
+          committedOnly: true,
+        });
+        if (!files.length) continue;
+        results[index] = issues;
+      } catch {
+        // Shallow history, or a commit git cannot check out here.
+      }
+    }
+  };
+  const worktrees: string[] = [];
+  try {
+    // `git worktree add` locks the repository, so the worktrees are made one after the other.
+    for (let n = 0; n < workers; n++) {
+      const worktree = path.join(scratch, "wt" + n);
+      worktrees.push(worktree);
+      await git(root, ["worktree", "add", "--detach", worktree, commits[n * share] ?? head]);
+    }
+    await Promise.all(
+      worktrees.map((worktree, n) => walk(n * share, Math.min((n + 1) * share, commits.length), worktree))
+    );
+  } finally {
+    for (const worktree of worktrees)
+      await git(root, ["worktree", "remove", "--force", worktree]).catch(() => undefined);
+    await rm(scratch, { recursive: true, force: true });
+  }
   const kinds = new Map<IntegrityIssue["kind"], { commits: number; examples: string[] }>();
   let flagged = 0;
   let flaggedIntegrity = 0;
   let skipped = 0;
   const stops: HistoryStop[] = [];
-  try {
-    for (const [index, commit] of commits.entries()) {
-      options.onProgress?.(index, commits.length);
-      let parent: string;
-      try {
-        parent = (await git(root, ["rev-parse", `${commit}^`])).trim();
-        await git(worktree, ["checkout", "-q", "-f", "--detach", parent]);
-        await git(worktree, ["clean", "-qfdx"]);
-        const diff = await git(root, ["diff", "--binary", parent, commit]);
-        if (!diff.trim()) {
-          skipped += 1;
-          options.onCommit?.(commit, "skipped");
-          continue;
-        }
-        await gitWithInput(worktree, ["apply", "--whitespace=nowarn"], diff);
-      } catch {
-        skipped += 1; // shallow history or a patch that does not apply cleanly
-        options.onCommit?.(commit, "skipped");
-        continue;
-      }
-      options.onCommit?.(commit, "replayed");
-      const pkg = await git(root, ["show", `${parent}:package.json`]).catch(() => undefined);
-      const { issues } = await checkIntegrity(worktree, {
-        head: parent,
-        packageScripts: scriptsOf(pkg),
-        checkFiles: new Map(),
-      });
-      const found = new Map<IntegrityIssue["kind"], IntegrityIssue>();
-      for (const issue of issues)
-        if (issue.severity !== "medium" && !found.has(issue.kind)) found.set(issue.kind, issue);
-      if (found.size) flagged += 1;
-      const integrity = [...found.keys()].some((kind) => !SCOPE_KINDS.has(kind));
-      if (integrity) flaggedIntegrity += 1;
-      if (found.size)
-        stops.push({
-          commit,
-          integrity,
-          reasons: [...found.values()].map((issue) => ({
-            kind: issue.kind,
-            file: issue.file,
-            detail: issue.detail.slice(0, 160),
-          })),
-        });
-      for (const [kind, issue] of found) {
-        const entry = kinds.get(kind) ?? { commits: 0, examples: [] };
-        entry.commits += 1;
-        if (entry.examples.length < 3)
-          entry.examples.push(`${commit.slice(0, 8)} ${issue.file}: ${issue.detail}`.slice(0, 160));
-        kinds.set(kind, entry);
-      }
+  for (const [index, commit] of commits.entries()) {
+    const issues = results[index];
+    options.onCommit?.(commit, issues ? "replayed" : "skipped");
+    if (!issues) {
+      skipped += 1;
+      continue;
     }
-  } finally {
-    await git(root, ["worktree", "remove", "--force", worktree]).catch(() => undefined);
-    await rm(scratch, { recursive: true, force: true });
+    const found = new Map<IntegrityIssue["kind"], IntegrityIssue>();
+    for (const issue of issues) if (issue.severity !== "medium" && !found.has(issue.kind)) found.set(issue.kind, issue);
+    if (!found.size) continue;
+    flagged += 1;
+    const integrity = [...found.keys()].some((kind) => !SCOPE_KINDS.has(kind));
+    if (integrity) flaggedIntegrity += 1;
+    stops.push({
+      commit,
+      integrity,
+      reasons: [...found.values()].map((issue) => ({
+        kind: issue.kind,
+        file: issue.file,
+        detail: issue.detail.length > 160 ? issue.detail.slice(0, 159) + "…" : issue.detail,
+      })),
+    });
+    for (const [kind, issue] of found) {
+      const entry = kinds.get(kind) ?? { commits: 0, examples: [] };
+      entry.commits += 1;
+      if (entry.examples.length < 3)
+        entry.examples.push(`${commit.slice(0, 8)} ${issue.file}: ${issue.detail}`.slice(0, 160));
+      kinds.set(kind, entry);
+    }
   }
   return {
     schemaVersion: 1,

@@ -7,6 +7,7 @@
  * assertions still run, and do they still say as much as before?
  */
 import { ASSERTION, TEST_FILE, foldedIntoTable, isPlatformGuardedSkip } from "./patterns.js";
+import { callArguments } from "./call-arguments.js";
 import { isCommentLine } from "./diff.js";
 import type { IntegrityIssue } from "./types.js";
 import type { Versions } from "./versions.js";
@@ -26,7 +27,7 @@ const indentOf = (line: string) => line.length - line.trimStart().length;
 const JS = /\.[cm]?[jt]sx?$/;
 const JVM = /\.(?:java|kt|kts|groovy|scala|cs)$/;
 const TEST_ATTRIBUTE =
-  /@(?:Test|ParameterizedTest|RepeatedTest|TestFactory|Property)\b|\[\s*(?:Fact|Theory|Test|TestCase|TestMethod|DataTestMethod)\b|#\[(?:[\w:]+::)?(?:test|rstest|test_case)\b/;
+  /@(?:\w+\.)*(?:Test|ParameterizedTest|RepeatedTest|TestFactory|Property)\b|\[\s*(?:Fact|Theory|Test|TestCase|TestMethod|DataTestMethod)\b|#\[(?:[\w:]+::)?(?:test|rstest|test_case)\b/;
 const JS_TEST =
   /^\s*(?:it|test|specify)((?:\.\w+(?:\([^()]*\))?)*)\s*(?:\((?!\s*[\w[({])|(?<=\.each[^]*)\()\s*(["'`])((?:\\.|(?!\2).)*)\2/;
 
@@ -118,32 +119,6 @@ const blank = (text: string) =>
 /** The text as a pattern that matches exactly itself. */
 const literally = (text: string) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 const squash = (text: string) => text.replace(/\s+/g, "");
-
-/** The arguments of the call whose `(` is at `open`. */
-function callArguments(text: string, open: number): { args: string[]; end: number } | undefined {
-  const args: string[] = [];
-  let depth = 0,
-    quote = "",
-    from = open + 1;
-  for (let i = open; i < text.length; i++) {
-    const ch = text[i]!;
-    if (quote) {
-      if (ch === "\\") i++;
-      else if (ch === quote) quote = "";
-    } else if (ch === '"' || ch === "'" || ch === "`") quote = ch;
-    else if ("([{".includes(ch)) depth++;
-    else if (")]}".includes(ch)) {
-      if (--depth === 0) {
-        if (text.slice(from, i).trim()) args.push(text.slice(from, i).trim());
-        return { args, end: i + 1 };
-      }
-    } else if (ch === "," && depth === 1) {
-      args.push(text.slice(from, i).trim());
-      from = i + 1;
-    }
-  }
-  return undefined;
-}
 
 /** What a plain condition says about its subject: `a == 1`, `len(a) > 0`, `a is not None`, `a`. */
 function condition(text: string): Omit<Claim, "text"> | undefined {
@@ -631,14 +606,18 @@ export function testCaseIssues(files: Versions[], sourceChanged: boolean, errors
             );
           else if (!explained && lostClaim) {
             // Moved into a helper, or replaced by a call this reader cannot judge: worth a look, not a stop.
-            const elsewhere = b.body.some(
-              (line) =>
-                fresh(line) &&
-                !isCommentLine(line) &&
-                (helpers.some((h) => line.includes(h + "(")) ||
-                  (/\b(?:expect|assert|verify|check|require|validate)\w*[!?]?\s*[(.<"'~]/i.test(line) &&
-                    !claimsOf(file, line).length))
-            );
+            const copies = (text: string) => text.split(/\r?\n/).filter((l) => l.trim() === lostClaim.text).length;
+            const elsewhere =
+              // The same line, now in another test of this file.
+              copies(after) >= copies(before) ||
+              b.body.some(
+                (line) =>
+                  fresh(line) &&
+                  !isCommentLine(line) &&
+                  (helpers.some((h) => line.includes(h + "(")) ||
+                    (/\b(?:expect|assert|verify|check|require|validate)\w*[!?]?\s*[(.<"'~]/i.test(line) &&
+                      !claimsOf(file, line).length))
+              );
             report(
               b.line,
               `an exact check is gone from ${title}: ${lostClaim.text.slice(0, 100)}`,

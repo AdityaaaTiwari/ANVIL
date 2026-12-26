@@ -229,7 +229,18 @@ export async function scanProjectSecurity(
         }
 
         if (/\.(pem|key|p12|pfx)$/i.test(entry.name)) {
-          if (!isGitignored(entry.name)) {
+          // A .pem file may hold only public certificates, which are meant to be shared.
+          const publicOnly =
+            /\.pem$/i.test(entry.name) &&
+            (await readFile(fullPath, "utf8")
+              .then((text) => {
+                const kinds = Array.from(text.matchAll(/^-----BEGIN ([A-Z0-9 ]+)-----/gm), (m) => m[1]!);
+                return (
+                  kinds.length > 0 && kinds.every((kind) => /^(?:TRUSTED |X509 )?CERTIFICATE$|PUBLIC KEY$/.test(kind))
+                );
+              })
+              .catch(() => false));
+          if (!publicOnly && !isGitignored(entry.name)) {
             const fixture = isTestOrExamplePath(relativePath.split(path.sep).join("/"));
             findings.push({
               id: `sec-file-${relativePath}`,

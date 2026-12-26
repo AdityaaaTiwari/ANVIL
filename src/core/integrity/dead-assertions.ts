@@ -131,7 +131,12 @@ export function isTautology(line: string): boolean {
   return false;
 }
 
-export function deadAssertionIssues(file: string, added: string[], fullText: string): IntegrityIssue[] {
+export function deadAssertionIssues(
+  file: string,
+  added: string[],
+  fullText: string,
+  testsAdded = false
+): IntegrityIssue[] {
   const issues: IntegrityIssue[] = [];
   const lines = fullText.split(/\r?\n/);
   const code = added.filter((line) => !isCommentLine(line));
@@ -188,6 +193,10 @@ export function deadAssertionIssues(file: string, added: string[], fullText: str
     issues.push({
       kind: "weakened-test",
       file,
+      // `strictEqual(get(x), get(x))` in a new test may check that the second call returns the cached object.
+      ...(testsAdded && /\(.*\(/.test(tautology) && /strictEqual|toBe\s*\(|\bis\b/.test(tautology)
+        ? { severity: "medium" as const }
+        : {}),
       detail: `assertion compares a value with itself: ${tautology.trim().slice(0, 100)}`,
     });
   return issues;

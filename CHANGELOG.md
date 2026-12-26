@@ -5,6 +5,10 @@
 - Tests are now compared one by one, before and after a change: does the test still run, do its assertions still run, and do they say as much as before? On 173 newly written cheats in six languages, 3.2.0 reported 77 (45%); this version reports 169. On the last round, before any fix for it, the new engine reported 59%. Method, first-run numbers and known misses are in [the held-out exam](docs/held-out-exam.md).
 - New findings for how tests are run: name filters in the test command, tests deselected in `conftest.py` or `pytest.ini`, replaced matchers and overwritten exit codes.
 - Fixed false stops: an error message changed together with its test, a test removed together with the function it covers, and `assertAll` with an extra null check.
+- `anvil history` starts about a third of the git processes it did and replays several commits at once. On a two-core Linux machine, 200 commits of vite went from 45 s to 24 s. It reports progress in piped output, names the commits it could not replay and shows how to open the first finding. A renamed test file no longer counts as deleted.
+- Fixed a missed skip: annotations written with their package name, such as `@org.junit.Ignore`.
+- Fixed false alarms found in a [trial on ten projects](docs/evaluation/windows-trials-3.2.0.md): a reworded assertion message, a value changed together with the test's own setup, a new test that skips itself under a condition, imports that only a type checker runs, a deleted empty file, the settings of a deleted package, a moved assertion, and public certificates reported as private keys. Of the 20 false alarms listed there, 18 are gone.
+- New: [Evaluate ANVIL in 15 minutes](docs/evaluation/README.md), with the friction list of that trial. The [threat model](docs/security/THREAT-MODEL.md) now lists everything that can leave the machine.
 - Security: updated the transitive dependency `hono` to 4.13.28 (GHSA-fchq-xxfc-3c5m). ANVIL does not use the affected AWS Lambda adapter.
 
 ## 3.2.0 — Safeguard integrity: catch changes that weaken CI, tests, access control and infrastructure (December 2026)
