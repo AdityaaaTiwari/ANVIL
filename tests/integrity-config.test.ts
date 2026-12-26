@@ -150,6 +150,11 @@ it.each(["error", "warn", "off"])("keeps equality quiet for a lint rule set to %
   );
 });
 const file = ".github/workflows/ci.yml";
+it("reports a workflow-wide permission increase once", () => {
+  expect(configIssues([{ file, before: "permissions: read-all", after: "permissions: write-all" }])).toEqual([
+    { file, line: 1, kind: "weakened-config", severity: "medium", detail: "permissions → write-all" },
+  ]);
+});
 const before = "jobs:\n  check:\n    steps:\n      - run: npm test";
 it.each([" || true", " || exit 0", "; exit 0", "\n        continue-on-error: true", "\n        if: false"])(
   "reports a disabled command %s",
