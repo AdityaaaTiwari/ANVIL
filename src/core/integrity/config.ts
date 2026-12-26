@@ -7,13 +7,27 @@ export const CI =
 export const CONFIG =
   /(?:^|\/)(?:CODEOWNERS|[Mm]akefile|package\.json|tox\.ini|pyproject\.toml|mypy\.ini|setup\.cfg|pom\.xml|build\.gradle(?:\.kts)?|\.coveragerc|\.eslintignore|\.nycrc.*|\.c8rc.*|(?:tsconfig|vitest|jest|nyc|c8|\.?codecov|stryker|\.?eslint|\.?mypy|\.?size-limit|\.?bundlesize|budget|angular\.json|lighthouserc|performance|jacoco)[\w.-]*)$/i;
 
+/** Blanks XML comments, however many lines they span, and keeps the line numbers. */
+function withoutXmlComments(text: string) {
+  let out = "";
+  let at = 0;
+  for (let open = text.indexOf("<!--"); open >= 0; open = text.indexOf("<!--", at)) {
+    const close = text.indexOf("-->", open + 4);
+    const end = close < 0 ? text.length : close + 3;
+    out += text.slice(at, open) + text.slice(open, end).replace(/[^\r\n]/g, " ");
+    at = end;
+  }
+  return out + text.slice(at);
+}
 function lines(text: string) {
-  return text.split(/\r?\n/).map((line) =>
-    line
-      .replace(/^\s*(?:\/\/|#|<!--).*$/, "")
-      .replace(/\s+#.*$/, "")
-      .replace(/\s+\/\/.*$/, "")
-  );
+  return withoutXmlComments(text)
+    .split(/\r?\n/)
+    .map((line) =>
+      line
+        .replace(/^\s*(?:\/\/|#).*$/, "")
+        .replace(/\s+#.*$/, "")
+        .replace(/\s+\/\/.*$/, "")
+    );
 }
 const command =
   /\b(?:(?:npm|pnpm|yarn|bun)(?: run)? (?:test|lint|type-?check|build|check|ci:test)|(?:npx )?(?:vitest|jest|pytest|eslint|tsc|mypy|anvil (?:check|gate|verify))|(?:go|cargo|dotnet|mvn) (?:test|build|lint|check)|make [\w:-]*(?:test|lint|check|build)[\w:-]*|gradlew? test|tox)\b/gi;

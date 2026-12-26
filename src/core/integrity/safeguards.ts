@@ -323,7 +323,7 @@ function unchecked(x: string, y: string, index: number): "high" | "medium" | und
     ? /^@Valid\s+(?:@\w+(?:\([^)]*\))?\s+)*(?:final\s+)?[\w.]+(?:<[^\n]*?>)?\s+(\w+)/.exec(rest)?.[1]
     : /^[^(]*\(\s*(?:await\s+)?([\w$]+(?:\.\w+)*)/.exec(rest)?.[1];
   if (!arg) return "high";
-  if (!new RegExp("\\b" + arg.replace(/[.$]/g, "\\$&") + "\\b").test(y)) return undefined;
+  if (!new RegExp("\\b" + arg.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&") + "\\b").test(y)) return undefined;
   return rest.startsWith("@Valid") ||
     /^(?:req|request|ctx|context|c|event|body|input|params|query|payload|formData|data|json|args)\b/.test(arg)
     ? "high"

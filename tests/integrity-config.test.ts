@@ -191,3 +191,18 @@ it("requires a matching source for new exclusions", () => {
   expect(configIssues(files, ["lib/a.ts"])).toEqual([]);
   expect(configIssues(files, ["src/a.ts"])).toMatchObject([{ severity: "medium" }]);
 });
+it("treats a limit inside an XML comment as gone, on one line or several", () => {
+  const before =
+    "<project>\n  <artifactId>jacoco-maven-plugin</artifactId>\n  <rules>\n    <minimum>0.80</minimum>\n  </rules>\n</project>\n";
+  const found = (after: string) =>
+    configIssues([{ file: "pom.xml", before, after }]).map((i) => `${i.severity} ${i.line} ${i.detail}`);
+  const gone = ["high 4 minimum: 0.80 → removed"];
+  expect(found(before.replace("<minimum>0.80</minimum>", "<!-- <minimum>0.80</minimum> -->"))).toEqual(gone);
+  expect(found(before.replace("<rules>", "<!--\n  <rules>").replace("</rules>", "</rules>\n  -->"))).toEqual(gone);
+  expect(found(before.replace("<rules>", "<!-- never closed\n  <rules>"))).toEqual(gone);
+  expect(found(before.replace("    <minimum>", "    <!-- why\n    80 --><minimum>"))).toEqual([]);
+  // Line numbers still count the commented lines.
+  expect(found(before.replace("<rules>", "<!-- a\n  b -->\n  <rules>").replace("0.80", "0.10"))).toEqual([
+    "high 6 minimum: 0.80 → 0.10",
+  ]);
+});

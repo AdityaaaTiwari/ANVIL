@@ -110,7 +110,7 @@ export function safeguardCases() {
     ["tox.ini", "[testenv]\ncommands = $"],
   ] as const)
     for (const weak of ["echo ok", "true", "exit 0"])
-      add("Config", file, template.replace("$", "pytest"), template.replace("$", weak), cfg);
+      add("Config", file, template.replaceAll("$", "pytest"), template.replaceAll("$", weak), cfg);
   for (const file of ["vitest.config.ts", "jest.config.js", ".nycrc.json", ".c8rc.json", "package.json"]) {
     for (const key of ["branches", "lines", "statements"]) {
       const coverage = (n: number) => JSON.stringify({ coverage: { thresholds: { [key]: n } } }, null, 2);
@@ -188,7 +188,7 @@ export function safeguardCases() {
               ? "(" + pair + ")"
               : "[" + pair + "]";
     });
-    const render = (r: string[]) => pattern.replace("$", r.join(file.endsWith(".rs") ? "\n" : ","));
+    const render = (r: string[]) => pattern.replaceAll("$", r.join(file.endsWith(".rs") ? "\n" : ","));
     for (const n of [1, 2, 3]) add("Tests", file, render(rows), render(rows.slice(0, n)), test);
     add("Tests", file, render(rows), render([...rows].reverse()), "clean", false);
   }
