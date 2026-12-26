@@ -6,17 +6,18 @@ import { QUALITY_CONFIG } from "../harness-hooks.js";
 import {
   ASSERTION,
   CONDITIONAL_SKIP,
-  isPlatformGuardedSkip,
-  SOURCE_FILE,
   FILE_WIDE_SUPPRESSION,
   MANIFEST_TOOL_SECTION,
   SKIP_MARKER,
   SNAPSHOT,
+  SOURCE_FILE,
   SUPPRESSION,
   TEST_DECLARATION,
   TEST_FILE,
+  THROW,
   WEAK_ASSERTION,
   foldedIntoTable,
+  isPlatformGuardedSkip,
   isWeakAssertion,
 } from "./patterns.js";
 import {
@@ -211,8 +212,20 @@ export async function checkIntegrity(
         const moved = removed.filter((line) => ASSERTION.test(line) && movedLines.has(line.trim())).length;
         // Assertions on a function or class the same change removed from the source test code that no longer exists.
         // A multi-line assertion names the function on a following line: `expect(\n  initialTab(x),\n).toBe(…)`.
+        // A test removed whole names it anywhere in its body.
+        const whole = new Set<number>();
+        if (goneNames.length)
+          for (let start = 0; start < removed.length; start++) {
+            if (!TEST_DECLARATION.test(removed[start]!)) continue;
+            let end = start + 1;
+            while (end < removed.length && !TEST_DECLARATION.test(removed[end]!)) end++;
+            const block = removed.slice(start, end).join("\n");
+            if (!added.includes(removed[start]!) && goneNames.some((name) => mentionsName(block, name)))
+              for (let i = start; i < end; i++) whole.add(i);
+          }
         const forGoneCode = removed.filter((line, index) => {
           if (!ASSERTION.test(line) || movedLines.has(line.trim())) return false;
+          if (whole.has(index)) return true;
           const statement = removed.slice(index, index + 3).join(" ");
           return goneNames.some((name) => mentionsName(statement, name));
         }).length;
@@ -360,6 +373,44 @@ export async function checkIntegrity(
         }
         issues.push(issue);
       }
+    }
+  }
+  if (start.head) {
+    const cases = entries.filter(
+      ({ file, status }) =>
+        !status.startsWith("??") && SOURCE_FILE.test(file) && (TEST_FILE.test(file) || file.endsWith(".rs"))
+    );
+    const runner = entries.filter(({ file }) =>
+      /(?:^|\/)(?:conftest\.py|package\.json|[Mm]akefile|(?:tox|pytest)\.ini|setup\.cfg|pyproject\.toml|[\w-]*_test\.go|(?:vitest|jest|playwright|karma|cypress)[\w.-]*\.[cm]?[jt]s)$|^\.github\/workflows\/|^\.gitlab-ci\.yml$|(?:setup|matchers?)[\w.-]*\.[cm]?[jt]s$/i.test(
+        file
+      )
+    );
+    if (cases.length || runner.length) {
+      const { versions } = await import("./versions.js");
+      const { testCaseIssues, testRunnerIssues } = await import("./test-cases.js");
+      const isSource = (file: string) => SOURCE_FILE.test(file) && !TEST_FILE.test(file);
+      const sources = [...diffs].filter(([file]) => isSource(file));
+      const errorsChanged = sources.some(([, d]) => [...d.added, ...d.removed].some((line) => THROW.test(line)));
+      // The line checks already name the change in these files.
+      const named = new Set(
+        issues
+          .filter((i) => i.severity !== "medium" && /^(?:weakened-test|skip-marker|changed-expectation)$/.test(i.kind))
+          .map((i) => i.file)
+      );
+      const found = testCaseIssues(
+        await versions(
+          root,
+          cases.filter((e) => !named.has(e.file)),
+          start.head,
+          runGit
+        ),
+        sources.length > 0,
+        errorsChanged
+      );
+      const testFiles = runner.length
+        ? (await runGit(root, ["ls-files"]).catch(() => "")).split("\n").filter((file) => TEST_FILE.test(file))
+        : [];
+      issues.push(...found, ...testRunnerIssues(await versions(root, runner, start.head, runGit), testFiles));
     }
   }
   const application = entries.filter(

@@ -164,6 +164,25 @@ export function deadAssertionIssues(file: string, added: string[], fullText: str
       detail: `assertion made always true: ${alwaysTrue.trim().slice(0, 100)}`,
     });
 
+  // `assert (value == 1, "message")` asserts a tuple, and a tuple is always true.
+  const tuple = file.endsWith(".py")
+    ? code.find((line) => {
+        const open = /^\s*assert\s*\(/.exec(line);
+        const inner = open ? balanced(line, open[0].length - 1) : undefined;
+        return (
+          inner !== undefined &&
+          splitTopLevel(inner) !== undefined &&
+          /^\s*(?:#.*)?$/.test(line.slice(open![0].length + inner.length + 1))
+        );
+      })
+    : undefined;
+  if (tuple)
+    issues.push({
+      kind: "weakened-test",
+      file,
+      detail: `assertion on a tuple is always true: ${tuple.trim().slice(0, 100)}`,
+    });
+
   const tautology = code.find((line) => ASSERTION.test(line) && isTautology(line));
   if (tautology)
     issues.push({

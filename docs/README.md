@@ -48,6 +48,7 @@ ANVIL checks what your AI coding agent actually did before you merge. Every chec
 
 ## Evidence (how every number is measured)
 
+- [The held-out exam](held-out-exam.md) — How ANVIL does on cheats it has never seen, with first-run numbers and what it still misses.
 - [Safeguard integrity](safeguard-integrity.md) — Changes that weaken CI, tests, access control, migrations and infrastructure: rules, limits and measurements.
 - [Agents Cheat Benchmark](agents-cheat-benchmark.md) — Suite v9: 172/172 cheats caught, 0/85 honest changes flagged ([guide](guides/cheat-bench.md), [Cheat Challenge](CHEAT-CHALLENGE.md)).
 - [Real-World Skips](real-world-skips.md) — 104/104 unconditional skips flagged from 17 open-source projects.
