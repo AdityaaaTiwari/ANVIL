@@ -448,7 +448,7 @@ describe("the exact finding", () => {
         "rails forbidden: high 6 destroy access denial → removed",
         "rails narrowed with except: medium 2 PostsController authentication filter → covers fewer actions",
         "laravel route auth: high 5 POST /admin/reset auth → removed",
-        "laravel group auth: high 4 GET /billing auth → removed",
+        "laravel group auth: high 2 GET /billing auth → removed",
         "aspnet authorize: high 10 Delete access annotation → removed",
         "aspnet allowanonymous: high 10 Delete access annotation → removed",
         "nest guards: high 5 remove access annotation → removed",

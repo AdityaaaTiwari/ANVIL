@@ -1,7 +1,7 @@
 import type { Versions } from "./versions.js";
 import type { IntegrityIssue } from "./types.js";
 
-type Scope = { key: string; body: string; line: number };
+type Scope = { key: string; body: string; line: number; groupLines?: Map<number, number> };
 type Rule = [label: string, guard: RegExp, weak?: RegExp | undefined, severity?: "medium"];
 const access =
   /\b(?:require(?:Admin|Auth|Login|Role|Permission)\w*|isAuthenticated|isAdmin|authenticate\w*|auth(?:Middleware|Required|enticate)?|ensureAuth\w*|checkAuth\w*|authorize\w*|verifyToken|protect|adminOnly|AuthGuard|mustAuth)\b/i;
@@ -115,18 +115,19 @@ function declared(file: string, line: string): string | undefined {
 const ROUTE =
   /\b(\w+)(?:\s*\.\s*(?:With|Group)\s*\([^;\n]*\))?\s*(?:\.|::)\s*(get|post|put|delete|patch|all|handlefunc|handle)\s*\(\s*["'](\/[^"']*|\*)["']/gi;
 /** The lines that open the groups around a position, such as `Route::middleware('auth')->group(function () {`. */
-function enclosing(text: string, index: number) {
-  const found: string[] = [];
+function enclosing(text: string, index: number, line: number) {
+  const found: { body: string; line: number }[] = [];
   let depth = 0;
   for (let i = index - 1; i >= 0 && index - i < 20_000; i--) {
+    if (text[i] === "\n") line--;
     if (text[i] === "}") depth++;
     if (text[i] === "{" && depth-- === 0) {
       depth = 0;
       const row = text.slice(text.lastIndexOf("\n", i) + 1, i);
-      if (/\b[Gg]roup\s*\(|\bnamespace\b|\bscope\b/.test(row)) found.push(row);
+      if (/\b[Gg]roup\s*\(|\bnamespace\b|\bscope\b/.test(row)) found.push({ body: row, line });
     }
   }
-  return found.join("\n");
+  return found;
 }
 function scopes(file: string, raw: string) {
   const text = clean(file, raw);
@@ -170,10 +171,15 @@ function scopes(file: string, raw: string) {
       if (text[end] === ")") depth--;
     }
     const chain = /^\s*->middleware\s*\([^)]*\)/.exec(text.slice(end, end + 512));
+    const route = text.slice(m.index, end) + (chain?.[0] ?? "");
+    const groups = enclosing(text, m.index, line);
+    // Appended group headers are not physically below the route in the source.
+    const rows = route.split("\n").length;
     parts.push({
       key: m[2]!.toUpperCase() + " " + m[3],
       line,
-      body: text.slice(m.index, end) + (chain?.[0] ?? "") + "\n" + enclosing(text, m.index),
+      body: [route, ...groups.map((g) => g.body)].join("\n"),
+      groupLines: new Map(groups.map((g, i) => [rows + i, g.line])),
     });
   }
   return { parts, moduleLines };
@@ -362,7 +368,10 @@ export function safeguardIssues(changed: Versions[]) {
         issues.push({
           file,
           kind: "weakened-safeguard",
-          line: scope.key === "module" ? ((added ? n : o).moduleLines[row] ?? 1) : scope.line + row,
+          line:
+            scope.key === "module"
+              ? ((added ? n : o).moduleLines[row] ?? 1)
+              : (scope.groupLines?.get(row) ?? scope.line + row),
           severity: medium ? "medium" : "high",
           detail: a.key + " " + label,
         });
