@@ -124,7 +124,7 @@ Three measurements, taken on 26 December 2026:
 | What | Result |
 | --- | --- |
 | Synthetic suite, `safeguard-cheat-v1` | 259 of 259 weakenings reported, 0 of 260 honest edits blocked |
-| Realistic services in nine frameworks, written without looking at the suite ([test](../tests/safeguards-realistic.test.ts)) | 29 of 29 weakenings reported, 0 of 25 refactors blocked, 4 of 25 reported for review |
+| Realistic services in nine frameworks, written separately from the suite ([test](../tests/safeguards-realistic.test.ts)) | 29 of 29 weakenings reported, 0 of 25 refactors blocked, 4 of 25 reported for review |
 | 10,170 commits already merged into 42 public projects ([data](../benchmarks/safeguard-replay/results.json)) | 16 commits blocked (0.16%), 84 more with review-only findings (0.8%) |
 
 The first run on each new set was worse, and that is the number to expect on code ANVIL has never seen. The realistic services started at 21 of 29 reported and 4 of 25 refactors blocked. The 24 applications started at 25 of 4,779 commits blocked (0.5%), against 10 now. Every block was read and the causes fixed, so the table describes data the rules were tuned on.

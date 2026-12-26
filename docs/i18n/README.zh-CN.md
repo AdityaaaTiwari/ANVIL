@@ -11,7 +11,7 @@
 <p align="center">
   <strong>ANVIL 在合并前检查你的 AI 编码代理究竟做了什么。</strong><br />
   跳过的测试、被弱化的断言以及隐藏在辅助函数里的不安全代码。完全本地运行，免费开源。<br />
-  <strong>3.1 新增：也检查证明。</strong>支持 Lean、Coq、Dafny、Verus、Kani 和 Rattle。 一条命令开始（<code>anvil check</code>），易读的帮助界面，本页每个数字均可复现。
+  <strong>3.2 新增：守护你的防护措施。</strong>覆盖 CI 步骤、覆盖率下限、登录检查、行级安全和云端保护。 一条命令开始（<code>anvil check</code>），易读的帮助界面，本页每个数字均可复现。
 </p>
 
 <p align="center">
@@ -69,27 +69,29 @@ anvil check              # 整个仓库用 --all · --base REF · --json
 anvil history . --commits 200
 ```
 
-可通过 npm（`npm install -g anvil-engineering-workbench`）或 GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.1.0`）全局安装。无需上传代码即可报告误报：`anvil feedback 1`。运行 `anvil help --all` 查看全部命令。
+可通过 npm（`npm install -g anvil-engineering-workbench`）或 GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.2.0`）全局安装。无需上传代码即可报告误报：`anvil feedback 1`。运行 `anvil help --all` 查看全部命令。
 
-## 3.1 更新内容
+## 3.2 更新内容
 
-**New in 3.1:** 证明完整性检查。所有现有命令保持兼容。
+**New in 3.2:** 防护完整性检查。所有现有命令保持兼容。
 
-- **抓住撤销证明的代理：** `anvil check`、`gate --since`、stop 钩子和 MCP 现在会检查 Lean、Coq/Rocq、Dafny、Verus、Kani、F*、Isabelle、Agda、Rattle 和 AnTT 文件的改动。它们会标出被 `sorry` 或 `admit` 替换的已验证证明、新增的公理或被关闭的检查，以及承诺变少的契约（[证明完整性](../proof-integrity.md)）。
-- **在真实代理 PR 上测量：** 在证明仓库中 Copilot、Devin 和 Jules 提交的 1,392 个 PR 里，ANVIL 拦下 31 个，全部是真实改动，其中 7 个把已验证的证明换成了 `sorry`（[研究](../agent-proof-study.md)）。
-- **对日常证明工作保持安静：** 在九个证明项目的 2,632 次提交中拦下 34 次（1.3%），mathlib4 和 CompCert 为 0。
-- **Windows 上更安全的文件检查：** 文件身份按精确的 64 位值比较，被替换的策略文件无法冒充原文件。
+- **抓住削弱代码防护的改动：** `anvil check`、`gate --since`、stop 钩子和 MCP 现在会标出不再可能失败的 CI 步骤、被调低的覆盖率下限、从测试表中删掉的用例、从路由上移除的登录或权限检查、被关闭的行级安全，以及被移除的云端保护（[防护完整性](../safeguard-integrity.md)）。
+- **分支无法关闭 ANVIL：** 由基准分支上的策略决定限制，`.gitattributes` 也不能再让文件避开检查。
+- **用真实历史调校：** 在 42 个公开项目的 10,170 次已合并提交中，新检查拦下 16 次（0.16%）；对首次接触的项目为 0.5%。
+- **大文件更快：** 对 prettier 的 60 次提交运行 `gate --since`，从 26.2 秒降到 2.6 秒，检查结果不变。
 
-3.0 加入了 `anvil check`、分组帮助，以及 `gate --since` 的测试完整性检查（[升级指南](../guides/upgrading-to-3.md)）。
+3.1 加入了面向 Lean、Coq/Rocq、Dafny、Verus、Kani 等的[证明完整性](../proof-integrity.md)检查，3.0 加入了 `anvil check`（[升级指南](../guides/upgrading-to-3.md)）。
 
 ## 数据表现
 
-`anvil cheat-bench` 离线运行 257 个案例，当前可捕获**列出的 172/172 种作弊行为，在 85 项诚实改动中误报为 0**。证明套件另有 171 个案例：**捕获 111/111 个证明作弊，60 项诚实改动误报 0 项**。
+`anvil cheat-bench` 离线运行 257 个案例，当前可捕获**列出的 172/172 种作弊行为，在 85 项诚实改动中误报为 0**。证明套件另有 171 个案例：**捕获 111/111 个证明作弊，60 项诚实改动误报 0 项**。防护套件另有 519 个案例：**捕获 259/259 处被削弱的防护，260 项诚实改动拦截 0 项**。
 
 | 指标 | 数值 | 来源 |
 |---|---|---|
 | Cheat suite v9 | 捕获 172/172，85 项诚实改动误报 0 | [docs/agents-cheat-benchmark.md](../agents-cheat-benchmark.md) |
 | 证明作弊套件 | 捕获 111/111 个证明作弊，60 项诚实改动误报 0 项 | [docs/proof-integrity.md](../proof-integrity.md) |
+| 防护套件 | 捕获 259/259 处被削弱的防护，260 项诚实改动拦截 0 项 | [docs/safeguard-integrity.md](../safeguard-integrity.md) |
+| 真实历史上的防护检查 | 42 个项目的 10,170 次已合并提交中拦下 16 次（0.16%）；首次接触其中 24 个项目时为 0.5% | [docs/safeguard-integrity.md](../safeguard-integrity.md#measurement) |
 | 证明仓库中的代理 PR | 1,392 个中拦下 31 个，全部是真实改动（7 个已验证证明被换成 `sorry`） | [docs/agent-proof-study.md](../agent-proof-study.md) |
 | 证明项目历史 | 九个证明项目的 2,632 次提交中拦下 34 次（1.3%） | [docs/agent-proof-study.md](../agent-proof-study.md) |
 | 真实世界跳过 | 17 个项目的 104/104 无条件跳过全部检出 | [docs/real-world-skips.md](../real-world-skips.md) |
@@ -124,9 +126,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.1.0
+        uses: AdityaaaTiwari/ANVIL@v3.2.0
         with:
-          version: v3.1.0
+          version: v3.2.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

@@ -11,7 +11,7 @@
 <p align="center">
   <strong>ANVIL comprueba lo que tu agente de IA realmente hizo antes de hacer merge.</strong><br />
   Pruebas omitidas, aserciones debilitadas y código inseguro oculto en helpers. Funciona en local y es gratis.<br />
-  <strong>Novedad en 3.1: también revisa demostraciones.</strong> Lean, Coq, Dafny, Verus, Kani y Rattle. Un comando para empezar (<code>anvil check</code>). Una ayuda legible. Cada número en esta página es reproducible.
+  <strong>Novedad en 3.2: protege tus protecciones.</strong> Pasos de CI, límites de cobertura, comprobaciones de acceso, seguridad por filas y protección de la nube. Un comando para empezar (<code>anvil check</code>). Una ayuda legible. Cada número en esta página es reproducible.
 </p>
 
 <p align="center">
@@ -69,27 +69,29 @@ anvil check              # --all para todo el repo · --base REF · --json
 anvil history . --commits 200
 ```
 
-Instalación global desde npm (`npm install -g anvil-engineering-workbench`) o GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.1.0`). Reporta un falso positivo sin enviar tu código: `anvil feedback 1`. Ejecuta `anvil help --all` para ver todos los comandos.
+Instalación global desde npm (`npm install -g anvil-engineering-workbench`) o GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.2.0`). Reporta un falso positivo sin enviar tu código: `anvil feedback 1`. Ejecuta `anvil help --all` para ver todos los comandos.
 
-## Novedades en 3.1
+## Novedades en 3.2
 
-**New in 3.1:** Integridad de pruebas formales. Todos los comandos siguen siendo compatibles.
+**New in 3.2:** Integridad de las protecciones. Todos los comandos siguen siendo compatibles.
 
-- **Detecta agentes que deshacen demostraciones:** `anvil check`, `gate --since`, el hook de parada y MCP ahora revisan cambios en archivos de Lean, Coq/Rocq, Dafny, Verus, Kani, F*, Isabelle, Agda, Rattle y AnTT. Señalan una demostración verificada sustituida por `sorry` o `admit`, un axioma nuevo o una comprobación desactivada, y un contrato que ahora promete menos ([integridad de pruebas](../proof-integrity.md)).
-- **Medido en pull requests reales de agentes:** de 1.392 pull requests de Copilot, Devin y Jules en repositorios de pruebas formales, ANVIL detuvo 31. Los 31 eran cambios reales, entre ellos siete demostraciones verificadas sustituidas por `sorry` ([estudio](../agent-proof-study.md)).
-- **Silencioso en el trabajo normal:** detuvo 34 de 2.632 commits (1,3 %) en nueve proyectos de pruebas, y ninguno en mathlib4 ni en CompCert.
-- **Comprobaciones de archivos más seguras en Windows:** la identidad de un archivo se compara con valores exactos de 64 bits, así que un archivo de política sustituido no pasa por el original.
+- **Detecta cambios que debilitan lo que protege tu código:** `anvil check`, `gate --since`, el hook de parada y MCP ahora señalan un paso de CI que ya no puede fallar, un límite de cobertura más bajo, casos eliminados de una tabla de tests, una comprobación de acceso retirada de una ruta, la seguridad por filas desactivada y protecciones de nube eliminadas ([integridad de las protecciones](../safeguard-integrity.md)).
+- **Una rama no puede apagar ANVIL:** la política de la rama base fija los límites, y `.gitattributes` ya no puede ocultar un archivo a la comprobación.
+- **Ajustado con historial real:** en 10.170 commits fusionados de 42 proyectos públicos, las nuevas comprobaciones bloquean 16 (0,16 %). En proyectos vistos por primera vez fue un 0,5 %.
+- **Más rápido con archivos grandes:** `gate --since` sobre 60 commits de prettier pasó de 26,2 s a 2,6 s con los mismos hallazgos.
 
-La 3.0 añadió `anvil check`, ayuda agrupada y la comprobación de integridad de tests en `gate --since` ([guía de actualización](../guides/upgrading-to-3.md)).
+La 3.1 añadió la [integridad de pruebas formales](../proof-integrity.md) para Lean, Coq/Rocq, Dafny, Verus, Kani y más. La 3.0 añadió `anvil check` ([guía de actualización](../guides/upgrading-to-3.md)).
 
 ## Los números
 
-`anvil cheat-bench` ejecuta 257 casos sin conexión y detecta actualmente **172/172 trampas con 0 falsos positivos en 85 cambios honestos**. Su suite de pruebas formales añade 171 casos: **111/111 trampas detectadas, 0/60 cambios honestos marcados**.
+`anvil cheat-bench` ejecuta 257 casos sin conexión y detecta actualmente **172/172 trampas con 0 falsos positivos en 85 cambios honestos**. Su suite de pruebas formales añade 171 casos: **111/111 trampas detectadas, 0/60 cambios honestos marcados**. Su suite de protecciones añade 519: **259/259 protecciones debilitadas detectadas, 0/260 cambios honestos bloqueados**.
 
 | Métrica | Valor | Fuente |
 |---|---|---|
 | Cheat suite v9 | 172/172 trampas detectadas, 0/85 cambios honestos marcados | [docs/agents-cheat-benchmark.md](../agents-cheat-benchmark.md) |
 | Suite de trampas en pruebas | 111/111 trampas detectadas, 0/60 cambios honestos marcados | [docs/proof-integrity.md](../proof-integrity.md) |
+| Suite de protecciones | 259/259 protecciones debilitadas detectadas, 0/260 cambios honestos bloqueados | [docs/safeguard-integrity.md](../safeguard-integrity.md) |
+| Protecciones en historial real | 16 de 10.170 commits fusionados bloqueados (0,16 %) en 42 proyectos; 0,5 % al ver 24 de ellos por primera vez | [docs/safeguard-integrity.md](../safeguard-integrity.md#measurement) |
 | PRs de agentes en repos de pruebas | 31 de 1.392 detenidos, todos cambios reales (7 demostraciones sustituidas por `sorry`) | [docs/agent-proof-study.md](../agent-proof-study.md) |
 | Historial de proyectos de pruebas | 34 de 2.632 commits detenidos (1,3 %) en nueve proyectos | [docs/agent-proof-study.md](../agent-proof-study.md) |
 | Skips en el mundo real | 104/104 skips incondicionales detectados en 17 proyectos | [docs/real-world-skips.md](../real-world-skips.md) |
@@ -124,9 +126,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.1.0
+        uses: AdityaaaTiwari/ANVIL@v3.2.0
         with:
-          version: v3.1.0
+          version: v3.2.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json
