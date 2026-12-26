@@ -119,6 +119,7 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
   const findings = e.activeFindings
     .map((f, i) => ({ f, index: i + 1, blocking: blocks(f, e) }))
     .sort((a, b) => Number(b.blocking) - Number(a.blocking) || severity[b.f.severity] - severity[a.f.severity]);
+  const visible = findings.filter(({ f }, i) => i < 5 || f.category === "test-integrity");
   const count = findings.filter((x) => x.blocking).length;
   const label = e.passed
     ? "Nothing blocks this change"
@@ -142,7 +143,7 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
     "",
     (color ? (e.passed ? "\x1b[32m" : "\x1b[31m") : "") + icon + " " + label + (color ? "\x1b[0m" : ""),
     Object.keys(severity)
-      .map((k) => k + " " + e.summary[k as keyof typeof severity])
+      .map((k) => k + " " + visible.filter(({ f }) => f.severity === k).length)
       .join(ascii ? " | " : " · "),
     ""
   );
@@ -159,7 +160,6 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
         (advisories.length === 1 ? ". Review it." : ". Review them.")
     );
   if (!e.passed && !count) lines.push(e.violations[0] ?? "Gate failed");
-  const visible = findings.filter(({ f }, i) => i < 5 || f.category === "test-integrity");
   for (const { f, index } of visible) {
     const detail =
       f.source === "review"
