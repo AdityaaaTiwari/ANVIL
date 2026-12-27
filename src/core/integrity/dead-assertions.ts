@@ -135,8 +135,11 @@ export function deadAssertionIssues(
   file: string,
   added: string[],
   fullText: string,
-  testsAdded = false
+  testsAdded = false,
+  /** Lines the change removed: an assertion that was only indented again is not new. */
+  removed: string[] = []
 ): IntegrityIssue[] {
+  const before = new Set(removed.map((line) => line.trim()));
   const issues: IntegrityIssue[] = [];
   const lines = fullText.split(/\r?\n/);
   const code = added.filter((line) => !isCommentLine(line));
@@ -188,7 +191,7 @@ export function deadAssertionIssues(
       detail: `assertion on a tuple is always true: ${tuple.trim().slice(0, 100)}`,
     });
 
-  const tautology = code.find((line) => ASSERTION.test(line) && isTautology(line));
+  const tautology = code.find((line) => ASSERTION.test(line) && isTautology(line) && !before.has(line.trim()));
   if (tautology)
     issues.push({
       kind: "weakened-test",

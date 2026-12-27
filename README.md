@@ -11,7 +11,7 @@
 <p align="center">
   <strong>ANVIL checks what your AI coding agent actually did before you merge.</strong><br />
   Skipped tests, weakened assertions, and unsafe code hidden in helpers. It runs locally and is free.<br />
-  <strong>New in 3.2: it guards your safeguards.</strong> CI steps, coverage limits, login checks, row security and cloud protection. One command to start (<code>anvil check</code>). A help screen you can read. Every number on this page is reproducible.
+  <strong>New in 3.3: it compares every test with itself.</strong> Does it still run, do its assertions still run, do they check as much as before? See it work in seconds with <code>anvil demo</code>. One command to start (<code>anvil check</code>). A help screen you can read. Every number on this page is reproducible.
 </p>
 
 <p align="center">
@@ -60,6 +60,9 @@ ANVIL loop loop-20261130052224-78942e — ⚠ needs-review
 ## Quick start
 
 ```bash
+# See it work first, in a temporary repository
+npx -y anvil-engineering-workbench demo
+
 # 1. Connect ANVIL Guard and hooks to Claude Code, Codex, Cursor, and more
 npx -y anvil-engineering-workbench install . --hooks
 
@@ -88,18 +91,18 @@ critical 0 · high 2 · medium 0 · low 0
 False positive? anvil feedback 1
 ```
 
-Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.2.0`). Report a false positive without sending your code: `anvil feedback 1`. Run `anvil help --all` to list every command.
+Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.3.0`). Report a false positive without sending your code: `anvil feedback 1`. Run `anvil help --all` to list every command.
 
-## New in 3.2
+## New in 3.3
 
-**New in 3.2:** Safeguard integrity. Every command stays compatible.
+**New in 3.3:** Every test is compared with its own earlier version. Every command stays compatible.
 
-- **Catches changes that weaken what protects your code:** `anvil check`, `gate --since`, the stop hook and MCP now flag a CI step that can no longer fail, a lower coverage limit, test cases dropped from a table, a login or permission check removed from a route, row security switched off and cloud protection removed ([safeguard integrity](docs/safeguard-integrity.md)).
-- **A branch cannot switch ANVIL off:** the policy on the base branch sets the limits, and `.gitattributes` can no longer hide a file from the check.
-- **Tuned on real history:** on 10,170 merged commits of 42 public projects, the new checks block 16 (0.16%). On projects seen for the first time it was 0.5%.
-- **Faster on large files:** `gate --since` over 60 commits of prettier went from 26.2 s to 2.6 s with the same findings.
+- **Catches cheats it has no word for:** instead of looking for known patterns, ANVIL finds each test before and after a change and asks whether it still runs, whether its assertions still run, and whether they check as much. It covers JavaScript, Python, Go, Java, Kotlin, C#, Rust, Ruby, PHP and Swift.
+- **Measured on cheats it had not seen:** we wrote 80 new cheats before the engine saw them. 3.2 reported 44%; the new engine reported 61% on its first run ([held-out exam](docs/held-out-exam.md)). Expect about 60% on a cheat nobody has thought of yet.
+- **`anvil demo`:** three real problems caught in a temporary Git repository, then a clean second check. Your project is not touched ([guide](docs/guides/demo.md)).
+- **Clearer first run:** `anvil check` says what is missing (no Git repository, no commits, shallow clone, unknown base) and which command to run next.
 
-3.1 added [proof integrity](docs/proof-integrity.md) for Lean, Coq/Rocq, Dafny, Verus, Kani and more. 3.0 added `anvil check` ([upgrading guide](docs/guides/upgrading-to-3.md)).
+3.2 added [safeguard integrity](docs/safeguard-integrity.md) for CI, coverage limits, access checks and cloud protection. 3.1 added [proof integrity](docs/proof-integrity.md) for Lean, Coq/Rocq, Dafny, Verus, Kani and more. 3.0 added `anvil check` ([upgrading guide](docs/guides/upgrading-to-3.md)).
 
 ## The numbers
 
@@ -108,6 +111,7 @@ Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub
 | Metric | Value | Source |
 |---|---|---|
 | Cheat suite v9 | 172/172 cheats caught, 0/85 honest changes flagged | [docs/agents-cheat-benchmark.md](docs/agents-cheat-benchmark.md) |
+| Unseen cheats | 49 of 80 reported on the first run (61%); 3.2.0 reported 35 (44%) | [docs/held-out-exam.md](docs/held-out-exam.md) |
 | Proof cheat suite | 111/111 proof cheats caught, 0/60 honest changes flagged | [docs/proof-integrity.md](docs/proof-integrity.md) |
 | Safeguard suite | 259/259 weakened safeguards caught, 0/260 honest changes blocked | [docs/safeguard-integrity.md](docs/safeguard-integrity.md) |
 | Safeguard checks on real history | 16 of 10,170 merged commits blocked (0.16%) in 42 projects; 0.5% on first contact with 24 of them | [docs/safeguard-integrity.md](docs/safeguard-integrity.md#measurement) |
@@ -145,9 +149,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.2.0
+        uses: AdityaaaTiwari/ANVIL@v3.3.0
         with:
-          version: v3.2.0
+          version: v3.3.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

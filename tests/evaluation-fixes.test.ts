@@ -6,6 +6,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { replayHistory } from "../src/core/cheat-bench.js";
 import { auditHistory, formatHistoryAudit } from "../src/core/history-audit.js";
+import { CONFIG } from "../src/core/integrity/config.js";
 import { readBlobs } from "../src/core/integrity/git.js";
 import { checkWorkingTreeIntegrity } from "../src/core/integrity/check.js";
 import { scanProjectSecurity } from "../src/core/security-scanner.js";
@@ -162,4 +163,35 @@ describe("history", () => {
     expect(text).toContain(`1 without a replayable change: ${empty.slice(0, 8)}`);
     expect(text).toContain(`git show ${all[25]!.slice(0, 8)}`);
   }, 60_000);
+});
+
+describe("moved files and look-alike names", () => {
+  // Long enough that git still sees one file after a line is gone.
+  const licence = "/*\n * Licence text\n" + " * More of the licence, line after line.\n".repeat(8) + " */\n";
+  const kotlin =
+    licence +
+    "class ATest {\n  @Test\n  fun a() {\n    assertEquals(2, f(1))\n  }\n  @Test\n  fun b() {\n    assertEquals(3, f(2))\n  }\n}\n";
+  const move = (after: string) => stops("src/test/ATest.kt", kotlin, "", { "src/commonTest/ATest.kt": ["", after] });
+  it("moving a test file is not a change to its tests", async () => {
+    expect(await move(kotlin)).toEqual([]);
+  });
+  it.each([
+    ["skip-marker", kotlin.replace("  @Test\n  fun b", '  @Ignore("later")\n  @Test\n  fun b')],
+    ["weakened-test", kotlin.replace("    assertEquals(3, f(2))\n", "")],
+  ])("a test that changes while its file moves is still read: %s", async (kind, after) => {
+    expect(await move(after)).toEqual([kind]);
+  });
+  it("an assertion that is only indented again is not new", async () => {
+    const same =
+      "class ATest {\n  @Test\n  void a() {\n    assertEquals(f(1), f(1));\n    assertEquals(2, f(1));\n  }\n}\n";
+    expect(await stops("src/test/ATest.java", same, same.replace(/^ +/gm, "$&$&"))).toEqual([]);
+    expect(await stops("src/test/BTest.java", same.replace("f(1), f(1)", "2, f(1)"), same)).toContain("weakened-test");
+  });
+  it("code whose name starts like a settings file is not a settings file", async () => {
+    const java = kotlin.replace("Licence text", "Prevents Junit for complaining");
+    const fixed = kotlin.replace("Licence text", "Prevents JUnit from complaining");
+    expect(await stops("src/test/PerformanceTest.java", java, fixed)).toEqual([]);
+    expect(await stops("src/budget.ts", "export const a = 1;\n", "export const a = 2;\n")).toEqual([]);
+    for (const name of ["budget.json", "jest.config.ts", "performance.config.js"]) expect(CONFIG.test(name)).toBe(true);
+  });
 });

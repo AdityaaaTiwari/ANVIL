@@ -123,6 +123,9 @@ export async function checkIntegrity(
   // Files that existed before the change. A file added in a commit is as new as an untracked one.
   const created = new Set(entries.filter((e) => e.status.startsWith("A")).map((e) => e.file));
   const tracked = inDiff.filter((file) => !created.has(file));
+  // With only its new name, git shows a moved file as all new. With the old name too, it shows what changed in it.
+  const movedFrom = entries.flatMap((e) => (e.from && e.status.startsWith("R") ? [e.from] : []));
+  const paths = [...new Set([...inDiff, ...movedFrom])];
   const locations: import("./diff.js").HunkLines = new Map();
   const diffs =
     inDiff.length && start.head
@@ -130,13 +133,12 @@ export async function checkIntegrity(
           await runGit(root, [
             "diff",
             "--unified=0",
+            "-M",
             ...TEXT_DIFF,
             start.head,
             "--",
             // Windows allows 32K characters per command, so a large change reads the whole diff instead.
-            ...(inDiff.join("").length + inDiff.length * 13 > 20_000
-              ? [":/"]
-              : inDiff.map((file) => ":(literal)" + file)),
+            ...(paths.join("").length + paths.length * 13 > 20_000 ? [":/"] : paths.map((file) => ":(literal)" + file)),
             ...NOT_BINARY,
           ]),
           start.locations ? locations : undefined
@@ -231,7 +233,7 @@ export async function checkIntegrity(
       }
     }
     if (TEST_FILE.test(file)) {
-      issues.push(...deadAssertionIssues(file, added, fullText, countTests(added) > countTests(removed)));
+      issues.push(...deadAssertionIssues(file, added, fullText, countTests(added) > countTests(removed), removed));
       if (!isNew) {
         // Assertions that reappear word for word in another test file were moved, not lost.
         const moved = removed.filter((line) => ASSERTION.test(line) && movedLines.has(line.trim())).length;
