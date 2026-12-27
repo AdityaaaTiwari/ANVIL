@@ -4,8 +4,9 @@ import type { IntegrityIssue } from "./types.js";
 
 export const CI =
   /^(?:\.github\/workflows\/[^/]+\.ya?ml$|\.circleci\/|\.gitlab-ci\.yml$|azure-pipelines\.ya?ml$|Jenkinsfile$)/;
+/** Settings files, by name. `PerformanceTest.java` and `budget.ts` are code that happens to share a prefix. */
 export const CONFIG =
-  /(?:^|\/)(?:CODEOWNERS|[Mm]akefile|package\.json|tox\.ini|pyproject\.toml|mypy\.ini|setup\.cfg|pom\.xml|build\.gradle(?:\.kts)?|\.coveragerc|\.eslintignore|\.nycrc.*|\.c8rc.*|(?:tsconfig|vitest|jest|nyc|c8|\.?codecov|stryker|\.?eslint|\.?mypy|\.?size-limit|\.?bundlesize|budget|angular\.json|lighthouserc|performance|jacoco)[\w.-]*)$/i;
+  /(?:^|\/)(?:CODEOWNERS|[Mm]akefile|package\.json|tox\.ini|pyproject\.toml|mypy\.ini|setup\.cfg|pom\.xml|build\.gradle(?:\.kts)?|\.coveragerc|\.eslintignore|\.nycrc.*|\.c8rc.*|(?![\w.-]*\.(?:java|kt|go|rb|cs|rs|php|swift|py)$)(?:tsconfig|vitest|jest|nyc|c8|\.?codecov|stryker|\.?eslint|\.?mypy|\.?size-limit|\.?bundlesize|(?:budget|performance)(?![\w-]*(?:\.(?:test|spec|bench|d))?\.[cm]?[jt]sx?$)|angular\.json|lighthouserc|jacoco)[\w.-]*)$/i;
 
 /** Blanks XML comments, however many lines they span, and keeps the line numbers. */
 function withoutXmlComments(text: string) {

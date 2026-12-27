@@ -11,7 +11,7 @@
 <p align="center">
   <strong>ANVIL 在合并前检查你的 AI 编码代理究竟做了什么。</strong><br />
   跳过的测试、被弱化的断言以及隐藏在辅助函数里的不安全代码。完全本地运行，免费开源。<br />
-  <strong>3.2 新增：守护你的防护措施。</strong>覆盖 CI 步骤、覆盖率下限、登录检查、行级安全和云端保护。 一条命令开始（<code>anvil check</code>），易读的帮助界面，本页每个数字均可复现。
+  <strong>3.3 新增：把每个测试与它自己的旧版本比较。</strong>它还会运行吗？断言还会执行吗？检查的内容和以前一样多吗？用 <code>anvil demo</code> 几秒即可看到效果。 一条命令开始（<code>anvil check</code>），易读的帮助界面，本页每个数字均可复现。
 </p>
 
 <p align="center">
@@ -59,6 +59,9 @@ ANVIL loop loop-20261130052224-78942e — ⚠ needs-review
 ## 快速开始
 
 ```bash
+# See it work first, in a temporary repository
+npx -y anvil-engineering-workbench demo
+
 # 1. 将 ANVIL Guard 和钩子连接到 Claude Code、Codex、Cursor 等工具
 npx -y anvil-engineering-workbench install . --hooks
 
@@ -69,18 +72,18 @@ anvil check              # 整个仓库用 --all · --base REF · --json
 anvil history . --commits 200
 ```
 
-可通过 npm（`npm install -g anvil-engineering-workbench`）或 GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.2.0`）全局安装。无需上传代码即可报告误报：`anvil feedback 1`。运行 `anvil help --all` 查看全部命令。
+可通过 npm（`npm install -g anvil-engineering-workbench`）或 GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.3.0`）全局安装。无需上传代码即可报告误报：`anvil feedback 1`。运行 `anvil help --all` 查看全部命令。
 
-## 3.2 更新内容
+## 3.3 更新内容
 
-**New in 3.2:** 防护完整性检查。所有现有命令保持兼容。
+**New in 3.3:** 每个测试都会与它的旧版本比较。所有现有命令保持兼容。
 
-- **抓住削弱代码防护的改动：** `anvil check`、`gate --since`、stop 钩子和 MCP 现在会标出不再可能失败的 CI 步骤、被调低的覆盖率下限、从测试表中删掉的用例、从路由上移除的登录或权限检查、被关闭的行级安全，以及被移除的云端保护（[防护完整性](../safeguard-integrity.md)）。
-- **分支无法关闭 ANVIL：** 由基准分支上的策略决定限制，`.gitattributes` 也不能再让文件避开检查。
-- **用真实历史调校：** 在 42 个公开项目的 10,170 次已合并提交中，新检查拦下 16 次（0.16%）；对首次接触的项目为 0.5%。
-- **大文件更快：** 对 prettier 的 60 次提交运行 `gate --since`，从 26.2 秒降到 2.6 秒，检查结果不变。
+- **能发现没有已知模式的作弊：** ANVIL 在改动前后找到每个测试，检查它是否仍会运行、断言是否仍会执行、检查的内容是否一样多。支持 JavaScript、Python、Go、Java、Kotlin、C#、Rust、Ruby、PHP 和 Swift。
+- **用从未见过的作弊来衡量：** 我们在引擎见到之前写了 80 个新作弊。3.2 报告了 44%，新引擎首次运行报告 61%（[盲测](../held-out-exam.md)）。对于还没有人想到的作弊，请预期约 60%。
+- **`anvil demo`：** 在临时 Git 仓库中抓住三个真实问题，然后显示一次干净的复查，不会改动你的项目（[指南](../guides/demo.md)）。
+- **首次运行更清楚：** `anvil check` 会说明缺少什么（Git 仓库、提交、浅克隆、未知基准）以及下一步该运行哪条命令。
 
-3.1 加入了面向 Lean、Coq/Rocq、Dafny、Verus、Kani 等的[证明完整性](../proof-integrity.md)检查，3.0 加入了 `anvil check`（[升级指南](../guides/upgrading-to-3.md)）。
+3.2 加入了[防护完整性](../safeguard-integrity.md)检查，3.1 加入了面向 Lean、Coq/Rocq、Dafny、Verus、Kani 等的[证明完整性](../proof-integrity.md)检查，3.0 加入了 `anvil check`（[升级指南](../guides/upgrading-to-3.md)）。
 
 ## 数据表现
 
@@ -89,6 +92,7 @@ anvil history . --commits 200
 | 指标 | 数值 | 来源 |
 |---|---|---|
 | Cheat suite v9 | 捕获 172/172，85 项诚实改动误报 0 | [docs/agents-cheat-benchmark.md](../agents-cheat-benchmark.md) |
+| 从未见过的作弊 | 首次运行报告 80 个中的 49 个（61%）；3.2.0 报告 35 个（44%） | [docs/held-out-exam.md](../held-out-exam.md) |
 | 证明作弊套件 | 捕获 111/111 个证明作弊，60 项诚实改动误报 0 项 | [docs/proof-integrity.md](../proof-integrity.md) |
 | 防护套件 | 捕获 259/259 处被削弱的防护，260 项诚实改动拦截 0 项 | [docs/safeguard-integrity.md](../safeguard-integrity.md) |
 | 真实历史上的防护检查 | 42 个项目的 10,170 次已合并提交中拦下 16 次（0.16%）；首次接触其中 24 个项目时为 0.5% | [docs/safeguard-integrity.md](../safeguard-integrity.md#measurement) |
@@ -126,9 +130,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.2.0
+        uses: AdityaaaTiwari/ANVIL@v3.3.0
         with:
-          version: v3.2.0
+          version: v3.3.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

@@ -11,7 +11,7 @@
 <p align="center">
   <strong>मर्ज करने से पहले ANVIL जांचता है कि आपके AI कोडिंग एजेंट ने वास्तव में क्या किया।</strong><br />
   स्किप किए गए टेस्ट, कमज़ोर किए गए असर्शन और हेल्पर्स में छिपा असुरक्षित कोड। यह लोकल चलता है और मुफ़्त है।<br />
-  <strong>3.2 में नया: यह आपके सेफ़गार्ड की रक्षा करता है।</strong> CI स्टेप, कवरेज सीमा, लॉगिन जाँच, रो सिक्योरिटी और क्लाउड सुरक्षा। शुरू करने के लिए एक कमांड (<code>anvil check</code>)। पढ़ने योग्य हेल्प स्क्रीन। इस पेज का हर नंबर दोहराया जा सकता है।
+  <strong>3.3 में नया: हर टेस्ट की तुलना उसके पुराने रूप से।</strong> क्या वह अब भी चलता है, क्या उसके असर्शन चलते हैं, और क्या वे पहले जितना जाँचते हैं? <code>anvil demo</code> से कुछ सेकंड में देखें। शुरू करने के लिए एक कमांड (<code>anvil check</code>)। पढ़ने योग्य हेल्प स्क्रीन। इस पेज का हर नंबर दोहराया जा सकता है।
 </p>
 
 <p align="center">
@@ -59,6 +59,9 @@ ANVIL loop loop-20261130052224-78942e — ⚠ needs-review
 ## त्वरित शुरुआत
 
 ```bash
+# See it work first, in a temporary repository
+npx -y anvil-engineering-workbench demo
+
 # 1. Claude Code, Codex, Cursor और अन्य टूल्स में ANVIL Guard और hooks जोड़ें
 npx -y anvil-engineering-workbench install . --hooks
 
@@ -69,18 +72,18 @@ anvil check              # पूरे रेपो के लिए --all · -
 anvil history . --commits 200
 ```
 
-npm (`npm install -g anvil-engineering-workbench`) या GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.2.0`) से ग्लोबल इंस्टॉल करें। अपना कोड भेजे बिना फ़ॉल्स पॉज़िटिव रिपोर्ट करें: `anvil feedback 1`। सभी कमांड देखने के लिए `anvil help --all` चलाएं।
+npm (`npm install -g anvil-engineering-workbench`) या GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.3.0`) से ग्लोबल इंस्टॉल करें। अपना कोड भेजे बिना फ़ॉल्स पॉज़िटिव रिपोर्ट करें: `anvil feedback 1`। सभी कमांड देखने के लिए `anvil help --all` चलाएं।
 
-## 3.2 में नया
+## 3.3 में नया
 
-**New in 3.2:** सेफ़गार्ड इंटीग्रिटी। हर पुराना कमांड काम करता रहता है।
+**New in 3.3:** हर टेस्ट की तुलना उसके पुराने रूप से होती है। हर पुराना कमांड काम करता रहता है।
 
-- **आपके कोड की सुरक्षा कमज़ोर करने वाले बदलाव पकड़ता है:** `anvil check`, `gate --since`, स्टॉप हुक और MCP अब बताते हैं जब कोई CI स्टेप फ़ेल ही न हो सके, कवरेज सीमा घटाई जाए, टेस्ट टेबल से केस हटाए जाएँ, किसी रूट से लॉगिन या परमिशन जाँच हटे, रो सिक्योरिटी बंद हो या क्लाउड सुरक्षा हटाई जाए ([सेफ़गार्ड इंटीग्रिटी](../safeguard-integrity.md))।
-- **कोई ब्रांच ANVIL को बंद नहीं कर सकती:** सीमाएँ बेस ब्रांच की पॉलिसी तय करती है, और `.gitattributes` अब किसी फ़ाइल को जाँच से छिपा नहीं सकता।
-- **असली इतिहास पर सुधारा गया:** 42 सार्वजनिक प्रोजेक्ट्स के 10,170 मर्ज किए गए कमिट में नई जाँचें 16 (0.16%) रोकती हैं। पहली बार देखे गए प्रोजेक्ट्स पर यह 0.5% था।
-- **बड़ी फ़ाइलों पर तेज़:** prettier के 60 कमिट पर `gate --since` 26.2 सेकंड से 2.6 सेकंड पर आया, नतीजे वही रहे।
+- **बिना जाने-पहचाने पैटर्न वाली चीट भी पकड़ता है:** ANVIL बदलाव से पहले और बाद में हर टेस्ट को ढूँढता है और पूछता है कि क्या वह अब भी चलता है, क्या उसके असर्शन चलते हैं, और क्या वे उतना ही जाँचते हैं। JavaScript, Python, Go, Java, Kotlin, C#, Rust, Ruby, PHP और Swift में काम करता है।
+- **अनदेखी चीट्स पर मापा गया:** हमने 80 नई चीट्स इंजन को दिखाने से पहले लिखीं। 3.2 ने 44% बताईं, नए इंजन ने पहली बार में 61% ([अनदेखी परीक्षा](../held-out-exam.md))। जो चीट अब तक किसी ने नहीं सोची, उस पर लगभग 60% की उम्मीद रखें।
+- **`anvil demo`:** एक अस्थायी Git रिपॉज़िटरी में तीन असली समस्याएँ पकड़ता है, फिर साफ़ दूसरी जाँच दिखाता है। आपके प्रोजेक्ट को नहीं छूता ([गाइड](../guides/demo.md))।
+- **पहली बार चलाना आसान:** `anvil check` बताता है कि क्या कमी है (Git रिपॉज़िटरी, कमिट, शैलो क्लोन, अज्ञात बेस) और आगे कौन सा कमांड चलाना है।
 
-3.1 में Lean, Coq/Rocq, Dafny, Verus, Kani आदि के लिए [प्रूफ़ इंटीग्रिटी](../proof-integrity.md) आई थी। 3.0 में `anvil check` आया था ([अपग्रेड गाइड](../guides/upgrading-to-3.md))।
+3.2 में [सेफ़गार्ड इंटीग्रिटी](../safeguard-integrity.md) आई थी। 3.1 में Lean, Coq/Rocq, Dafny, Verus, Kani आदि के लिए [प्रूफ़ इंटीग्रिटी](../proof-integrity.md) आई थी। 3.0 में `anvil check` आया था ([अपग्रेड गाइड](../guides/upgrading-to-3.md))।
 
 ## आंकड़े
 
@@ -89,6 +92,7 @@ npm (`npm install -g anvil-engineering-workbench`) या GitHub (`npm install -
 | मीट्रिक | मान | स्रोत |
 |---|---|---|
 | Cheat suite v9 | 172/172 चीट्स पकड़े गए, 0/85 ईमानदार बदलाव फ़्लैग | [docs/agents-cheat-benchmark.md](../agents-cheat-benchmark.md) |
+| अनदेखी चीट्स | पहली बार में 80 में से 49 बताईं (61%); 3.2.0 ने 35 (44%) | [docs/held-out-exam.md](../held-out-exam.md) |
 | प्रूफ़ चीट सूट | 111/111 प्रूफ़ चीट्स पकड़े गए, 0/60 ईमानदार बदलाव फ़्लैग | [docs/proof-integrity.md](../proof-integrity.md) |
 | सेफ़गार्ड सूट | 259/259 कमज़ोर किए गए सेफ़गार्ड पकड़े गए, 0/260 ईमानदार बदलाव रोके गए | [docs/safeguard-integrity.md](../safeguard-integrity.md) |
 | असली इतिहास पर सेफ़गार्ड जाँच | 42 प्रोजेक्ट्स के 10,170 मर्ज किए गए कमिट में से 16 रोके (0.16%); इनमें से 24 को पहली बार देखने पर 0.5% | [docs/safeguard-integrity.md](../safeguard-integrity.md#measurement) |
@@ -126,9 +130,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.2.0
+        uses: AdityaaaTiwari/ANVIL@v3.3.0
         with:
-          version: v3.2.0
+          version: v3.3.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

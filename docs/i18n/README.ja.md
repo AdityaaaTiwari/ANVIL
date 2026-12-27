@@ -11,7 +11,7 @@
 <p align="center">
   <strong>ANVIL はマージ前に AI コーディングエージェントが実際に何をしたかを検証します。</strong><br />
   スキップされたテスト、弱体化されたアサーション、ヘルパーに隠れた危険なコード。ローカル動作で無料です。<br />
-  <strong>3.2 の新機能: 保護策そのものを守ります。</strong> CI ステップ、カバレッジ下限、ログイン確認、行セキュリティ、クラウド保護に対応。 開始は 1 コマンド（<code>anvil check</code>）。読みやすいヘルプ。すべての数値は再現可能です。
+  <strong>3.3 の新機能: すべてのテストを変更前の自分自身と比較します。</strong> まだ実行されるか、アサーションは実行されるか、以前と同じだけ確認しているか。<code>anvil demo</code> ですぐに試せます。 開始は 1 コマンド（<code>anvil check</code>）。読みやすいヘルプ。すべての数値は再現可能です。
 </p>
 
 <p align="center">
@@ -59,6 +59,9 @@ ANVIL loop loop-20261130052224-78942e — ⚠ needs-review
 ## クイックスタート
 
 ```bash
+# See it work first, in a temporary repository
+npx -y anvil-engineering-workbench demo
+
 # 1. Claude Code / Codex / Cursor などに ANVIL Guard とフックを接続
 npx -y anvil-engineering-workbench install . --hooks
 
@@ -69,18 +72,18 @@ anvil check              # リポジトリ全体は --all · --base REF · --jso
 anvil history . --commits 200
 ```
 
-npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.2.0`）からグローバルインストールできます。コードを送らずに誤検知を報告: `anvil feedback 1`。全コマンドは `anvil help --all`。
+npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.3.0`）からグローバルインストールできます。コードを送らずに誤検知を報告: `anvil feedback 1`。全コマンドは `anvil help --all`。
 
-## 3.2 の新機能
+## 3.3 の新機能
 
-**New in 3.2:** 保護策の整合性チェック。既存コマンドはすべて維持されます。
+**New in 3.3:** すべてのテストを変更前の版と比較します。既存コマンドはすべて維持されます。
 
-- **コードを守る仕組みを弱める変更を検出:** `anvil check`、`gate --since`、stop フック、MCP が、失敗しなくなった CI ステップ、引き下げられたカバレッジ下限、テスト表から削られたケース、ルートから外されたログインや権限の確認、無効化された行セキュリティ、外されたクラウド保護を指摘します（[保護策の整合性](../safeguard-integrity.md)）。
-- **ブランチから ANVIL を無効にできません:** 基準はベースブランチのポリシーが決め、`.gitattributes` でファイルをチェックから隠すこともできなくなりました。
-- **実際の履歴で調整:** 42 の公開プロジェクトのマージ済み 10,170 コミットで、新しいチェックが止めたのは 16 件（0.16%）。初めて見るプロジェクトでは 0.5% でした。
-- **大きなファイルで高速化:** prettier の 60 コミットに対する `gate --since` が、同じ検出結果のまま 26.2 秒から 2.6 秒になりました。
+- **既知のパターンにない不正も検出:** ANVIL は変更の前後で各テストを探し、まだ実行されるか、アサーションが実行されるか、同じだけ確認しているかを調べます。JavaScript、Python、Go、Java、Kotlin、C#、Rust、Ruby、PHP、Swift に対応。
+- **未見の不正で測定:** エンジンに見せる前に 80 件の新しい不正を書きました。3.2 の報告は 44%、新エンジンは初回で 61% です（[未見テスト](../held-out-exam.md)）。まだ誰も思いついていない不正には約 60% を見込んでください。
+- **`anvil demo`:** 一時的な Git リポジトリで実際の問題 3 件を検出し、その後の問題なしの再チェックまで表示します。あなたのプロジェクトには触れません（[ガイド](../guides/demo.md)）。
+- **初回実行がわかりやすく:** `anvil check` は不足しているもの（Git リポジトリ、コミット、浅いクローン、不明なベース）と次に実行するコマンドを示します。
 
-3.1 では Lean、Coq/Rocq、Dafny、Verus、Kani などの[証明の整合性](../proof-integrity.md)、3.0 では `anvil check` が追加されました（[アップグレードガイド](../guides/upgrading-to-3.md)）。
+3.2 では[保護策の整合性](../safeguard-integrity.md)、3.1 では Lean、Coq/Rocq、Dafny、Verus、Kani などの[証明の整合性](../proof-integrity.md)、3.0 では `anvil check` が追加されました（[アップグレードガイド](../guides/upgrading-to-3.md)）。
 
 ## 数値
 
@@ -89,6 +92,7 @@ npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm ins
 | 指標 | 値 | 出典 |
 |---|---|---|
 | Cheat suite v9 | 172/172 検出、正当な変更 0/85 誤検知 | [docs/agents-cheat-benchmark.md](../agents-cheat-benchmark.md) |
+| 未見の不正 | 初回で 80 件中 49 件を報告（61%）。3.2.0 は 35 件（44%） | [docs/held-out-exam.md](../held-out-exam.md) |
 | 証明チートスイート | 証明チート 111/111 検出、正当な変更 0/60 誤検知 | [docs/proof-integrity.md](../proof-integrity.md) |
 | 保護策スイート | 弱められた保護策 259/259 検出、正当な変更のブロック 0/260 | [docs/safeguard-integrity.md](../safeguard-integrity.md) |
 | 実際の履歴での保護策チェック | 42 プロジェクトのマージ済み 10,170 コミット中 16 件をブロック（0.16%）。うち 24 件を初めて見た時点では 0.5% | [docs/safeguard-integrity.md](../safeguard-integrity.md#measurement) |
@@ -126,9 +130,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.2.0
+        uses: AdityaaaTiwari/ANVIL@v3.3.0
         with:
-          version: v3.2.0
+          version: v3.3.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

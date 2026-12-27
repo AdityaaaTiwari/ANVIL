@@ -1,6 +1,6 @@
 # ANVIL Changelog
 
-## Unreleased
+## 3.3.0 — Every test compared with its earlier version, and `anvil demo` (December 2026)
 
 - Try [`anvil demo`](docs/guides/demo.md) to see three real findings and a clean second check in a temporary Git repository.
 - `anvil check` shows watched test and CI file counts on clean projects, explains common Git setup problems, and suggests commands that work with npx. The severity summary counts every finding, and feedback numbers match the displayed ones.
@@ -10,6 +10,7 @@
 - New findings for how tests are run: name filters in the test command, tests deselected in `conftest.py` or `pytest.ini`, replaced matchers and overwritten exit codes.
 - Test comparison also covers PHP and Swift, FluentAssertions and Kotest, tests that run fewer cases, tests that replace or call the thing they check, and `XCTExpectFailure`.
 - Fixed false stops: an error message changed together with its test, a test removed together with the function it covers, and `assertAll` with an extra null check.
+- Fixed false alarms on moved and look-alike files: a test file moved to another folder was read as all new, an assertion that was only indented again counted as new, and `PerformanceTest.java` or `budget.ts` counted as a settings file. A test that changes while its file moves is now compared line by line.
 - `anvil history` starts about a third of the git processes it did and replays several commits at once. On a two-core Linux machine, 200 commits of vite went from 45 s to 24 s. It reports progress in piped output, names the commits it could not replay and shows how to open the first finding. A renamed test file no longer counts as deleted.
 - Fixed a missed skip: annotations written with their package name, such as `@org.junit.Ignore`.
 - Fixed false alarms found in a [trial on ten projects](docs/evaluation/windows-trials-3.2.0.md): a reworded assertion message, a value changed together with the test's own setup, a new test that skips itself under a condition, imports that only a type checker runs, a deleted empty file, the settings of a deleted package, a moved assertion, and public certificates reported as private keys. Of the 20 false alarms listed there, 18 are gone.
