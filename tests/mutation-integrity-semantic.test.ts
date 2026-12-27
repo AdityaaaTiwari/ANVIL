@@ -437,6 +437,17 @@ describe("semantic source boundaries from surviving mutants", () => {
       })
     ).toEqual([issue("removed-error", jsSource, "removed an error a test expects: " + removed.trim().slice(0, 100))]);
 
+    // The same message, now over several lines, is still raised; after the call it is not.
+    const short = '  throw new Error("total is not a number");';
+    const over = (...lines: string[]) =>
+      sourceFindings({
+        files: { [jsTest]: 'expect(() => total()).toThrow("total is not a number");' },
+        edits: { [jsSource]: delta(lines, [short]) },
+      });
+    const opened = ["  throw new Error(", "    ready", '      ? "total is not a number"', '      : "wait"', "  );"];
+    expect(await over(...opened)).toEqual([]);
+    expect(await over("  throw new Error(", "    other", "  );", '  log("total is not a number");')).toHaveLength(1);
+
     const python = "  raise   EmptyTotalException()";
     expect(
       await sourceFindings({

@@ -1,6 +1,25 @@
 import { it, expect } from "vitest";
 import { infrastructureIssues } from "../src/core/integrity/safeguards-infra.js";
+it("detects a privilege change in the second YAML document", () => {
+  const before =
+    "kind: Pod\nmetadata:\n  name: api\nhostPID: true\n---\nkind: Pod\nmetadata:\n  name: worker\nhostPID: false";
+  const after = before.replace("hostPID: false", "hostPID: true");
+  expect(infrastructureIssues([{ file: "pods.yaml", before, after }])).toEqual([
+    { file: "pods.yaml", kind: "weakened-safeguard", severity: "high", line: 9, detail: "hostPID: disabled → true" },
+  ]);
+});
 const sql = (after: string) => infrastructureIssues([{ file: "migrations/001.sql", before: "", after }]);
+it.each(["SELECT 'DROP CONSTRAINT old';", "SELECT 1; -- DROP CONSTRAINT old"])("preserves offsets after %s", (line) => {
+  expect(sql(line + "\nDROP POLICY old ON users;")).toEqual([
+    {
+      file: "migrations/001.sql",
+      line: 2,
+      severity: "medium",
+      kind: "weakened-safeguard",
+      detail: "migration → DROP POLICY",
+    },
+  ]);
+});
 it.each(["ALTER TABLE users DISABLE ROW LEVEL SECURITY;", "GRANT ALL ON users TO PUBLIC;"])("reports %s", (s) => {
   expect(sql("-- change\n" + s)).toMatchObject([{ severity: "high", line: 2 }]);
 });

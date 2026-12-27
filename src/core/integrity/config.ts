@@ -228,7 +228,9 @@ export function configIssues(files: Versions[], sources: string[] = []) {
       )
         change();
       if (prev.value === "error" && (v === "off" || v === "warn")) change("medium");
-      if (CI.test(file) && v === "write" && ["read", "none"].includes(prev.value)) change("medium");
+      // The workflow-wide write-all setting has its own finding below.
+      if (CI.test(file) && k !== "permissions" && v === "write" && ["read", "none"].includes(prev.value))
+        change("medium");
       if (
         v &&
         /budget|bundle|(?:^|max|total|gzip)[_-]?size$|max\w*(?:kb|bytes)$|maximum(?:Warning|Error)/i.test(k) &&

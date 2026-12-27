@@ -2,7 +2,11 @@
 
 ## Unreleased
 
+- Try [`anvil demo`](docs/guides/demo.md) to see three real findings and a clean second check in a temporary Git repository.
+- `anvil check` shows watched test and CI file counts on clean projects, explains common Git setup problems, and suggests commands that work with npx. The severity summary counts every finding, and feedback numbers match the displayed ones.
+- Fixed line numbers for inherited route guards and SQL migrations, duplicate workflow permission warnings, and comparisons across Kubernetes YAML documents.
 - Tests are now compared one by one, before and after a change: does the test still run, do its assertions still run, and do they say as much as before? On 253 newly written cheats in ten languages, 3.2.0 reported 112 (44%); this version reports 249. On the last round, before any fix for it, the new engine reported 61%. Method, first-run numbers and known misses are in [the held-out exam](docs/held-out-exam.md).
+- Text inside quotes is compared exactly, so a test that now asks for `'ab'` and no longer `'a b'` is noticed.
 - New findings for how tests are run: name filters in the test command, tests deselected in `conftest.py` or `pytest.ini`, replaced matchers and overwritten exit codes.
 - Test comparison also covers PHP and Swift, FluentAssertions and Kotest, tests that run fewer cases, tests that replace or call the thing they check, and `XCTExpectFailure`.
 - Fixed false stops: an error message changed together with its test, a test removed together with the function it covers, and `assertAll` with an extra null check.

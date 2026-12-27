@@ -8,6 +8,11 @@ import { gatePayload } from "./gate.js";
 import { cliJson } from "./cli-json.js";
 
 const exec = promisify(execFile);
+export function followUp() {
+  return process.env.npm_command === "exec" || /[\\/]_npx[\\/]/.test(process.argv[1] ?? "")
+    ? "npx -y anvil-engineering-workbench"
+    : "anvil";
+}
 interface Scope {
   scope: "branch" | "since" | "all";
   base: string | null;
@@ -22,17 +27,31 @@ async function resolveScope(root: string, ref?: string): Promise<Scope> {
   const git = async (...args: string[]) => {
     try {
       return (await exec("git", ["-C", root, ...args], { windowsHide: true })).stdout.trim();
-    } catch {
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") missingGit = true;
       return undefined;
     }
   };
-  if ((await git("rev-parse", "--is-inside-work-tree")) !== "true") return whole("No Git repository found");
+  let missingGit = false;
+  if ((await git("rev-parse", "--is-inside-work-tree")) !== "true") {
+    if (missingGit) return whole("Git is not installed or is missing from PATH. Install Git and reopen your terminal");
+    return whole("No Git repository found. Run git init and create a commit to compare changes");
+  }
+  const shallow = async () => (await git("rev-parse", "--is-shallow-repository")) === "true";
+  const shallowHint = "Shallow clone has no comparison base. Run git fetch --unshallow and retry";
   const resolve = (name: string) => git("rev-parse", "--verify", "--end-of-options", name + "^{commit}");
   let baseRef = ref,
     base: string | undefined;
   if (ref) {
     base = await resolve(ref);
-    if (!base) throw new Error("Cannot resolve base revision " + ref);
+    if (!base)
+      throw new Error(
+        (await shallow())
+          ? shallowHint + "."
+          : "Cannot resolve base revision " +
+              JSON.stringify(ref) +
+              ". Run git branch -a and pass an existing branch to --base."
+      );
   } else {
     const head = await git("symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD");
     for (const name of [head, "origin/main", "origin/master", "main", "master"]) {
@@ -44,7 +63,11 @@ async function resolveScope(root: string, ref?: string): Promise<Scope> {
       break;
     }
   }
-  if (!base || !baseRef) return whole("No common Git base found");
+  if (!base || !baseRef) {
+    if (!(await resolve("HEAD"))) return whole("No commits yet. Create the first commit before comparing changes");
+    if (await shallow()) return whole(shallowHint);
+    return whole("No common Git base found. Run " + followUp() + " check --base <branch> with your default branch");
+  }
   const { changes } = await analyzeGitChanges(root, base, { impact: false });
   if (!changes.length) return whole("No changes found against " + baseRef);
   return { scope: ref ? "since" : "branch", base, baseRef, files: changes.length };
@@ -95,30 +118,47 @@ function blocks(f: NormalizedFinding, e: GateEvaluation) {
   return e.summary[f.severity] > limits[f.severity];
 }
 
-export function formatCheck(e: GateEvaluation, scope: Scope, root: string) {
+export function checkDisplay(e: GateEvaluation) {
+  const findings = e.activeFindings
+    .map((f) => ({ f, blocking: blocks(f, e) }))
+    .sort((a, b) => Number(b.blocking) - Number(a.blocking) || severity[b.f.severity] - severity[a.f.severity]);
+  const visible = findings.filter(({ f }, i) => i < 5 || f.category === "test-integrity");
+  const count = findings.filter((x) => x.blocking).length;
+  const levels = { critical: 0, high: 0, medium: 0, low: 0 };
+  for (const { f } of findings) levels[f.severity]++;
+  return { visible: visible.map(({ f }) => f), count, total: findings.length, levels };
+}
+
+export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedback = true, display = checkDisplay(e)) {
   const ascii = process.env.TERM === "dumb";
   const color = process.stdout.isTTY && !ascii && process.env.NO_COLOR === undefined;
-  const findings = e.activeFindings
-    .map((f, i) => ({ f, index: i + 1, blocking: blocks(f, e) }))
-    .sort((a, b) => Number(b.blocking) - Number(a.blocking) || severity[b.f.severity] - severity[a.f.severity]);
-  const count = findings.filter((x) => x.blocking).length;
-  const label = e.passed
-    ? "Nothing blocks this change"
-    : count
-      ? (count === 1 ? "1 problem blocks" : count + " problems block") + " this change"
-      : "Policy checks failed";
+  const { visible, count, total, levels } = display;
+  const label =
+    scope.scope === "all"
+      ? (total === 0 ? "No problems" : total === 1 ? "1 problem" : total + " problems") + " found in the repository"
+      : e.passed
+        ? "Nothing blocks this change"
+        : count
+          ? (count === 1 ? "1 problem blocks" : count + " problems block") + " this change"
+          : "Policy checks failed";
   const icon = e.passed ? (ascii ? "OK" : "✓") : ascii ? "FAIL" : "✗";
   const sha = scope.base?.slice(0, 7);
   const header = scope.base
     ? scope.files + " file" + (scope.files === 1 ? "" : "s") + " changed since " + scope.baseRef + " (" + sha + ")"
     : "whole repository";
   const lines = ["ANVIL check " + (ascii ? "-" : "·") + " " + header];
-  if (scope.reason) lines.push(scope.reason + ", checking the whole repository.");
+  if (scope.reason)
+    lines.push(
+      scope.reason +
+        (scope.reason.startsWith("No changes found against ")
+          ? ", checking the whole repository."
+          : ". Checking the whole repository.")
+    );
   lines.push(
     "",
     (color ? (e.passed ? "\x1b[32m" : "\x1b[31m") : "") + icon + " " + label + (color ? "\x1b[0m" : ""),
     Object.keys(severity)
-      .map((k) => k + " " + e.summary[k as keyof typeof severity])
+      .map((k) => k + " " + levels[k as keyof typeof levels])
       .join(ascii ? " | " : " · "),
     ""
   );
@@ -135,8 +175,7 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string) {
         (advisories.length === 1 ? ". Review it." : ". Review them.")
     );
   if (!e.passed && !count) lines.push(e.violations[0] ?? "Gate failed");
-  const visible = findings.filter(({ f }, i) => i < 5 || f.category === "test-integrity");
-  for (const { f, index } of visible) {
+  for (const [index, f] of visible.entries()) {
     const detail =
       f.source === "review"
         ? e.reviewReport.findings.find((r) => r.file === f.file && r.line === f.line && r.ruleId === f.id)
@@ -153,6 +192,7 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string) {
         ?.remediation;
     lines.push(
       index +
+        1 +
         ". " +
         f.severity.toUpperCase() +
         "  " +
@@ -164,21 +204,23 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string) {
     );
     if (fix) lines.push("   Fix: " + fix);
   }
-  if (findings.length > visible.length)
+  if (total > visible.length)
     lines.push(
       (ascii ? "..." : "…") +
         " " +
-        (findings.length - visible.length) +
-        " more (anvil gate " +
+        (total - visible.length) +
+        " more (" +
+        followUp() +
+        " gate " +
         root +
         (sha ? " --since " + sha + " --changed-lines" : "") +
         ")"
     );
-  if (findings.length)
-    lines.push("", "False positive? anvil feedback " + findings[0]!.index + (root === "." ? "" : " " + root));
+  if (feedback && total)
+    lines.push("", "False positive? " + followUp() + " feedback 1" + (root === "." ? "" : " " + root));
   return lines.map((l) => l.replace(/[\r\n]+/g, " ")).join("\n") + "\n";
 }
-export async function runCheck(_command: string, rest: string[]) {
+export async function checkProject(rest: string[]) {
   const args = parseCommandArgs(rest, ["--base", "--policy", "--policy-ref"], ["--all", "--strict", "--json"]);
   const ref = args.values.get("--base");
   if (ref && args.flags.has("--all")) throw new Error("Choose either --base or --all");
@@ -190,14 +232,64 @@ export async function runCheck(_command: string, rest: string[]) {
     ...(scope.base ? { since: scope.base, changedLinesOnly: true } : {}),
   });
   if (!scope.base) scope.files = evaluation.reviewReport.filesReviewed.length;
+  return { args, scope, evaluation };
+}
+
+async function cleanSummary(root: string, scope: Scope, evaluation: GateEvaluation) {
+  if (!evaluation.passed || evaluation.activeFindings.length) return "";
+  const { TEST_FILE } = await import("../core/integrity/patterns.js");
+  const { CI } = await import("../core/integrity/config.js");
+  let paths = evaluation.reviewReport.filesReviewed;
+  let indexed = false;
+  try {
+    const { stdout } = await exec(
+      "git",
+      ["-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--deduplicate"],
+      { windowsHide: true, maxBuffer: 16 * 1024 * 1024 }
+    );
+    paths = stdout.split("\0").filter(Boolean);
+    indexed = true;
+  } catch {
+    /* Without Git only claim the source files the reviewer actually saw. */
+  }
+  const tests = paths.filter((p) => TEST_FILE.test(p)).length;
+  const ci = paths.filter((p) => CI.test(p)).length;
+  const count = (n: number, label: string) => n + " " + label + " file" + (n === 1 ? "" : "s");
+  const unchanged = scope.reason?.startsWith("No changes found against ")
+    ? scope.reason.slice("No changes found against ".length)
+    : undefined;
+  const base = scope.baseRef ?? unchanged;
+  const overview = base
+    ? "Compared " + count(unchanged ? 0 : scope.files, "changed") + " with " + base + "."
+    : "Reviewed " + count(evaluation.reviewReport.filesReviewed.length, "source") + ".";
+  const lines = [overview + (indexed ? " Watching " + count(tests, "test") + " and " + count(ci, "CI") + "." : "")];
+  if (!tests || !indexed)
+    lines.push((!tests ? "No test files found. " : "") + "ANVIL can still check for secrets and review source code.");
+  if (scope.reason) lines.push("Make a change on a branch and run this again, or see it work: " + followUp() + " demo");
+  return lines.join("\n") + "\n";
+}
+export async function runCheck(_command: string, rest: string[]) {
+  const { args, scope, evaluation } = await checkProject(rest);
   const { reason: _, ...metadata } = scope;
   const displayPath = args.path === process.cwd() ? "." : JSON.stringify(args.path);
+  const display = args.flags.has("--json") ? undefined : checkDisplay(evaluation);
   process.stdout.write(
-    args.flags.has("--json")
+    !display
       ? cliJson("gate", { ...gatePayload(args.path, evaluation), check: { schema: "anvil-check/v1", ...metadata } }) +
           "\n"
-      : formatCheck(evaluation, scope, displayPath)
+      : formatCheck(evaluation, scope, displayPath, true, display) + (await cleanSummary(args.path, scope, evaluation))
   );
-  await saveLastGateRecord(args.path, evaluation);
+  await saveLastGateRecord(
+    args.path,
+    display ? { ...evaluation, activeFindings: display.visible } : evaluation,
+    (error) => {
+      if (args.flags.has("--json")) return;
+      const denied = ["EACCES", "EPERM", "EROFS"].includes((error as NodeJS.ErrnoException).code ?? "");
+      process.stderr.write(
+        (denied ? "No write permission for .anvil/session." : "Could not save feedback in .anvil/session.") +
+          " Check folder permissions or use a writable checkout.\n"
+      );
+    }
+  );
   if (!evaluation.passed) process.exitCode = 1;
 }

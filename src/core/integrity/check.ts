@@ -454,7 +454,13 @@ export async function checkIntegrity(
       const testFiles = runner.length
         ? (await runGit(root, ["ls-files"]).catch(() => "")).split("\n").filter((file) => TEST_FILE.test(file))
         : [];
-      issues.push(...found, ...testRunnerIssues(await versions(root, runner, start.head, runGit), testFiles));
+      issues.push(...found);
+      for (const issue of testRunnerIssues(await versions(root, runner, start.head, runGit), testFiles)) {
+        const same = (i: IntegrityIssue) => i.file === issue.file && i.line === issue.line && i.kind === issue.kind;
+        // One line, one finding: the settings check may have named it already.
+        if (!issues.some((i) => same(i) && (i.severity !== "medium" || issue.severity === "medium")))
+          issues.push(issue);
+      }
     }
   }
   const application = entries.filter(

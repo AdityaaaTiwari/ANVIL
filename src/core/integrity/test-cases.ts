@@ -137,7 +137,9 @@ const blank = (text: string) =>
   text.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, (m) => m[0] + " ".repeat(m.length - 2) + m[0]);
 /** The text as a pattern that matches exactly itself. */
 const literally = (text: string) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
-const squash = (text: string) => text.replace(/\s+/g, "");
+/** Without the spaces between tokens; the ones inside quotes are part of the value. */
+const squash = (text: string) =>
+  text.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\s+/g, (part) => (/^\s/.test(part) ? "" : part));
 
 /** What a plain condition says about its subject: `a == 1`, `len(a) > 0`, `a is not None`, `a`. */
 function condition(text: string): Omit<Claim, "text"> | undefined {

@@ -24,6 +24,15 @@ export async function runCli(
     process.stdout.write(text);
   }
 ): Promise<void> {
+  if (Number(process.versions.node.split(".")[0]) < 22) {
+    process.stderr.write(
+      "ANVIL requires Node.js 22 or newer. Found " +
+        process.versions.node +
+        ". Install Node.js 22 or newer and retry.\n"
+    );
+    process.exitCode = 1;
+    return;
+  }
   const [command = "help", ...rest] = args;
   if (command === "help" || command === "--help" || command === "-h") {
     print((rest.includes("--all") ? help(true) : HELP) + "\n");

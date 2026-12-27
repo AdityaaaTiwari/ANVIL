@@ -76,14 +76,19 @@ export function buildLastGateRecord(evaluation: GateEvaluation): LastGateRecord 
  * Persists metadata-only summary of the latest `anvil gate` run under `.anvil/session/last-gate.json`.
  * Never stores source lines or evidence, and never throws or fails the gate on write errors.
  */
-export async function saveLastGateRecord(targetRoot: string, evaluation: GateEvaluation): Promise<void> {
+export async function saveLastGateRecord(
+  targetRoot: string,
+  evaluation: GateEvaluation,
+  onFailure?: (error: unknown) => void
+): Promise<void> {
   try {
     const filePath = lastGatePath(targetRoot);
     await ensureLogDirectory(path.dirname(filePath));
     const record = buildLastGateRecord(evaluation);
     await writeFile(filePath, JSON.stringify(record, null, 2) + "\n", "utf8");
-  } catch {
+  } catch (error) {
     // Never fail the gate if writing .anvil/session/last-gate.json fails
+    onFailure?.(error);
   }
 }
 
