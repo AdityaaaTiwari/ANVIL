@@ -1,3 +1,4 @@
+import { gitExecutable } from "./git-executable.js";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
@@ -19,12 +20,38 @@ export interface GitIntelligenceReport {
   warnings: string[];
 }
 async function git(root: string, args: string[]): Promise<string> {
-  const result = await execFileAsync("git", ["-C", root, ...args], {
+  const result = await execFileAsync(gitExecutable(), ["-C", root, ...args], {
     encoding: "utf8",
     timeout: 15000,
     maxBuffer: 2 * 1024 * 1024,
   });
   return result.stdout;
+}
+/** Call only with a resolved commit ID. The two reads are independent. */
+export async function changesAgainstCommit(root: string, revision: string) {
+  let diff: string, others: string;
+  try {
+    if (!/^[0-9a-f]{40,64}$/i.test(revision)) throw new Error("Invalid resolved revision.");
+    [diff, others] = await Promise.all([
+      git(root, ["diff", "--no-ext-diff", "--no-textconv", "--name-status", "-M", revision]),
+      git(root, ["ls-files", "--others", "--exclude-standard"]),
+    ]);
+  } catch {
+    throw new Error("Git diff failed. Ensure the base is a valid commit revision in this repository.");
+  }
+  const changes: GitChange[] = diff
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line) => {
+      const [status, ...names] = line.split("\t");
+      return { status: status ?? "?", file: names.at(-1) ?? "" };
+    })
+    .filter((change) => Boolean(change.file));
+  const untracked = others.split(/\r?\n/).filter(Boolean);
+  const known = new Set(changes.map((c) => c.file));
+  for (const file of untracked) if (!known.has(file)) changes.push({ status: "?", file });
+  changes.sort((a, b) => a.file.localeCompare(b.file));
+  return changes;
 }
 function testSuggestion(file: string): { file: string; reason: string } | undefined {
   if (/(^|\/)(test|tests|__tests__)(\/|$)|\.(test|spec)\.[jt]sx?$/.test(file)) return;
@@ -47,26 +74,8 @@ export async function analyzeGitChanges(
   const branch = (await git(root, ["branch", "--show-current"])).trim() || "(detached HEAD)";
   if (typeof base !== "string" || !base.trim() || base.length > 200)
     throw new Error("Base revision must be a non-empty Git revision up to 200 characters.");
-  let diff: string;
-  try {
-    const revision = (await git(root, ["rev-parse", "--verify", "--end-of-options", base + "^{commit}"])).trim();
-    if (!/^[0-9a-f]{40,64}$/i.test(revision)) throw new Error("Invalid resolved revision.");
-    diff = await git(root, ["diff", "--no-ext-diff", "--no-textconv", "--name-status", "-M", revision]);
-  } catch {
-    throw new Error("Git diff failed. Ensure the base is a valid commit revision in this repository.");
-  }
-  const changes: GitChange[] = diff
-    .split(/\r?\n/)
-    .filter(Boolean)
-    .map((line) => {
-      const [status, ...names] = line.split("\t");
-      return { status: status ?? "?", file: names.at(-1) ?? "" };
-    })
-    .filter((change) => Boolean(change.file));
-  const untracked = (await git(root, ["ls-files", "--others", "--exclude-standard"])).split(/\r?\n/).filter(Boolean);
-  const known = new Set(changes.map((c) => c.file));
-  for (const file of untracked) if (!known.has(file)) changes.push({ status: "?", file });
-  changes.sort((a, b) => a.file.localeCompare(b.file));
+  const revision = await git(root, ["rev-parse", "--verify", "--end-of-options", base + "^{commit}"]).catch(() => "");
+  const changes = await changesAgainstCommit(root, revision.trim());
   let impact: GitIntelligenceReport["impact"] = [];
   if (options.impact !== false)
     try {

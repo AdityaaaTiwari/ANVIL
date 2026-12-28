@@ -8,6 +8,7 @@
  * tool-specific author names. A commit with none of these marks counts as "no AI mark", not as
  * "human": plenty of AI-written code is committed without a trailer.
  */
+import { gitExecutable } from "./git-executable.js";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { replayHistory, SCOPE_KINDS, type HistoryStop } from "./cheat-bench.js";
@@ -90,7 +91,7 @@ const RECORD = "\x1e";
 function gitText(cwd: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
     // anvil-disable-next-line ANVIL-R002 -- fixed "git" binary with an argument array, no shell
-    const child = spawn("git", args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(gitExecutable(), args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     let err = "";
     child.stdout.on("data", (chunk: Buffer) => (out += chunk.toString()));

@@ -1,3 +1,4 @@
+import { gitExecutable } from "../git-executable.js";
 import { execFile, spawn } from "node:child_process";
 
 /** `.gitattributes` can mark source as binary and hide its diff, so diffs are read as text, without real binaries. */
@@ -18,7 +19,7 @@ export function git(root: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
     // anvil-disable-next-line ANVIL-R002 -- fixed "git" executable with an argument array, no shell
     execFile(
-      "git",
+      gitExecutable(),
       args,
       { cwd: root, timeout: 60_000, maxBuffer: 256 * 1024 * 1024, encoding: "utf8", windowsHide: true },
       (error, stdout, stderr) => {
@@ -37,7 +38,7 @@ export function readBlobs(root: string, rev: string, files: string[]): Promise<M
   const wanted = files.filter((file) => !/[\r\n]/.test(file));
   return new Promise((resolve, reject) => {
     // anvil-disable-next-line ANVIL-R002 -- fixed "git" executable with an argument array, no shell
-    const child = spawn("git", ["cat-file", "--batch"], { cwd: root, windowsHide: true });
+    const child = spawn(gitExecutable(), ["cat-file", "--batch"], { cwd: root, windowsHide: true });
     const chunks: Buffer[] = [];
     child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
     child.stderr.resume();
