@@ -242,14 +242,23 @@ export function validateGatePolicy(rawContent: string, sourcePath: string): Gate
   return result.data;
 }
 
-async function policyAtCommit(targetPath: string, ref: string, policyRef: string, allowMissing: boolean) {
-  const stdout = await baseText(targetPath, ref, ".anvil/policy.json");
-  if (stdout === undefined) {
-    if (allowMissing) return { policy: DEFAULT_GATE_POLICY, source: "default" };
-    throw new Error("Missing policy file");
+async function policyAtCommit(targetPath: string, policyRef: string, allowMissing: boolean, resolved?: string) {
+  try {
+    const ref =
+      resolved ??
+      (await git(targetPath, ["rev-parse", "--verify", "--end-of-options", policyRef + "^{commit}"])).trim();
+    const stdout = await baseText(targetPath, ref, ".anvil/policy.json");
+    if (stdout === undefined) {
+      if (allowMissing) return { policy: DEFAULT_GATE_POLICY, source: "default" };
+      throw new Error("Missing policy file");
+    }
+    const policy = validateGatePolicy(stdout, `git:${policyRef}:.anvil/policy.json`);
+    return { policy, source: `git:${policyRef}:.anvil/policy.json` };
+  } catch (err) {
+    throw new Error(
+      `Failed to load policy from git ref "${policyRef}:.anvil/policy.json": ${err instanceof Error ? err.message : String(err)}`
+    );
   }
-  const policy = validateGatePolicy(stdout, `git:${policyRef}:.anvil/policy.json`);
-  return { policy, source: `git:${policyRef}:.anvil/policy.json` };
 }
 
 export async function loadGatePolicy(
@@ -271,18 +280,7 @@ export async function loadGatePolicy(
     }
   }
 
-  if (policyRef) {
-    try {
-      const ref = (
-        await git(targetPath, ["rev-parse", "--verify", "--end-of-options", policyRef + "^{commit}"])
-      ).trim();
-      return await policyAtCommit(targetPath, ref, policyRef, allowMissing);
-    } catch (err) {
-      throw new Error(
-        `Failed to load policy from git ref "${policyRef}:.anvil/policy.json": ${err instanceof Error ? err.message : String(err)}`
-      );
-    }
-  }
+  if (policyRef) return policyAtCommit(targetPath, policyRef, allowMissing);
 
   const defaultPolicyPath = path.join(targetPath, ".anvil", "policy.json");
   let raw: string | undefined;
@@ -430,7 +428,7 @@ async function evaluate(
       const base =
         before !== undefined
           ? { policy: validateGatePolicy(before, `git:${options.since}:${file}`), source: "base" }
-          : await policyAtCommit(targetPath, revision, revision, true);
+          : await policyAtCommit(targetPath, revision, true, revision);
       const compared = reconcilePolicy(
         base.policy,
         policy,
