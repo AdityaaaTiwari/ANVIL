@@ -1,5 +1,11 @@
 # ANVIL Changelog
 
+## Unreleased
+
+- `anvil explain 1` shows the lines behind a numbered check finding, why it matters and how to fix it. It checks that the file still matches the saved result before showing source.
+- Windows checks and history replay now start fewer Git processes and run independent reads together. The demo uses the same faster check path.
+- Temporary Git repositories in the integrity tests now use isolated settings and show both output streams when Git fails.
+
 ## 3.3.0 — Every test compared with its earlier version, and `anvil demo` (December 2026)
 
 - Try [`anvil demo`](docs/guides/demo.md) to see three real findings and a clean second check in a temporary Git repository.
