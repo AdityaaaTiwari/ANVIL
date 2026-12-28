@@ -100,7 +100,14 @@ export interface Exec {
 export function run(
   command: string,
   args: string[],
-  options: { cwd: string; timeoutMs: number; input?: string; shell?: boolean; env?: NodeJS.ProcessEnv }
+  options: {
+    cwd: string;
+    timeoutMs: number;
+    input?: string;
+    shell?: boolean;
+    env?: NodeJS.ProcessEnv;
+    signal?: AbortSignal;
+  }
 ): Promise<Exec> {
   return new Promise((resolve) => {
     const started = Date.now();
@@ -147,6 +154,9 @@ export function run(
       stopTree("SIGTERM");
       setTimeout(() => stopTree("SIGKILL"), 5000).unref();
     }, options.timeoutMs);
+    const abort = () => stopTree("SIGKILL");
+    if (options.signal?.aborted) abort();
+    options.signal?.addEventListener("abort", abort, { once: true });
     child.on("spawn", () => {
       spawned = true;
     });
@@ -156,6 +166,7 @@ export function run(
     });
     child.on("close", (code) => {
       clearTimeout(timer);
+      options.signal?.removeEventListener("abort", abort);
       resolve({
         exitCode: code,
         output,

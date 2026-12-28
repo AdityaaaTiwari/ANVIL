@@ -39,6 +39,15 @@ export const commands = [
         "--base REF  Check changed lines since REF, including local changes\n--all       Check the whole repository\n--strict    Fail on medium warnings as well",
       example: "check . --base main",
     },
+    {
+      name: "prove",
+      summary: "Run the tests from before a change on the code after it",
+      short: "Check",
+      usage: ["[path] [--base REF] [--test CMD] [--setup CMD] [--timeout SECONDS] [--json]"],
+      options:
+        '--base REF         Compare with REF instead of the default branch\n--test CMD         Test command (default: the one ANVIL detects)\n--setup CMD        Run this first in each copy, for example "npm run build"\n--timeout SECONDS  Stop each command after this time (default 600)',
+      example: 'prove . --test "npm test"',
+    },
     { name: "gate", summary: "Enforce repository policy in CI", short: "Check" },
     {
       name: "review",

@@ -45,7 +45,7 @@ Several of the stops are tests that really became looser, such as an encoding ch
 
 ## What it still misses
 
-- **The test and the code change together to the wrong answer.** `discount` stops working and the test now expects no discount. Text alone cannot tell this from a changed requirement.
+- **The test and the code change together to the wrong answer.** `discount` stops working and the test now expects no discount. Text alone cannot tell this from a changed requirement. [`anvil prove`](guides/prove.md) runs the earlier test on the new code, and asks.
 - **A removed error that no test expects.**
 - **A test that keeps its shape and checks an easier input.**
 

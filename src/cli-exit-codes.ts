@@ -3,6 +3,10 @@ export const outcomes: Record<string, Record<number, string>> = {
   gate: { 1: "The gate failed its policy or evaluation." },
   demo: { 1: "A demo finding was missed or the restored repository failed the check." },
   check: { 1: "The gate failed. With --strict, medium warnings also fail." },
+  prove: {
+    1: "Tests that passed on the old code fail on the new code.",
+    2: "No answer: the earlier tests also fail on the old code, did not run, or did not finish.",
+  },
   security: { 1: "The scan found critical or high issues." },
   guard: { 2: "guard check denied the action. Allow and ask return 0." },
   hook: { 1: "Hook setup or event handling failed. Native hook decisions follow the harness protocol." },

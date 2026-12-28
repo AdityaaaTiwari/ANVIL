@@ -47,6 +47,22 @@ inputs:
     description: External SARIF report file path to ingest (e.g. semgrep.sarif, codeql.sarif)
     required: false
     default: ""
+  prove:
+    description: Test command (e.g. "npm test"). When set, also runs the tests from before the change on the new code. Install your dependencies before this step and check out with fetch-depth 0
+    required: false
+    default: ""
+  prove-setup:
+    description: Command to run first in each temporary copy (e.g. "npm run build")
+    required: false
+    default: ""
+  prove-base:
+    description: Git revision with the earlier tests (default is the base branch of the pull request)
+    required: false
+    default: ""
+  prove-required:
+    description: Fail the job when an earlier test breaks (true), or show a warning (false). A change that is meant to alter behaviour also breaks earlier tests
+    required: false
+    default: "false"
   pr-comment:
     description: Whether to post/update an automated ANVIL quality & risk summary comment on pull requests (true/false)
     required: false
@@ -146,6 +162,39 @@ runs:
           doctor) "$RUN_BIN" doctor "$ANVIL_PROJECT_PATH" ;;
           *) echo "Unsupported ANVIL operation: $ANVIL_OPERATION" >&2; exit 2 ;;
         esac
+    - name: Run the earlier tests on the new code
+      if: ${{ always() && inputs.prove != '' }}
+      shell: bash
+      env:
+        ANVIL_PROJECT_PATH: ${{ inputs.project-path }}
+        ANVIL_PROVE_TEST: ${{ inputs.prove }}
+        ANVIL_PROVE_SETUP: ${{ inputs.prove-setup }}
+        ANVIL_PROVE_BASE: ${{ inputs.prove-base }}
+        ANVIL_PROVE_REQUIRED: ${{ inputs.prove-required }}
+      run: |
+        set -uo pipefail
+        ARGS=(--test "$ANVIL_PROVE_TEST")
+        if [[ -n "$ANVIL_PROVE_SETUP" ]]; then ARGS+=(--setup "$ANVIL_PROVE_SETUP"); fi
+        if [[ -n "$ANVIL_PROVE_BASE" ]]; then
+          ARGS+=(--base "$ANVIL_PROVE_BASE")
+        elif [[ -n "${GITHUB_BASE_REF:-}" ]]; then
+          BASE="$(git -C "$ANVIL_PROJECT_PATH" merge-base HEAD "origin/$GITHUB_BASE_REF" 2>/dev/null)" || {
+            echo "::warning title=ANVIL prove::No common commit with origin/$GITHUB_BASE_REF. Check out with fetch-depth: 0."
+            exit 0
+          }
+          ARGS+=(--base "$BASE")
+        fi
+        "${ANVIL_BIN:-anvil}" prove "$ANVIL_PROJECT_PATH" "${ARGS[@]}" 2>&1 | tee "$RUNNER_TEMP/anvil-prove.txt"
+        CODE=${PIPESTATUS[0]}
+        if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+          { echo '````text'; sed -n '/^ANVIL prove/,$p' "$RUNNER_TEMP/anvil-prove.txt"; echo '````'; } >> "$GITHUB_STEP_SUMMARY"
+        fi
+        if [[ "$CODE" == 1 ]]; then
+          if [[ "$ANVIL_PROVE_REQUIRED" == "true" ]]; then exit 1; fi
+          echo "::warning title=ANVIL prove::Tests that passed before this change fail on the new code. Check that the change is meant."
+        elif [[ "$CODE" == 2 ]]; then
+          echo "::notice title=ANVIL prove::No answer. See the log of this step."
+        fi
     - name: Post ANVIL PR Comment
       if: ${{ always() && inputs.pr-comment == 'true' && inputs.github-token != '' }}
       shell: bash
