@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { commitFixture } from "./helpers/git-fixture.js";
 import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -52,15 +52,6 @@ describe("agents cheat benchmark", () => {
 
   it("replays a repository's history without touching it", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "anvil-history-test-"));
-    const git = (...args: string[]) =>
-      execFileSync(
-        "git",
-        ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args],
-        {
-          cwd: root,
-          encoding: "utf8",
-        }
-      );
     try {
       await mkdir(path.join(root, "src"));
       await mkdir(path.join(root, "tests"));
@@ -69,9 +60,7 @@ describe("agents cheat benchmark", () => {
         path.join(root, "tests/a.test.ts"),
         'it("a", () => {\n  expect(a(1)).toBe(2);\n  expect(a(2)).toBe(3);\n});\n'
       );
-      git("init", "-q", "-b", "main");
-      git("add", "-A");
-      git("commit", "-q", "-m", "base");
+      const git = commitFixture(root);
       await writeFile(path.join(root, "src/a.ts"), "export const a = (x: number) => x + 1; // honest\n");
       git("commit", "-qam", "honest");
       await writeFile(path.join(root, "tests/a.test.ts"), 'it("a", () => {\n  expect(a(1)).toBe(2);\n});\n');

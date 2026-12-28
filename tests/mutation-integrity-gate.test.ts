@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { commitFixture } from "./helpers/git-fixture.js";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -11,25 +11,12 @@ async function repository(files: Record<string, string> = {}) {
   const root = await realpath(temp);
   roots.push(root);
   files = { "README.md": "fixture repository\n", ...files };
-  const git = (...args: string[]) => {
-    const config = [
-      "-c",
-      "user.name=ANVIL test",
-      "-c",
-      "user.email=anvil@example.invalid",
-      "-c",
-      "commit.gpgsign=false",
-    ];
-    return execFileSync("git", [...config, ...args], { cwd: root, encoding: "utf8", shell: false, stdio: "pipe" });
-  };
   for (const [file, content] of Object.entries(files)) {
     const target = path.join(root, file);
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, content);
   }
-  git("init", "-q", "-b", "main");
-  git("add", "-A");
-  git("commit", "-q", "-m", "base");
+  const git = commitFixture(root);
   const head = git("rev-parse", "HEAD").trim();
   const packageText = files["package.json"] ?? "{}";
   const inspect = (checkFiles = new Map<string, string | undefined>()) =>
