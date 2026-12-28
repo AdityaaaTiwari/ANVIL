@@ -11,7 +11,7 @@
 <p align="center">
   <strong>ANVIL 在合并前检查你的 AI 编码代理究竟做了什么。</strong><br />
   跳过的测试、被弱化的断言以及隐藏在辅助函数里的不安全代码。完全本地运行，免费开源。<br />
-  <strong>3.3 新增：把每个测试与它自己的旧版本比较。</strong>它还会运行吗？断言还会执行吗？检查的内容和以前一样多吗？用 <code>anvil demo</code> 几秒即可看到效果。 一条命令开始（<code>anvil check</code>），易读的帮助界面，本页每个数字均可复现。
+  <strong>3.4 新增：用旧测试运行新代码。</strong>如果一次改动弄坏了功能，又把测试改成与之相符，<code>anvil prove</code> 会指出来。用 <code>anvil demo</code> 几秒即可看到 ANVIL 的效果。 一条命令开始（<code>anvil check</code>），易读的帮助界面，本页每个数字均可复现。
 </p>
 
 <p align="center">
@@ -72,18 +72,18 @@ anvil check              # 整个仓库用 --all · --base REF · --json
 anvil history . --commits 200
 ```
 
-可通过 npm（`npm install -g anvil-engineering-workbench`）或 GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.3.0`）全局安装。无需上传代码即可报告误报：`anvil feedback 1`。运行 `anvil help --all` 查看全部命令。
+可通过 npm（`npm install -g anvil-engineering-workbench`）或 GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.4.0`）全局安装。无需上传代码即可报告误报：`anvil feedback 1`。运行 `anvil help --all` 查看全部命令。
 
-## 3.3 更新内容
+## 3.4 更新内容
 
-**New in 3.3:** 每个测试都会与它的旧版本比较。所有现有命令保持兼容。
+**New in 3.4:** `anvil prove` 用改动之前的测试运行改动之后的代码。所有现有命令保持兼容。
 
-- **能发现没有已知模式的作弊：** ANVIL 在改动前后找到每个测试，检查它是否仍会运行、断言是否仍会执行、检查的内容是否一样多。支持 JavaScript、Python、Go、Java、Kotlin、C#、Rust、Ruby、PHP 和 Swift。
-- **用从未见过的作弊来衡量：** 我们在引擎见到之前写了 80 个新作弊。3.2 报告了 44%，新引擎首次运行报告 61%（[盲测](../held-out-exam.md)）。对于还没有人想到的作弊，请预期约 60%。
-- **`anvil demo`：** 在临时 Git 仓库中抓住三个真实问题，然后显示一次干净的复查，不会改动你的项目（[指南](../guides/demo.md)）。
-- **首次运行更清楚：** `anvil check` 会说明缺少什么（Git 仓库、提交、浅克隆、未知基准）以及下一步该运行哪条命令。
+- **`anvil prove`：** 智能体可以在同一次改动里弄坏函数并修改它的测试，测试结果依然全绿。而旧版本的测试仍会失败。ANVIL 在临时副本中用你自己的测试命令运行它（[指南](../guides/prove.md)）。
+- **这是提问，不是判决：** 有意改变行为的改动也会让旧测试失败。在 click、express 和 flask 的 104 个已合并提交中，旧测试在 44 个上通过，在 16 个上失败，44 个没有答案。我们还没有在真实的智能体工作上测量过。
+- **`anvil explain 1`：** 显示问题前后的代码行、为什么重要以及如何修复。
+- **在 Windows 上更快：** 在一台机器上，`anvil check` 从 6.6 秒降到 4.3 秒，`anvil demo` 从 4.1 秒降到 1.9 秒，结果相同。
 
-3.2 加入了[防护完整性](../safeguard-integrity.md)检查，3.1 加入了面向 Lean、Coq/Rocq、Dafny、Verus、Kani 等的[证明完整性](../proof-integrity.md)检查，3.0 加入了 `anvil check`（[升级指南](../guides/upgrading-to-3.md)）。
+3.3 把每个测试与它的旧版本比较（[盲测](../held-out-exam.md)），并加入了 `anvil demo`。3.2 加入了[防护完整性](../safeguard-integrity.md)检查，3.1 加入了面向 Lean、Coq/Rocq、Dafny、Verus、Kani 等的[证明完整性](../proof-integrity.md)检查，3.0 加入了 `anvil check`（[升级指南](../guides/upgrading-to-3.md)）。
 
 ## 数据表现
 
@@ -130,9 +130,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.3.0
+        uses: AdityaaaTiwari/ANVIL@v3.4.0
         with:
-          version: v3.3.0
+          version: v3.4.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

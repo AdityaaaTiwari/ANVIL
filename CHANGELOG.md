@@ -1,6 +1,6 @@
 # ANVIL Changelog
 
-## Unreleased
+## 3.4.0 — `anvil prove`: the earlier tests on the new code (December 2026)
 
 - **`anvil prove` runs the tests from before a change on the code after it.** A test that was edited to accept a bug cannot hide the bug from its earlier version. It works in a temporary copy with your installed packages, compares with the old code, and repeats a failure before it reports it. See [the guide](docs/guides/prove.md).
 - The GitHub Action has `prove`, `prove-setup`, `prove-base` and `prove-required`. A broken earlier test shows a warning unless `prove-required` is `"true"`.
