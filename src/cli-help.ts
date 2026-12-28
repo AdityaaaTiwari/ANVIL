@@ -39,6 +39,12 @@ export const commands = [
         "--base REF  Check changed lines since REF, including local changes\n--all       Check the whole repository\n--strict    Fail on medium warnings as well",
       example: "check . --base main",
     },
+    {
+      name: "explain",
+      summary: "Show what changed, why it matters and how to fix a numbered finding",
+      short: "Check",
+      usage: ["NUMBER [path] [--json]"],
+    },
     { name: "gate", summary: "Enforce repository policy in CI", short: "Check" },
     {
       name: "review",

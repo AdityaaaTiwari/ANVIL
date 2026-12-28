@@ -1,3 +1,4 @@
+import { currentFile } from "./check-file.js";
 import { readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -16,6 +17,8 @@ export interface LastGateFinding {
   line: number;
   message: string;
   title?: string;
+  digest?: string;
+  explanation?: string;
 }
 
 export interface LastGateRecord {
@@ -24,6 +27,7 @@ export interface LastGateRecord {
   generatedAt: string;
   passed: boolean;
   findings: LastGateFinding[];
+  checkBase?: string | null;
 }
 
 export function resolveAnvilVersion(): string {
@@ -79,12 +83,33 @@ export function buildLastGateRecord(evaluation: GateEvaluation): LastGateRecord 
 export async function saveLastGateRecord(
   targetRoot: string,
   evaluation: GateEvaluation,
-  onFailure?: (error: unknown) => void
+  onFailure?: (error: unknown) => void,
+  checkBase?: string | null
 ): Promise<void> {
   try {
     const filePath = lastGatePath(targetRoot);
     await ensureLogDirectory(path.dirname(filePath));
     const record = buildLastGateRecord(evaluation);
+    if (checkBase !== undefined) {
+      record.checkBase = checkBase;
+      const seen = new Map<string, string>();
+      for (const finding of record.findings) {
+        const original = evaluation.activeFindings[finding.index - 1]!;
+        const key = finding.ruleId === "ANVIL-INTEGRITY" ? original.message.split(":", 1)[0]! : finding.ruleId;
+        finding.explanation =
+          key === "weakened-config" && /\btest\b.*\|\|\s*true\b/.test(original.message) ? "ignored-test-failure" : key;
+        // Details may include a literal source line, even without a second colon.
+        if (finding.ruleId === "ANVIL-INTEGRITY") finding.message = key;
+        const digest =
+          seen.get(finding.file) ??
+          (await currentFile(targetRoot, finding.file).then(
+            (f) => f.digest,
+            () => "unavailable"
+          ));
+        seen.set(finding.file, digest);
+        finding.digest = digest;
+      }
+    }
     await writeFile(filePath, JSON.stringify(record, null, 2) + "\n", "utf8");
   } catch (error) {
     // Never fail the gate if writing .anvil/session/last-gate.json fails
@@ -100,6 +125,7 @@ export async function readLastGateRecord(targetRoot: string): Promise<LastGateRe
       return null;
     }
     return {
+      ...(parsed.checkBase === null || typeof parsed.checkBase === "string" ? { checkBase: parsed.checkBase } : {}),
       schema: typeof parsed.schema === "string" ? parsed.schema : LAST_GATE_SCHEMA,
       anvilVersion: typeof parsed.anvilVersion === "string" ? parsed.anvilVersion : resolveAnvilVersion(),
       generatedAt: typeof parsed.generatedAt === "string" ? parsed.generatedAt : "",

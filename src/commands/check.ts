@@ -219,7 +219,11 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
         ")"
     );
   if (feedback && total)
-    lines.push("", "False positive? " + followUp() + " feedback 1" + (root === "." ? "" : " " + root));
+    lines.push(
+      "",
+      "False positive? " + followUp() + " feedback 1" + (root === "." ? "" : " " + root),
+      "Details: " + followUp() + " explain 1" + (root === "." ? "" : " " + root)
+    );
   return lines.map((l) => l.replace(/[\r\n]+/g, " ")).join("\n") + "\n";
 }
 export async function checkProject(rest: string[]) {
@@ -291,7 +295,8 @@ export async function runCheck(_command: string, rest: string[]) {
         (denied ? "No write permission for .anvil/session." : "Could not save feedback in .anvil/session.") +
           " Check folder permissions or use a writable checkout.\n"
       );
-    }
+    },
+    scope.base
   );
   if (!evaluation.passed) process.exitCode = 1;
 }

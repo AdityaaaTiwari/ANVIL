@@ -65,6 +65,7 @@ export const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map<string, Com
   ["demo", lazy(() => import("./demo.js"), "runDemo")],
   ["check", lazy(() => import("./check.js"), "runCheck")],
   ["gate", lazy(() => import("./gate.js"), "runGate")],
+  ["explain", lazy(() => import("./explain.js"), "runExplain")],
   ["feedback", lazy(() => import("./feedback.js"), "runFeedback")],
   ["history", lazy(() => import("./history.js"), "runHistory")],
   ["plan", lazy(() => import("./plan.js"), "runPlan")],
