@@ -38,7 +38,8 @@ export async function semanticChecks(
   diffs: Map<string, FileDiff>,
   tracked: string[],
   movedLines: Set<string>,
-  runGit = git
+  runGit = git,
+  inventory?: string
 ): Promise<IntegrityIssue[]> {
   const issues: IntegrityIssue[] = [];
   const isSource = (file: string) => SOURCE_FILE.test(file) && !TEST_FILE.test(file);
@@ -47,7 +48,9 @@ export async function semanticChecks(
     entries.some((e) => isSource(e.file) || (e.from !== undefined && isSource(e.from)));
 
   // Current test files, read once (capped so a huge monorepo stays fast).
-  const listed = (await runGit(root, ["ls-files", "--cached", "--others", "--exclude-standard"]).catch(() => ""))
+  const listed = (
+    inventory ?? (await runGit(root, ["ls-files", "--cached", "--others", "--exclude-standard"]).catch(() => ""))
+  )
     .split("\n")
     .filter((file) => TEST_FILE.test(file) && SOURCE_FILE.test(file) && !IGNORED.test(file))
     .slice(0, 400);

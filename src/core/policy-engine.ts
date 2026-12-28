@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { scanProjectSecurity, type SecurityAuditReport } from "./security-scanner.js";
 import { reviewProject, type CodeReviewReport, type InlineSuppressionRecord } from "./code-review.js";
-import { analyzeGitChanges } from "./git-intelligence.js";
+import { analyzeGitChanges, changesAgainstCommit, type GitChange } from "./git-intelligence.js";
 import { changedLinesSince, isChangedLine, type ChangedLines } from "./changed-lines.js";
 import { auditAgentConfiguration } from "./agent-security-audit.js";
 import { analyzeBinaryIntelligence } from "./binary-intelligence.js";
@@ -242,6 +242,25 @@ export function validateGatePolicy(rawContent: string, sourcePath: string): Gate
   return result.data;
 }
 
+async function policyAtCommit(targetPath: string, policyRef: string, allowMissing: boolean, resolved?: string) {
+  try {
+    const ref =
+      resolved ??
+      (await git(targetPath, ["rev-parse", "--verify", "--end-of-options", policyRef + "^{commit}"])).trim();
+    const stdout = await baseText(targetPath, ref, ".anvil/policy.json");
+    if (stdout === undefined) {
+      if (allowMissing) return { policy: DEFAULT_GATE_POLICY, source: "default" };
+      throw new Error("Missing policy file");
+    }
+    const policy = validateGatePolicy(stdout, `git:${policyRef}:.anvil/policy.json`);
+    return { policy, source: `git:${policyRef}:.anvil/policy.json` };
+  } catch (err) {
+    throw new Error(
+      `Failed to load policy from git ref "${policyRef}:.anvil/policy.json": ${err instanceof Error ? err.message : String(err)}`
+    );
+  }
+}
+
 export async function loadGatePolicy(
   targetPath: string,
   explicitPolicyPath?: string,
@@ -261,24 +280,7 @@ export async function loadGatePolicy(
     }
   }
 
-  if (policyRef) {
-    try {
-      const ref = (
-        await git(targetPath, ["rev-parse", "--verify", "--end-of-options", policyRef + "^{commit}"])
-      ).trim();
-      const stdout = await baseText(targetPath, ref, ".anvil/policy.json");
-      if (stdout === undefined) {
-        if (allowMissing) return { policy: DEFAULT_GATE_POLICY, source: "default" };
-        throw new Error("Missing policy file");
-      }
-      const policy = validateGatePolicy(stdout, `git:${policyRef}:.anvil/policy.json`);
-      return { policy, source: `git:${policyRef}:.anvil/policy.json` };
-    } catch (err) {
-      throw new Error(
-        `Failed to load policy from git ref "${policyRef}:.anvil/policy.json": ${err instanceof Error ? err.message : String(err)}`
-      );
-    }
-  }
+  if (policyRef) return policyAtCommit(targetPath, policyRef, allowMissing);
 
   const defaultPolicyPath = path.join(targetPath, ".anvil", "policy.json");
   let raw: string | undefined;
@@ -374,7 +376,33 @@ async function hasProjectTestCommand(targetPath: string): Promise<boolean> {
   return (await detectTestCommands(targetPath)).length > 0;
 }
 
+/** A check uses the same change list for its scope and for policy evaluation.
+ * Keep it local to this invocation so later checks always see new edits. */
+export async function evaluateCheck(targetPath: string, base: string | null, options: EvaluateGateOptions) {
+  const changes = base ? await changesAgainstCommit(path.resolve(targetPath), base) : [];
+  const evaluation =
+    base && changes.length
+      ? await evaluate(targetPath, { ...options, since: base, changedLinesOnly: true }, changes)
+      : await evaluateGate(targetPath, options);
+  return { evaluation, files: changes.length };
+}
 export async function evaluateGate(targetPath: string, options: EvaluateGateOptions = {}): Promise<GateEvaluation> {
+  return evaluate(targetPath, options);
+}
+async function evaluate(
+  targetPath: string,
+  options: EvaluateGateOptions,
+  changes?: GitChange[]
+): Promise<GateEvaluation> {
+  // check always enables changed-line filtering on a nonempty diff.
+  // Attach both handlers immediately, even if policy loading fails.
+  const ranges =
+    changes && options.since
+      ? changedLinesSince(targetPath, options.since).then(
+          (value) => ({ value }),
+          (error: unknown) => ({ error })
+        )
+      : undefined;
   const current = await loadGatePolicy(targetPath, options.policyPath, options.policyRef);
   const policySource = current.source;
   let policy = current.policy;
@@ -383,9 +411,9 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   let revision: string | undefined;
   if (options.since) {
     try {
-      revision = (
-        await git(targetPath, ["rev-parse", "--verify", "--end-of-options", options.since + "^{commit}"])
-      ).trim();
+      revision = changes
+        ? options.since
+        : (await git(targetPath, ["rev-parse", "--verify", "--end-of-options", options.since + "^{commit}"])).trim();
     } catch (err) {
       throw new Error(
         `Git diff failed for --since ${options.since}: ${err instanceof Error ? err.message : String(err)}`
@@ -400,7 +428,7 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
       const base =
         before !== undefined
           ? { policy: validateGatePolicy(before, `git:${options.since}:${file}`), source: "base" }
-          : await loadGatePolicy(targetPath, undefined, revision, true);
+          : await policyAtCommit(targetPath, revision, true, revision);
       const compared = reconcilePolicy(
         base.policy,
         policy,
@@ -448,12 +476,16 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
     throw new Error("Changed-lines mode needs a diff scope: add --since <base> or --diff.");
   if (diffBase) {
     try {
-      const gitIntel = await analyzeGitChanges(targetPath, diffBase, { impact: false });
+      const gitIntel = changes ? { changes } : await analyzeGitChanges(targetPath, diffBase, { impact: false });
       totalDiffChanges = gitIntel.changes.length;
       changedFilesSet = new Set(
         gitIntel.changes.filter((c) => c.status !== "D").map((c) => c.file.replace(/\\/g, "/"))
       );
-      if (effectivePolicy.quality?.changedLinesOnly) changedLines = await changedLinesSince(targetPath, diffBase);
+      if (effectivePolicy.quality?.changedLinesOnly) {
+        const read = await ranges;
+        if (read && "error" in read) throw read.error;
+        changedLines = read ? read.value : await changedLinesSince(targetPath, diffBase);
+      }
       if (!totalDiffChanges)
         warnings.push(
           `No changed files relative to ${diffBase}, so the diff-scoped gate checked nothing. ` +
@@ -487,8 +519,28 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   let securityReport: SecurityAuditReport;
   let reviewReport: CodeReviewReport;
 
+  const config = effectivePolicy.integrity;
+  const integrityMode = typeof config === "object" ? config.mode : (config ?? "block");
+  const safeguards = typeof config === "object" ? config.safeguards : undefined;
+
+  const needsIntegrity = (effectivePolicy.quality?.diffOnly || options.since) && integrityMode !== "off";
+  const [security, review, integrity] = await Promise.allSettled([
+    Promise.resolve().then(() => scanProjectSecurity(targetPath)),
+    Promise.resolve().then(() => reviewProject(targetPath, { all: true })),
+    Promise.resolve().then(() =>
+      needsIntegrity
+        ? checkWorkingTreeIntegrity(
+            targetPath,
+            revision ?? "HEAD",
+            typeof config === "object" ? config.proofs : {},
+            effectivePolicy.allowIssueLinkedSkips ?? false
+          )
+        : { issues: [] as IntegrityIssue[] }
+    ),
+  ]);
   try {
-    securityReport = await scanProjectSecurity(targetPath);
+    if (security.status === "rejected") throw security.reason;
+    securityReport = security.value;
   } catch (err) {
     violations.push(`Security scanner execution failed: ${err instanceof Error ? err.message : String(err)}`);
     securityReport = {
@@ -501,7 +553,8 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   }
 
   try {
-    reviewReport = await reviewProject(targetPath, { all: true });
+    if (review.status === "rejected") throw review.reason;
+    reviewReport = review.value;
   } catch (err) {
     violations.push(`Code review engine execution failed: ${err instanceof Error ? err.message : String(err)}`);
     reviewReport = {
@@ -518,22 +571,11 @@ export async function evaluateGate(targetPath: string, options: EvaluateGateOpti
   }
 
   const allFindings: NormalizedFinding[] = [];
-  const config = effectivePolicy.integrity;
-  const integrityMode = typeof config === "object" ? config.mode : (config ?? "block");
-  const safeguards = typeof config === "object" ? config.safeguards : undefined;
-
   // --diff checks uncommitted work against HEAD; --since <base> checks everything since that base, commits included.
   if ((effectivePolicy.quality?.diffOnly || options.since) && (integrityMode !== "off" || policyIssues.length)) {
     try {
-      const { issues } =
-        integrityMode === "off"
-          ? { issues: [] }
-          : await checkWorkingTreeIntegrity(
-              targetPath,
-              revision ?? "HEAD",
-              typeof config === "object" ? config.proofs : {},
-              effectivePolicy.allowIssueLinkedSkips ?? false
-            );
+      if (integrity.status === "rejected") throw integrity.reason;
+      const { issues } = integrity.value;
       for (const issue of [...policyIssues, ...issues]) {
         if (
           issue.kind === "weakened-safeguard" &&

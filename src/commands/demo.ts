@@ -1,9 +1,9 @@
+import { gitExecutable } from "../core/git-executable.js";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { checkProject, formatCheck, followUp } from "./check.js";
 import { cliJson } from "./cli-json.js";
 import { parseCommandArgs } from "./arg-parse.js";
 
@@ -72,7 +72,7 @@ export async function runDemo(_command: string, rest: string[]) {
     const git = async (...args: string[]) => {
       checkpoint();
       await exec(
-        "git",
+        gitExecutable(),
         [
           "-c",
           "user.name=ANVIL Demo",
@@ -80,6 +80,8 @@ export async function runDemo(_command: string, rest: string[]) {
           "user.email=demo@example.invalid",
           "-c",
           "commit.gpgSign=false",
+          "-c",
+          "maintenance.auto=false",
           "-c",
           "core.autocrlf=false",
           "-c",
@@ -90,7 +92,10 @@ export async function runDemo(_command: string, rest: string[]) {
       );
     };
     print("Create a temporary Git repository with a cart, an order route, a test and CI.");
-    await git("init", "-q", "-b", "main", "--template=");
+    const [, { checkProject, formatCheck, followUp }] = await Promise.all([
+      git("init", "-q", "-b", "main", "--template="),
+      import("./check.js"),
+    ]);
     for (const [file, body] of Object.entries(original)) {
       await mkdir(path.dirname(path.join(root, file)), { recursive: true });
       await writeFile(path.join(root, file), body);

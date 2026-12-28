@@ -4,6 +4,8 @@
 
 - **`anvil prove` runs the tests from before a change on the code after it.** A test that was edited to accept a bug cannot hide the bug from its earlier version. It works in a temporary copy with your installed packages, compares with the old code, and repeats a failure before it reports it. See [the guide](docs/guides/prove.md).
 - The GitHub Action has `prove`, `prove-setup`, `prove-base` and `prove-required`. A broken earlier test shows a warning unless `prove-required` is `"true"`.
+- `anvil explain 1` shows the lines behind a numbered check finding, why it matters and how to fix it. It checks that the file still matches the saved result before showing source.
+- Faster on Windows, with identical findings: on one machine `anvil check` went from 6.6 s to 4.3 s, `anvil demo` from 4.1 s to 1.9 s and `anvil history` for 30 commits from 24.1 s to 20.2 s. ANVIL starts fewer Git processes and runs independent reads together.
 
 ## 3.3.0 — Every test compared with its earlier version, and `anvil demo` (December 2026)
 

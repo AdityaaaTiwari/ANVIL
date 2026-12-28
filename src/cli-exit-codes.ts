@@ -16,6 +16,7 @@ export const outcomes: Record<string, Record<number, string>> = {
   install: { 1: "A harness plan was skipped in human output." },
   repair: { 1: "A harness plan was skipped in human output." },
   uninstall: { 1: "A harness plan was skipped in human output." },
+  explain: { 2: "Missing, stale or unavailable check result, or invalid finding number." },
   feedback: { 1: "No saved gate result or no matching finding." },
   learn: { 1: "Verification failed." },
   app: { 1: "An issue met the --fail-on severity threshold." },

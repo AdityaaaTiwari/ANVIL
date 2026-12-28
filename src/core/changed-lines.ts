@@ -1,3 +1,4 @@
+import { gitExecutable } from "./git-executable.js";
 import { execFile } from "node:child_process";
 import path from "node:path";
 import { NOT_BINARY, TEXT_DIFF } from "./integrity/git.js";
@@ -55,7 +56,7 @@ export function isChangedLine(changed: ChangedLines, file: string, line: number)
 
 function git(root: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile("git", args, { cwd: root, maxBuffer: 64 * 1024 * 1024 }, (error, stdout) =>
+    execFile(gitExecutable(), args, { cwd: root, maxBuffer: 64 * 1024 * 1024 }, (error, stdout) =>
       error ? reject(error) : resolve(stdout)
     );
   });
@@ -67,20 +68,11 @@ function git(root: string, args: string[]): Promise<string> {
  */
 export async function changedLinesSince(root: string, base: string): Promise<ChangedLines> {
   const cwd = path.resolve(root);
-  const diff = await git(cwd, [
-    "-c",
-    "core.quotePath=false",
-    "diff",
-    ...TEXT_DIFF,
-    "-U0",
-    "-M",
-    base,
-    "--",
-    ":/",
-    ...NOT_BINARY,
+  const [diff, untracked] = await Promise.all([
+    git(cwd, ["-c", "core.quotePath=false", "diff", ...TEXT_DIFF, "-U0", "-M", base, "--", ":/", ...NOT_BINARY]),
+    git(cwd, ["-c", "core.quotePath=false", "ls-files", "--others", "--exclude-standard"]),
   ]);
   const changed = parseChangedLines(diff);
-  const untracked = await git(cwd, ["-c", "core.quotePath=false", "ls-files", "--others", "--exclude-standard"]);
   for (const file of untracked.split(/\r?\n/).filter(Boolean)) changed.set(file, "all");
   return changed;
 }

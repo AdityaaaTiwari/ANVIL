@@ -48,6 +48,12 @@ export const commands = [
         '--base REF         Compare with REF instead of the default branch\n--test CMD         Test command (default: the one ANVIL detects)\n--setup CMD        Run this first in each copy, for example "npm run build"\n--timeout SECONDS  Stop each command after this time (default 600)',
       example: 'prove . --test "npm test"',
     },
+    {
+      name: "explain",
+      summary: "Show what changed, why it matters and how to fix a numbered finding",
+      short: "Check",
+      usage: ["NUMBER [path] [--json]"],
+    },
     { name: "gate", summary: "Enforce repository policy in CI", short: "Check" },
     {
       name: "review",

@@ -1,8 +1,8 @@
+import { gitExecutable } from "../core/git-executable.js";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { analyzeGitChanges } from "../core/git-intelligence.js";
 import { saveLastGateRecord } from "../core/last-gate.js";
-import { evaluateGate, type GateEvaluation, type NormalizedFinding } from "../core/policy-engine.js";
+import { evaluateCheck, type GateEvaluation, type NormalizedFinding } from "../core/policy-engine.js";
 import { parseCommandArgs } from "./arg-parse.js";
 import { gatePayload } from "./gate.js";
 import { cliJson } from "./cli-json.js";
@@ -26,14 +26,18 @@ function whole(reason?: string): Scope {
 export async function resolveScope(root: string, ref?: string): Promise<Scope> {
   const git = async (...args: string[]) => {
     try {
-      return (await exec("git", ["-C", root, ...args], { windowsHide: true })).stdout.trim();
+      return (await exec(gitExecutable(), ["-C", root, ...args], { windowsHide: true })).stdout.trim();
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") missingGit = true;
       return undefined;
     }
   };
   let missingGit = false;
-  if ((await git("rev-parse", "--is-inside-work-tree")) !== "true") {
+  const [inside, explicit] = await Promise.all([
+    git("rev-parse", "--is-inside-work-tree"),
+    ref ? git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}") : undefined,
+  ]);
+  if (inside !== "true") {
     if (missingGit) return whole("Git is not installed or is missing from PATH. Install Git and reopen your terminal");
     return whole("No Git repository found. Run git init and create a commit to compare changes");
   }
@@ -43,7 +47,7 @@ export async function resolveScope(root: string, ref?: string): Promise<Scope> {
   let baseRef = ref,
     base: string | undefined;
   if (ref) {
-    base = await resolve(ref);
+    base = explicit;
     if (!base)
       throw new Error(
         (await shallow())
@@ -68,9 +72,7 @@ export async function resolveScope(root: string, ref?: string): Promise<Scope> {
     if (await shallow()) return whole(shallowHint);
     return whole("No common Git base found. Run " + followUp() + " check --base <branch> with your default branch");
   }
-  const { changes } = await analyzeGitChanges(root, base, { impact: false });
-  if (!changes.length) return whole("No changes found against " + baseRef);
-  return { scope: ref ? "since" : "branch", base, baseRef, files: changes.length };
+  return { scope: ref ? "since" : "branch", base, baseRef, files: 0 };
 }
 
 const severity = { critical: 4, high: 3, medium: 2, low: 1 };
@@ -217,21 +219,25 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
         ")"
     );
   if (feedback && total)
-    lines.push("", "False positive? " + followUp() + " feedback 1" + (root === "." ? "" : " " + root));
+    lines.push(
+      "",
+      "False positive? " + followUp() + " feedback 1" + (root === "." ? "" : " " + root),
+      "Details: " + followUp() + " explain 1" + (root === "." ? "" : " " + root)
+    );
   return lines.map((l) => l.replace(/[\r\n]+/g, " ")).join("\n") + "\n";
 }
 export async function checkProject(rest: string[]) {
   const args = parseCommandArgs(rest, ["--base", "--policy", "--policy-ref"], ["--all", "--strict", "--json"]);
   const ref = args.values.get("--base");
   if (ref && args.flags.has("--all")) throw new Error("Choose either --base or --all");
-  const scope = args.flags.has("--all") ? whole() : await resolveScope(args.path, ref);
-  const evaluation = await evaluateGate(args.path, {
+  let scope = args.flags.has("--all") ? whole() : await resolveScope(args.path, ref);
+  const { evaluation, files } = await evaluateCheck(args.path, scope.base, {
     policyPath: args.values.get("--policy"),
     policyRef: args.values.get("--policy-ref"),
     failOnWarnings: args.flags.has("--strict"),
-    ...(scope.base ? { since: scope.base, changedLinesOnly: true } : {}),
   });
-  if (!scope.base) scope.files = evaluation.reviewReport.filesReviewed.length;
+  if (scope.base && !files) scope = whole("No changes found against " + scope.baseRef);
+  scope.files = scope.base ? files : evaluation.reviewReport.filesReviewed.length;
   return { args, scope, evaluation };
 }
 
@@ -243,7 +249,7 @@ async function cleanSummary(root: string, scope: Scope, evaluation: GateEvaluati
   let indexed = false;
   try {
     const { stdout } = await exec(
-      "git",
+      gitExecutable(),
       ["-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--deduplicate"],
       { windowsHide: true, maxBuffer: 16 * 1024 * 1024 }
     );
@@ -289,7 +295,8 @@ export async function runCheck(_command: string, rest: string[]) {
         (denied ? "No write permission for .anvil/session." : "Could not save feedback in .anvil/session.") +
           " Check folder permissions or use a writable checkout.\n"
       );
-    }
+    },
+    scope.base
   );
   if (!evaluation.passed) process.exitCode = 1;
 }
