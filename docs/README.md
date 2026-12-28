@@ -4,6 +4,7 @@ ANVIL checks what your AI coding agent actually did before you merge. Every chec
 
 ## Start here
 
+- [Run the earlier tests on the new code](guides/prove.md) — `anvil prove` finds a bug that an edited test accepts.
 - [Try ANVIL in a temporary repository](guides/demo.md) — `anvil demo` shows three real findings and a clean second check.
 - [Evaluate ANVIL in 15 minutes](evaluation/README.md) — Skeptic's guide: live catch demo, real numbers, known limits, Windows trials, and what leaves your machine.
 - [Getting Started](getting-started.md) — 3-command quick start (`install --hooks`, `check`, `history`), reading output, and reporting false positives.

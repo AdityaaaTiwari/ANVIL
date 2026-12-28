@@ -13,6 +13,7 @@
 | `anvil status` | [`status`](#anvil-status) |
 | `anvil dashboard` | [`dashboard`](#anvil-dashboard) |
 | `anvil check` | [`check`](#anvil-check) |
+| `anvil prove` | [`prove`](#anvil-prove) |
 | `anvil gate` | [`gate`](#anvil-gate) |
 | `anvil review` | [`review`](#anvil-review) |
 | `anvil history` | [`history`](#anvil-history) |
@@ -127,6 +128,7 @@ Start
 
 Check
   check        Check branch changes against the gate policy
+  prove        Run the tests from before a change on the code after it
   gate         Enforce repository policy in CI
   review       Review changed source files for unsafe code
   history      Find past commits that weakened tests
@@ -176,6 +178,7 @@ Start & setup
 
 Check & gate
   check                    Check branch changes against the gate policy
+  prove                    Run the tests from before a change on the code after it
   gate                     Enforce repository policy in CI
   review                   Review changed source files for unsafe code
   history                  Find past commits that weakened tests
@@ -469,6 +472,23 @@ Options:
   --json  Print machine-readable JSON
 
 Example: anvil check . --base main
+```
+
+### `anvil prove`
+
+```text
+Usage: anvil prove [path] [--base REF] [--test CMD] [--setup CMD] [--timeout SECONDS] [--json]
+
+Run the tests from before a change on the code after it
+
+Options:
+  --base REF         Compare with REF instead of the default branch
+  --test CMD         Test command (default: the one ANVIL detects)
+  --setup CMD        Run this first in each copy, for example "npm run build"
+  --timeout SECONDS  Stop each command after this time (default 600)
+  --json  Print machine-readable JSON
+
+Example: anvil prove . --test "npm test"
 ```
 
 ### `anvil gate`

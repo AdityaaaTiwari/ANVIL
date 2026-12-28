@@ -23,7 +23,7 @@ interface Scope {
 function whole(reason?: string): Scope {
   return { scope: "all", base: null, baseRef: null, files: 0, ...(reason ? { reason } : {}) };
 }
-async function resolveScope(root: string, ref?: string): Promise<Scope> {
+export async function resolveScope(root: string, ref?: string): Promise<Scope> {
   const git = async (...args: string[]) => {
     try {
       return (await exec("git", ["-C", root, ...args], { windowsHide: true })).stdout.trim();
