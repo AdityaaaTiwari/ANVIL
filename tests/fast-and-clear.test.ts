@@ -97,6 +97,19 @@ it("respects the first Git on PATH even if a standard install also exists", asyn
   expect(gitExecutable()).toBe("git");
   vi.stubEnv("PATH", "");
   expect(gitExecutable()).toBe("git");
+  vi.stubEnv("PATH", cmd);
+  vi.stubEnv("ProgramFiles", undefined);
+  expect(gitExecutable()).toBe("git");
+  const relative = path.relative(process.cwd(), tmp);
+  if (!path.isAbsolute(relative)) {
+    vi.stubEnv("ProgramFiles", relative);
+    vi.stubEnv("PATH", path.relative(process.cwd(), cmd));
+    expect(gitExecutable()).toBe("git");
+  }
+  vi.stubEnv("ProgramFiles", tmp);
+  vi.stubEnv("PATH", cmd);
+  await rm(path.join(bin, "git.exe"));
+  expect(gitExecutable()).toBe("git");
 });
 it("keeps only metadata and masks sensitive neighboring lines in both views", async () => {
   tmp = await mkdtemp(path.join(tmpdir(), "anvil-explain-"));
