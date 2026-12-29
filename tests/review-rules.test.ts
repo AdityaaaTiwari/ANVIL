@@ -27,6 +27,62 @@ async function review(file: string, source: string): Promise<string[]> {
   return report.findings.map((finding) => `${finding.line} ${finding.ruleId} ${finding.severity}`);
 }
 
+describe("Rust production code", () => {
+  it("checks built statements, shell commands and TLS settings at the call", async () => {
+    expect(
+      await review(
+        "src/lib.rs",
+        [
+          "fn run() {",
+          'sqlx::query(&format!("SELECT {}", x));',
+          'let q = "SELECT ".to_owned() + &name;',
+          "db.prepare(&q);",
+          'let mut s = String::from("SELECT ");',
+          "s.push_str(x);",
+          "db.execute(s.as_str(), []);",
+          'Command::new("sh").arg("-c").arg(format!("run {name}"));',
+          "client.danger_accept_invalid_certs(true);",
+          "}",
+        ].join("\n")
+      )
+    ).toEqual([
+      "2 ANVIL-R007 high",
+      "4 ANVIL-R007 high",
+      "7 ANVIL-R007 high",
+      "8 ANVIL-R008 high",
+      "9 ANVIL-R011 high",
+    ]);
+  });
+  it.each([
+    ["bash", "-c"],
+    ["cmd", "/C"],
+    ["powershell", "-Command"],
+  ])("recognizes %s across lines", async (name, flag) => {
+    expect(
+      await review("main.rs", 'Command::new("' + name + '")\n.arg("' + flag + '")\n.arg(format!("run {}",x));')
+    ).toEqual(["1 ANVIL-R008 high"]);
+  });
+  it("ignores constants, parameters, comments, test modules and test paths", async () => {
+    const danger = "client.danger_accept_invalid_certs(true);";
+    expect(await review("tests/io.rs", danger)).toEqual([]);
+    expect(
+      await review(
+        "src/main.rs",
+        [
+          'sqlx::query!("SELECT $1", x);',
+          'sqlx::query("SELECT $1").bind(x);',
+          'Command::new("git").arg(x);',
+          'Command::new("sh").arg("-c").arg("date");',
+          "// " + danger,
+          "#[cfg(test)]",
+          "mod tests { fn nested() { " + danger + " } }",
+          danger,
+        ].join("\n")
+      )
+    ).toEqual(["8 ANVIL-R011 high"]);
+  });
+});
+
 describe("language rules: unsafe shapes are found", () => {
   const cases: Array<[string, string, string[]]> = [
     ["app.py", 'cur.execute(f"SELECT * FROM users WHERE id = {uid}")\n', ["1 ANVIL-R007 high"]],

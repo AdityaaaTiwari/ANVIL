@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { trackDataflow } from "./review-dataflow.js";
+import { rustFindings } from "./review-rust.js";
 import { analyzeGitChanges } from "./git-intelligence.js";
 import {
   LANGUAGE_RULES,
@@ -48,7 +49,7 @@ export interface CodeReviewReport {
   summary: { high: number; medium: number; low: number };
   warnings: string[];
 }
-const SOURCE = /\.(?:[cm]?[jt]sx?|py|go|java|kts?|cs|rb|php)$/i;
+const SOURCE = /\.(?:[cm]?[jt]sx?|py|go|java|kts?|cs|rb|php|rs)$/i;
 const JS_SOURCE = /\.(?:[cm]?[jt]sx?)$/i;
 const TS_IGNORE_COMMENT = /^\s*(?:\/{2,3}|\/\*+|\*)\s*@ts-ignore\b/;
 const SKIP = new Set([
@@ -347,7 +348,8 @@ function inspectLines(file: string, source: string) {
   // Commented-out code inside /* ... */: never reported, but still fed to the data-flow tracker so it
   // sees where the comment ends.
   const insideComments = languageRules.length ? blockCommentLines(extension, lines) : new Set<number>();
-  const track = testOrExample ? undefined : trackDataflow(extension, lines);
+  const rust = extension === ".rs" ? rustFindings(source) : undefined;
+  const track = testOrExample || rust ? undefined : trackDataflow(extension, lines);
   const reported = new Set<number>();
   let sqlThrough = 0;
 
@@ -375,7 +377,7 @@ function inspectLines(file: string, source: string) {
       if (rule.id === "ANVIL-R013" && reported.has(i + 1)) continue;
       if (rule.id === flowId && handledFlow) continue;
       const joined = sql && statement?.joined && rule.pattern.test(foldLiterals(statement.joined));
-      const direct = rule.pattern.test(sql ? foldLiterals(ruleText) : ruleText);
+      const direct = rust ? rust.get(i)?.has(rule.id) : rule.pattern.test(sql ? foldLiterals(ruleText) : ruleText);
       const fromBuilder = flow && rule.id === flowId && (!direct || rule.id === "ANVIL-R002");
       if (fromBuilder || direct || joined) {
         const ruleUpper = rule.id.toUpperCase();

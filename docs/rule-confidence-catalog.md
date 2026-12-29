@@ -20,6 +20,10 @@ By default, the Policy-as-Code gate (`anvil gate`) sets `quality.minConfidence =
 
 ## Static Review Rule Catalog
 
+### Rust source
+
+Rust uses ANVIL-R007 for constructed SQL passed to a database and ANVIL-R008 for constructed shell commands (high severity, medium confidence). ANVIL-R011 covers disabled certificate verification (high severity and confidence). The review skips test paths and inline `#[cfg(test)]` modules. Builder tracking is local and bounded to 40 lines.
+
 ### `ANVIL-R001`: Dynamic Code Evaluation
 - **Severity:** `High`
 - **Pattern:** `/\beval\s*\(|\bnew\s+Function\s*\(/`

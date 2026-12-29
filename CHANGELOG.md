@@ -1,5 +1,9 @@
 # ANVIL Changelog
 
+## Unreleased
+
+- Review Rust source for built SQL, shell commands and disabled certificate checks. Skip inline test modules.
+
 ## 3.4.1 — no more passes for work that was not checked (December 2026)
 
 - **Fixed a hollow pass in `anvil prove`.** When a test file could not load on the old code and on the new code, 3.4.0 could print "The earlier tests pass on the new code", although no test had run. It now needs output that shows a passing test, and otherwise gives no answer. We found this on at least 3 of 66 agent pull requests.
