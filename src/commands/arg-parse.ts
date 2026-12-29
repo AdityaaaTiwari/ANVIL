@@ -1,3 +1,4 @@
+import { statSync } from "node:fs";
 import path from "node:path";
 
 export interface ParsedArgs {
@@ -38,6 +39,14 @@ export function parseCommandArgs(
   }
   if (positional.length > 1) throw new Error("Expected at most one project path");
   return { path: path.resolve(positional[0] ?? "."), values, flags };
+}
+
+/** A mistyped folder has no files, so a check of it would find no problems. */
+export function requireFolder(target: string): string {
+  const found = statSync(target, { throwIfNoEntry: false });
+  if (!found) throw new Error(`There is no folder at ${target}. Check the path.`);
+  if (!found.isDirectory()) throw new Error(`${target} is a file. Give the project folder.`);
+  return target;
 }
 
 export function reportCommandError(command: string, error: unknown): void {

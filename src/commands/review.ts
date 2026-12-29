@@ -1,3 +1,4 @@
+import { requireFolder } from "./arg-parse.js";
 import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { formatCodeReview, reviewProject } from "../core/code-review.js";
@@ -20,7 +21,7 @@ export async function runReview(_command: string, rest: string[]): Promise<void>
   );
   const base = baseIndex >= 0 ? (rest[baseIndex + 1] ?? "HEAD") : "HEAD";
   try {
-    const report = await reviewProject(target, { base, all });
+    const report = await reviewProject(requireFolder(target), { base, all });
     let ai: Awaited<ReturnType<typeof generateAIReview>> | undefined;
     if (rest.includes("--ai")) {
       const apiKey = getAnvilEnv("ANVIL_API_KEY") ?? process.env.OPENAI_API_KEY ?? "";

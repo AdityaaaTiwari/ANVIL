@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { builtinModules } from "node:module";
+import { parseNameStatus } from "./git-intelligence.js";
 import { mapArchitecture } from "./architecture-map.js";
 import { parseJsonText } from "./json-reader.js";
 
@@ -168,16 +169,11 @@ export async function analyzeDependencyImpact(inputPath: string, base = "HEAD"):
   const changedFiles: DependencyImpactReport["changedFiles"] = [];
   let changedManifest: Manifest | null = null;
   try {
-    const diff = await git(root, ["diff", "--name-status", "-M", base]);
-    const changes = diff
-      .split(/\r?\n/)
-      .filter(Boolean)
-      .map((line) => {
-        const [status, ...names] = line.split("\t");
-        return { status: status ?? "?", file: names.at(-1) ?? "" };
-      })
-      .filter((item) => item.file);
-    const untracked = (await git(root, ["ls-files", "--others", "--exclude-standard"])).split(/\r?\n/).filter(Boolean);
+    const diff = await git(root, ["diff", "--no-ext-diff", "--name-status", "-z", "--relative", "-M", base]);
+    const changes = parseNameStatus(diff);
+    const untracked = (await git(root, ["ls-files", "--others", "--exclude-standard", "-z"]))
+      .split("\0")
+      .filter(Boolean);
     const seen = new Set(changes.map((item) => item.file));
     for (const file of untracked) if (!seen.has(file)) changes.push({ status: "?", file });
     const impact = reverseImpact(

@@ -2,7 +2,15 @@ import { gitExecutable } from "../git-executable.js";
 import { execFile, spawn } from "node:child_process";
 
 /** `.gitattributes` can mark source as binary and hide its diff, so diffs are read as text, without real binaries. */
-export const TEXT_DIFF = ["--text", "--no-ext-diff", "--no-textconv", "--no-color"];
+export const TEXT_DIFF = [
+  "--text",
+  "--no-ext-diff",
+  "--no-textconv",
+  "--no-color",
+  // `diff.mnemonicPrefix` and `diff.noprefix` in a person's Git settings change the names in the diff headers.
+  "--src-prefix=a/",
+  "--dst-prefix=b/",
+];
 export const NOT_BINARY = [
   "png,jpg,jpeg,gif,webp,avif,ico,bmp,tiff,psd,pdf,zip,gz,tgz,bz2,xz,zst,7z,rar,jar,war,wasm,so,dylib,dll,exe,bin,a,o",
   "class,pyc,woff,woff2,ttf,otf,eot,mp3,mp4,mov,avi,webm,wav,ogg,flac,db,sqlite,sqlite3,parquet,npy,npz,pt,onnx,pkl",
@@ -10,6 +18,28 @@ export const NOT_BINARY = [
   .join(",")
   .split(",")
   .map((ext) => `:(exclude,icase,glob)**/*.${ext}`);
+
+const ESCAPES: Record<string, number> = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13 };
+/**
+ * A file name from a `---` or `+++` line. Git puts a name with a quote, a backslash or a control character (and, by
+ * default, any letter outside ASCII) in double quotes and writes its bytes as escapes.
+ */
+export function headerName(line: string): string {
+  let name = line.slice(4).replace(/[\t\r]+$/, "");
+  if (/^".*"$/.test(name)) {
+    const bytes: Buffer[] = [];
+    for (const [part, octal, letter] of name.slice(1, -1).matchAll(/\\([0-7]{3})|\\(.)|[^\\]+/g))
+      bytes.push(
+        octal
+          ? Buffer.from([parseInt(octal, 8)])
+          : letter
+            ? Buffer.from(letter in ESCAPES ? [ESCAPES[letter]!] : letter)
+            : Buffer.from(part)
+      );
+    name = Buffer.concat(bytes).toString("utf8");
+  }
+  return name === "/dev/null" ? name : name.replace(/^[ab]\//, "");
+}
 
 const MAX_TAIL = 4000;
 export const tail = (text: string, size = MAX_TAIL) => (text.length > size ? "…" + text.slice(-size) : text);
@@ -20,7 +50,8 @@ export function git(root: string, args: string[]): Promise<string> {
     // anvil-disable-next-line ANVIL-R002 -- fixed "git" executable with an argument array, no shell
     execFile(
       gitExecutable(),
-      args,
+      // Names of files are read from the output, so Git must not turn letters outside ASCII into escapes.
+      ["-c", "core.quotePath=false", ...args],
       { cwd: root, timeout: 60_000, maxBuffer: 256 * 1024 * 1024, encoding: "utf8", windowsHide: true },
       (error, stdout, stderr) => {
         if (error) reject(new Error(`git ${args.join(" ")} failed: ${tail(`${stdout}${stderr}`, 300)}`));

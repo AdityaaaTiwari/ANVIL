@@ -1,3 +1,4 @@
+import { requireFolder } from "./arg-parse.js";
 import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { analyzeDependencies, formatDependencyIntelligence } from "../core/dependency-intelligence.js";
@@ -20,7 +21,7 @@ export async function runDeps(_command: string, rest: string[]): Promise<void> {
   try {
     const auditReport = option("--audit-report"),
       outdatedReport = option("--outdated-report");
-    const report = await analyzeDependencies(target, {
+    const report = await analyzeDependencies(requireFolder(target), {
       ...(auditReport ? { auditReport } : {}),
       ...(outdatedReport ? { outdatedReport } : {}),
     });

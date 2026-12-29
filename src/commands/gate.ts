@@ -1,3 +1,4 @@
+import { reportCommandError, requireFolder } from "./arg-parse.js";
 import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { evaluateGate, generateBaselineJson } from "../core/policy-engine.js";
@@ -25,6 +26,26 @@ export function gatePayload(target: string, evaluation: Awaited<ReturnType<typeo
     inlineSuppressions: evaluation.inlineSuppressions,
   };
 }
+
+const VALUE_OPTIONS = [
+  "--sarif",
+  "--badge",
+  "--policy",
+  "--policy-ref",
+  "--baseline",
+  "--generate-baseline",
+  "--since",
+  "--min-confidence",
+  "--import-sarif",
+];
+const FLAG_OPTIONS = [
+  "--diff",
+  "--changed-lines",
+  "--supply-chain",
+  "--skip-agent-config",
+  "--fail-on-warnings",
+  "--json",
+];
 
 export async function runGate(_command: string, rest: string[]): Promise<void> {
   if (rest.includes("--help") || rest.includes("-h") || rest[0] === "help") {
@@ -59,11 +80,22 @@ Exit codes:
 `);
     return;
   }
+  // An empty or mistyped option must stop the gate: without --since, for example, the test checks do not run.
+  const wrong = rest.find(
+    (arg, index) =>
+      (VALUE_OPTIONS.includes(arg) && (!rest[index + 1] || rest[index + 1]!.startsWith("--"))) ||
+      (arg.startsWith("--") && !VALUE_OPTIONS.includes(arg) && !FLAG_OPTIONS.includes(arg))
+  );
+  if (wrong) {
+    reportCommandError(
+      "gate",
+      new Error(VALUE_OPTIONS.includes(wrong) ? `${wrong} requires a value` : `Unknown option ${wrong}`)
+    );
+    return;
+  }
   const option = (name: string) => {
     const index = rest.indexOf(name);
-    if (index < 0) return undefined;
-    const next = rest[index + 1];
-    return next && !next.startsWith("--") ? next : undefined;
+    return index < 0 ? undefined : rest[index + 1];
   };
   const isJson = rest.includes("--json");
   const failOnWarnings = rest.includes("--fail-on-warnings");
@@ -98,7 +130,7 @@ Exit codes:
   );
   const target = path.resolve(positional[0] ?? ".");
   try {
-    const evaluation = await evaluateGate(target, {
+    const evaluation = await evaluateGate(requireFolder(target), {
       policyPath,
       policyRef,
       baselinePath,
