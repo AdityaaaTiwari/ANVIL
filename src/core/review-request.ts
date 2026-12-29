@@ -76,4 +76,4 @@ export const requestSinks: Record<string, Sink> = {
 };
 
 // A literal authority ending before the first interpolation cannot be selected by the request.
-export const fixedHost = /^(?:f)?["'\x60]https?:\/\/[a-z0-9.-]+(?::\d+)?[/?#]/i;
+export const fixedHost = /^(?:f)?["'\x60]https?:\/\/[a-z0-9.-]+(?::\d+)?(?:["'\x60]\s*\+\s*["'\x60])?[/?#]/i;

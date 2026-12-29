@@ -589,6 +589,10 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
         /\.(?:type|set|header|contentType|setHeader|setContentType)\(\s*(?:["']content-type["']\s*,\s*)?["']([^"']+)["']/i.exec(
           text
         );
+      if (ext === ".php" && /^header\s*\(/i.test(mask)) {
+        const mime = /^header\s*\(\s*["']Content-Type:\s*([^"']+)/i.exec(text);
+        if (mime) plain = /^(?:text\/plain|application\/json)\b/i.test(mime[1]!);
+      }
       if (type && /^(?:text\/|application\/|plain$|html$|json$)/i.test(type[1]!))
         plain = /^(?:text\/plain|plain|application\/json|json)\b/i.test(type[1]!);
       const check = /\bif\s*\(?\s*(?:!|not\s+)(\$?\w+)\.(?:startsWith|startswith|is_relative_to)\s*\(\s*\w+/.exec(mask);
@@ -602,11 +606,14 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
           );
         guard = "";
       } else if (!check && mask.trim() !== "{") guard = "";
-      const path = (arg: string) =>
+      const insideCheck = /^\s*if\s*\(\s*(\w+)\.startsWith\(\s*\w+\s*\+\s*path\.sep\s*\)\s*\)\s*\{?/.exec(mask);
+      const path = (arg: string, offset = 0) => {
+        if (insideCheck?.[1] === arg && !mask.slice(0, offset).includes("}")) return;
         emit(
           "ANVIL-R014",
           value(arg).filter((f) => !f.confined)
         );
+      };
       if (ext === ".go") {
         const send = /\bhttp\.ServeFile\s*\(/.exec(mask);
         if (send) {
@@ -636,7 +643,7 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
           if (end < 0) continue;
           const args = split(text.slice(open + 1, end));
           const first = args[0] ?? "";
-          if (kind === "path") path(first);
+          if (kind === "path") path(first, match.index);
           if (kind === "url") {
             const destination = first.startsWith("{")
               ? (/(?:^|[,{])\s*["']?(?:host(?:name)?|url)["']?\s*:\s*([^,}]+)/.exec(first)?.[1] ?? "")

@@ -6,6 +6,7 @@ const sql =
 const shell =
   /\bCommand::new\(\s*"(?:[^"]*[/\\])?(?:(?:ba)?sh"\s*\)\s*\.arg\(\s*"-c"|cmd(?:\.exe)?"\s*\)\s*\.arg\(\s*"\/C"|powershell(?:\.exe)?"\s*\)\s*\.arg\(\s*"-Command")\s*\)\s*\.arg\(/gi;
 const tls = /\.danger_accept_invalid_certs\s*\(\s*true\s*\)/;
+const sqlText = /\b(?:select|update|insert|delete|alter|create|drop|with|where|from|truncate|replace)\b/i;
 const literal = /^&?\s*"(?:[^"\\]|\\.)*"\s*$/;
 
 // Drop comments and inline test items without shifting physical line numbers.
@@ -60,10 +61,14 @@ export function rustFindings(source: string) {
   const lines = production(source);
   const matches = new Map<number, Set<string>>();
   const built = new Map<string, number>();
+  const statements = new Set<string>();
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
     if (!line.trim()) continue;
-    if (/\bfn\s+\w+/.test(blankQuotedStrings(line)) || /^\s*}/.test(line)) built.clear();
+    if (/\bfn\s+\w+/.test(blankQuotedStrings(line)) || /^\s*}/.test(line)) {
+      built.clear();
+      statements.clear();
+    }
     const joined = /[{}]\s*$/.test(line) ? { text: line, end: i + 1 } : statement(lines, i, ".rs", /$^/);
     const report = (id: string) => {
       const ids = matches.get(i) ?? new Set<string>();
@@ -84,18 +89,34 @@ export function rustFindings(source: string) {
       const assign = /\blet\s+(?:mut\s+)?(\w+)(?:\s*:[^=]+)?\s*=|^\s*(\w+)\s*=(?!=)/.exec(mask);
       if (assign) {
         const name = (assign[1] ?? assign[2])!;
-        if (dynamic(piece.slice(assign.index + assign[0].length).trim())) built.set(name, i);
+        const rhs = piece.slice(assign.index + assign[0].length).trim();
+        if (sqlText.test(rhs)) statements.add(name);
+        else statements.delete(name);
+        if (dynamic(rhs)) built.set(name, i);
         else built.delete(name);
       }
       for (const m of mask.matchAll(/\b(\w+)\.push_str\s*\(/g)) {
-        if (!literal.test(argument(piece.slice(m.index! + m[0].length)))) built.set(m[1]!, i);
+        const appended = argument(piece.slice(m.index! + m[0].length));
+        if (sqlText.test(appended)) statements.add(m[1]!);
+        if (!literal.test(appended)) built.set(m[1]!, i);
       }
       for (const [pattern, id] of [
         [sql, "ANVIL-R007"],
         [shell, "ANVIL-R008"],
       ] as const) {
         for (const m of piece.matchAll(pattern)) {
-          if (mask[m.index!]?.trim() && dynamic(argument(piece.slice(m.index! + m[0].length)))) report(id);
+          if (!mask[m.index!]?.trim()) continue;
+          const arg = argument(piece.slice(m.index! + m[0].length));
+          if (!dynamic(arg)) continue;
+          // Generic methods such as jobs.execute also accept formatted strings.
+          if (
+            pattern === sql &&
+            !/^(?:sqlx|rusqlite|diesel)::/.test(m[0]) &&
+            !sqlText.test(arg) &&
+            !statements.has(/^&?\s*(\w+)/.exec(arg)?.[1] ?? "")
+          )
+            continue;
+          report(id);
         }
       }
       if (tls.test(mask)) report("ANVIL-R011");
