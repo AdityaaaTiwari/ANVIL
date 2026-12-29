@@ -87,6 +87,7 @@ export function failingTests(output: string): string[] {
       /^(?:FAIL|×|✗|✘|●)\s+(?!Console\b)(.+)$/.exec(line)?.[1] ??
       /^✖\s+(?!failing tests:)(.+)$/.exec(line)?.[1] ??
       /^not ok \d+ - (.+)$/.exec(line)?.[1] ??
+      /^\(fail\)\s+(.+)$/.exec(line)?.[1] ??
       /^(?:FAILED|ERROR)\s+(\S+(?:::|\.py).*)$/.exec(line)?.[1] ??
       /^(?:FAIL|ERROR): (\w+ \([\w.]+\))$/.exec(line)?.[1] ??
       /^--- FAIL: (\S+)/.exec(line)?.[1] ??
@@ -100,7 +101,9 @@ export function failingTests(output: string): string[] {
     if (!name) continue;
     names.add(
       name
-        .replace(/\s+\(?\d+(?:\.\d+)?\s*m?s\)?$/, "")
+        .replace(/\s+[([]?\d+(?:\.\d+)?\s*m?s[)\]]?$/, "")
+        // Vitest prints a file that failed to load as `a.test.ts [ a.test.ts ]`.
+        .replace(/\s+\[ .* \]$/, "")
         .replace(/\s+- .*$/, "")
         .slice(0, 160)
     );
@@ -122,7 +125,28 @@ export function failingTests(output: string): string[] {
 
 /** An earlier test that cannot even load says less about behaviour than one that fails. */
 const CANNOT_LOAD =
-  /\bImportError: cannot import name\b|\bModuleNotFoundError\b|\bERR_MODULE_NOT_FOUND\b|\bCannot find module\b|does not provide an export named|\bundefined: \w|\bcannot find symbol\b|\berror\[E04(?:25|32|33)\]|\berror CS0(?:103|117|246)\b|\bUnresolved reference\b/;
+  /\bImportError: cannot import name\b|\bModuleNotFoundError\b|\bERR_MODULE_NOT_FOUND\b|\bCannot find module\b|does not provide an export named|\bundefined: \w|\bcannot find symbol\b|\bCannot find package\b|\bFailed to (?:load url|resolve import)\b|^SyntaxError: Export named|\berror\[E04(?:25|32|33)\]|\berror CS0(?:103|117|246)\b|\berror TS\d+:|\bUnresolved reference\b/m;
+
+const PASSED =
+  /\b[1-9]\d* (?:tests? )?(?:passed|passing|pass)\b|^(?:#|ℹ) pass [1-9]|^ok \d+\b|^ok\s+\S+\s+(?:[\d.]+s|\(cached\))|^--- PASS\b|\bPassed:\s*[1-9]|^OK \([1-9]|^\(pass\) /m;
+/** Runners that print a total and what went wrong, and leave the subtraction to the reader. */
+const TOTALS = [
+  /\bTests run: (\d+), Failures: (\d+), Errors: (\d+)(?:, Skipped: (\d+))?/g,
+  /\b(\d+) tests? completed, (\d+) failed(?:, (\d+) skipped)?/g,
+  /\b(\d+) examples?, (\d+) failures?(?:, (\d+) pending)?/g,
+  /\bExecuted (\d+) tests?, with (?:\d+ tests? skipped and )?(\d+) failures?/g,
+  /^Tests: (\d+), Assertions: \d+(?:, Errors: (\d+))?(?:, Failures: (\d+))?(?:, Skipped: (\d+))?/gm,
+];
+
+/** Whether the output shows that at least one test ran and passed. A runner that loads nothing still prints a summary. */
+export function somePassed(output: string): boolean {
+  const text = output.replace(ANSI, "");
+  if (PASSED.test(text)) return true;
+  return TOTALS.some((total) =>
+    [...text.matchAll(total)].some(([, all, ...others]) => Number(all) > others.reduce((n, x) => n + Number(x ?? 0), 0))
+  );
+}
+const SOME_SKIPPED = /\b[1-9]\d* (?:tests? )?(?:skipped|pending|todo|ignored)\b|^(?:#|ℹ) (?:skipped|todo) [1-9]/im;
 
 /** The runner gave up before it ran every test, so a missing failure means nothing. */
 const STOPPED_EARLY =
@@ -265,6 +289,14 @@ export async function proveChange(options: ProveOptions): Promise<ProofReport> {
     const done = (status: ProofStatus, reason: string, result: Exec, failing: string[] = []) =>
       report(status, reason, { command, notes, failing, outputTail: passed(result) ? "" : tail(result.output) });
 
+    const explainLoad = (result: Exec) => {
+      if (CANNOT_LOAD.test(result.output))
+        notes.push(
+          "At least one earlier test could not load, because the change removed or renamed something that it uses. " +
+            "If that was meant, look at the edited test instead."
+        );
+    };
+
     try {
       step(
         `Copy the new code and put back ${plural(tests.filter((c) => c.status !== "A").length, "earlier test file")}`
@@ -290,6 +322,8 @@ export async function proveChange(options: ProveOptions): Promise<ProofReport> {
       if (first.timedOut) return done("inconclusive", `The tests did not finish in ${minutes(timeoutMs)}.`, first);
       if (NO_TESTS.test(first.output.replace(ANSI, "")) && !failingTests(first.output).length)
         return done("inconclusive", "The command ran no tests.", first);
+      if (passed(first) && SOME_SKIPPED.test(first.output.replace(ANSI, "")) && !somePassed(first.output))
+        return done("inconclusive", "The command skipped every test.", first);
       if (passed(first)) return done("held", "The earlier tests pass on the new code.", first);
 
       step("They fail. Run the same tests on the old code to compare");
@@ -302,6 +336,7 @@ export async function proveChange(options: ProveOptions): Promise<ProofReport> {
         const isNew = (result: Exec) => failingTests(result.output).filter((name) => !known.has(name));
         // A file that fails as a whole, for example on an import, hides what its tests would say.
         const complete = (result: Exec) =>
+          somePassed(result.output) &&
           !STOPPED_EARLY.test(result.output) &&
           !CANNOT_LOAD.test(result.output) &&
           !failingTests(result.output).some((name) => /\.[a-z]{1,5}$/i.test(name));
@@ -312,6 +347,7 @@ export async function proveChange(options: ProveOptions): Promise<ProofReport> {
             const second = new Set(isNew(await shell(after, command)));
             fresh = fresh.filter((name) => second.has(name));
           }
+          if (fresh.length) explainLoad(first);
           if (fresh.length)
             return done("broken", "These tests passed on the old code and fail on the new code.", first, fresh);
           if (complete(first) && failingTests(first.output).length) {
@@ -323,7 +359,9 @@ export async function proveChange(options: ProveOptions): Promise<ProofReport> {
         }
         return done(
           "inconclusive",
-          "The earlier tests also fail on the old code, so nothing can be compared. " +
+          (somePassed(old.output)
+            ? "The earlier tests also fail on the old code, so nothing can be compared. "
+            : "No earlier test passes on the old code, so nothing can be compared. ") +
             'If the copy needs a build or an install first, add --setup "<command>".',
           old
         );
@@ -356,11 +394,7 @@ export async function proveChange(options: ProveOptions): Promise<ProofReport> {
             first
           );
       }
-      if (CANNOT_LOAD.test(again.output))
-        notes.push(
-          "At least one earlier test could not load, because the change removed or renamed something that it uses. " +
-            "If that was meant, look at the edited test instead."
-        );
+      explainLoad(again);
       return done(
         "broken",
         "The earlier tests pass on the old code and fail on the new code.",

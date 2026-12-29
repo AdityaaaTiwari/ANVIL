@@ -91,7 +91,7 @@ critical 0 · high 2 · medium 0 · low 0
 False positive? anvil feedback 1
 ```
 
-Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.4.0`). Report a false positive without sending your code: `anvil feedback 1`. Run `anvil help --all` to list every command.
+Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.4.1`). Report a false positive without sending your code: `anvil feedback 1`. Run `anvil help --all` to list every command.
 
 ## New in 3.4
 
@@ -149,9 +149,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.4.0
+        uses: AdityaaaTiwari/ANVIL@v3.4.1
         with:
-          version: v3.4.0
+          version: v3.4.1
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

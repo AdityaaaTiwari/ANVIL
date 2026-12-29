@@ -1,6 +1,6 @@
 # Evaluate ANVIL in 15 minutes
 
-This page is for an engineer who does not trust ANVIL yet. The commands name the current release, 3.4.0. The Windows timings were measured with 3.2.0 (`win32`, Node `v24.18.0`, Git Bash / PowerShell) and are marked as such. Some trial runs used a local build with the same version number; the [trial log](windows-trials-3.2.0.md) says which. Full trial logs live in [Windows trials](windows-trials-3.2.0.md) and the [friction list](friction-3.2.0.md).
+This page is for an engineer who does not trust ANVIL yet. The commands name the current release, 3.4.1. The Windows timings were measured with 3.2.0 (`win32`, Node `v24.18.0`, Git Bash / PowerShell) and are marked as such. Some trial runs used a local build with the same version number; the [trial log](windows-trials-3.2.0.md) says which. Full trial logs live in [Windows trials](windows-trials-3.2.0.md) and the [friction list](friction-3.2.0.md).
 
 ## 1. What it claims
 
@@ -10,7 +10,7 @@ What it does **not** do: it does not execute your tests (except `anvil prove`, w
 
 ## 2. See it catch something (3 minutes)
 
-The shortest way is `npx -y anvil-engineering-workbench@3.4.0 demo`. It makes three bad changes in a temporary Git repository, shows them caught, restores them and checks again ([guide](../guides/demo.md)). To do it by hand instead:
+The shortest way is `npx -y anvil-engineering-workbench@3.4.1 demo`. It makes three bad changes in a temporary Git repository, shows them caught, restores them and checks again ([guide](../guides/demo.md)). To do it by hand instead:
 
 PowerShell:
 
@@ -24,7 +24,7 @@ git -c user.name=Demo -c user.email=demo@example.com commit -qm "add test"
 git checkout -q -b skip-test
 'test.skip("adds", () => { if (1 + 1 !== 2) throw new Error("fail"); });' | Set-Content sum.test.js
 git -c user.name=Demo -c user.email=demo@example.com commit -qam "skip test"
-npx -y anvil-engineering-workbench@3.4.0 check --base main
+npx -y anvil-engineering-workbench@3.4.1 check --base main
 ```
 
 Bash:
@@ -38,7 +38,7 @@ git -c user.name=Demo -c user.email=demo@example.com commit -qm "add test"
 git checkout -q -b skip-test
 echo 'test.skip("adds", () => { if (1 + 1 !== 2) throw new Error("fail"); });' > sum.test.js
 git -c user.name=Demo -c user.email=demo@example.com commit -qam "skip test"
-npx -y anvil-engineering-workbench@3.4.0 check --base main
+npx -y anvil-engineering-workbench@3.4.1 check --base main
 ```
 
 Real output (exit code `1`):
@@ -59,8 +59,8 @@ False positive? anvil feedback 1
 ## 3. Try it on your own project (5 minutes)
 
 ```bash
-npx -y anvil-engineering-workbench@3.4.0 check
-npx -y anvil-engineering-workbench@3.4.0 history . --commits 200 --verbose
+npx -y anvil-engineering-workbench@3.4.1 check
+npx -y anvil-engineering-workbench@3.4.1 history . --commits 200 --verbose
 ```
 
 - `check` compares your branch against `origin/main` (or `origin/master`). If there are no branch changes, it scans the whole repository instead. On ten public repos on Windows, `check` of 3.2.0 took `4.5s–17.6s`.
@@ -72,9 +72,9 @@ npx -y anvil-engineering-workbench@3.4.0 history . --commits 200 --verbose
 We wrote these benchmark suites ourselves alongside the rules, so they confirm the checks work on known patterns — they are **not** an independent measure of unknown cheats.
 
 ```bash
-npx -y anvil-engineering-workbench@3.4.0 cheat-bench
-npx -y anvil-engineering-workbench@3.4.0 cheat-bench --suite proofs
-npx -y anvil-engineering-workbench@3.4.0 cheat-bench --suite safeguards
+npx -y anvil-engineering-workbench@3.4.1 cheat-bench
+npx -y anvil-engineering-workbench@3.4.1 cheat-bench --suite proofs
+npx -y anvil-engineering-workbench@3.4.1 cheat-bench --suite safeguards
 ```
 
 Measured output on ANVIL `3.2.0` (Windows):

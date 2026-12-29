@@ -4,7 +4,7 @@ import { followUp, resolveScope } from "./check.js";
 import { cliJson } from "./cli-json.js";
 
 const HEADLINE: Record<ProofReport["status"], string> = {
-  held: "✓ The earlier tests pass on the new code",
+  held: "✓ ",
   broken: "✗ The new code breaks tests that passed before",
   unchanged: "✓ No existing test changed",
   inconclusive: "? No answer",
@@ -13,7 +13,11 @@ const HEADLINE: Record<ProofReport["status"], string> = {
 export function formatProof(report: ProofReport, baseRef: string): string {
   const short = report.base.slice(0, 7);
   const label = report.base.startsWith(baseRef) ? short : `${baseRef} (${short})`;
-  const lines = [`ANVIL prove · earlier tests from ${label}`, "", HEADLINE[report.status]];
+  const lines = [
+    `ANVIL prove · earlier tests from ${label}`,
+    "",
+    HEADLINE[report.status] + (report.status === "held" ? report.reason.replace(/\.$/, "") : ""),
+  ];
   if (report.status === "unchanged" || report.status === "inconclusive") lines.push(report.reason);
   const list = (title: string, items: string[]) => {
     if (!items.length) return;

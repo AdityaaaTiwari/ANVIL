@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } f
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { failingTests, proveChange, type ProveOptions } from "../src/core/prove.js";
+import { failingTests, proveChange, somePassed, type ProveOptions } from "../src/core/prove.js";
 import { formatProof, runProve } from "../src/commands/prove.js";
 
 let root: string;
@@ -130,6 +130,24 @@ describe("anvil prove", () => {
     expect((await prove({ command: stopped })).status).toBe("inconclusive");
   });
 
+  it.each([
+    ["vitest", " FAIL  a.test.ts [ a.test.ts ]\\nError: boom\\n Test Files  1 failed (1)\\n      Tests  no tests"],
+    ["jest", "FAIL a.test.js\\n  ● Test suite failed to run\\nTests:       0 total"],
+    ["pytest", "FAILED a.py::x - boom\\nFAILED a.py::y - boom\\n2 failed in 0.1s"],
+    ["junit", "[ERROR] CartTest.total:12 boom\\nTests run: 2, Failures: 2, Errors: 0, Skipped: 0"],
+  ])("does not call it a pass when no test passes on either side: %s", async (_, output) => {
+    await put({ "tests/a.test.js": testFile(90) + "\n" });
+    const report = await prove({ command: `node -e "console.log('${output}');process.exit(1)"` });
+    expect(report.status).toBe("inconclusive");
+    expect(report.reason).toContain("No earlier test passes on the old code");
+  });
+
+  it("does not call it a pass when every test is skipped", async () => {
+    await put({ "tests/a.test.js": testFile(90) + "\n" });
+    const report = await prove({ command: `node -e "console.log('1 skipped in 0.1s')"` });
+    expect(report).toMatchObject({ status: "inconclusive", reason: "The command skipped every test." });
+  });
+
   it("gives no answer when nothing ran or the time is up", async () => {
     await put({ "tests/a.test.js": testFile(100) });
     expect((await prove({ command: "node --test nothing-here/" })).status).toBe("inconclusive");
@@ -239,6 +257,32 @@ describe("anvil prove", () => {
   });
 });
 
+describe("whether a test passed", () => {
+  it.each([
+    ["Tests  7 failed | 139 passed (146)", true],
+    ["Tests:       1 failed, 4 passed, 5 total", true],
+    ["  12 passing (1s)\n  1 failing", true],
+    ["# pass 3\n# fail 1", true],
+    ["test result: FAILED. 4 passed; 1 failed", true],
+    ["ok  \texample.com/a\t0.01s", true],
+    ["Tests run: 5, Failures: 1, Errors: 0, Skipped: 0", true],
+    ["5 tests completed, 1 failed", true],
+    ["5 examples, 1 failure", true],
+    ["Failed!  - Failed:     1, Passed:     4, Skipped:     0", true],
+    ["Tests: 5, Assertions: 9, Failures: 1.", true],
+    [" 5 pass\n 2 fail", true],
+    ["Tests  no tests", false],
+    ["# pass 0\n# fail 3", false],
+    [" 0 pass\n 1 fail", false],
+    ["test result: FAILED. 0 passed; 1 failed", false],
+    ["Tests run: 2, Failures: 1, Errors: 1, Skipped: 0", false],
+    ["2 examples, 2 failures", false],
+    ["Tests: 2, Assertions: 2, Errors: 1, Failures: 1.", false],
+    ["Failed!  - Failed:     1, Passed:     0", false],
+    ["FAIL\texample.com/a\t0.01s", false],
+  ])("%s", (output, expected) => expect(somePassed(output)).toBe(expected));
+});
+
 describe("names of failing tests", () => {
   it.each([
     [
@@ -265,6 +309,8 @@ describe("names of failing tests", () => {
       ["res > .send() > sets ETag"],
     ],
     ["colours", "\u001b[31m--- FAIL: TestA\u001b[0m", ["TestA"]],
+    ["bun", "(fail) cart > adds [0.52ms]", ["cart > adds"]],
+    ["vitest, a file that does not load", " FAIL  a.test.ts [ a.test.ts ]", ["a.test.ts"]],
     ["none", "ok 1 - fine\nPASS a.test.js\n3 passed", []],
   ])("%s", (_, output, names) => {
     expect(failingTests(output)).toEqual(names);
