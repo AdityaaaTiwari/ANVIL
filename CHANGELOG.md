@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Review Rust source for built SQL, shell commands and disabled certificate checks. Skip inline test modules.
+- Follow request values into file paths, outbound URLs, HTML responses and unsafe object loaders (ANVIL-R014 through ANVIL-R017).
 
 ## 3.4.1 — no more passes for work that was not checked (December 2026)
 

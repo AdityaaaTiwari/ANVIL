@@ -6,6 +6,7 @@
  */
 import type { InlineSuppressionRecord, ReviewFinding } from "./code-review.js";
 import { boundary, sinksFor, statement } from "./review-dataflow.js";
+import { fixedHost, requestRules, requestSinks } from "./review-request.js";
 import { blankQuotedStrings, isCommentLine, RUBY_FRAGMENT } from "./review-rules.js";
 const fragment = new RegExp(String.raw`${RUBY_FRAGMENT}(?:\s*\(|(?=\s))`, "g");
 
@@ -35,9 +36,9 @@ const frameworks: Framework[] = [
     parameter: /\[(?:FromQuery|FromBody|FromRoute|FromForm)\b/,
     expression: /\bRequest\.(?:Query|Form)\s*\[/,
   },
-  { extensions: jvm, expression: /\brequest\.(?:getParameter|getHeader)\s*\(/ },
+  { extensions: jvm, expression: /\b(?:request|req|q)\.(?:getParameter|getHeader|getInputStream)\s*\(/ },
   { extensions: [".js"], expression: /\b(?:req|request)\.(?:query|body|params|headers)\b/ },
-  { extensions: [".py"], expression: /\brequest\.(?:args|form|values|json|get_json)\b/ },
+  { extensions: [".py"], expression: /\brequest\.(?:args|form|values|json|get_json|data|get_data|body)\b/ },
   { extensions: [".py"], expression: /\brequest\.(?:GET|POST)\b/ },
   { extensions: [".py"], route: /@(?:app|router)\.(?:get|post|patch|delete|put|options|head|api_route)\s*\(/ },
   { extensions: [".go"], expression: /\br\.(?:URL\.Query\(\)\.Get|FormValue|PostFormValue)\s*\(/ },
@@ -54,6 +55,8 @@ interface Origin {
   name: string;
 }
 interface Flow {
+  fixedHost?: boolean;
+  confined?: boolean;
   from: Origin | number;
   via: string[];
   /** The component carrying this origin, absent on ordinary scalar values. */
@@ -361,6 +364,8 @@ function dedup(flows: Flow[]) {
       typeof flow.from === "number" ? String(flow.from) : flow.from.file + ":" + flow.from.line,
       flow.component,
       flow.read,
+      flow.fixedHost,
+      flow.confined,
     ].join(":");
     const old = found.get(k);
     if (!old || old.via.length > flow.via.length) found.set(k, flow);
@@ -466,6 +471,9 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
     fn.params.forEach((p, i) => vars.set(p, [{ from: fn.sources.get(i) ?? i, via: [name] }]));
     const js = family(ext) === ".js";
     const body = instructions(fn);
+    const sinks = requestSinks[family(ext)];
+    let plain = false;
+    let guard = "";
     for (const instruction of body) {
       const { text, line, sinkLine } = instruction;
       const emit = (id: string, values: Flow[], at?: number) => {
@@ -539,6 +547,8 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
               return dedup(
                 project(args[flow.from] ?? [], flow.read).map((a) => ({
                   ...a,
+                  ...(flow.fixedHost ? { fixedHost: true } : {}),
+                  ...(flow.confined ? { confined: true } : {}),
                   via: [...a.via, ...flow.via],
                   component: flow.component ?? a.component,
                 }))
@@ -559,15 +569,100 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
             for (const flow of summary.returns) flows.push(...project(substitute(flow), accessor));
           } else {
             direct(code.slice(call.index, open + 1));
-            if (/^(?:format|Sprintf|sprintf|join|Join|concat|str|String|toString|trim|get|Get)$/.test(method)) {
+            if (
+              /^(?:format|Sprintf|sprintf|join|Join|concat|str|String|toString|trim|get|Get|resolve|normalize|Path|of|abspath|realpath|GetFullPath|create|parse)$/.test(
+                method
+              )
+            ) {
               for (const part of parts) flows.push(...value(part, level + 1));
             }
           }
         }
         direct(code.slice(pos));
-        return dedup(flows);
+        const unique = dedup(flows);
+        return fixedHost.test(expr.trim()) ? unique.map((f) => ({ ...f, fixedHost: true })) : unique;
       }
       const mask = blankQuotedStrings(text);
+      // Only inspect the destination argument. Request values in headers, file
+      // contents or request bodies do not control the location.
+      const type =
+        /\.(?:type|set|header|contentType|setHeader|setContentType)\(\s*(?:["']content-type["']\s*,\s*)?["']([^"']+)["']/i.exec(
+          text
+        );
+      if (type && /^(?:text\/|application\/|plain$|html$|json$)/i.test(type[1]!))
+        plain = /^(?:text\/plain|plain|application\/json|json)\b/i.test(type[1]!);
+      const check = /\bif\s*\(?\s*(?:!|not\s+)(\$?\w+)\.(?:startsWith|startswith|is_relative_to)\s*\(\s*\w+/.exec(mask);
+      if (check) guard = check[1]!;
+      if (guard && /\b(?:return|throw|raise|abort)\b/.test(mask)) {
+        const paths = vars.get(guard);
+        if (paths)
+          vars.set(
+            guard,
+            paths.map((f) => ({ ...f, confined: true }))
+          );
+        guard = "";
+      } else if (!check && mask.trim() !== "{") guard = "";
+      const path = (arg: string) =>
+        emit(
+          "ANVIL-R014",
+          value(arg).filter((f) => !f.confined)
+        );
+      if (ext === ".go") {
+        const send = /\bhttp\.ServeFile\s*\(/.exec(mask);
+        if (send) {
+          const open = send.index + send[0].length - 1;
+          path(split(text.slice(open + 1, close(mask, open)))[2] ?? "");
+        }
+      }
+      if (ext === ".py") {
+        const file = /\bPath\s*\(/.exec(mask);
+        if (file) {
+          const open = file.index + file[0].length - 1;
+          const end = close(mask, open);
+          if (end >= 0 && /^\s*\.(?:open|read_text|write_text|read_bytes|write_bytes)\s*\(/.test(mask.slice(end + 1)))
+            path(text.slice(open + 1, end));
+        }
+      }
+      const html = (arg: string) => {
+        if (!plain && !/["'](?:text\/plain|application\/json)\b/i.test(text) && !/^\s*[\[{]/.test(arg))
+          emit("ANVIL-R016", value(arg));
+      };
+      for (const kind of ["path", "url", "html", "loader"] as const) {
+        const pattern = sinks?.[kind];
+        if (!pattern) continue;
+        for (const match of mask.matchAll(pattern)) {
+          const open = match.index! + match[0].length - 1;
+          const end = close(mask, open);
+          if (end < 0) continue;
+          const args = split(text.slice(open + 1, end));
+          const first = args[0] ?? "";
+          if (kind === "path") path(first);
+          if (kind === "url") {
+            const destination = first.startsWith("{")
+              ? (/(?:^|[,{])\s*["']?(?:host(?:name)?|url)["']?\s*:\s*([^,}]+)/.exec(first)?.[1] ?? "")
+              : first;
+            emit(
+              "ANVIL-R015",
+              value(destination).filter((f) => !f.fixedHost)
+            );
+          }
+          if (kind === "html") html(first);
+          if (
+            kind === "loader" &&
+            !(
+              ext === ".py" && args.slice(1).some((a) => /^(?:Loader\s*=\s*)?(?:yaml\.)?C?(?:Safe|Base)Loader$/.test(a))
+            )
+          )
+            emit("ANVIL-R017", value(first));
+        }
+      }
+      if (ext === ".php") {
+        const include = /\b(?:require|include)(?:_once)?\s+(?!\s*\()/.exec(mask);
+        if (include) path(text.slice(include.index + include[0].length));
+        const echo = /\b(?:echo|print)\b/.exec(mask);
+        if (echo) html(text.slice(echo.index + echo[0].length));
+      }
+      if (ext === ".py" && /^return\s+/.test(text) && /<\w/.test(text)) html(text.slice(7));
       function argument(pattern: RegExp) {
         const match = pattern.exec(text);
         if (!match || !mask[match.index]?.trim()) return "";
@@ -705,15 +800,25 @@ export function reviewTaint(
           );
           if (advisory >= 0) findings.splice(advisory, 1);
         }
-        if (seen.has(location)) continue;
-        const meta = rules.find((r) => r.id === id && (!r.extensions || r.extensions.includes(input.extension)));
+        const requestRule = requestRules.find((r) => r.id === id);
+        const key = requestRule ? location + ":" + id : location;
+        if (seen.has(key)) continue;
+        const meta =
+          requestRule ?? rules.find((r) => r.id === id && (!r.extensions || r.extensions.includes(input.extension)));
         if (!meta) continue;
-        seen.add(location);
+        seen.add(key);
         const suppression = input.suppression(id, line);
         if (suppression) {
           if (!suppressions.some((s) => s.file === input.file && s.line === line && s.ruleId === id))
             suppressions.push(suppression);
           continue;
+        }
+        if (id === "ANVIL-R017" && ext === ".py" && !sink.call) {
+          const advisory = findings.findIndex(
+            (f) =>
+              f.file === input.file && f.line === line && f.ruleId === "ANVIL-R010" && f.title === "Unsafe YAML loader"
+          );
+          if (advisory >= 0) findings.splice(advisory, 1);
         }
         // Existing line findings were already counted in `seen`; this only refreshes a replaced one.
         const existing = findings.find((f) => f.file === input.file && f.line === line && f.ruleId === id);

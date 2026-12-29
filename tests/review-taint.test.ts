@@ -26,6 +26,59 @@ async function review(files: Record<string, string>) {
   }
   return (await reviewProject(root, { all: true })).findings;
 }
+describe("request destinations", () => {
+  it.each([
+    ["js", "fs.readFileSync(req.query.p)", 14],
+    ["ts", "const p = req.body.path;\nres.sendFile(p)", 14],
+    ["js", "fs.writeFile(path.join(root,req.params.file),data)", 14],
+    ["py", 'open(request.args["p"])', 14],
+    ["go", 'os.ReadFile(r.FormValue("p"))', 14],
+    ["php", 'include($_GET["p"])', 14],
+    ["php", 'require_once $_GET["p"]', 14],
+    ["js", "fetch(req.query.url)", 15],
+    ["js", 'fetch("https://" + req.query.host + "/users")', 15],
+    ["py", "requests.get(request.args.get('url'))", 15],
+    ["js", 'res.send("<b>" + req.query.n + "</b>")', 16],
+    ["php", 'echo $_GET["n"]', 16],
+    ["py", "yaml.load(request.data)", 17],
+    ["py", "yaml.load(request.data, Loader=yaml.Loader)", 17],
+    ["java", "new ObjectInputStream(q.getInputStream()).readObject()", 17],
+    ["rb", "Marshal.load(params[:d])", 17],
+  ] as const)("tracks %s %s", async (ext, source, id) => {
+    const findings = await review({ ["app." + ext]: source });
+    expect(findings).toMatchObject([{ ruleId: "ANVIL-R0" + id, requestSource: { line: 1 }, severity: "high" }]);
+  });
+  it.each([
+    ["js", "fs.readFileSync(path.basename(req.query.p))"],
+    ["py", "open(secure_filename(request.args['p']))"],
+    ["go", 'os.ReadFile(filepath.Base(r.FormValue("p")))'],
+    ["js", "fs.writeFile(localName,req.body.data)"],
+    [
+      "js",
+      "const p=path.resolve(root,req.params.p);\nif (!p.startsWith(root + path.sep)) throw Error();\nfs.readFileSync(p)",
+    ],
+    ["js", 'const url="https://api.example.com/users/" + req.params.id;\nfetch(url)'],
+    ["js", 'fetch("https://api.example.com/users/" + req.params.id)'],
+    ["js", 'res.type("text/plain").send(req.query.n)'],
+    ["js", "res.json(req.query.n)"],
+    ["js", "res.send({name:req.query.n})"],
+    ["js", "res.send(escapeHtml(req.query.n))"],
+    ["js", 'res.render("page",{name:req.query.n})'],
+    ["py", "p=request.args['p']\nopen(path)\nyaml.load(request.data, Loader=yaml.SafeLoader)"],
+    ["php", "echo htmlspecialchars($_GET['n'])"],
+    ["rb", "other=params[:d]\nMarshal.load(local)"],
+  ])("leaves safe %s %s alone", async (ext, source) => {
+    expect(await review({ ["app." + ext]: source })).toEqual([]);
+  });
+  it("reports a cross-file call at the request and honors suppression", async () => {
+    const findings = await review({
+      "routes.js": "read(req.query.name);\n// anvil-disable-next-line ANVIL-R015 -- local mock\nfetch(req.query.url);",
+      "files.js": "function read(p) { fs.readFileSync(p); }",
+    });
+    expect(findings).toMatchObject([{ ruleId: "ANVIL-R014", file: "routes.js", requestSink: { file: "files.js" } }]);
+  });
+});
+
 const fixtures = [
   [
     "Spring",
@@ -274,6 +327,22 @@ it("tracks eval and NoSQL values without duplicate line findings", async () => {
     { line: 3, ruleId: "ANVIL-R012" },
   ]);
 });
+it("includes each new request rule and Rust in a changed-lines gate", async () => {
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root });
+  git("init", "-q");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--allow-empty", "-qm", "base");
+  await review({
+    "app.js": 'fs.readFileSync(req.query.p);\nfetch(req.query.url);\nres.send("<b>"+req.query.n+"</b>");',
+    "app.py": "yaml.load(request.data)",
+    "lib.rs": 'sqlx::query(&format!("SELECT {}", x));\nCommand::new("sh").arg("-c").arg(format!("run {}", x));',
+  });
+  git("add", ".");
+  const gate = await evaluateGate(root, { diffOnly: true, changedLinesOnly: true });
+  expect(gate.activeFindings.map((f) => f.id)).toEqual(
+    expect.arrayContaining(["ANVIL-R007", "ANVIL-R008", "ANVIL-R014", "ANVIL-R015", "ANVIL-R016", "ANVIL-R017"])
+  );
+});
+
 it("includes either changed endpoint in a diff and skips unrelated changes", async () => {
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root });
   git("init", "-q");
