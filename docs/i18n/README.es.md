@@ -72,7 +72,7 @@ anvil check              # --all para todo el repo · --base REF · --json
 anvil history . --commits 200
 ```
 
-Instalación global desde npm (`npm install -g anvil-engineering-workbench`) o GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.4.0`). Reporta un falso positivo sin enviar tu código: `anvil feedback 1`. Ejecuta `anvil help --all` para ver todos los comandos.
+Instalación global desde npm (`npm install -g anvil-engineering-workbench`) o GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.4.1`). Reporta un falso positivo sin enviar tu código: `anvil feedback 1`. Ejecuta `anvil help --all` para ver todos los comandos.
 
 ## Novedades en 3.4
 
@@ -130,9 +130,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.4.0
+        uses: AdityaaaTiwari/ANVIL@v3.4.1
         with:
-          version: v3.4.0
+          version: v3.4.1
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

@@ -1,0 +1,447 @@
+{
+ "note": "anvil prove with the 3.4.1 engine on agent pull requests that changed code and an existing JavaScript, TypeScript or Python test. 29 December 2026.",
+ "pulls": [
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/a-r-j/graphein/pull/449",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/alphaXiv/OpenResearch/pull/786",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/arthur-ai/arthur-engine/pull/2563",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/Azure/Azurite/pull/2809",
+   "status": "held",
+   "why": "No earlier test fails that passed before.",
+   "notes": [
+    "2 tests already failed on the old code, so they say nothing about this change."
+   ]
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/Azure/Azurite/pull/2811",
+   "status": "held",
+   "why": "The earlier tests pass on the new code."
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/Azure/Azurite/pull/2812",
+   "status": "broken",
+   "why": "The earlier tests pass on the old code and fail on the new code.",
+   "failing": [
+    "AppendBlobAPIs > Append block lease condition should work @loki",
+    "AppendBlobAPIs > Append block should refresh lease state  @loki",
+    "BlockBlobAPIs > Block blob upload should refresh lease state @loki @sql"
+   ]
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/batfish/pybatfish/pull/1007",
+   "status": "held",
+   "why": "The earlier tests pass on the new code."
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/BerriAI/litellm/pull/43332",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/BerriAI/litellm/pull/45476",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/cybersemics/em/pull/5965",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/cybersemics/em/pull/6007",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/electron-userland/electron-builder/pull/10549",
+   "status": "not-run",
+   "why": "no test file the runner could name"
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/electron/remote/pull/277",
+   "status": "not-run",
+   "why": "no test file the runner could name"
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/elevenlabs/packages/pull/1132",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/firecrawl/firecrawl/pull/5502",
+   "status": "held",
+   "why": "The earlier tests pass on the new code."
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/forecastingresearch/forecastbench/pull/352",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/freelensapp/freelens-fluxcd-extension/pull/349",
+   "status": "not-run",
+   "why": "needs a browser"
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/geostyler/geostyler/pull/2838",
+   "status": "held",
+   "why": "The earlier tests pass on the new code."
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/getsentry/sentry/pull/125515",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/getsentry/sentry/pull/128283",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/getsentry/sentry/pull/129455",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/hackingmaterials/matminer/pull/988",
+   "status": "broken",
+   "why": "The earlier tests pass on the old code and fail on the new code.",
+   "failing": [
+    "tests/featurizers/composition/test_alloy.py::AlloyFeaturizersTest::test_WenAlloys"
+   ]
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/hackingmaterials/pv-vision/pull/20",
+   "status": "held",
+   "why": "The earlier tests pass on the new code."
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/hashintel/hash/pull/10295",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/Infisical/infisical/pull/8245",
+   "status": "not-run",
+   "why": "could not be downloaded in full"
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/Infisical/infisical/pull/8963",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/jbergler/hass-ttlock/pull/351",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/KeepSoftwareSimple/compass-calendar/pull/5041",
+   "status": "broken",
+   "why": "The earlier tests pass on the old code and fail on the new code.",
+   "notes": [
+    "At least one earlier test could not load, because the change removed or renamed something that it uses. If that was meant, look at the edited test instead."
+   ]
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/KeepSoftwareSimple/compass-calendar/pull/5078",
+   "status": "held",
+   "why": "The earlier tests pass on the new code."
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/kody-hq/kody/pull/4714",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/kody-hq/kody/pull/4715",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/kody-hq/kody/pull/4716",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/materialsproject/matbench/pull/391",
+   "status": "held",
+   "why": "No earlier test fails that passed before.",
+   "notes": [
+    "11 tests already failed on the old code, so they say nothing about this change."
+   ]
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/materialsproject/matbench/pull/394",
+   "status": "held",
+   "why": "No earlier test fails that passed before.",
+   "notes": [
+    "14 tests already failed on the old code, so they say nothing about this change."
+   ]
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/mattermost/desktop/pull/4086",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/mattermost/mattermost-mobile/pull/10244",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/mattermost/mattermost-plugin-agents/pull/1009",
+   "status": "not-run",
+   "why": "needs a browser"
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/mattermost/mattermost-plugin-calls/pull/1329",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/MCPJam/inspector/pull/5607",
+   "status": "held",
+   "why": "The earlier tests pass on the new code."
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/MCPJam/inspector/pull/6925",
+   "status": "broken",
+   "why": "The earlier tests pass on the old code and fail on the new code.",
+   "failing": [
+    "REOPENS on the tab that holds the current selection",
+    "withholds the X but still lets the selected row be deleted",
+    "opens the Groups tab for a user-named one-server group",
+    "opens on Servers with nothing selected",
+    "opens on Servers when a bare server is selected",
+    "opens on Groups when a group is selected",
+    "opens on Servers for a dangling selection — the tab it can be fixed on",
+    "client  src/components/hosts/__tests__/server-picker-model.test.ts > resolvePickerSelection > opens the Groups tab for a user-named one-server group",
+    "client  src/components/hosts/__tests__/server-picker-model.test.ts > initialPickerTab > opens on Servers with nothing selected",
+    "client  src/components/hosts/__tests__/server-picker-model.test.ts > initialPickerTab > opens on Servers when a bare server is selected",
+    "client  src/components/hosts/__tests__/server-picker-model.test.ts > initialPickerTab > opens on Groups when a group is selected",
+    "client  src/components/hosts/__tests__/server-picker-model.test.ts > initialPickerTab > opens on Servers for a dangling selection — the tab it can be fixed on",
+    "client  src/components/hosts/__tests__/server-picker.test.tsx > ServerPicker — the popover's own lifecycle > REOPENS on the tab that holds the current selection",
+    "client  src/components/hosts/__tests__/server-picker.test.tsx > ServerPicker — a surface that refuses an empty field > withholds the X but still lets the select"
+   ]
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/MetaMask/metamask-extension/pull/43931",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/MichalLytek/type-graphql/pull/1811",
+   "status": "not-run",
+   "why": "no test file the runner could name"
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/microsoft/clarity-agent/pull/182",
+   "status": "broken",
+   "why": "The earlier tests pass on the old code and fail on the new code.",
+   "failing": [
+    "tests/test_feedback.py"
+   ],
+   "notes": [
+    "At least one earlier test could not load, because the change removed or renamed something that it uses. If that was meant, look at the edited test instead."
+   ]
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/microsoft/just/pull/901",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/microsoft/TypeScript/pull/64903",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/mlco2/codecarbon/pull/883",
+   "status": "held",
+   "why": "The earlier tests pass on the new code."
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/nodetool-ai/nodetool/pull/7160",
+   "status": "not-run",
+   "why": "could not be downloaded in full"
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/onyx-dot-app/onyx/pull/16930",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/pensarai/apex/pull/1246",
+   "status": "held",
+   "why": "The earlier tests pass on the new code."
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/PrefectHQ/prefect/pull/23628",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/PrefectHQ/prefect/pull/23679",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/primer/react/pull/8034",
+   "status": "inconclusive",
+   "why": "The command ran no tests."
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/QingJ01/onelook/pull/11",
+   "status": "not-run",
+   "why": "needs a browser"
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/redis/RedisInsight/pull/6435",
+   "status": "broken",
+   "why": "The earlier tests pass on the old code and fail on the new code.",
+   "failing": [
+    "src/modules/analytics/analytics.service.spec.ts",
+    "Test suite failed to run"
+   ]
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/Sefaria/Sefaria-Project/pull/3833",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/SigmaHQ/pySigma/pull/590",
+   "status": "held",
+   "why": "The earlier tests pass on the new code."
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/sockethub/sockethub/pull/1348",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "claude",
+   "url": "https://github.com/supabase/supabase/pull/52283",
+   "status": "inconclusive",
+   "why": "The setup command failed."
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/tethysplatform/tethys/pull/1280",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "copilot-swe-agent",
+   "url": "https://github.com/tethysplatform/tethys/pull/1301",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/TracecatHQ/tracecat/pull/3797",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/TracecatHQ/tracecat/pull/4012",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "devin-ai-integration",
+   "url": "https://github.com/TracecatHQ/tracecat/pull/4032",
+   "status": "inconclusive",
+   "why": "No earlier test passes on the old code, so nothing can be compared. If the copy needs a build or an install first, add --setup \"<command>\"."
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/YoungCan-Wang/WyckoffTradingAgent/pull/612",
+   "status": "held",
+   "why": "The earlier tests pass on the new code."
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/YoungCan-Wang/WyckoffTradingAgent/pull/616",
+   "status": "held",
+   "why": "The earlier tests pass on the new code."
+  },
+  {
+   "agent": "cursor",
+   "url": "https://github.com/YoungCan-Wang/WyckoffTradingAgent/pull/620",
+   "status": "held",
+   "why": "The earlier tests pass on the new code."
+  }
+ ]
+}

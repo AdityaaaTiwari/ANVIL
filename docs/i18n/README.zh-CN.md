@@ -72,7 +72,7 @@ anvil check              # 整个仓库用 --all · --base REF · --json
 anvil history . --commits 200
 ```
 
-可通过 npm（`npm install -g anvil-engineering-workbench`）或 GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.4.0`）全局安装。无需上传代码即可报告误报：`anvil feedback 1`。运行 `anvil help --all` 查看全部命令。
+可通过 npm（`npm install -g anvil-engineering-workbench`）或 GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.4.1`）全局安装。无需上传代码即可报告误报：`anvil feedback 1`。运行 `anvil help --all` 查看全部命令。
 
 ## 3.4 更新内容
 
@@ -130,9 +130,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.4.0
+        uses: AdityaaaTiwari/ANVIL@v3.4.1
         with:
-          version: v3.4.0
+          version: v3.4.1
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

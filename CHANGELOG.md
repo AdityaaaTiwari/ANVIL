@@ -1,5 +1,13 @@
 # ANVIL Changelog
 
+## 3.4.1 — `anvil prove` no longer calls it a pass when no test ran (December 2026)
+
+- **Fixed a hollow pass in `anvil prove`.** When a test file could not load on the old code and on the new code, 3.4.0 could print "The earlier tests pass on the new code", although no test had run. It now needs output that shows a passing test, and otherwise gives no answer. We found this on at least 3 of 66 agent pull requests.
+- `anvil prove` gives no answer when the command skips every test.
+- When some tests always failed, the headline now says "No earlier test fails that passed before" instead of "The earlier tests pass".
+- A test that cannot load because the change removed something it uses is explained in more cases, including TypeScript errors. Failing tests of Bun are listed by name.
+- Measured `anvil prove` on [66 pull requests by AI agents](docs/guides/prove.md#on-pull-requests-by-ai-agents).
+
 ## 3.4.0 — `anvil prove`: the earlier tests on the new code (December 2026)
 
 - **`anvil prove` runs the tests from before a change on the code after it.** A test that was edited to accept a bug cannot hide the bug from its earlier version. It works in a temporary copy with your installed packages, compares with the old code, and repeats a failure before it reports it. See [the guide](docs/guides/prove.md).

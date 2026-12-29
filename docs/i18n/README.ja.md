@@ -72,7 +72,7 @@ anvil check              # リポジトリ全体は --all · --base REF · --jso
 anvil history . --commits 200
 ```
 
-npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.4.0`）からグローバルインストールできます。コードを送らずに誤検知を報告: `anvil feedback 1`。全コマンドは `anvil help --all`。
+npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.4.1`）からグローバルインストールできます。コードを送らずに誤検知を報告: `anvil feedback 1`。全コマンドは `anvil help --all`。
 
 ## 3.4 の新機能
 
@@ -130,9 +130,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.4.0
+        uses: AdityaaaTiwari/ANVIL@v3.4.1
         with:
-          version: v3.4.0
+          version: v3.4.1
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json
