@@ -11,7 +11,7 @@
 <p align="center">
   <strong>ANVIL checks what your AI coding agent actually did before you merge.</strong><br />
   Skipped tests, weakened assertions, and unsafe code hidden in helpers. It runs locally and is free.<br />
-  <strong>New in 3.3: it compares every test with itself.</strong> Does it still run, do its assertions still run, do they check as much as before? See it work in seconds with <code>anvil demo</code>. One command to start (<code>anvil check</code>). A help screen you can read. Every number on this page is reproducible.
+  <strong>New in 3.4: it runs the old tests on the new code.</strong> When a change breaks something and edits the test to match, <code>anvil prove</code> shows it. See ANVIL work in seconds with <code>anvil demo</code>. One command to start (<code>anvil check</code>). A help screen you can read. Every number on this page is reproducible.
 </p>
 
 <p align="center">
@@ -91,18 +91,18 @@ critical 0 · high 2 · medium 0 · low 0
 False positive? anvil feedback 1
 ```
 
-Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.3.0`). Report a false positive without sending your code: `anvil feedback 1`. Run `anvil help --all` to list every command.
+Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.4.0`). Report a false positive without sending your code: `anvil feedback 1`. Run `anvil help --all` to list every command.
 
-## New in 3.3
+## New in 3.4
 
-**New in 3.3:** Every test is compared with its own earlier version. Every command stays compatible.
+**New in 3.4:** `anvil prove` runs the tests from before a change on the code after it. Every command stays compatible.
 
-- **Catches cheats it has no word for:** instead of looking for known patterns, ANVIL finds each test before and after a change and asks whether it still runs, whether its assertions still run, and whether they check as much. It covers JavaScript, Python, Go, Java, Kotlin, C#, Rust, Ruby, PHP and Swift.
-- **Measured on cheats it had not seen:** we wrote 80 new cheats before the engine saw them. 3.2 reported 44%; the new engine reported 61% on its first run ([held-out exam](docs/held-out-exam.md)). Expect about 60% on a cheat nobody has thought of yet.
-- **`anvil demo`:** three real problems caught in a temporary Git repository, then a clean second check. Your project is not touched ([guide](docs/guides/demo.md)).
-- **Clearer first run:** `anvil check` says what is missing (no Git repository, no commits, shallow clone, unknown base) and which command to run next.
+- **`anvil prove`:** an agent can break a function and edit its test in the same change, and the test run stays green. The earlier version of the test still fails. ANVIL runs it in a temporary copy, with your own test command ([guide](docs/guides/prove.md)).
+- **A question, not a verdict:** a change that is meant to alter behaviour breaks earlier tests too. On 104 merged commits of click, express and flask, the earlier tests passed on 44, broke on 16 and gave no answer on 44. We have not measured it on real agent work yet.
+- **`anvil explain 1`:** shows the lines before and after a finding, why it matters and how to fix it.
+- **Faster on Windows:** on one machine `anvil check` went from 6.6 s to 4.3 s and `anvil demo` from 4.1 s to 1.9 s, with the same findings.
 
-3.2 added [safeguard integrity](docs/safeguard-integrity.md) for CI, coverage limits, access checks and cloud protection. 3.1 added [proof integrity](docs/proof-integrity.md) for Lean, Coq/Rocq, Dafny, Verus, Kani and more. 3.0 added `anvil check` ([upgrading guide](docs/guides/upgrading-to-3.md)).
+3.3 compares every test with its own earlier version ([held-out exam](docs/held-out-exam.md)) and added `anvil demo`. 3.2 added [safeguard integrity](docs/safeguard-integrity.md) for CI, coverage limits, access checks and cloud protection. 3.1 added [proof integrity](docs/proof-integrity.md) for Lean, Coq/Rocq, Dafny, Verus, Kani and more. 3.0 added `anvil check` ([upgrading guide](docs/guides/upgrading-to-3.md)).
 
 ## The numbers
 
@@ -149,9 +149,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.3.0
+        uses: AdityaaaTiwari/ANVIL@v3.4.0
         with:
-          version: v3.3.0
+          version: v3.4.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

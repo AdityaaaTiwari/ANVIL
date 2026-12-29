@@ -49,6 +49,7 @@ critical 0 · high 2 · medium 0 · low 0
    Fix: Restore the assertions, or say in the commit message why they changed.
 
 False positive? anvil feedback 1
+Details: anvil explain 1
 ```
 
 
@@ -56,6 +57,12 @@ False positive? anvil feedback 1
 - **Advisory / low-confidence notice:** informational findings that do not block merge (for example heuristic patterns or fixtures in test folders).
 - **Guard hook prompt/deny:** while your agent works, pre-tool hooks stop catastrophic shell commands and test-gaming flags before they execute. See [Agent Stop Hooks](agent-hooks.md) and [`anvil guard`](guides/guard.md).
 - **Full CI reports:** when you need policies, baselines, or SARIF uploads in CI, use `anvil gate` ([CI Gate & SARIF](ci-gate-and-sarif.md), [Policy as Code](policy-as-code.md)). See [`anvil check` vs `anvil gate`](guides/upgrading-to-3.md).
+
+## Understand a finding
+
+Run `anvil explain 1` after `anvil check`. Use the number beside the finding you want to inspect. ANVIL shows the relevant lines, why the change matters and how to fix it. The numbers also work with `anvil feedback`.
+
+Use `anvil explain 1 --json` for scripts. If you checked another folder, pass it after the number. ANVIL reads the base from Git and checks the current file against its saved fingerprint. Run `anvil check` again after editing the file or if the base is gone.
 
 ## Fix or report a false positive
 

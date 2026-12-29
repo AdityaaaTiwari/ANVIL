@@ -1,3 +1,4 @@
+import { gitExecutable } from "./git-executable.js";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
@@ -2243,7 +2244,7 @@ function git(
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     // anvil-disable-next-line ANVIL-R002 -- fixed Git executable resolved before applying a submission, parameterized arguments and no shell
-    const child = spawn(options.executable ?? "git", args, {
+    const child = spawn(options.executable ?? gitExecutable(), args, {
       cwd,
       env: {
         ...(options.env ?? process.env),
@@ -2898,7 +2899,8 @@ export async function replayHistory(
       const parent = parents.get(commit);
       if (!parent) continue; // the boundary of a shallow clone
       try {
-        await git(worktree, ["checkout", "-q", "-f", "--detach", commit]);
+        // worktree add already checked out the first commit of this range.
+        if (index !== from) await git(worktree, ["checkout", "-q", "-f", "--detach", commit]);
         const { files, issues } = await checkIntegrity(worktree, {
           head: parent,
           checkFiles: new Map(),

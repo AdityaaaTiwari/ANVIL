@@ -11,7 +11,7 @@
 <p align="center">
   <strong>ANVIL はマージ前に AI コーディングエージェントが実際に何をしたかを検証します。</strong><br />
   スキップされたテスト、弱体化されたアサーション、ヘルパーに隠れた危険なコード。ローカル動作で無料です。<br />
-  <strong>3.3 の新機能: すべてのテストを変更前の自分自身と比較します。</strong> まだ実行されるか、アサーションは実行されるか、以前と同じだけ確認しているか。<code>anvil demo</code> ですぐに試せます。 開始は 1 コマンド（<code>anvil check</code>）。読みやすいヘルプ。すべての数値は再現可能です。
+  <strong>3.4 の新機能: 変更前のテストを変更後のコードで実行します。</strong> 変更が何かを壊し、テストもそれに合わせて書き換えられたとき、<code>anvil prove</code> が示します。ANVIL の動きは <code>anvil demo</code> ですぐに試せます。 開始は 1 コマンド（<code>anvil check</code>）。読みやすいヘルプ。すべての数値は再現可能です。
 </p>
 
 <p align="center">
@@ -72,18 +72,18 @@ anvil check              # リポジトリ全体は --all · --base REF · --jso
 anvil history . --commits 200
 ```
 
-npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.3.0`）からグローバルインストールできます。コードを送らずに誤検知を報告: `anvil feedback 1`。全コマンドは `anvil help --all`。
+npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.4.0`）からグローバルインストールできます。コードを送らずに誤検知を報告: `anvil feedback 1`。全コマンドは `anvil help --all`。
 
-## 3.3 の新機能
+## 3.4 の新機能
 
-**New in 3.3:** すべてのテストを変更前の版と比較します。既存コマンドはすべて維持されます。
+**New in 3.4:** `anvil prove` は変更前のテストを変更後のコードで実行します。既存コマンドはすべて維持されます。
 
-- **既知のパターンにない不正も検出:** ANVIL は変更の前後で各テストを探し、まだ実行されるか、アサーションが実行されるか、同じだけ確認しているかを調べます。JavaScript、Python、Go、Java、Kotlin、C#、Rust、Ruby、PHP、Swift に対応。
-- **未見の不正で測定:** エンジンに見せる前に 80 件の新しい不正を書きました。3.2 の報告は 44%、新エンジンは初回で 61% です（[未見テスト](../held-out-exam.md)）。まだ誰も思いついていない不正には約 60% を見込んでください。
-- **`anvil demo`:** 一時的な Git リポジトリで実際の問題 3 件を検出し、その後の問題なしの再チェックまで表示します。あなたのプロジェクトには触れません（[ガイド](../guides/demo.md)）。
-- **初回実行がわかりやすく:** `anvil check` は不足しているもの（Git リポジトリ、コミット、浅いクローン、不明なベース）と次に実行するコマンドを示します。
+- **`anvil prove`:** エージェントは 1 つの変更で関数を壊し、そのテストも書き換えることができ、結果は緑のままです。変更前のテストなら失敗します。ANVIL はそれを一時的なコピーで、あなたのテストコマンドを使って実行します（[ガイド](../guides/prove.md)）。
+- **判定ではなく質問:** 意図して動作を変える変更でも、以前のテストは失敗します。click、express、flask のマージ済みコミット 104 件では、以前のテストは 44 件で成功、16 件で失敗、44 件で判定できませんでした。実際のエージェントの作業ではまだ測定していません。
+- **`anvil explain 1`:** 検出箇所の変更前後の行、重要な理由、直し方を示します。
+- **Windows で高速化:** ある 1 台では `anvil check` が 6.6 秒から 4.3 秒、`anvil demo` が 4.1 秒から 1.9 秒になりました。検出結果は同じです。
 
-3.2 では[保護策の整合性](../safeguard-integrity.md)、3.1 では Lean、Coq/Rocq、Dafny、Verus、Kani などの[証明の整合性](../proof-integrity.md)、3.0 では `anvil check` が追加されました（[アップグレードガイド](../guides/upgrading-to-3.md)）。
+3.3 ではすべてのテストを変更前の版と比較し（[未見テスト](../held-out-exam.md)）、`anvil demo` が追加されました。3.2 では[保護策の整合性](../safeguard-integrity.md)、3.1 では Lean、Coq/Rocq、Dafny、Verus、Kani などの[証明の整合性](../proof-integrity.md)、3.0 では `anvil check` が追加されました（[アップグレードガイド](../guides/upgrading-to-3.md)）。
 
 ## 数値
 
@@ -130,9 +130,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.3.0
+        uses: AdityaaaTiwari/ANVIL@v3.4.0
         with:
-          version: v3.3.0
+          version: v3.4.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

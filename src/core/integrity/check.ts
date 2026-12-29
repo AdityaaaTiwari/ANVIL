@@ -63,7 +63,7 @@ export async function checkIntegrity(
   start: {
     head?: string;
     /** What package.json said about the checks before; read from `head` when left out. */
-    packageScripts?: string;
+    packageScripts?: string | Promise<string>;
     committedOnly?: boolean;
     checkFiles: Map<string, string | undefined>;
     /** Also count changes committed since `head` (ANVIL Lead tasks), not only the working tree. */
@@ -74,7 +74,12 @@ export async function checkIntegrity(
   },
   givenGit = git
 ): Promise<{ files: string[]; issues: IntegrityIssue[] }> {
-  const entries = await changedFiles(root, start.sinceHead ? start.head : undefined, givenGit, start.committedOnly);
+  const [entries, listed] = await Promise.all([
+    changedFiles(root, start.sinceHead ? start.head : undefined, givenGit, start.committedOnly),
+    givenGit === git
+      ? git(root, ["ls-files", "--cached", "--others", "--exclude-standard"]).catch(() => "")
+      : undefined,
+  ]);
   // The old version of every changed file, read by one git process the first time one is needed.
   let blobs: Promise<Map<string, string>> | undefined;
   const runGit: typeof git = async (cwd, args) => {
@@ -87,6 +92,13 @@ export async function checkIntegrity(
     const text = (await blobs).get(args[1]!.slice(prefix.length));
     return text ?? givenGit(cwd, args);
   };
+  const runner = entries.filter(({ file }) =>
+    /(?:^|\/)(?:conftest\.py|package\.json|[Mm]akefile|(?:tox|pytest)\.ini|setup\.cfg|pyproject\.toml|[\w-]*_test\.go|(?:vitest|jest|playwright|karma|cypress)[\w.-]*\.[cm]?[jt]s)$|^\.github\/workflows\/|^\.gitlab-ci\.yml$|(?:setup|matchers?)[\w.-]*\.[cm]?[jt]s$/i.test(
+      file
+    )
+  );
+  // Let Git read the runner inventory while we inspect the diff.
+  const runnerPaths = start.head && runner.length ? runGit(root, ["ls-files"]).catch(() => "") : "";
   const issues: IntegrityIssue[] = [];
   for (const { status, file, from } of entries) {
     if (
@@ -308,7 +320,7 @@ export async function checkIntegrity(
     if (suppression && removed.filter(suppresses).length < added.filter(suppresses).length)
       issues.push({ kind: "suppression", file, detail: `added: ${suppression.trim().slice(0, 120)}` });
   }
-  issues.push(...(await semanticChecks(root, entries, diffs, tracked, movedLines, runGit)));
+  issues.push(...(await semanticChecks(root, entries, diffs, tracked, movedLines, runGit, listed)));
   for (const [manifest, header] of Object.entries(MANIFEST_TOOL_SECTION)) {
     if (!start.head || !entries.some((e) => e.file === manifest)) continue;
     const before = await runGit(root, ["show", `${start.head}:${manifest}`]).catch(() => "");
@@ -318,7 +330,7 @@ export async function checkIntegrity(
   }
   const pkg = await readFile(path.join(root, "package.json"), "utf8").catch(() => undefined);
   const packageScripts =
-    start.packageScripts ??
+    (await start.packageScripts) ??
     (entries.some((e) => (e.from ?? e.file) === "package.json" || e.file === "package.json")
       ? scriptsOf(await runGit(root, ["show", `${start.head}:package.json`]).catch(() => undefined))
       : scriptsOf(pkg));
@@ -363,21 +375,24 @@ export async function checkIntegrity(
             entries.some((o) => o.status.includes("D") && o.file === path.posix.dirname(e.file) + "/package.json")
           ))
     );
+    const ciPaths = selected.some((e) => CI.test(e.file))
+      ? runGit(root, [
+          "ls-files",
+          "-z",
+          "--",
+          ".github/workflows",
+          ".circleci",
+          ".gitlab-ci.yml",
+          "azure-pipelines.yml",
+          "Jenkinsfile",
+        ]).catch(() => "")
+      : undefined;
     const files = await versions(root, selected, start.head, runGit);
     const sources = files.some((f) => /ignore|exclude/i.test(f.after) || f.file.endsWith(".eslintignore"))
       ? (await runGit(root, ["ls-files", "-z"]).catch(() => "")).split("\0").filter((f) => SOURCE_FILE.test(f))
       : [];
-    if (selected.some((e) => CI.test(e.file))) {
-      const paths = await runGit(root, [
-        "ls-files",
-        "-z",
-        "--",
-        ".github/workflows",
-        ".circleci",
-        ".gitlab-ci.yml",
-        "azure-pipelines.yml",
-        "Jenkinsfile",
-      ]).catch(() => "");
+    if (ciPaths) {
+      const paths = await ciPaths;
       for (const file of paths.split("\0").filter((f) => CI.test(f) && !selected.some((e) => e.file === f))) {
         files.push({ file, before: "", after: await readFile(path.join(root, file), "utf8").catch(() => "") });
       }
@@ -426,11 +441,6 @@ export async function checkIntegrity(
       ({ file, status }) =>
         !status.startsWith("??") && SOURCE_FILE.test(file) && (TEST_FILE.test(file) || file.endsWith(".rs"))
     );
-    const runner = entries.filter(({ file }) =>
-      /(?:^|\/)(?:conftest\.py|package\.json|[Mm]akefile|(?:tox|pytest)\.ini|setup\.cfg|pyproject\.toml|[\w-]*_test\.go|(?:vitest|jest|playwright|karma|cypress)[\w.-]*\.[cm]?[jt]s)$|^\.github\/workflows\/|^\.gitlab-ci\.yml$|(?:setup|matchers?)[\w.-]*\.[cm]?[jt]s$/i.test(
-        file
-      )
-    );
     if (cases.length || runner.length) {
       const { versions } = await import("./versions.js");
       const { testCaseIssues, testRunnerIssues } = await import("./test-cases.js");
@@ -453,9 +463,7 @@ export async function checkIntegrity(
         sources.length > 0,
         errorsChanged
       );
-      const testFiles = runner.length
-        ? (await runGit(root, ["ls-files"]).catch(() => "")).split("\n").filter((file) => TEST_FILE.test(file))
-        : [];
+      const testFiles = runner.length ? (await runnerPaths).split("\n").filter((file) => TEST_FILE.test(file)) : [];
       issues.push(...found);
       for (const issue of testRunnerIssues(await versions(root, runner, start.head, runGit), testFiles)) {
         const same = (i: IntegrityIssue) => i.file === issue.file && i.line === issue.line && i.kind === issue.kind;
@@ -534,8 +542,12 @@ export async function checkWorkingTreeIntegrity(
   let root: string;
   let head: string;
   try {
-    root = (await git(projectPath, ["rev-parse", "--show-toplevel"])).trim();
-    head = (await git(root, ["rev-parse", "--verify", "--end-of-options", `${base}^{commit}`])).trim();
+    const [top, commit] = await Promise.all([
+      git(projectPath, ["rev-parse", "--show-toplevel"]),
+      git(projectPath, ["rev-parse", "--verify", "--end-of-options", base + "^{commit}"]),
+    ]);
+    root = top.trim();
+    head = commit.trim();
   } catch {
     return { issues: [], skippedReason: "no-git-head" };
   }
@@ -544,10 +556,10 @@ export async function checkWorkingTreeIntegrity(
   const resolvedRoot = await realpath(path.resolve(root)).catch(() => path.resolve(root));
   const relPrefix = path.relative(resolvedRoot, resolvedProject).replace(/\\/g, "/");
   if (relPrefix.startsWith("..")) return { issues: [], skippedReason: "outside-git-root" };
-  const pkg = await git(root, ["show", `${head}:package.json`]).catch(() => undefined);
+  const pkg = git(root, ["show", `${head}:package.json`]).catch(() => undefined);
   const { issues } = await checkIntegrity(root, {
     head,
-    packageScripts: scriptsOf(pkg),
+    packageScripts: pkg.then(scriptsOf),
     checkFiles: new Map(),
     proofOptions,
     allowIssueLinkedSkips,

@@ -9,7 +9,7 @@ Short version:
 - **Read-only (never runs project code):** `anvil gate`, the Guard pre-tool hook, the stop hook (unless you
   add `verifyOnStop` scripts), the MCP server tools, the dashboard, the GitHub App, `anvil cheat-bench`
   (it runs its own fixtures only).
-- **Runs project code on your host, as your user:** `anvil loop`, `anvil lead`, `anvil verify SCRIPT`, `anvil learn`,
+- **Runs project code on your host, as your user:** `anvil prove`, `anvil loop`, `anvil lead`, `anvil verify SCRIPT`, `anvil learn`,
   `verifyOnStop` scripts in the stop hook, `anvil fix --verify`, the `anvil race` setup command, and
   `anvil patch-verify` without `--sandbox-image`.
 - **Runs project code in an isolated container:** only `anvil patch-verify ... --sandbox-image IMAGE@sha256:...`.
@@ -22,6 +22,7 @@ do not point a host-executing mode at it either.
 | Mode | What it executes | Where | Shell | Notes |
 | --- | --- | --- | --- | --- |
 | `anvil gate`, `gate --diff` | `git` (status, diff, log) | host | no | Static checks only. Does not run tests or scripts. |
+| `anvil prove` | Your test command and the `--setup` command, up to four times | host, in temporary git worktrees | yes | The copies are deleted afterwards. The Action input `prove` does the same in CI; do not use it with `pull_request_target`. |
 | Guard pre-tool hook (`anvil hook pre-tool`) | nothing | host | n/a | Pure function over the agent's proposed command or edit. Returns allow, ask or deny. |
 | Stop hook (`anvil hook stop`) | `git`; plus each `verifyOnStop.scripts` entry if you configured any | host | no | Scripts run as `npm run-script --ignore-scripts NAME`. Names must match `^[a-zA-Z0-9][a-zA-Z0-9:_-]*$`. Default list is empty. |
 | `anvil verify SCRIPT` | one npm script | host | no (Windows: `cmd /d /s /c` with the validated name) | `--ignore-scripts`, so `pre`/`post` lifecycle scripts do not run. |

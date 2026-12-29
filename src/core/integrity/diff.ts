@@ -12,13 +12,14 @@ export async function changedFiles(
   /** The working tree is a fresh checkout, so there is nothing uncommitted to look for. */
   committedOnly = false
 ): Promise<ChangedFile[]> {
-  const out = committedOnly ? "" : await runGit(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]);
+  const [out, tracked] = await Promise.all([
+    committedOnly ? "" : runGit(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]),
+    base ? runGit(root, ["diff", "--no-ext-diff", "--name-status", "-z", "-M", base]) : "",
+  ]);
   const entries: ChangedFile[] = [];
   if (base) {
     // Everything since `base`, committed or not: tracked changes from the diff, new files from status.
-    const diff = (await runGit(root, ["diff", "--no-ext-diff", "--name-status", "-z", "-M", base]))
-      .split("\0")
-      .filter(Boolean);
+    const diff = tracked.split("\0").filter(Boolean);
     for (let i = 0; i < diff.length; i++) {
       const code = diff[i] as string;
       if (code.startsWith("R") || code.startsWith("C")) {

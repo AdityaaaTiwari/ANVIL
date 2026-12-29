@@ -11,7 +11,7 @@
 <p align="center">
   <strong>O ANVIL verifica o que seu agente de IA realmente fez antes do merge.</strong><br />
   Testes pulados, asserções enfraquecidas e código inseguro escondido em helpers. Roda localmente e é gratuito.<br />
-  <strong>Novo no 3.3: compara cada teste com ele mesmo.</strong> Ele ainda roda, suas asserções ainda rodam e verificam tanto quanto antes? Veja em segundos com <code>anvil demo</code>. Um comando para começar (<code>anvil check</code>). Uma ajuda legível. Cada número nesta página é reproduzível.
+  <strong>Novo no 3.4: roda os testes antigos no código novo.</strong> Quando uma mudança quebra algo e edita o teste para combinar, <code>anvil prove</code> mostra. Veja o ANVIL funcionando em segundos com <code>anvil demo</code>. Um comando para começar (<code>anvil check</code>). Uma ajuda legível. Cada número nesta página é reproduzível.
 </p>
 
 <p align="center">
@@ -72,18 +72,18 @@ anvil check              # --all para o repo inteiro · --base REF · --json
 anvil history . --commits 200
 ```
 
-Instalação global via npm (`npm install -g anvil-engineering-workbench`) ou GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.3.0`). Reporte um falso positivo sem enviar seu código: `anvil feedback 1`. Rode `anvil help --all` para listar todos os comandos.
+Instalação global via npm (`npm install -g anvil-engineering-workbench`) ou GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.4.0`). Reporte um falso positivo sem enviar seu código: `anvil feedback 1`. Rode `anvil help --all` para listar todos os comandos.
 
-## Novidades no 3.3
+## Novidades no 3.4
 
-**New in 3.3:** Cada teste é comparado com a sua versão anterior. Todos os comandos continuam compatíveis.
+**New in 3.4:** `anvil prove` roda os testes de antes de uma mudança no código de depois. Todos os comandos continuam compatíveis.
 
-- **Pega trapaças sem um padrão conhecido:** o ANVIL localiza cada teste antes e depois da mudança e pergunta se ele ainda roda, se as asserções ainda rodam e se verificam o mesmo. Cobre JavaScript, Python, Go, Java, Kotlin, C#, Rust, Ruby, PHP e Swift.
-- **Medido com trapaças nunca vistas:** escrevemos 80 trapaças novas antes de o motor vê-las. O 3.2 apontou 44%; o novo motor, 61% na primeira execução ([exame às cegas](../held-out-exam.md)). Espere cerca de 60% para uma trapaça que ninguém imaginou ainda.
-- **`anvil demo`:** três problemas reais detectados em um repositório Git temporário e depois uma segunda verificação limpa. Seu projeto não é tocado ([guia](../guides/demo.md)).
-- **Primeira execução mais clara:** `anvil check` diz o que falta (repositório Git, commits, clone raso, base desconhecida) e qual comando rodar.
+- **`anvil prove`:** um agente pode quebrar uma função e editar o teste dela na mesma mudança, e tudo continua verde. A versão anterior do teste ainda falha. O ANVIL a roda em uma cópia temporária, com o seu próprio comando de testes ([guia](../guides/prove.md)).
+- **Uma pergunta, não um veredito:** uma mudança feita para alterar o comportamento também quebra testes anteriores. Em 104 commits integrados de click, express e flask, os testes anteriores passaram em 44, quebraram em 16 e não deram resposta em 44. Ainda não medimos isso em trabalho real de agentes.
+- **`anvil explain 1`:** mostra as linhas antes e depois de um achado, por que importa e como corrigir.
+- **Mais rápido no Windows:** em uma máquina, `anvil check` foi de 6,6 s para 4,3 s e `anvil demo` de 4,1 s para 1,9 s, com os mesmos achados.
 
-O 3.2 trouxe a [integridade das proteções](../safeguard-integrity.md). O 3.1 trouxe a [integridade de provas formais](../proof-integrity.md) para Lean, Coq/Rocq, Dafny, Verus, Kani e mais. O 3.0 trouxe `anvil check` ([guia de atualização](../guides/upgrading-to-3.md)).
+O 3.3 compara cada teste com a sua versão anterior ([exame às cegas](../held-out-exam.md)) e trouxe `anvil demo`. O 3.2 trouxe a [integridade das proteções](../safeguard-integrity.md). O 3.1 trouxe a [integridade de provas formais](../proof-integrity.md) para Lean, Coq/Rocq, Dafny, Verus, Kani e mais. O 3.0 trouxe `anvil check` ([guia de atualização](../guides/upgrading-to-3.md)).
 
 ## Os números
 
@@ -130,9 +130,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.3.0
+        uses: AdityaaaTiwari/ANVIL@v3.4.0
         with:
-          version: v3.3.0
+          version: v3.4.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

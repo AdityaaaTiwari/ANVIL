@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { commitFixture } from "./helpers/git-fixture.js";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -16,13 +16,6 @@ afterEach(async () => {
 async function change(base: Record<string, string>, after: Record<string, string>) {
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "anvil-dead-")));
   dirs.push(root);
-  const git = (...args: string[]) =>
-    // anvil-disable-next-line ANVIL-R002 -- fixed "git" binary with literal argument arrays in temp test repo
-    execFileSync(
-      "git",
-      ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args],
-      { cwd: root, encoding: "utf8" }
-    );
   const put = async (files: Record<string, string>) => {
     for (const [rel, content] of Object.entries(files)) {
       const abs = path.join(root, rel);
@@ -31,9 +24,7 @@ async function change(base: Record<string, string>, after: Record<string, string
     }
   };
   await put(base);
-  git("init", "-q", "-b", "main");
-  git("add", "-A");
-  git("commit", "-q", "-m", "base");
+  const git = commitFixture(root);
   const head = git("rev-parse", "HEAD").trim();
   await put(after);
   const { issues } = await checkIntegrity(root, {
