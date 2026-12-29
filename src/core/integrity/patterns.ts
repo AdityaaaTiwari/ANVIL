@@ -21,6 +21,25 @@ export const WEAK_ASSERTION = new RegExp(
 /** Inline comments that switch off a linter, type checker or compiler warning for some code. */
 export const SUPPRESSION =
   /(?:eslint-disable|biome-ignore|@ts-(?:ignore|nocheck|expect-error)|#\s*noqa\b|#\s*type:\s*ignore|#\s*pylint:\s*disable|#\s*pyright:\s*ignore|\/\/\s*nolint\b|#!?\[allow\(|@SuppressWarnings\b|#\s*rubocop:disable|istanbul\s+ignore|c8\s+ignore|v8\s+ignore|#\s*pragma:\s*no\s+cover)/;
+/**
+ * A suppression for one line that names its rule: `# type: ignore[arg-type]`, `// eslint-disable-next-line no-console`,
+ * `@SuppressWarnings("unchecked")`. It is worth a look. One that names nothing, covers more than the next line, or
+ * names a security rule hides more than it says. For `noqa`, only the codes that often misfire count as named
+ * (import order, re-exports, conditional names, line length).
+ */
+export function isNamedSuppression(line: string): boolean {
+  const named =
+    /#\s*type:\s*ignore\s*\[([^\]]+)\]|#\s*pyright:\s*ignore\s*\[([^\]]+)\]|#\s*noqa:\s*((?:F401|F811|F821|E402|E501)(?:[\s,]+(?:F401|F811|F821|E402|E501))*)(?![\s,]*[A-Z]+\d)|\S.*#\s*pylint:\s*disable=([\w,\s-]+)|\S.*#\s*rubocop:disable\s+([\w/,\s]+)|eslint-disable-(?:next-)?line\s+([@\w][\w@/,\s-]*)|biome-ignore\s+(lint\/\w+\/\w+)|\/\/\s*nolint:\s*([\w,-]+)|@SuppressWarnings\s*\(\s*(?:value\s*=\s*)?(\{?\s*"[^)]+)\)|#\[allow\(([^)]+)\)\]/.exec(
+      line
+    );
+  const names = named?.slice(1).find(Boolean);
+  if (!names) return false;
+  // `-- reason` after the names is prose.
+  const rules = names.replace(/\s--\s.*$/s, "");
+  return !/\b(?:all|warnings|unused|clippy::(?:all|pedantic|correctness|suspicious)|S\d{3}|gosec|security|no-(?:eval|implied-eval|new-func|unsanitized)|no-floating-promises|errcheck|staticcheck)\b|secur|inject|xss/i.test(
+    rules
+  );
+}
 /** Suppressions that switch a checker off for a whole file or crate. */
 export const FILE_WIDE_SUPPRESSION =
   /\/\*\s*eslint-disable\s*\*\/|@ts-nocheck|^\s*#\s*type:\s*ignore\s*$|#!\[allow\(|^\s*#\s*(?:pylint|ruff):\s*disable(?:-file)?\b/;

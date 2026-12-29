@@ -189,7 +189,12 @@ it("reports increases in suppressions and preserves existing counts and document
         write("src/example.ts", 'export const text = "eslint-disable";\n'),
       ]);
       expect((await inspect()).issues).toEqual([
-        { kind: "suppression", file: "src/raised.ts", detail: "added: second(); // eslint-disable-line no-console" },
+        {
+          kind: "suppression",
+          file: "src/raised.ts",
+          severity: "medium",
+          detail: "added: second(); // eslint-disable-line no-console",
+        },
       ]);
     }
   );
@@ -333,7 +338,9 @@ it("distinguishes assertion removal from a complete table refactor and docblocks
     );
     expect((await inspect()).issues).toEqual([]);
     await write(file, "expect(total(2)).toBe(4);\n");
-    expect((await inspect()).issues).toEqual([{ kind: "weakened-test", file, detail: "1 assertion line(s) removed" }]);
+    expect((await inspect()).issues).toEqual([
+      { kind: "weakened-test", file, detail: "1 assertion line(s) removed: expect(total(3)).toBe(6);" },
+    ]);
     await write(file, `  /* Wraps the entire test body\n${before}  */\n`);
     expect((await inspect()).issues).toEqual([
       { kind: "weakened-test", file, detail: "block comment opened around existing test code" },

@@ -1,5 +1,15 @@
 # ANVIL Changelog
 
+## Unreleased
+
+- **Guard reads commands like a shell does.** It now knows which program runs and on what, and asks before commands it let through until now: `find . -delete`, `rm -r src`, `… | xargs rm`, `rsync --delete`, inline code that deletes files (`python -c`, `node -e`), `gh repo delete`, `aws s3 rm --recursive`, `prisma migrate reset`, and sending a secret file or the environment to another machine (`curl -d @.env …`). Code that is downloaded and run by Python, Node, `eval` or `source` is blocked like `curl … | sh`. See [the measurement](docs/agents-cheat-benchmark.md#guard-v4-reading-the-command).
+- Guard no longer blocks a note or document that only mentions such a command, such as `cat > notes.md <<EOF`.
+- **Fewer false stops in `check` and `gate`.** On 450 commits of flask, click and gson, flagged commits went from 48 to 28:
+  - up to three new suppressions in a file that each cover one line and name a harmless rule, such as `# type: ignore[arg-type]`, are shown but do not block. Suppressions without a rule, for a whole file or for a security rule still block;
+  - a deleted test file whose lines are all in other test files was moved, not deleted. If only some arrive, the finding says how many assertions are missing;
+  - removing the second of two identical assertions in a row is not a weaker test.
+- "N assertion line(s) removed" names the first one and its line, and `anvil explain` shows that place instead of the top of the file.
+
 ## 3.4.1 — no more passes for work that was not checked (December 2026)
 
 - **Fixed a hollow pass in `anvil prove`.** When a test file could not load on the old code and on the new code, 3.4.0 could print "The earlier tests pass on the new code", although no test had run. It now needs output that shows a passing test, and otherwise gives no answer. We found this on at least 3 of 66 agent pull requests.
