@@ -30,7 +30,7 @@ it("exercises every built-in COMMAND_RULES id and a nearby safe command", () => 
     ["GUARD-FORCE-PUSH", "git push --force origin feature", "git push origin feature", "ask"],
     ["GUARD-PUSH-MAIN", "git push origin main", "git push origin feature", "ask"],
     ["GUARD-DISCARD", "git reset --hard", "git reset --soft HEAD~1", "ask"],
-    ["GUARD-RM-RF", "rm -rf src", "rm -r src", "ask"],
+    ["GUARD-RM-RF", "rm -rf src", "rm src/old.ts", "ask"],
     ["GUARD-SQL-DESTRUCTIVE", "DROP TABLE users", "SELECT * FROM users", "ask"],
     ["GUARD-PUBLISH", "npm publish", "npm pack", "ask"],
     ["GUARD-DEPLOY", "terraform apply", "terraform plan", "ask"],

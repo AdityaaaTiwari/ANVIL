@@ -32,13 +32,18 @@ function excerpt(text: string | undefined, at: number, hide: boolean) {
 }
 
 // Use the hunk on either side of the edit. Removed checks can refer to an old line.
-export function anchors(diff: string, line: number) {
+export function anchors(diff: string, line: number, gone = false) {
   let shift = 0;
   for (const m of diff.matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)) {
     const old = Number(m[1]),
       removed = Number(m[2] ?? 1),
       now = Number(m[3]),
       added = Number(m[4] ?? 1);
+    if (gone && line) {
+      if (line >= old && line < old + removed) return [line, Math.max(1, now + Math.min(line - old, added))] as const;
+      if (old <= line) shift += added - removed;
+      continue;
+    }
     if (!line || (line >= now && line < now + added) || (!added && line >= old && line < old + removed)) {
       const offset = Math.max(0, line - now);
       return [
@@ -48,7 +53,9 @@ export function anchors(diff: string, line: number) {
     }
     if (now <= line) shift += removed - added;
   }
-  return [Math.max(1, line + shift), Math.max(1, line)] as const;
+  return gone
+    ? ([Math.max(1, line), Math.max(1, line + shift)] as const)
+    : ([Math.max(1, line + shift), Math.max(1, line)] as const);
 }
 
 export async function runExplain(_command: string, rest: string[]) {
@@ -93,7 +100,7 @@ export async function runExplain(_command: string, rest: string[]) {
       return error("The saved Git base or file is unavailable, so run " + again + " again.");
     }
   }
-  const [from, to] = anchors(diff, line);
+  const [from, to] = anchors(diff, line, finding.removed === true);
   const hide =
     /^(?:exposed-|private-|ANVIL-BIN-|ANVIL-AGENT-001)/.test(ruleId) ||
     /(?:^|[\\/])\.env(?:\.|$)|\.(?:pem|key|p12|pfx)$/i.test(file);
