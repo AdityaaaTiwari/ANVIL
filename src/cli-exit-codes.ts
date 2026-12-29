@@ -7,6 +7,10 @@ export const outcomes: Record<string, Record<number, string>> = {
     1: "Tests that passed on the old code fail on the new code.",
     2: "No answer: the earlier tests also fail on the old code, did not run, or did not finish. Also a run that could not start.",
   },
+  mutate: {
+    1: "The tests caught fewer bugs than --min asks for.",
+    2: "No answer: the tests fail or do not run without any bug, or no bug could be tried. Also a run that could not start.",
+  },
   security: { 1: "The scan found critical or high issues." },
   guard: { 2: "guard check denied the action. Allow and ask return 0." },
   hook: { 1: "Hook setup or event handling failed. Native hook decisions follow the harness protocol." },
