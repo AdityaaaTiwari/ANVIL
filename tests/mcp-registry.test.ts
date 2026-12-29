@@ -24,7 +24,7 @@ afterEach(() => {
 
 it("waits through eleven minutes of npm propagation and requires the exact version", async () => {
   fake.mockImplementation(() => (elapsed >= 660000 ? response(0, "3.4.1\n") : response(0, "3.4.0")));
-  await waitForNpm("3.4.1", undefined, wait, () => elapsed);
+  await waitForNpm("3.4.1", wait, () => elapsed);
   expect(elapsed).toBe(660000);
   expect(fake).toHaveBeenCalledWith(
     "npm",
@@ -38,9 +38,7 @@ it("includes npm runtime in the deadline and names manual recovery", async () =>
     elapsed += 10000;
     return response(1);
   });
-  await expect(waitForNpm("3.4.1", undefined, wait, () => elapsed)).rejects.toThrow(
-    /30 minutes.*mcp-registry\.yml.*v3\.4\.1/
-  );
+  await expect(waitForNpm("3.4.1", wait, () => elapsed)).rejects.toThrow(/30 minutes.*mcp-registry\.yml.*v3\.4\.1/);
   expect(elapsed).toBe(1800000);
   expect(fake.mock.calls.every(([command]) => command === "npm")).toBe(true);
 });
@@ -53,7 +51,7 @@ it("honors publisher errors on stderr and stdout, with a ten second floor", asyn
     .mockReturnValueOnce(response(1, '{"retryable":true,"retryAfter":1}'))
     .mockReturnValueOnce(response(1, 'Retry-After: 15\n{"retryable":true}'))
     .mockReturnValueOnce(response(0, "ok"));
-  await publish(undefined, wait);
+  await publish(wait);
   expect(elapsed).toBe(59000);
   expect(fake).toHaveBeenCalledTimes(4);
   expect(fake).toHaveBeenCalledWith("./mcp-publisher", ["publish"], expect.any(Object));
@@ -65,7 +63,7 @@ it.each([
   ["invalid package", 1],
 ] as const)("stops on %s after %i attempts", async (message, count) => {
   fake.mockReturnValue(response(1, "", message));
-  await expect(publish(undefined, wait)).rejects.toThrow(message);
+  await expect(publish(wait)).rejects.toThrow(message);
   expect(fake).toHaveBeenCalledTimes(count);
   expect(elapsed).toBe((count - 1) * 10000);
 });

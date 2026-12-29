@@ -1,6 +1,30 @@
 import { statement } from "./review-dataflow.js";
 import { blankQuotedStrings } from "./review-rules.js";
 
+export const rustRules = [
+  {
+    id: "ANVIL-R007",
+    severity: "high",
+    baseConfidence: "medium",
+    title: "Built SQL passed to a database",
+    recommendation: "Use sqlx::query with placeholders and .bind(value).",
+  },
+  {
+    id: "ANVIL-R008",
+    severity: "high",
+    baseConfidence: "medium",
+    title: "Built command passed to a shell",
+    recommendation: "Use Command::new with a fixed program and pass values with .arg(value).",
+  },
+  {
+    id: "ANVIL-R011",
+    severity: "high",
+    baseConfidence: "high",
+    title: "TLS certificate checks disabled",
+    recommendation: "Remove danger_accept_invalid_certs(true) and configure a trusted certificate.",
+  },
+] as const;
+
 const sql =
   /(?:\b(?:sqlx|diesel|rusqlite)::|\.|\b)(?:query(?:_as|_scalar|_one|_opt|_row|_map|_raw)?|execute(?:_batch)?|prepare(?:_cached)?|sql_query)(?:::\s*<[^();]+>)?\s*\(/g;
 const shell =

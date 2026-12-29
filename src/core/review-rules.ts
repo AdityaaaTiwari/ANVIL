@@ -24,7 +24,6 @@ export interface LanguageRule {
 }
 
 const PY = [".py"];
-const RS = [".rs"];
 const GO = [".go"];
 const JVM = [".java", ".kt", ".kts"];
 const CS = [".cs"];
@@ -410,33 +409,6 @@ export const LANGUAGE_RULES: readonly LanguageRule[] = [
     extensions: PHP,
     pattern: /["']\$(?:where|function)["']\s*=>\s*(?:"[^"]*\$\w|'[^']*'\s*\.\s*\$|"[^"]*"\s*\.\s*\$)/,
     recommendation: NOSQL_RECOMMENDATION,
-  },
-  {
-    id: "ANVIL-R007",
-    extensions: RS,
-    severity: "high",
-    confidence: "medium",
-    title: "Built SQL passed to a database",
-    pattern: /query|execute|prepare/,
-    recommendation: "Use sqlx::query with placeholders and .bind(value).",
-  },
-  {
-    id: "ANVIL-R008",
-    extensions: RS,
-    severity: "high",
-    confidence: "medium",
-    title: "Built command passed to a shell",
-    pattern: /Command::new/,
-    recommendation: "Use Command::new with a fixed program and pass values with .arg(value).",
-  },
-  {
-    id: "ANVIL-R011",
-    extensions: RS,
-    severity: "high",
-    confidence: "high",
-    title: "TLS certificate checks disabled",
-    pattern: /danger_accept_invalid_certs/,
-    recommendation: "Remove danger_accept_invalid_certs(true) and configure a trusted certificate.",
   },
   {
     id: "ANVIL-R013",

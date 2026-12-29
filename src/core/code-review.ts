@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { trackDataflow } from "./review-dataflow.js";
-import { rustFindings } from "./review-rust.js";
+import { rustFindings, rustRules } from "./review-rust.js";
 import { analyzeGitChanges } from "./git-intelligence.js";
 import {
   LANGUAGE_RULES,
@@ -342,7 +342,8 @@ function inspectLines(file: string, source: string) {
         recommendation: rule.recommendation,
         baseConfidence: rule.confidence,
       }));
-  const activeRules: ReviewRuleDef[] = [...(isJs ? rules : []), ...languageRules];
+  const activeRules: readonly (ReviewRuleDef | (typeof rustRules)[number])[] =
+    extension === ".rs" && !testOrExample ? rustRules : [...(isJs ? rules : []), ...languageRules];
   const ownRuleIds = new Set(rules.map((rule) => rule.id));
   const insideStrings = languageRules.length ? multilineStringLines(extension, lines) : new Set<number>();
   // Commented-out code inside /* ... */: never reported, but still fed to the data-flow tracker so it
@@ -376,8 +377,9 @@ function inspectLines(file: string, source: string) {
       if (sql && i + 1 <= sqlThrough) continue;
       if (rule.id === "ANVIL-R013" && reported.has(i + 1)) continue;
       if (rule.id === flowId && handledFlow) continue;
-      const joined = sql && statement?.joined && rule.pattern.test(foldLiterals(statement.joined));
-      const direct = rust ? rust.get(i)?.has(rule.id) : rule.pattern.test(sql ? foldLiterals(ruleText) : ruleText);
+      const joined = sql && statement?.joined && "pattern" in rule && rule.pattern.test(foldLiterals(statement.joined));
+      const direct =
+        "pattern" in rule ? rule.pattern.test(sql ? foldLiterals(ruleText) : ruleText) : rust?.get(i)?.has(rule.id);
       const fromBuilder = flow && rule.id === flowId && (!direct || rule.id === "ANVIL-R002");
       if (fromBuilder || direct || joined) {
         const ruleUpper = rule.id.toUpperCase();

@@ -11,10 +11,10 @@ function run(command, args, timeout) {
   };
 }
 
-export async function waitForNpm(version, exec = run, wait = sleep, now = Date.now) {
+export async function waitForNpm(version, wait = sleep, now = Date.now) {
   const deadline = now() + 30 * 60_000;
   while (now() < deadline) {
-    const result = exec(
+    const result = run(
       "npm",
       ["view", "anvil-engineering-workbench@" + version, "version", "--prefer-online", "--fetch-retries=0"],
       Math.max(1, Math.min(20_000, deadline - now()))
@@ -40,9 +40,9 @@ function delay(output) {
   return Math.max(10, Number(seconds?.[1] ?? 0)) * 1000;
 }
 
-export async function publish(exec = run, wait = sleep) {
+export async function publish(wait = sleep) {
   for (let retry = 0; retry <= 5; retry++) {
-    const result = exec("./mcp-publisher", ["publish"]);
+    const result = run("./mcp-publisher", ["publish"]);
     if (result.ok) {
       console.log(result.output);
       return;
