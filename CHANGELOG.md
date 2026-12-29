@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Wait up to 30 minutes for npm before contacting the MCP Registry. Retry temporary registry failures up to five times in the release and manual workflows.
+
 - Review Rust source for built SQL, shell commands and disabled certificate checks. Skip inline test modules.
 - Follow request values into file paths, outbound URLs, HTML responses and unsafe object loaders (ANVIL-R014 through ANVIL-R017).
 

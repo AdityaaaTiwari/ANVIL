@@ -26,6 +26,14 @@ jobs:
         with:
           ref: ${{ inputs.release_tag }}
           persist-credentials: false
+      - name: Load registry helper for releases that predate it
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .registry-tools
+          sparse-checkout: scripts/mcp-registry.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Check server.json matches the tag and npm
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
@@ -33,11 +41,11 @@ jobs:
           set -euo pipefail
           VERSION="$(node -p "require('./server.json').version")"
           test "v${VERSION}" = "${RELEASE_TAG}" || { echo "server.json is ${VERSION}, tag is ${RELEASE_TAG}" >&2; exit 1; }
-          npm view "anvil-engineering-workbench@${VERSION}" version
+          node .registry-tools/scripts/mcp-registry.mjs wait
       - name: Publish
         run: |
           set -euo pipefail
           curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o mcp-publisher.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz"
           tar -xzf mcp-publisher.tar.gz mcp-publisher
           ./mcp-publisher login github-oidc
-          ./mcp-publisher publish
+          node .registry-tools/scripts/mcp-registry.mjs publish
