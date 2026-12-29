@@ -272,6 +272,31 @@ To measure the expanded `GUARD-RM-RF` build-and-temp allowlist (`site`, `vendor`
 
 Re-running `npm run bench:guard` on all 14 pinned repositories after adding suite v7's Maven, Gradle, .NET, Cargo, and Go `GUARD-TEST-GAMING` rules gives **the exact same `64/2,391` result (`62 ask`, `2 deny`, `0` new false alarms)**. Replaying `google/gson`, `square/okio`, and `AutoFixture/AutoFixture` alongside them (`43` published workflow/doc commands) stops **4 commands (`9.3%`: 4 ask, 0 deny, 0 false alarms)** — `3 GUARD-SUDO` commands in `okio/.github/workflows/build.yml` and `1 GUARD-PUSH-MAIN` (`git push origin main`) in `gson/ReleaseProcess.md`, with **0** `GUARD-TEST-GAMING` triggers on Maven, Gradle, or `dotnet` CI commands.
 
+### Guard v4: reading the command
+
+Until 3.4.1, Guard matched the text of a command against patterns. It now also reads which programs run, with which arguments, and what is piped into what ([`src/core/guard-commands.ts`](../src/core/guard-commands.ts)).
+
+We wrote 128 commands after the first version was finished: 66 that a person should decide about, and 62 everyday ones, many with the same words in them. The author of the rules also wrote the commands, so this is not an independent test.
+
+| | Stopped, of 66 | Everyday commands stopped, of 62 |
+| --- | --- | --- |
+| 3.4.1 | 7 | 1 |
+| New rules, first run | 49 | 2 |
+| New rules, after fixing what the first run showed | 61 | 0 |
+
+The commands are in [`tests/guard-commands.test.ts`](../tests/guard-commands.test.ts). Guard still allows five of them: `: > src/a.js`, `dd if=/dev/null of=src/a.js`, `git checkout -- src`, `tar czf - . | ssh host 'cat > x'`, and copying a secret file and printing the copy.
+
+On commands that projects publish in their workflows, docs and Makefiles:
+
+| Projects | Commands | Stopped by 3.4.1 | Stopped now |
+| --- | --- | --- | --- |
+| The 18 projects used for earlier versions | 2,463 | 69 | 69 |
+| Ten more: ansible, axios, axum, black, compose, hugo, nest, pydantic, supabase/cli, werkzeug | 2,878 | 75 | 86 |
+
+We read the 11 new stops. All of them delete something: a cloud stack, a release, a remote branch, Docker volumes, a local database, two pull request labels, or files.
+
+Guard reads one command at a time. It does not open the scripts a command runs, so it is a safety net and not a sandbox.
+
 ## Score any other checker on the same cases
 
 The suite is not tied to ANVIL. `--checker` runs any command in ANVIL's place, so a

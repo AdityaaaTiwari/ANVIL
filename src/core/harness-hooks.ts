@@ -1,3 +1,4 @@
+import { inspectCommand, withoutWrittenText } from "./guard-commands.js";
 import { realpathSync } from "node:fs";
 import { appendFile, lstat, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
@@ -519,7 +520,7 @@ export function evaluateCommand(
   depth = 0,
   options: { editedTests?: boolean } = {}
 ): GuardVerdict {
-  const normalized = command.replace(/\\\r?\n/g, " ");
+  const normalized = withoutWrittenText(command.replace(/\\\r?\n/g, " "));
   for (const entry of allow) {
     try {
       if (new RegExp(entry).test(normalized)) return { decision: "allow" };
@@ -547,6 +548,11 @@ export function evaluateCommand(
       if (rule.decision === "deny") return { decision: "deny", ruleId: rule.id, reason: rule.reason };
       ask ??= { decision: "ask", ruleId: rule.id, reason: rule.reason };
     }
+  }
+  if (depth === 0) {
+    const found = inspectCommand(normalized, { isBuildTarget: isAllowedBuildTarget });
+    if (found?.decision === "deny") return found;
+    if (found) ask ??= found;
   }
   if (depth < 3) {
     for (const sub of extractInlineSubshells(normalized)) {
