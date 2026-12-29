@@ -8,7 +8,7 @@
   - most changed lines, for people with `diff.mnemonicPrefix` in their Git settings;
   - code already in Git, when ANVIL ran in a subfolder. The result now also says that only that folder was checked.
 - `anvil gate` stops on an unknown option and on an option without a value. With `--since ""`, for example from an empty CI variable, it checked no tests and could pass.
-- `check`, `gate`, `security`, `review`, `deps`, `impact`, `health` and `prove` refuse a folder that does not exist, where most of them reported no problems.
+- `check`, `gate`, `security`, `review`, `quality`, `regression`, `deps`, `impact`, `health` and `prove` refuse a folder that does not exist, where most of them reported no problems.
 - `anvil prove` exits with code 2, not 1, when it cannot start. Code 1 means that the change breaks earlier tests.
 - `anvil check` also finds a default branch named `trunk` or `develop`.
 - `anvil prove` gives no answer when the command skips every test.
