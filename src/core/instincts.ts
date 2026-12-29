@@ -230,7 +230,7 @@ export async function readGitCommits(root: string, limit = 400): Promise<Array<{
   try {
     const { stdout } = await execFileAsync(
       "git",
-      ["log", "-n", String(limit), "--no-merges", "--name-only", "--format=%x1e%s"],
+      ["-c", "core.quotePath=false", "log", "-n", String(limit), "--no-merges", "--name-only", "--format=%x1e%s"],
       { cwd: root, maxBuffer: 32 * 1024 * 1024 }
     );
     return stdout

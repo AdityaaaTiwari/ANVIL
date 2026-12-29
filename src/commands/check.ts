@@ -3,7 +3,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { saveLastGateRecord } from "../core/last-gate.js";
 import { evaluateCheck, type GateEvaluation, type NormalizedFinding } from "../core/policy-engine.js";
-import { parseCommandArgs } from "./arg-parse.js";
+import { parseCommandArgs, requireFolder } from "./arg-parse.js";
 import { gatePayload } from "./gate.js";
 import { cliJson } from "./cli-json.js";
 
@@ -19,6 +19,8 @@ interface Scope {
   baseRef: string | null;
   files: number;
   reason?: string;
+  /** Set when the check covers one folder of the repository. */
+  folder?: string;
 }
 function whole(reason?: string): Scope {
   return { scope: "all", base: null, baseRef: null, files: 0, ...(reason ? { reason } : {}) };
@@ -33,10 +35,11 @@ export async function resolveScope(root: string, ref?: string): Promise<Scope> {
     }
   };
   let missingGit = false;
-  const [inside, explicit] = await Promise.all([
-    git("rev-parse", "--is-inside-work-tree"),
+  const [place, explicit] = await Promise.all([
+    git("rev-parse", "--is-inside-work-tree", "--show-prefix"),
     ref ? git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}") : undefined,
   ]);
+  const [inside, prefix = ""] = (place ?? "").split(/\r?\n/);
   if (inside !== "true") {
     if (missingGit) return whole("Git is not installed or is missing from PATH. Install Git and reopen your terminal");
     return whole("No Git repository found. Run git init and create a commit to compare changes");
@@ -58,7 +61,17 @@ export async function resolveScope(root: string, ref?: string): Promise<Scope> {
       );
   } else {
     const head = await git("symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD");
-    for (const name of [head, "origin/main", "origin/master", "main", "master"]) {
+    for (const name of [
+      head,
+      "origin/main",
+      "origin/master",
+      "main",
+      "master",
+      "origin/trunk",
+      "trunk",
+      "origin/develop",
+      "develop",
+    ]) {
       if (!name) continue;
       const tip = await resolve(name);
       if (!tip) continue;
@@ -72,7 +85,13 @@ export async function resolveScope(root: string, ref?: string): Promise<Scope> {
     if (await shallow()) return whole(shallowHint);
     return whole("No common Git base found. Run " + followUp() + " check --base <branch> with your default branch");
   }
-  return { scope: ref ? "since" : "branch", base, baseRef, files: 0 };
+  return {
+    scope: ref ? "since" : "branch",
+    base,
+    baseRef,
+    files: 0,
+    ...(prefix ? { folder: prefix.replace(/\/$/, "") } : {}),
+  };
 }
 
 const severity = { critical: 4, high: 3, medium: 2, low: 1 };
@@ -137,7 +156,8 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
   const { visible, count, total, levels } = display;
   const label =
     scope.scope === "all"
-      ? (total === 0 ? "No problems" : total === 1 ? "1 problem" : total + " problems") + " found in the repository"
+      ? (total === 0 ? "No problems" : total === 1 ? "1 problem" : total + " problems") +
+        (scope.folder ? " found in this folder" : " found in the repository")
       : e.passed
         ? "Nothing blocks this change"
         : count
@@ -147,14 +167,20 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
   const sha = scope.base?.slice(0, 7);
   const header = scope.base
     ? scope.files + " file" + (scope.files === 1 ? "" : "s") + " changed since " + scope.baseRef + " (" + sha + ")"
-    : "whole repository";
+    : scope.folder
+      ? "one folder"
+      : "whole repository";
   const lines = ["ANVIL check " + (ascii ? "-" : "·") + " " + header];
   if (scope.reason)
     lines.push(
       scope.reason +
-        (scope.reason.startsWith("No changes found against ")
-          ? ", checking the whole repository."
+        (scope.reason.startsWith("No changes ")
+          ? ", checking the whole " + (scope.folder ? "folder" : "repository") + "."
           : ". Checking the whole repository.")
+    );
+  if (scope.folder)
+    lines.push(
+      "Only the folder " + scope.folder + " was checked. Run this at the top of the repository to check it all."
     );
   lines.push(
     "",
@@ -230,13 +256,21 @@ export async function checkProject(rest: string[]) {
   const args = parseCommandArgs(rest, ["--base", "--policy", "--policy-ref"], ["--all", "--strict", "--json"]);
   const ref = args.values.get("--base");
   if (ref && args.flags.has("--all")) throw new Error("Choose either --base or --all");
-  let scope = args.flags.has("--all") ? whole() : await resolveScope(args.path, ref);
+  let scope = args.flags.has("--all") ? whole() : await resolveScope(requireFolder(args.path), ref);
   const { evaluation, files } = await evaluateCheck(args.path, scope.base, {
     policyPath: args.values.get("--policy"),
     policyRef: args.values.get("--policy-ref"),
     failOnWarnings: args.flags.has("--strict"),
   });
-  if (scope.base && !files) scope = whole("No changes found against " + scope.baseRef);
+  const { folder } = scope;
+  if (scope.base && !files)
+    scope = whole((folder ? "No changes in this folder against " : "No changes found against ") + scope.baseRef);
+  if (folder) {
+    scope.folder = folder;
+    // Integrity findings are named from the top of the repository, every other finding from this folder.
+    for (const f of evaluation.activeFindings)
+      if (f.category === "test-integrity" && f.file.startsWith(folder + "/")) f.file = f.file.slice(folder.length + 1);
+  }
   scope.files = scope.base ? files : evaluation.reviewReport.filesReviewed.length;
   return { args, scope, evaluation };
 }
@@ -261,7 +295,7 @@ async function cleanSummary(root: string, scope: Scope, evaluation: GateEvaluati
   const tests = paths.filter((p) => TEST_FILE.test(p)).length;
   const ci = paths.filter((p) => CI.test(p)).length;
   const count = (n: number, label: string) => n + " " + label + " file" + (n === 1 ? "" : "s");
-  const unchanged = scope.reason?.startsWith("No changes found against ")
+  const unchanged = scope.reason?.startsWith("No changes ")
     ? scope.reason.slice("No changes found against ".length)
     : undefined;
   const base = scope.baseRef ?? unchanged;

@@ -27,27 +27,33 @@ async function git(root: string, args: string[]): Promise<string> {
   });
   return result.stdout;
 }
-/** Call only with a resolved commit ID. The two reads are independent. */
+/** Reads `git diff --name-status -z`: a moved or copied file has its old name first, and the new name counts. */
+export function parseNameStatus(output: string): GitChange[] {
+  const parts = output.split("\0").filter(Boolean);
+  const changes: GitChange[] = [];
+  for (let i = 0; i + 1 < parts.length; i++) {
+    const status = parts[i]!;
+    if (/^[RC]/.test(status)) i++;
+    const file = parts[++i];
+    if (file) changes.push({ status, file });
+  }
+  return changes;
+}
+/** Names are relative to `root`, which may be a folder inside the repository.
+ * Call only with a resolved commit ID. The two reads are independent. */
 export async function changesAgainstCommit(root: string, revision: string) {
   let diff: string, others: string;
   try {
     if (!/^[0-9a-f]{40,64}$/i.test(revision)) throw new Error("Invalid resolved revision.");
     [diff, others] = await Promise.all([
-      git(root, ["diff", "--no-ext-diff", "--no-textconv", "--name-status", "-M", revision]),
-      git(root, ["ls-files", "--others", "--exclude-standard"]),
+      git(root, ["diff", "--no-ext-diff", "--no-textconv", "--name-status", "-z", "--relative", "-M", revision]),
+      git(root, ["ls-files", "--others", "--exclude-standard", "-z"]),
     ]);
   } catch {
     throw new Error("Git diff failed. Ensure the base is a valid commit revision in this repository.");
   }
-  const changes: GitChange[] = diff
-    .split(/\r?\n/)
-    .filter(Boolean)
-    .map((line) => {
-      const [status, ...names] = line.split("\t");
-      return { status: status ?? "?", file: names.at(-1) ?? "" };
-    })
-    .filter((change) => Boolean(change.file));
-  const untracked = others.split(/\r?\n/).filter(Boolean);
+  const changes = parseNameStatus(diff);
+  const untracked = others.split("\0").filter(Boolean);
   const known = new Set(changes.map((c) => c.file));
   for (const file of untracked) if (!known.has(file)) changes.push({ status: "?", file });
   changes.sort((a, b) => a.file.localeCompare(b.file));

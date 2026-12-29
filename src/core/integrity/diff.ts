@@ -1,5 +1,5 @@
 import { parseJsonText } from "../json-reader.js";
-import { git } from "./git.js";
+import { git, headerName } from "./git.js";
 import type { ChangedFile } from "./types.js";
 
 /** Files that are allowed to change silently. Everything else is part of the agent's diff. */
@@ -198,7 +198,7 @@ export function parseDiff(diff: string, locations?: HunkLines): Map<string, File
       positions?.removed.push(left++);
     } else if (line.startsWith("diff --git ")) current = undefined;
     else if (line.startsWith("+++ ")) {
-      const name = line.slice(4).replace(/\t$/, "").replace(/^b\//, "");
+      const name = headerName(line);
       if (name === "/dev/null") continue;
       current = files.get(name) ?? { added: [], removed: [] };
       files.set(name, current);
@@ -207,7 +207,7 @@ export function parseDiff(diff: string, locations?: HunkLines): Map<string, File
         locations.set(name, positions);
       }
     } else if (line.startsWith("--- ")) {
-      const name = line.slice(4).replace(/\t$/, "").replace(/^a\//, "");
+      const name = headerName(line);
       if (name !== "/dev/null") {
         current = files.get(name) ?? { added: [], removed: [] };
         files.set(name, current);

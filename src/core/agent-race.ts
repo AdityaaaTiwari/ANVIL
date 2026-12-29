@@ -395,7 +395,16 @@ export async function pickRace(
     throw new Error(`The worktree for ${chosen} was removed. Its changes are no longer available.`);
   });
   await git(worktree, ["add", "-A", "--", ".", ":(exclude).anvil", ":(exclude)node_modules"]);
-  const patch = await git(worktree, ["diff", "--cached", "--binary", race.head]);
+  const patch = await git(worktree, [
+    "diff",
+    "--cached",
+    "--binary",
+    "--no-ext-diff",
+    "--no-color",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
+    race.head,
+  ]);
   if (!patch.trim()) throw new Error(`${chosen} made no changes.`);
   const patchFile = path.join(root, RACES_DIR, `${race.id}-${chosen}.patch`);
   await writeFile(patchFile, patch, "utf8");

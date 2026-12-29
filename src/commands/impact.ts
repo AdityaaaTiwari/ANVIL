@@ -1,3 +1,4 @@
+import { requireFolder } from "./arg-parse.js";
 import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { analyzeDependencyImpact, formatDependencyImpact } from "../core/dependency-impact.js";
@@ -13,7 +14,7 @@ export async function runImpact(_command: string, rest: string[]): Promise<void>
   const base = baseIndex >= 0 ? (rest[baseIndex + 1] ?? "HEAD") : "HEAD";
   const json = rest.includes("--json");
   try {
-    const report = await analyzeDependencyImpact(target, base);
+    const report = await analyzeDependencyImpact(requireFolder(target), base);
     process.stdout.write(json ? cliJson("impact", report) + "\n" : formatDependencyImpact(report) + "\n");
   } catch (error) {
     process.stderr.write(

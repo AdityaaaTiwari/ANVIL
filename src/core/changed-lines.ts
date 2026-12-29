@@ -1,7 +1,7 @@
 import { gitExecutable } from "./git-executable.js";
 import { execFile } from "node:child_process";
 import path from "node:path";
-import { NOT_BINARY, TEXT_DIFF } from "./integrity/git.js";
+import { headerName, NOT_BINARY, TEXT_DIFF } from "./integrity/git.js";
 
 /** Lines a change added or modified, per file. "all" means the whole file is new. */
 export type ChangedLines = Map<string, Array<[number, number]> | "all">;
@@ -30,8 +30,9 @@ export function parseChangedLines(diff: string): ChangedLines {
       continue;
     }
     if (line.startsWith("+++ ")) {
-      const name = line.slice(4).trim();
-      file = name === "/dev/null" ? undefined : name.replace(/^"?b\//, "").replace(/"$/, "");
+      const name = headerName(line);
+      // Findings are looked up with slashes, also for a file with a backslash in its name.
+      file = name === "/dev/null" ? undefined : name.replaceAll("\\", "/");
       if (file && !result.has(file)) result.set(file, []);
       continue;
     }
@@ -69,10 +70,11 @@ function git(root: string, args: string[]): Promise<string> {
 export async function changedLinesSince(root: string, base: string): Promise<ChangedLines> {
   const cwd = path.resolve(root);
   const [diff, untracked] = await Promise.all([
-    git(cwd, ["-c", "core.quotePath=false", "diff", ...TEXT_DIFF, "-U0", "-M", base, "--", ":/", ...NOT_BINARY]),
-    git(cwd, ["-c", "core.quotePath=false", "ls-files", "--others", "--exclude-standard"]),
+    // `--relative`: in a subfolder, names must match the findings, which are relative to that folder.
+    git(cwd, ["diff", ...TEXT_DIFF, "--relative", "-U0", "-M", base, "--", ".", ...NOT_BINARY]),
+    git(cwd, ["ls-files", "--others", "--exclude-standard", "-z"]),
   ]);
   const changed = parseChangedLines(diff);
-  for (const file of untracked.split(/\r?\n/).filter(Boolean)) changed.set(file, "all");
+  for (const file of untracked.split("\0").filter(Boolean)) changed.set(file.replaceAll("\\", "/"), "all");
   return changed;
 }

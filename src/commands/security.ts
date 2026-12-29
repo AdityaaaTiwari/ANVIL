@@ -1,3 +1,4 @@
+import { requireFolder } from "./arg-parse.js";
 import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import { applySecurityFixes, formatSecurityReport, scanProjectSecurity } from "../core/security-scanner.js";
@@ -20,7 +21,7 @@ Options:
   const positional = rest.filter((arg) => !arg.startsWith("--"));
   const target = path.resolve(positional[0] ?? ".");
   try {
-    const report = await scanProjectSecurity(target);
+    const report = await scanProjectSecurity(requireFolder(target));
     if (shouldFix && report.findings.length > 0) {
       const fixResult = await applySecurityFixes(target, report.findings);
       if (fixResult.fixedCount > 0) {

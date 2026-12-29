@@ -1,5 +1,5 @@
 import { proveChange, type ProofReport } from "../core/prove.js";
-import { parseCommandArgs } from "./arg-parse.js";
+import { parseCommandArgs, reportCommandError, requireFolder } from "./arg-parse.js";
 import { followUp, resolveScope } from "./check.js";
 import { cliJson } from "./cli-json.js";
 
@@ -37,12 +37,22 @@ export function formatProof(report: ProofReport, baseRef: string): string {
   return lines.join("\n") + "\n";
 }
 
-export async function runProve(_command: string, rest: string[]) {
+export async function runProve(command: string, rest: string[]) {
+  try {
+    await prove(rest);
+  } catch (error) {
+    // Exit code 1 says that the change breaks earlier tests. A run that could not start says nothing about them.
+    reportCommandError(command, error);
+    process.exitCode = 2;
+  }
+}
+
+async function prove(rest: string[]) {
   const args = parseCommandArgs(rest, ["--base", "--test", "--setup", "--timeout"], ["--json"]);
   const seconds = args.values.get("--timeout");
   if (seconds !== undefined && !/^[1-9]\d{0,5}$/.test(seconds))
     throw new Error("--timeout must be a number of seconds");
-  const scope = await resolveScope(args.path, args.values.get("--base"));
+  const scope = await resolveScope(requireFolder(args.path), args.values.get("--base"));
   const json = args.flags.has("--json");
   if (!scope.base) {
     const unchanged = scope.reason?.startsWith("No changes found");

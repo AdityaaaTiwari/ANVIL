@@ -179,7 +179,7 @@ it("explains an unborn branch", () => {
   expect(run(["check"]).stdout).toContain("No commits yet. Create the first commit before comparing changes.");
 }, 60000);
 it("suggests a base for a nonstandard default branch", () => {
-  init("trunk");
+  init("release");
   commit();
   vi.stubEnv("npm_command", "exec");
   const text = run(["check"]).stdout;

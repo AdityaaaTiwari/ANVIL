@@ -252,8 +252,15 @@ describe("anvil prove", () => {
     await runProve("prove", [root, "--base", "main", "--test", "node missing.js"]);
     expect(text).toContain("? No answer");
     expect(process.exitCode).toBe(2);
-    await expect(runProve("prove", [root, "--timeout", "0"])).rejects.toThrow("--timeout");
-    await expect(runProve("prove", [root, "--base", "nope"])).rejects.toThrow("Cannot resolve base");
+    let errors = "";
+    vi.spyOn(process.stderr, "write").mockImplementation((chunk) => ((errors += String(chunk)), true));
+    for (const [args, message] of [
+      [["--timeout", "0"], "--timeout"],
+      [["--base", "nope"], "Cannot resolve base"],
+    ] as const) {
+      await runProve("prove", [root, ...args]);
+      expect(errors).toContain(message);
+    }
   });
 });
 
