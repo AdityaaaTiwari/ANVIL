@@ -70,6 +70,8 @@ const cleaner =
   /^(?:(?:Number\.)?parse(?:Int|Float)|Number|int|float|Integer\.parseInt|Long\.parseLong|(?:Double|Float)\.parse(?:Double|Float)|strconv\.(?:Atoi|Parse(?:Int|Uint|Float|Bool))|(?:int|long|double|decimal|Guid)\.Parse|Convert\.To(?:Int\d+|Double|Decimal)|intval|floatval|UUID\.fromString|shlex\.quote|escapeshellarg)$/;
 /** A project's own helper that makes text safe to show as HTML. It does not make it safe for SQL or a shell. */
 const ESCAPES = /^(?:(?:html_?)?escape(?:_?html)?|htmlspecialchars|htmlentities|sanitize(?:_?html))$/i;
+/** `const root = "https://a.example"`: a server without a path. */
+const BARE_HOST = /(?<![\w$.])([\w$.]+)\s*=\s*(["'\x60])https?:\/\/[^/?#"'\x60\s]*\2/g;
 const family = (ext: string) => (/^\.[cm]?[jt]sx?$/.test(ext) ? ".js" : ext);
 interface Origin {
   file: string;
@@ -544,9 +546,7 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
         const from = value(base, level + 1);
         if (from.length) return from.every((flow) => flow.fixedHost || flow.checked);
         // `https://a.example` + `.evil.example` is another host, so what follows a bare host must start a path.
-        const bare = new RegExp(
-          "(?:^|[^\\w.])" + base.replace(/[.$]/g, "\\$&") + "\\s*=\\s*([\"'\x60])https?:\\/\\/[^/?#\"'\x60]*\\1"
-        ).test(input.source);
+        const bare = Array.from(input.source.matchAll(BARE_HOST)).some((match) => match[1] === base);
         const rest = expr.slice(first[0].length);
         // `${root}${id ? `/x/${id}` : ""}` and `root + (id ? "/x/" + id : "")`
         const path = /^["'\x60\s+]*[/?#]|^[^?]{0,80}\?\s*(?:(?:""|''|\x60\x60)\s*:\s*)?["'\x60][/?#]/;

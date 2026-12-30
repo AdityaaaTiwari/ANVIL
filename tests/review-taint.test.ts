@@ -751,6 +751,14 @@ describe("which part of an address the request chooses", () => {
     expect(await review(get(...lines))).toMatchObject([{ ruleId: "ANVIL-R015" }]);
   });
 });
+it.each(['f("(")', 'a["*+"]', 'b + "\\\\"', "$root", "(", "["])(
+  "does not fail on an address that starts with ${%s}",
+  async (first) => {
+    const text = `const $root = "https://a.example";\nmodule.exports = (ctx) => {\n  const id = ctx.query.id;\n  fetch(\`\${${first}}\${id}\`);\n};\n`;
+    const rules = (await review({ "a.js": text })).map((finding) => finding.ruleId);
+    expect(rules).toEqual(first === "$root" ? ["ANVIL-R015"] : []);
+  }
+);
 describe("JavaScript objects and destructuring", () => {
   const handler = (...lines: string[]) => ({
     "a.js": `module.exports = async (req, res) => {\n${lines.map((l) => "  " + l).join("\n")}\n};\n`,
