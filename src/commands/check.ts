@@ -103,6 +103,7 @@ const INTEGRITY_FIX: Record<string, string> = {
   "package-scripts": "restore the check command in package.json.",
   "ci-workflow": "verify that the workflow still runs all required checks.",
   "quality-config": "restore the quality settings or explain the change.",
+  "undeclared-import": "check that the package exists, then add it to the project's dependencies.",
   "check-file": "verify that the check still exercises the same code.",
   "mocked-unit": "exercise the real unit and mock only its collaborators.",
   "stubbed-dependency": "restore the dependency or verify the stub against its contract.",
@@ -305,6 +306,8 @@ async function cleanSummary(root: string, scope: Scope, evaluation: GateEvaluati
   const lines = [overview + (indexed ? " Watching " + count(tests, "test") + " and " + count(ci, "CI") + "." : "")];
   if (!tests || !indexed)
     lines.push((!tests ? "No test files found. " : "") + "ANVIL can still check for secrets and review source code.");
+  if (scope.base && scope.files && tests && evaluation.passed)
+    lines.push("Would your tests notice a bug in this change? Run " + followUp() + " mutate to find out.");
   if (scope.reason) lines.push("Make a change on a branch and run this again, or see it work: " + followUp() + " demo");
   return lines.join("\n") + "\n";
 }

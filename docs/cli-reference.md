@@ -14,6 +14,7 @@
 | `anvil dashboard` | [`dashboard`](#anvil-dashboard) |
 | `anvil check` | [`check`](#anvil-check) |
 | `anvil prove` | [`prove`](#anvil-prove) |
+| `anvil mutate` | [`mutate`](#anvil-mutate) |
 | `anvil explain` | [`explain`](#anvil-explain) |
 | `anvil gate` | [`gate`](#anvil-gate) |
 | `anvil review` | [`review`](#anvil-review) |
@@ -130,6 +131,7 @@ Start
 Check
   check        Check branch changes against the gate policy
   prove        Run the tests from before a change on the code after it
+  mutate       Break the changed lines on purpose and show which bugs your tests miss
   explain      Show what changed, why it matters and how to fix a numbered finding
   gate         Enforce repository policy in CI
   review       Review changed source files for unsafe code
@@ -181,6 +183,7 @@ Start & setup
 Check & gate
   check                    Check branch changes against the gate policy
   prove                    Run the tests from before a change on the code after it
+  mutate                   Break the changed lines on purpose and show which bugs your tests miss
   explain                  Show what changed, why it matters and how to fix a numbered finding
   gate                     Enforce repository policy in CI
   review                   Review changed source files for unsafe code
@@ -492,6 +495,26 @@ Options:
   --json  Print machine-readable JSON
 
 Example: anvil prove . --test "npm test"
+```
+
+### `anvil mutate`
+
+```text
+Usage: anvil mutate [path] [--base REF] [--test CMD] [--setup CMD] [--max N] [--budget SECONDS] [--timeout SECONDS] [--min PERCENT] [--json]
+
+Break the changed lines on purpose and show which bugs your tests miss
+
+Options:
+  --base REF         Break the lines changed since REF instead of the default branch
+  --test CMD         Test command (default: the one ANVIL detects). A command for only the related tests is faster
+  --setup CMD        Run this in the copy before each test run, for example "npm run build"
+  --max N            Try at most N bugs (default 20)
+  --budget SECONDS   Start no new test run after this time (default 300)
+  --timeout SECONDS  Stop each command after this time (default 600)
+  --min PERCENT      Fail when the tests catch less than this
+  --json  Print machine-readable JSON
+
+Example: anvil mutate . --test "npx vitest run tests/price.test.ts"
 ```
 
 ### `anvil explain`

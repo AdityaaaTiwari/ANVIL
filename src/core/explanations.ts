@@ -96,6 +96,11 @@ export const explanations = {
     "Required checks may no longer run.",
     "Verify the job triggers and required steps.",
   ],
+  "undeclared-import": [
+    "New code imports a package that the project does not list.",
+    "The import fails on another machine, or works only while another package happens to bring it. An invented name can also be registered by a stranger.",
+    "Check that the package exists and is the one you mean, then add it to the project's dependencies. If the name is made up, use a real one.",
+  ],
   "check-file": [
     "A file used by a check changed.",
     "The command may stop verifying the intended behavior.",

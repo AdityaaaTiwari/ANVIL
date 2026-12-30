@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **New: `anvil mutate` shows which bugs your tests would miss.** It breaks the lines you changed, one at a time, in a temporary copy and runs your tests each time. A test that only checks that something came back stays green, and ANVIL shows the line. It needs no setup and covers eleven languages. The Action has `mutate`, `mutate-setup` and `mutate-min`. See [the guide](docs/guides/mutate.md).
+- **New check for packages that the project does not declare.** Agents invent package names, or import one that only happens to be installed. An import that is in neither `package.json` nor the lock file blocks; one that is only there because of another package, and one missing from a Python project's requirements, is shown.
+- `anvil check` names `anvil mutate` when a change passes.
 - **Guard reads commands like a shell does.** It now knows which program runs and on what, and asks before commands it let through until now: `find . -delete`, `rm -r src`, `… | xargs rm`, `rsync --delete`, inline code that deletes files (`python -c`, `node -e`), `gh repo delete`, `aws s3 rm --recursive`, `prisma migrate reset`, and sending a secret file or the environment to another machine (`curl -d @.env …`). Code that is downloaded and run by Python, Node, `eval` or `source` is blocked like `curl … | sh`. See [the measurement](docs/agents-cheat-benchmark.md#guard-v4-reading-the-command).
 - Guard no longer blocks a note or document that only mentions such a command, such as `cat > notes.md <<EOF`.
 - **Fewer false stops in `check` and `gate`.** On 450 commits of flask, click and gson, flagged commits went from 48 to 28:

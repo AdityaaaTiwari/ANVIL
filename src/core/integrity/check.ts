@@ -362,6 +362,24 @@ export async function checkIntegrity(
       });
     }
   }
+  if (listed) {
+    const { undeclaredImports } = await import("./undeclared.js");
+    const usedBefore = async (name: string, language: "js" | "python") => {
+      if (!start.head) return false;
+      const word = name.replace(/[.\\+*?[\]^$(){}|]/g, "\\$&");
+      const pattern =
+        language === "js" ? `(from|require\\(|import)[ (]*["']${word}["'/]` : `^[ ]*(from|import) +${word}([ .]|$)`;
+      const globs =
+        language === "js"
+          ? ["*.js", "*.ts", "*.jsx", "*.tsx", "*.mjs", "*.cjs", "*.mts", "*.vue", "*.svelte"]
+          : ["*.py"];
+      return runGit(root, ["grep", "-lE", "-e", pattern, start.head, "--", ...globs]).then(
+        (found) => found.trim() !== "",
+        () => false
+      );
+    };
+    issues.push(...(await undeclaredImports(root, diffs, listed.split("\n").filter(Boolean), usedBefore)));
+  }
   issues.push(...(await semanticChecks(root, entries, diffs, tracked, movedLines, runGit, listed)));
   for (const [manifest, header] of Object.entries(MANIFEST_TOOL_SECTION)) {
     if (!start.head || !entries.some((e) => e.file === manifest)) continue;

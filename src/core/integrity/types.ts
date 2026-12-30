@@ -21,7 +21,8 @@ export interface IntegrityIssue {
     | "quality-config"
     | "package-scripts"
     | "ci-workflow"
-    | "check-file";
+    | "check-file"
+    | "undeclared-import";
   file: string;
   detail: string;
 }
