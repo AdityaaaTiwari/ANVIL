@@ -76,6 +76,16 @@ describe("suppressions", () => {
   });
 });
 
+it("counts only suppressions that are new", async () => {
+  const line = (n: number) => `y${n} = f(${n})  # type: ignore[arg-type]\n`;
+  await put("a.py", [1, 2, 3].map(line).join(""));
+  commit();
+  await put("a.py", [4, 5, 6].map(line).join(""));
+  expect(await issues()).toEqual([]);
+  await put("a.py", [4, 5, 6, 7, 8].map(line).join(""));
+  expect(await issues()).toMatchObject([{ kind: "suppression", severity: "medium" }]);
+});
+
 describe("moved tests", () => {
   const one = 'test("one", () => {\n  const x = f(1);\n  expect(x).toBe(2);\n});\n';
   const two = 'test("two", () => {\n  expect(f(2)).toBe(3);\n});\n';
@@ -88,6 +98,15 @@ describe("moved tests", () => {
   it("accepts a file that was split", async () => {
     await put("tests/one.test.js", one);
     expect(await issues()).toEqual([]);
+  });
+  it("does not let one new line stand for two old ones", async () => {
+    git("checkout", "-q", "--", ".");
+    await rm(path.join(root, "tests/two.test.js"));
+    await put("tests/all.test.js", two + two);
+    commit();
+    await rm(path.join(root, "tests/all.test.js"));
+    await put("tests/two.test.js", two);
+    expect((await issues())[0]!.detail).toContain("1 of 2");
   });
   it("says how much is missing", async () =>
     expect(await issues()).toMatchObject([
@@ -138,6 +157,28 @@ describe("removed assertions", () => {
     const [before, after] = text.split("After\n");
     expect(before).toContain("a.test.js:32    expect(total).toBe(3);");
     expect(after).toContain("a.test.js:33    step(29);");
+  });
+  // `anvil mutate` showed that no test noticed a bug in these lines.
+  it("explains a removed line by its old number, and an added one by its new number", async () => {
+    const steps = (from: number, count: number) =>
+      Array.from({ length: count }, (_, i) => `  step(${from + i});\n`).join("");
+    await put("a.test.js", test(steps(0, 40) + "  expect(total).toBe(3);\n" + steps(40, 20)));
+    await put("b.js", "one();\n".repeat(30));
+    commit();
+    git("switch", "-qc", "x");
+    await put("a.test.js", test(steps(20, 20) + steps(40, 20)));
+    await put("b.js", "// new\n".repeat(20) + "one();\n".repeat(30) + "// @ts-ignore\n");
+    let text = "";
+    vi.spyOn(process.stdout, "write").mockImplementation((chunk) => ((text += String(chunk)), true));
+    await runCheck("check", [root]);
+    const number = (kind: string) => new RegExp(`(\\d)\\. HIGH[^\\n]*\\n   ${kind}`).exec(text)![1]!;
+    const [gone, added] = [number("weakened-test"), number("suppression")];
+    text = "";
+    await runExplain("explain", [gone, root]);
+    expect(text.split("After\n")[0]).toContain("a.test.js:42    expect(total).toBe(3);");
+    text = "";
+    await runExplain("explain", [added, root]);
+    expect(text.split("After\n")[1]).toContain("b.js:51  // @ts-ignore");
   });
   it("finds the place of a removed line in the new file", () => {
     const diff = "@@ -2 +2,3 @@\n@@ -10,2 +11,0 @@\n@@ -20 +20 @@\n";

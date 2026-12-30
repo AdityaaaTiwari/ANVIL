@@ -49,6 +49,17 @@ export const commands = [
       example: 'prove . --test "npm test"',
     },
     {
+      name: "mutate",
+      summary: "Break the changed lines on purpose and show which bugs your tests miss",
+      short: "Check",
+      usage: [
+        "[path] [--base REF] [--test CMD] [--setup CMD] [--max N] [--budget SECONDS] [--timeout SECONDS] [--min PERCENT] [--json]",
+      ],
+      options:
+        '--base REF         Break the lines changed since REF instead of the default branch\n--test CMD         Test command (default: the one ANVIL detects). A command for only the related tests is faster\n--setup CMD        Run this in the copy before each test run, for example "npm run build"\n--max N            Try at most N bugs (default 20)\n--budget SECONDS   Start no new test run after this time (default 300)\n--timeout SECONDS  Stop each command after this time (default 600)\n--min PERCENT      Fail when the tests catch less than this',
+      example: 'mutate . --test "npx vitest run tests/price.test.ts"',
+    },
+    {
       name: "explain",
       summary: "Show what changed, why it matters and how to fix a numbered finding",
       short: "Check",

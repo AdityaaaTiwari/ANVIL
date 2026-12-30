@@ -1,12 +1,17 @@
-import { execFile } from "node:child_process";
-import { constants, type Dirent } from "node:fs";
-import { cp, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
-import os from "node:os";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
 import { TEST_FILE } from "./integrity/patterns.js";
-import { detectTestCommands } from "./test-command.js";
-import { run, type Exec } from "./verified-loop.js";
+import {
+  ANSI,
+  commandFor,
+  openWorkspace,
+  posix,
+  SetupError,
+  tail,
+  type Change,
+  type WorkspaceOptions,
+} from "./prove-workspace.js";
+import type { Exec } from "./verified-loop.js";
 
 /**
  * Runs the tests from before a change against the code after it. A test that was rewritten to accept a bug
@@ -38,26 +43,8 @@ export interface ProofReport {
   durationMs: number;
 }
 
-export interface ProveOptions {
-  /** Any folder inside the repository; the command runs in the same folder of the copy. */
-  root: string;
-  /** Commit the change started from. */
-  base: string;
+export interface ProveOptions extends WorkspaceOptions {
   command?: string | undefined;
-  /** Runs in every copy before the tests, for example a build. */
-  setup?: string | undefined;
-  timeoutMs?: number | undefined;
-  onStep?: ((message: string) => void) | undefined;
-  /** Stops the running command; the copies are still removed. */
-  signal?: AbortSignal | undefined;
-}
-
-const exec = promisify(execFile);
-
-interface Change {
-  status: string;
-  from: string;
-  to: string;
 }
 
 const SNAPSHOT = /(?:^|\/)__snapshots__\/|\.snap$|(?:^|\/)__mocks__\//;
@@ -66,18 +53,6 @@ const RUNNER_SETTINGS =
   /(?:^|\/)(?:(?:vitest|jest|playwright|karma|cypress|ava)\.(?:config|conf|setup|workspace)\.[\w.]+|\.mocharc\.\w+|conftest\.py|pytest\.ini|tox\.ini|phpunit\.xml(?:\.dist)?|\.rspec|nextest\.toml)$/;
 const NO_TESTS =
   /\bno tests? (?:ran|found|files? found|to run|collected)\b|\bcollected 0 items\b|^ℹ tests 0$|^# tests 0$|\[no test files\]|\btesting: warning: no tests to run\b/im;
-/** Folders that hold installed packages. They are not in git, so a fresh copy does not have them. */
-const PACKAGES = ["node_modules", ".venv", "venv", "vendor"];
-
-const posix = (file: string) => file.split(path.sep).join("/");
-const exists = (file: string) =>
-  lstat(file).then(
-    () => true,
-    () => false
-  );
-
-const ANSI = /\u001b\[[0-9;?]*[A-Za-z]/g;
-
 /** Names of failing tests, as the common runners print them. */
 export function failingTests(output: string): string[] {
   const names = new Set<string>();
@@ -123,6 +98,37 @@ export function failingTests(output: string): string[] {
   return all.filter((name) => !all.some((other) => other !== name && other.startsWith(name + " ")));
 }
 
+/** The runner found nothing to run, or skipped all of it. */
+export function noTestRan(output: string): boolean {
+  const text = output.replace(ANSI, "");
+  return (
+    (NO_TESTS.test(text) && !failingTests(text).length && !somePassed(text)) ||
+    (SOME_SKIPPED.test(text) && !somePassed(text))
+  );
+}
+
+/** How many tests passed, when the runner prints it. */
+export function passCount(output: string): number | undefined {
+  const found = /\b(\d+) (?:tests? )?(?:passed|passing)\b|^(?:#|ℹ) pass (\d+)/m.exec(output.replace(ANSI, ""));
+  return found ? Number(found[1] ?? found[2]) : undefined;
+}
+
+/** Reads a run against one without any bug. Tests that already failed there say nothing. */
+export function compareRuns(clean: Exec): ((result: Exec) => "same" | "worse") | undefined {
+  const green = (result: Exec) => result.exitCode === 0 && !result.timedOut;
+  if (green(clean)) return (result) => (green(result) ? "same" : "worse");
+  const known = new Set(failingTests(clean.output));
+  if (clean.timedOut || !known.size || !somePassed(clean.output) || STOPPED_EARLY.test(clean.output)) return undefined;
+  const before = passCount(clean.output);
+  return (result) => {
+    if (green(result)) return "same";
+    if (result.timedOut || !somePassed(result.output) || STOPPED_EARLY.test(result.output)) return "worse";
+    if (failingTests(result.output).some((name) => !known.has(name))) return "worse";
+    const now = passCount(result.output);
+    return before !== undefined && now !== undefined && now < before ? "worse" : "same";
+  };
+}
+
 /** An earlier test that cannot even load says less about behaviour than one that fails. */
 const CANNOT_LOAD =
   /\bImportError: cannot import name\b|\bModuleNotFoundError\b|\bERR_MODULE_NOT_FOUND\b|\bCannot find module\b|does not provide an export named|\bundefined: \w|\bcannot find symbol\b|\bCannot find package\b|\bFailed to (?:load url|resolve import)\b|^SyntaxError: Export named|\berror\[E04(?:25|32|33)\]|\berror CS0(?:103|117|246)\b|\berror TS\d+:|\bUnresolved reference\b/m;
@@ -152,64 +158,13 @@ const SOME_SKIPPED = /\b[1-9]\d* (?:tests? )?(?:skipped|pending|todo|ignored)\b|
 const STOPPED_EARLY =
   /\bInterrupted: \d+ errors? during collection\b|\bstopping after \d+ failures?\b|\[(?:build|setup) failed\]|\bcould not compile\b|\bCOMPILATION ERROR\b/;
 
-/** The last lines of the output, without colours. */
-function tail(output: string, lines = 25): string {
-  return output.replace(ANSI, "").trimEnd().split(/\r?\n/).slice(-lines).join("\n");
-}
-
-/** Variables such as GIT_DIR point at the caller's repository when ANVIL runs inside a Git hook. */
-function cleanEnv(): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {};
-  for (const key of Object.keys(process.env)) if (/^GIT_/i.test(key)) env[key] = undefined;
-  return env;
-}
-
 export async function proveChange(options: ProveOptions): Promise<ProofReport> {
   const started = Date.now();
   const timeoutMs = options.timeoutMs ?? 10 * 60_000;
   const step = options.onStep ?? (() => undefined);
-  const env = cleanEnv();
-  const temporary = await realpath(await mkdtemp(path.join(os.tmpdir(), "anvil-prove-")));
-  const start = await realpath(options.root);
-  const copies: string[] = [];
-
-  const git = async (cwd: string, args: string[], extra: NodeJS.ProcessEnv = {}) => {
-    const hooks = `core.hooksPath=${path.join(temporary, "no-hooks")}`;
-    try {
-      // anvil-disable-next-line ANVIL-R002 -- fixed "git" binary, argument array, no shell
-      const { stdout } = await exec("git", ["-c", hooks, ...args], {
-        cwd,
-        env: { ...process.env, ...env, ...extra },
-        maxBuffer: 256 * 1024 * 1024,
-        windowsHide: true,
-      });
-      return stdout;
-    } catch (error) {
-      const failure = error as NodeJS.ErrnoException & { stderr?: string };
-      if (failure.code === "ENOENT") throw new Error("Git is not installed or is missing from PATH.");
-      throw new Error(`git ${args[0]} failed: ${tail(failure.stderr || failure.message, 3)}`);
-    }
-  };
-
-  let top = start;
+  const space = await openWorkspace(options);
+  const { base, tree, changes, folder, git, copy, shell, prepare, top } = space;
   try {
-    top = await realpath((await git(start, ["rev-parse", "--show-toplevel"])).trim());
-    const folder = path.relative(top, start);
-    const base = (await git(top, ["rev-parse", "--verify", "--end-of-options", `${options.base}^{commit}`])).trim();
-
-    // The change is the working tree as it is now, also the part that is not committed yet.
-    const index = { GIT_INDEX_FILE: path.join(temporary, "index") };
-    await git(top, ["read-tree", "HEAD"], index);
-    await git(top, ["add", "-A"], index);
-    const tree = (await git(top, ["write-tree"], index)).trim();
-    const fields = (await git(top, ["diff", "--name-status", "-z", "-M", base, tree])).split("\0");
-    const changes: Change[] = [];
-    for (let i = 0; i < fields.length - 1;) {
-      const status = fields[i++]![0]!;
-      const from = fields[i++]!;
-      changes.push({ status, from, to: status === "R" || status === "C" ? fields[i++]! : from });
-    }
-
     const isTest = (file: string) => TEST_FILE.test(file) || SNAPSHOT.test(file);
     const tests = changes.filter((c) => isTest(c.from) || (c.status !== "C" && isTest(c.to)));
     const settings = changes.filter(
@@ -245,46 +200,10 @@ export async function proveChange(options: ProveOptions): Promise<ProofReport> {
         { notes }
       );
 
-    const command = options.command ?? (await commandFor(start));
+    const command = options.command ?? (await commandFor(options.root));
     if (!command)
       return report("inconclusive", 'No test command was found. Name it, for example: --test "npm test".', { notes });
 
-    const copy = async (name: string, commit: string) => {
-      const at = path.join(temporary, name);
-      copies.push(at);
-      await git(top, ["worktree", "add", "-q", "--detach", at, base]);
-      if (commit !== base) await git(at, ["read-tree", "-u", "--reset", commit]);
-      await linkPackages(top, at, folder);
-      return at;
-    };
-    const environment = (at: string): NodeJS.ProcessEnv => ({
-      ...env,
-      CI: "1",
-      FORCE_COLOR: "0",
-      // An editable install points at the original folder; these come before it.
-      PYTHONPATH: [path.join(at, folder, "src"), path.join(at, folder), process.env.PYTHONPATH]
-        .filter(Boolean)
-        .join(path.delimiter),
-      PYTHONDONTWRITEBYTECODE: "1",
-    });
-    const shell = async (at: string, line: string) => {
-      options.signal?.throwIfAborted();
-      const result = await run(line, [], {
-        cwd: path.join(at, folder),
-        timeoutMs,
-        shell: true,
-        env: environment(at),
-        ...(options.signal ? { signal: options.signal } : {}),
-      });
-      options.signal?.throwIfAborted();
-      return result;
-    };
-    const prepare = async (at: string) => {
-      if (!options.setup) return;
-      step(`Run setup: ${options.setup}`);
-      const result = await shell(at, options.setup);
-      if (result.exitCode !== 0) throw new SetupError(result);
-    };
     const passed = (result: Exec) => result.exitCode === 0 && !result.timedOut;
     const done = (status: ProofStatus, reason: string, result: Exec, failing: string[] = []) =>
       report(status, reason, { command, notes, failing, outputTail: passed(result) ? "" : tail(result.output) });
@@ -411,15 +330,7 @@ export async function proveChange(options: ProveOptions): Promise<ProofReport> {
       throw error;
     }
   } finally {
-    for (const at of copies) await git(top, ["worktree", "remove", "--force", at]).catch(() => undefined);
-    await rm(temporary, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => undefined);
-    if (copies.length) await git(top, ["worktree", "prune"]).catch(() => undefined);
-  }
-}
-
-class SetupError extends Error {
-  constructor(readonly result: Exec) {
-    super("setup failed");
+    await space.close();
   }
 }
 
@@ -446,67 +357,5 @@ async function earlierScripts(
     return JSON.stringify(now, null, 2) + "\n";
   } catch {
     return undefined;
-  }
-}
-
-async function commandFor(root: string): Promise<string | undefined> {
-  const found = (await detectTestCommands(root))[0];
-  return found?.command.map((part) => (/^[\w@%+=:,./-]+$/.test(part) ? part : JSON.stringify(part))).join(" ");
-}
-
-/** Makes the installed packages of the original folder available in a copy, without copying them. */
-async function linkPackages(top: string, copy: string, folder: string): Promise<void> {
-  const folders = new Set<string>(["", folder]);
-  const walk = async (relative: string, depth: number) => {
-    let entries: Dirent[];
-    try {
-      entries = await readdir(path.join(top, relative), { withFileTypes: true });
-    } catch {
-      return;
-    }
-    if (entries.some((e) => PACKAGES.includes(e.name))) folders.add(relative);
-    if (depth === 0) return;
-    for (const entry of entries)
-      if (entry.isDirectory() && !entry.name.startsWith(".") && !PACKAGES.includes(entry.name))
-        await walk(path.join(relative, entry.name), depth - 1);
-  };
-  await walk("", 3);
-  for (const relative of folders)
-    for (const name of PACKAGES) {
-      const from = path.join(top, relative, name);
-      const to = path.join(copy, relative, name);
-      if (!(await exists(from)) || (await exists(to)) || !(await exists(path.dirname(to)))) continue;
-      if (name === "node_modules") await linkModules(from, to, top, copy);
-      else if (name === "vendor")
-        // Composer works out the project folder from where vendor/ really is.
-        await cp(from, to, { recursive: true, mode: constants.COPYFILE_FICLONE, verbatimSymlinks: true });
-      else await link(from, to);
-    }
-}
-
-async function link(target: string, at: string): Promise<void> {
-  await symlink(target, at, "junction");
-}
-
-/** One link per package, so that a package of this repository (a workspace) leads to the copy. */
-async function linkModules(from: string, to: string, top: string, copy: string): Promise<void> {
-  await mkdir(to);
-  for (const entry of await readdir(from, { withFileTypes: true })) {
-    // Caches such as .vite belong to the original.
-    if (/^\.(?!bin$|pnpm$)/.test(entry.name)) continue;
-    const source = path.join(from, entry.name);
-    const target = path.join(to, entry.name);
-    if (entry.isDirectory() && entry.name.startsWith("@")) {
-      await linkModules(source, target, top, copy);
-      continue;
-    }
-    if (entry.isSymbolicLink()) {
-      const real = await realpath(source).catch(() => undefined);
-      if (!real) continue;
-      const inside = path.relative(top, real);
-      const workspace =
-        !inside.startsWith("..") && !path.isAbsolute(inside) && !inside.split(path.sep).includes("node_modules");
-      await link(workspace ? path.join(copy, inside) : real, target);
-    } else if (entry.isDirectory()) await link(source, target);
   }
 }

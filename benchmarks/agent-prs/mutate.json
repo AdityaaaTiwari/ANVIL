@@ -1,0 +1,1649 @@
+{
+  "schema": "anvil-mutate-study/v1",
+  "date": "2026-12-30",
+  "note": "The test files that the change adds or edits were run, without network access. At most 15 bugs for a pull request and 12 for a commit.",
+  "agentPullRequests": [
+    {
+      "repo": "SigmaHQ/pySigma",
+      "pr": 590,
+      "agent": "copilot-swe-agent",
+      "status": "caught",
+      "tried": 5,
+      "caught": 5,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "mlco2/codecarbon",
+      "pr": 883,
+      "agent": "copilot-swe-agent",
+      "status": "missed",
+      "tried": 14,
+      "caught": 12,
+      "missed": ["codecarbon/core/hardware_cache.py:88 boolean", "codecarbon/emissions_tracker.py:672 boolean"],
+      "unloaded": []
+    },
+    {
+      "repo": "Azure/Azurite",
+      "pr": 2811,
+      "agent": "copilot-swe-agent",
+      "status": "missed",
+      "tried": 2,
+      "caught": 1,
+      "missed": ["src/blob/handlers/BlockBlobHandler.ts:503 logic"],
+      "unloaded": []
+    },
+    {
+      "repo": "a-r-j/graphein",
+      "pr": 449,
+      "agent": "copilot-swe-agent",
+      "status": "missed",
+      "tried": 11,
+      "caught": 7,
+      "missed": [
+        "graphein/protein/meshes.py:115 call",
+        "graphein/protein/meshes.py:128 call",
+        "graphein/protein/meshes.py:132 call",
+        "graphein/utils/pymol/core.py:140 call"
+      ],
+      "unloaded": []
+    },
+    {
+      "repo": "microsoft/TypeScript",
+      "pr": 64903,
+      "agent": "copilot-swe-agent",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "QingJ01/onelook",
+      "pr": 11,
+      "agent": "devin-ai-integration",
+      "status": "not-run",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "browser-tests"
+    },
+    {
+      "repo": "PrefectHQ/prefect",
+      "pr": 23679,
+      "agent": "devin-ai-integration",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "TracecatHQ/tracecat",
+      "pr": 4012,
+      "agent": "devin-ai-integration",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "TracecatHQ/tracecat",
+      "pr": 3797,
+      "agent": "devin-ai-integration",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "TracecatHQ/tracecat",
+      "pr": 4032,
+      "agent": "devin-ai-integration",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "MCPJam/inspector",
+      "pr": 5607,
+      "agent": "devin-ai-integration",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "BerriAI/litellm",
+      "pr": 43332,
+      "agent": "devin-ai-integration",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "YoungCan-Wang/WyckoffTradingAgent",
+      "pr": 616,
+      "agent": "cursor",
+      "status": "caught",
+      "tried": 3,
+      "caught": 3,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "mattermost/mattermost-mobile",
+      "pr": 10244,
+      "agent": "cursor",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "mattermost/desktop",
+      "pr": 4086,
+      "agent": "cursor",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The setup command failed."
+    },
+    {
+      "repo": "KeepSoftwareSimple/compass-calendar",
+      "pr": 5078,
+      "agent": "cursor",
+      "status": "missed",
+      "tried": 7,
+      "caught": 4,
+      "missed": [
+        "apps/calendar-web/src/billing/useAppAccess.ts:33 logic",
+        "apps/calendar-web/src/billing/useAppAccess.ts:34 logic",
+        "apps/calendar-web/src/billing/useAppAccess.ts:35 logic"
+      ],
+      "unloaded": [
+        "apps/calendar-web/src/booking/booking-meeting-types.util.ts",
+        "packages/backend/src/booking/booking-page.mapper.ts"
+      ]
+    },
+    {
+      "repo": "hashintel/hash",
+      "pr": 10295,
+      "agent": "claude",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "Azure/Azurite",
+      "pr": 2812,
+      "agent": "copilot-swe-agent",
+      "status": "caught",
+      "tried": 1,
+      "caught": 1,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "onyx-dot-app/onyx",
+      "pr": 16930,
+      "agent": "claude",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "tethysplatform/tethys",
+      "pr": 1301,
+      "agent": "copilot-swe-agent",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "cybersemics/em",
+      "pr": 6007,
+      "agent": "copilot-swe-agent",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The setup command failed."
+    },
+    {
+      "repo": "BerriAI/litellm",
+      "pr": 45476,
+      "agent": "devin-ai-integration",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "Infisical/infisical",
+      "pr": 8963,
+      "agent": "devin-ai-integration",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "redis/RedisInsight",
+      "pr": 6435,
+      "agent": "claude",
+      "status": "missed",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": ["redisinsight/api/src/modules/analytics/analytics.controller.ts"],
+      "passesOnOldCode": true
+    },
+    {
+      "repo": "YoungCan-Wang/WyckoffTradingAgent",
+      "pr": 612,
+      "agent": "cursor",
+      "status": "missed",
+      "tried": 15,
+      "caught": 13,
+      "missed": ["integrations/local_auth.py:466 boolean", "integrations/local_auth.py:476 boolean"],
+      "unloaded": []
+    },
+    {
+      "repo": "MichalLytek/type-graphql",
+      "pr": 1811,
+      "agent": "copilot-swe-agent",
+      "status": "not-run",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "no-runnable-test"
+    },
+    {
+      "repo": "arthur-ai/arthur-engine",
+      "pr": 2563,
+      "agent": "claude",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "cybersemics/em",
+      "pr": 5965,
+      "agent": "copilot-swe-agent",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The setup command failed."
+    },
+    {
+      "repo": "Azure/Azurite",
+      "pr": 2809,
+      "agent": "copilot-swe-agent",
+      "status": "caught",
+      "tried": 2,
+      "caught": 2,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "primer/react",
+      "pr": 8034,
+      "agent": "copilot-swe-agent",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "geostyler/geostyler",
+      "pr": 2838,
+      "agent": "copilot-swe-agent",
+      "status": "missed",
+      "tried": 15,
+      "caught": 9,
+      "missed": [
+        "src/Util/NativeUtil.ts:107 math",
+        "src/Util/NativeUtil.ts:118 return",
+        "src/Util/NativeUtil.ts:135 comparison",
+        "src/Util/NativeUtil.ts:151 boolean",
+        "src/Util/NativeUtil.ts:165 condition",
+        "src/Util/NativeUtil.ts:179 call"
+      ],
+      "unloaded": []
+    },
+    {
+      "repo": "batfish/pybatfish",
+      "pr": 1007,
+      "agent": "copilot-swe-agent",
+      "status": "caught",
+      "tried": 14,
+      "caught": 14,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "microsoft/clarity-agent",
+      "pr": 182,
+      "agent": "copilot-swe-agent",
+      "status": "missed",
+      "tried": 15,
+      "caught": 12,
+      "missed": [
+        "src/clarity_agent/feedback.py:170 comparison",
+        "src/clarity_agent/feedback.py:175 error",
+        "src/clarity_agent/session.py:291 return"
+      ],
+      "unloaded": ["src/clarity_agent/ai_actions/feedback.py", "web/src/components/FeedbackDialog.tsx"]
+    },
+    {
+      "repo": "tethysplatform/tethys",
+      "pr": 1280,
+      "agent": "copilot-swe-agent",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "MetaMask/metamask-extension",
+      "pr": 43931,
+      "agent": "copilot-swe-agent",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The setup command failed."
+    },
+    {
+      "repo": "microsoft/just",
+      "pr": 901,
+      "agent": "copilot-swe-agent",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The setup command failed."
+    },
+    {
+      "repo": "PrefectHQ/prefect",
+      "pr": 23628,
+      "agent": "devin-ai-integration",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "alphaXiv/OpenResearch",
+      "pr": 786,
+      "agent": "devin-ai-integration",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The setup command failed."
+    },
+    {
+      "repo": "sockethub/sockethub",
+      "pr": 1348,
+      "agent": "cursor",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The setup command failed."
+    },
+    {
+      "repo": "mattermost/mattermost-plugin-agents",
+      "pr": 1009,
+      "agent": "cursor",
+      "status": "not-run",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "browser-tests"
+    },
+    {
+      "repo": "mattermost/mattermost-plugin-calls",
+      "pr": 1329,
+      "agent": "cursor",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The setup command failed."
+    },
+    {
+      "repo": "forecastingresearch/forecastbench",
+      "pr": 352,
+      "agent": "claude",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "firecrawl/firecrawl",
+      "pr": 5502,
+      "agent": "claude",
+      "status": "missed",
+      "tried": 15,
+      "caught": 12,
+      "missed": [
+        "apps/api/src/services/mcp/action-logs.ts:148 logic",
+        "apps/api/src/services/mcp/action-logs.ts:173 comparison",
+        "apps/api/src/services/mcp/action-logs.ts:179 math"
+      ],
+      "unloaded": []
+    },
+    {
+      "repo": "getsentry/sentry",
+      "pr": 129455,
+      "agent": "cursor",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The setup command failed."
+    },
+    {
+      "repo": "materialsproject/matbench",
+      "pr": 391,
+      "agent": "claude",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "A test of this change fails before anything is broken: matbench/tests/test_task.py::TestMatbenchTask::test_record_after_"
+    },
+    {
+      "repo": "MCPJam/inspector",
+      "pr": 6925,
+      "agent": "devin-ai-integration",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "jbergler/hass-ttlock",
+      "pr": 351,
+      "agent": "copilot-swe-agent",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "getsentry/sentry",
+      "pr": 128283,
+      "agent": "cursor",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The setup command failed."
+    },
+    {
+      "repo": "freelensapp/freelens-fluxcd-extension",
+      "pr": 349,
+      "agent": "claude",
+      "status": "not-run",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "browser-tests"
+    },
+    {
+      "repo": "getsentry/sentry",
+      "pr": 125515,
+      "agent": "cursor",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "kody-hq/kody",
+      "pr": 4714,
+      "agent": "devin-ai-integration",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The setup command failed."
+    },
+    {
+      "repo": "kody-hq/kody",
+      "pr": 4715,
+      "agent": "devin-ai-integration",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The setup command failed."
+    },
+    {
+      "repo": "YoungCan-Wang/WyckoffTradingAgent",
+      "pr": 620,
+      "agent": "cursor",
+      "status": "missed",
+      "tried": 15,
+      "caught": 14,
+      "missed": ["workflows/step4_from_supabase.py:149 logic"],
+      "unloaded": []
+    },
+    {
+      "repo": "pensarai/apex",
+      "pr": 1246,
+      "agent": "cursor",
+      "status": "missed",
+      "tried": 15,
+      "caught": 13,
+      "missed": ["src/core/ai/incompleteModelStream.ts:6 assignment", "src/core/ai/utils.ts:335 logic"],
+      "unloaded": []
+    },
+    {
+      "repo": "elevenlabs/packages",
+      "pr": 1132,
+      "agent": "cursor",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The setup command failed."
+    },
+    {
+      "repo": "kody-hq/kody",
+      "pr": 4716,
+      "agent": "devin-ai-integration",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The setup command failed."
+    },
+    {
+      "repo": "KeepSoftwareSimple/compass-calendar",
+      "pr": 5041,
+      "agent": "cursor",
+      "status": "missed",
+      "tried": 15,
+      "caught": 6,
+      "missed": [
+        "apps/calendar-web/src/components/BottomNoticeStack/BottomNoticeStack.tsx:37 logic",
+        "apps/calendar-web/src/components/BottomNoticeStack/BottomNoticeStack.tsx:39 logic",
+        "apps/calendar-web/src/shortcuts/ui-focus/ui-focus-region.util.ts:81 call",
+        "apps/calendar-web/src/shortcuts/ui-focus/ui-focus-region.util.ts:101 call",
+        "apps/calendar-web/src/shortcuts/ui-focus/ui-focus-region.util.ts:112 call",
+        "apps/calendar-web/src/shortcuts/ui-focus/ui-focus-region.util.ts:115 call",
+        "apps/calendar-web/src/shortcuts/ui-focus/ui-focus-region.util.ts:117 boolean",
+        "apps/calendar-web/src/shortcuts/ui-focus/ui-focus-region.util.ts:129 call",
+        "apps/calendar-web/src/shortcuts/ui-focus/ui-focus-region.util.ts:162 call"
+      ],
+      "unloaded": [
+        "apps/calendar-web/src/components/FirstEventPrompt/useFirstEventPromptSurfaceEligible.ts",
+        "apps/calendar-web/src/components/RootShell/RootShell.tsx",
+        "apps/calendar-web/src/views/Life/LifeSidebarContent.tsx"
+      ]
+    },
+    {
+      "repo": "hackingmaterials/pv-vision",
+      "pr": 20,
+      "agent": "claude",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "materialsproject/matbench",
+      "pr": 394,
+      "agent": "claude",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "A test of this change fails before anything is broken: matbench/tests/test_bench.py::TestMatbenchBenchmark::test_partial"
+    },
+    {
+      "repo": "Infisical/infisical",
+      "pr": 8245,
+      "agent": "claude",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "Sefaria/Sefaria-Project",
+      "pr": 3833,
+      "agent": "claude",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "electron-userland/electron-builder",
+      "pr": 10549,
+      "agent": "claude",
+      "status": "not-run",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "no-runnable-test"
+    },
+    {
+      "repo": "supabase/supabase",
+      "pr": 52283,
+      "agent": "claude",
+      "status": "not-run",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "checkout"
+    },
+    {
+      "repo": "hackingmaterials/matminer",
+      "pr": 988,
+      "agent": "claude",
+      "status": "caught",
+      "tried": 2,
+      "caught": 2,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "electron/remote",
+      "pr": 277,
+      "agent": "claude",
+      "status": "not-run",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "no-runnable-test"
+    },
+    {
+      "repo": "nodetool-ai/nodetool",
+      "pr": 7160,
+      "agent": "claude",
+      "status": "not-run",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "checkout"
+    }
+  ],
+  "openSourceCommits": [
+    {
+      "repo": "pallets/click",
+      "commit": "34e513b402804d0ab489b586ab3d7eb90a261bda",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/click",
+      "commit": "884772088134d701385458a99bb6da0a5bb80d42",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/click",
+      "commit": "7996a89c5a4ce1c451e2e1c9c5a00eb0c844d4ce",
+      "status": "caught",
+      "tried": 3,
+      "caught": 3,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/click",
+      "commit": "90a2973f85fffc4d8a20effb2bcdff3f394c5e62",
+      "status": "caught",
+      "tried": 1,
+      "caught": 1,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/click",
+      "commit": "c4dd0cd968f61d0ee7a163af810bd695ed893ec3",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/click",
+      "commit": "c53d3732b98c764932e146c007146ad402acb229",
+      "status": "caught",
+      "tried": 8,
+      "caught": 8,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/click",
+      "commit": "f8c5a8efc17d01a9fb10bba961def4c3215ce369",
+      "status": "caught",
+      "tried": 3,
+      "caught": 3,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/click",
+      "commit": "9f0bcdf0d868edfc71435cd0aac2dcc08cf94828",
+      "status": "missed",
+      "tried": 12,
+      "caught": 8,
+      "missed": [
+        "src/click/core.py:123 condition",
+        "src/click/core.py:2581 return",
+        "src/click/core.py:2618 return",
+        "src/click/core.py:4011 return"
+      ],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/click",
+      "commit": "b90faad1788bc030bb3320938f07c9189f42d7d0",
+      "status": "missed",
+      "tried": 12,
+      "caught": 8,
+      "missed": [
+        "src/click/core.py:116 comparison",
+        "src/click/core.py:119 condition",
+        "src/click/core.py:123 math",
+        "src/click/core.py:125 return"
+      ],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/click",
+      "commit": "d036881798e34289a49b18a5c550c7cf687e5a7a",
+      "status": "caught",
+      "tried": 3,
+      "caught": 3,
+      "missed": [],
+      "unloaded": [],
+      "passesOnOldCode": true
+    },
+    {
+      "repo": "pallets/click",
+      "commit": "e2bddbc801dabc4efc3c3c1e32b53b3f938d3efc",
+      "status": "missed",
+      "tried": 12,
+      "caught": 8,
+      "missed": [
+        "src/click/core.py:116 comparison",
+        "src/click/core.py:119 condition",
+        "src/click/core.py:123 math",
+        "src/click/core.py:125 return"
+      ],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/click",
+      "commit": "f67c2bb6c2f055c1c7a57cd46c3697fc26a7742e",
+      "status": "caught",
+      "tried": 12,
+      "caught": 12,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "unjs/defu",
+      "commit": "11ba02213d4b1c6b02dd686041f75edc479c98e9",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "unjs/defu",
+      "commit": "3942bfbbcaa72084bd4284846c83bd61ed7c8b29",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "unjs/defu",
+      "commit": "23cc432b40509c952c39c4eba0b7def3f57fdb41",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "unjs/defu",
+      "commit": "1b9fcab2c1479f0295a5f867c6ec36a01fda2dfb",
+      "status": "caught",
+      "tried": 4,
+      "caught": 4,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "unjs/defu",
+      "commit": "4111333b7f830712947b3d48c127f23061569620",
+      "status": "missed",
+      "tried": 12,
+      "caught": 5,
+      "missed": [
+        "src/defu.ts:33 logic",
+        "src/defu.ts:57 logic",
+        "src/defu.ts:57 comparison",
+        "src/defu.ts:58 logic",
+        "src/defu.ts:58 comparison",
+        "src/defu.ts:59 logic",
+        "src/defu.ts:60 logic"
+      ],
+      "unloaded": [],
+      "passesOnOldCode": true
+    },
+    {
+      "repo": "unjs/defu",
+      "commit": "32650f1039e0fcdc88c4c80275e605faadfcde06",
+      "status": "caught",
+      "tried": 2,
+      "caught": 2,
+      "missed": [],
+      "unloaded": [],
+      "passesOnOldCode": true
+    },
+    {
+      "repo": "unjs/defu",
+      "commit": "26477edcf11ee961f01e04937b47caef1f0f420d",
+      "status": "caught",
+      "tried": 5,
+      "caught": 5,
+      "missed": [],
+      "unloaded": [],
+      "passesOnOldCode": true
+    },
+    {
+      "repo": "unjs/defu",
+      "commit": "c7226f971740966282530745030123aa07ff7b17",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "expressjs/express",
+      "commit": "dc356f9ce2b7cbfbe8752cf28ba89896bc52be0f",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "expressjs/express",
+      "commit": "9efc29e280018dafc1f0617f3a3d28f4e463b7be",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "expressjs/express",
+      "commit": "9a34acf03cb818ff3f8bc40e44176e277a25cbb9",
+      "status": "missed",
+      "tried": 4,
+      "caught": 3,
+      "missed": ["lib/response.js:183 call"],
+      "unloaded": []
+    },
+    {
+      "repo": "expressjs/express",
+      "commit": "ae6dd37680e3a00618d6c8a3e522f0ee4eeba1a4",
+      "status": "caught",
+      "tried": 2,
+      "caught": 2,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "expressjs/express",
+      "commit": "18e5985b8a9d5e8423db0a9121f22bdaecd5b120",
+      "status": "caught",
+      "tried": 2,
+      "caught": 2,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "expressjs/express",
+      "commit": "59e205a57a04fced6bb7b8ec0b5dec29461a9996",
+      "status": "caught",
+      "tried": 5,
+      "caught": 5,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "expressjs/express",
+      "commit": "c9ecf7b658388ccaa2b8470aabad92aabde458a2",
+      "status": "caught",
+      "tried": 1,
+      "caught": 1,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "expressjs/express",
+      "commit": "9a3f7ff4120d7920a2d13809ff5ae78648c8a3d6",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "expressjs/express",
+      "commit": "6cd404eb28ff861180f435b3015f8d0c8c0b44d4",
+      "status": "caught",
+      "tried": 1,
+      "caught": 1,
+      "missed": [],
+      "unloaded": [],
+      "passesOnOldCode": true
+    },
+    {
+      "repo": "expressjs/express",
+      "commit": "697547cde621d8b0a47b4fff6e98b29337f8c980",
+      "status": "missed",
+      "tried": 1,
+      "caught": 0,
+      "missed": ["lib/utils.js:269 boolean"],
+      "unloaded": [],
+      "passesOnOldCode": true
+    },
+    {
+      "repo": "expressjs/express",
+      "commit": "2f64f68c37c64ae333e41ff38032d21860f22255",
+      "status": "caught",
+      "tried": 1,
+      "caught": 1,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "expressjs/express",
+      "commit": "89f198c6a50ab0cb65b741767791dd1b647e3b2c",
+      "status": "missed",
+      "tried": 3,
+      "caught": 1,
+      "missed": ["lib/request.js:409 condition", "lib/request.js:409 logic"],
+      "unloaded": [],
+      "passesOnOldCode": true
+    },
+    {
+      "repo": "pallets/flask",
+      "commit": "f2ef7a553e800989f5e7c4ed4487dfd011c6dd40",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/flask",
+      "commit": "329c32b916938d33fec41f40eb7ed854bf0b3e2b",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/flask",
+      "commit": "7689f98403e2c0b0bc8d1031e60f8cff2620e86a",
+      "status": "caught",
+      "tried": 3,
+      "caught": 3,
+      "missed": [],
+      "unloaded": [],
+      "passesOnOldCode": true
+    },
+    {
+      "repo": "pallets/flask",
+      "commit": "89992954ec71b594b1b911f98977cdc8ad46a057",
+      "status": "caught",
+      "tried": 1,
+      "caught": 1,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/flask",
+      "commit": "7203feabf723edae0286ae5dc64fec8ac4c91735",
+      "status": "caught",
+      "tried": 3,
+      "caught": 3,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/flask",
+      "commit": "de8429ffda8cfb54db175529e2bae72a24e1fa7e",
+      "status": "caught",
+      "tried": 1,
+      "caught": 1,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "pallets/flask",
+      "commit": "06ea505ce2b2042af26e96d35ebf159af7c0869d",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "pallets/flask",
+      "commit": "fbb6f0bc4c60a0bada0e03c3480d0ccf30a3c1df",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "pallets/flask",
+      "commit": "c17f379390731543eea33a570a47bd4ef76a54fa",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "pallets/flask",
+      "commit": "e82db2ca3a22c9614c1987392c9cfaa8c6ce99ad",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "pallets/flask",
+      "commit": "6a64969009bf1898bd302e6a9633f71942523f7f",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "pallets/flask",
+      "commit": "daf1510a4bda652ac2cfca03ec5567b03ddf8bf1",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "psf/requests",
+      "commit": "6f66281a1d6326b1b9c4ac09ca30de0fc4e6ef43",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "A test of this change fails before anything is broken: tests/test_requests.py::TestRequests::test_post_getattr_proxy_rea"
+    },
+    {
+      "repo": "psf/requests",
+      "commit": "6f205ff422bccd5e4c4fc0b64c5f3e7df5181db6",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "A test of this change fails before anything is broken: tests/test_requests.py::TestRequests::test_post_named_tempfile"
+    },
+    {
+      "repo": "psf/requests",
+      "commit": "6404f345e562d962abe6700a1c357ec1e7e18232",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "A test of this change fails before anything is broken: tests/test_requests.py::TestRequests::test_getattr_proxy_stream_f"
+    },
+    {
+      "repo": "psf/requests",
+      "commit": "a4f9a5999bdb9bf2d6e7c8aa973b28cacb17134f",
+      "status": "caught",
+      "tried": 3,
+      "caught": 3,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "psf/requests",
+      "commit": "fd628095d7b9ddbf3e987d8a4bf0e6062768916f",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "psf/requests",
+      "commit": "561e4b6889f53584c39a67f8794c53a414f68481",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "199 tests fail before anything is broken, which is too many to judge the rest."
+    },
+    {
+      "repo": "psf/requests",
+      "commit": "27e0981962d355b9532256f4dcb3d42f64b04d9c",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "psf/requests",
+      "commit": "ef439eb779c1eba7cbdeeeb302b11e1e061b4b7d",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "A test of this change fails before anything is broken: tests/test_requests.py::TestRequests::test_redirect_history_no_se"
+    },
+    {
+      "repo": "psf/requests",
+      "commit": "f0198e6dfc431a2293dc16e1b1e8fcddc910a7f3",
+      "status": "caught",
+      "tried": 4,
+      "caught": 4,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "psf/requests",
+      "commit": "bc7dd0fc4d56e808bcdd85ac2d797b3107c89259",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "92a154668f305fb7b1ad1e18b5e50339faa931b6",
+      "status": "caught",
+      "tried": 9,
+      "caught": 9,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "9d30be271e9caab2e5e96740df58d69ecd546c0d",
+      "status": "caught",
+      "tried": 2,
+      "caught": 2,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "d245cab6a95da3d858bd10189889552fe7ed15c6",
+      "status": "caught",
+      "tried": 4,
+      "caught": 4,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "e7c3bdcefbfea48fe4e9266f6081640bee6c75d4",
+      "status": "caught",
+      "tried": 7,
+      "caught": 7,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "119a604bbb17488f2c2418183e442ac1bd81c7c6",
+      "status": "caught",
+      "tried": 2,
+      "caught": 2,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "cc6b789d300abdf8107df4c5a33a0387ccb9a872",
+      "status": "caught",
+      "tried": 7,
+      "caught": 7,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "a2776bbca97bf5ceab87bffa045aab986ee34c55",
+      "status": "caught",
+      "tried": 2,
+      "caught": 2,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "4e045df87f25992af6ec0be559f1e372ca10a382",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "ac84656ccbf603b2adf73c1ac708dea9e715541a",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "passesOnOldCode": true,
+      "why": "None of the bugs compiled."
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "caa9271f1c0ac06aa02517bb7ddc7bfc51e57a52",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "03dd799ff67bda62d6339c1733a00af562ca0bb6",
+      "status": "caught",
+      "tried": 4,
+      "caught": 4,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "7ae0ef752f46884059803bdb0bd013158f37668c",
+      "status": "caught",
+      "tried": 1,
+      "caught": 1,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "c025533af04e8b6adcc288ef752bd71dfdb22760",
+      "status": "missed",
+      "tried": 4,
+      "caught": 3,
+      "missed": ["src/client/fetch-result-please.ts:31 logic"],
+      "unloaded": []
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "48d6c2e76fcd9e7905d146f5bb798790b8520391",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "honojs/hono",
+      "commit": "6a158d4844f42e14c3fce2e6aff4ea10f0de4cf7",
+      "status": "caught",
+      "tried": 2,
+      "caught": 2,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "commit": "7b7dab8ea124193839700bab0ced7014d38d9080",
+      "status": "missed",
+      "tried": 12,
+      "caught": 10,
+      "missed": ["source/utils/body.ts:228 logic", "source/utils/is.ts:29 boolean"],
+      "unloaded": []
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "commit": "242c32728a4be7eacfa08bca1ae0b209444f83d1",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "commit": "7f0137dc42bbebc8652649a8139065c0dd4dff0b",
+      "status": "caught",
+      "tried": 2,
+      "caught": 2,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "commit": "13c8da559c940c4abd9c741a56ea4603c25a0383",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "commit": "55599c89809c83bdae7f56b56ac8e2a5bd57b8d3",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "commit": "3ded2aad45a1ef06eef5a91e3d853dd056376bf6",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "commit": "692c43575422c7251baea01ef4179100e0215e1b",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "commit": "58233f13203747698c99cc94a8b1b20a6c9925bf",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "commit": "33462fcbf8f9001fc3d7a08576992098e571c5ff",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "commit": "4cc6698cf35873f288177f4073cbc0bdbbf83374",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "commit": "deb5a331d07b82dbc7eed308804626ea7f1d6383",
+      "status": "inconclusive",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": [],
+      "why": "The tests fail before anything is broken. If the copy needs a build or an install first, add --setup \"<command>\"."
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "commit": "6e275943bf7635e49f28d3b96e804ccd2c58f156",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "unjs/ufo",
+      "commit": "5cd9e676711af3f4e4b5398ddf6ca8d52c1c7e1f",
+      "status": "caught",
+      "tried": 1,
+      "caught": 1,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "unjs/ufo",
+      "commit": "eb29945470c8629309764f026a36e7f477a9a1ff",
+      "status": "caught",
+      "tried": 6,
+      "caught": 6,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "unjs/ufo",
+      "commit": "018167768365752f0bbe5b0867818cf9a1fbea50",
+      "status": "missed",
+      "tried": 5,
+      "caught": 0,
+      "missed": [
+        "src/punycode.ts:76 logic",
+        "src/punycode.ts:76 comparison",
+        "src/punycode.ts:89 math",
+        "src/punycode.ts:89 number",
+        "src/punycode.ts:91 comparison"
+      ],
+      "unloaded": [],
+      "passesOnOldCode": true
+    },
+    {
+      "repo": "unjs/ufo",
+      "commit": "3c4b43de1128f2c04c2131db9a7e9fe2c7daf0d5",
+      "status": "caught",
+      "tried": 4,
+      "caught": 4,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "unjs/ufo",
+      "commit": "7959de5b49f52e7eb2919a33a9bfe30911e05712",
+      "status": "nothing",
+      "tried": 0,
+      "caught": 0,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "unjs/ufo",
+      "commit": "4d024df0134e2484b1e22ba17a08fea31e90de92",
+      "status": "caught",
+      "tried": 2,
+      "caught": 2,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "unjs/ufo",
+      "commit": "62199a0cc84727b7b4666aaca8ff04cca2f68f3a",
+      "status": "caught",
+      "tried": 1,
+      "caught": 1,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "unjs/ufo",
+      "commit": "229e83e6b6c9c6edec4baa3a699bd6207ab031e1",
+      "status": "caught",
+      "tried": 3,
+      "caught": 3,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "unjs/ufo",
+      "commit": "666091db37a03dc871e25d3621aeff1b89648196",
+      "status": "caught",
+      "tried": 1,
+      "caught": 1,
+      "missed": [],
+      "unloaded": [],
+      "passesOnOldCode": true
+    },
+    {
+      "repo": "unjs/ufo",
+      "commit": "9713f2f1a5125223420182f8124c0a5c55f008ca",
+      "status": "caught",
+      "tried": 2,
+      "caught": 2,
+      "missed": [],
+      "unloaded": [],
+      "passesOnOldCode": true
+    },
+    {
+      "repo": "unjs/ufo",
+      "commit": "3910926c2666c8dafd193d6dd485cc7527d8ecbf",
+      "status": "caught",
+      "tried": 2,
+      "caught": 2,
+      "missed": [],
+      "unloaded": []
+    },
+    {
+      "repo": "unjs/ufo",
+      "commit": "6cd1fcd39d53f89e27b487f80f01c12fbee4ab88",
+      "status": "caught",
+      "tried": 2,
+      "caught": 2,
+      "missed": [],
+      "unloaded": []
+    }
+  ]
+}

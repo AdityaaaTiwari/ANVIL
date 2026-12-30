@@ -141,6 +141,27 @@ it("checks a folder of a repository, says so, and explains its findings", async 
   expect(text).not.toContain("repository\n");
 }, 60_000);
 
+it("names anvil mutate only for a change that passes and has tests", async () => {
+  await put("src/a.js", "let y = 1;\n");
+  git("add", "-A");
+  git("commit", "-qm", "base");
+  git("switch", "-qc", "x");
+  let text = "";
+  vi.spyOn(process.stdout, "write").mockImplementation((chunk) => ((text += String(chunk)), true));
+  const check = async () => {
+    text = "";
+    await runCheck("check", [root]);
+    return text.includes("Would your tests notice a bug in this change? Run");
+  };
+  expect(await check()).toBe(false);
+  await put("src/a.js", "let y = 2;\n");
+  expect(await check()).toBe(false);
+  await put("tests/a.test.js", TEST);
+  expect(await check()).toBe(true);
+  await put("src/a.js", "eval(y);\n");
+  expect(await check()).toBe(false);
+}, 60_000);
+
 it("refuses a path that is missing or a file", async () => {
   await expect(checkProject([path.join(root, "nope")])).rejects.toThrow("There is no folder at");
   await put("a.js", "");
