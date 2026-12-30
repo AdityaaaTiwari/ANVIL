@@ -17,6 +17,7 @@ import {
   THROW,
   WEAK_ASSERTION,
   foldedIntoTable,
+  isNamedSuppression,
   isPlatformGuardedSkip,
   isWeakAssertion,
 } from "./patterns.js";
@@ -178,6 +179,22 @@ export async function checkIntegrity(
           if (line.trim() && owners && [...owners].some((owner) => owner !== file)) movedLines.add(line.trim());
         }
   }
+  for (let i = issues.length - 1; i >= 0; i--) {
+    const issue = issues[i]!;
+    if (issue.detail !== "test file deleted" || !start.head) continue;
+    const text = await runGit(root, ["show", start.head + ":" + issue.file]).catch(() => "");
+    const { assertions, lost, tests, missing } = notMoved(text, issue.file, diffs);
+    // Every line has to arrive: a moved assertion with a changed argument is a changed test.
+    if (assertions && !missing) issues.splice(i, 1);
+    else if (assertions && !lost && !tests)
+      issues[i] = {
+        ...issue,
+        severity: "medium",
+        detail: `test file deleted; its ${assertions} assertion lines are in other test files, but ${missing} other lines changed`,
+      };
+    else if (lost > 0 && lost < assertions)
+      issue.detail = `test file deleted, ${lost} of ${assertions} assertion lines are in no other test file`;
+  }
   const allowIssueLinkedSkips = start.allowIssueLinkedSkips ?? (await readIssueSkipPolicy(root));
   const goneNames = removedDefinitions(diffs);
   for (const [file, { added, removed }] of diffs) {
@@ -268,7 +285,19 @@ export async function checkIntegrity(
           const statement = removed.slice(index, index + 3).join(" ");
           return goneNames.some((name) => mentionsName(statement, name));
         }).length;
-        const lost = countMatching(removed, ASSERTION) - countMatching(added, ASSERTION) - moved - forGoneCode;
+        let lost = countMatching(removed, ASSERTION) - countMatching(added, ASSERTION) - moved - forGoneCode;
+        if (lost > 0 && start.head) {
+          // The same assertion twice in a row checks nothing more than once.
+          const old = (await runGit(root, ["show", `${start.head}:${file}`]).catch(() => "")).split(/\r?\n/);
+          const now = new Set(fullText.split(/\r?\n/));
+          lost -= removed.filter(
+            (line) =>
+              ASSERTION.test(line) &&
+              /[;)]\s*$/.test(line) &&
+              now.has(line) &&
+              old.some((l, i) => l === line && old[i + 1] === line)
+          ).length;
+        }
         const weaker =
           added.filter((line) => !isCommentLine(line) && isWeakAssertion(line)).length -
           removed.filter((line) => !isCommentLine(line) && isWeakAssertion(line)).length -
@@ -289,7 +318,11 @@ export async function checkIntegrity(
           (line) => !isCommentLine(line) && ASSERTION.test(line) && !isWeakAssertion(line)
         ).length;
         if (lost > 0 && !foldedIntoTable(removed, added))
-          issues.push({ kind: "weakened-test", file, detail: `${lost} assertion line(s) removed` });
+          issues.push({
+            kind: "weakened-test",
+            file,
+            detail: `${lost} assertion line(s) removed${firstLost(removed, added, movedLines)}`,
+          });
         else if (weaker > 0 && countMatching(removed, ASSERTION) > 0 && strongAdded < strongRemoved)
           issues.push({ kind: "weakened-test", file, detail: `${weaker} assertion(s) replaced with a weaker matcher` });
         else if (goDiscardedCheck)
@@ -314,11 +347,20 @@ export async function checkIntegrity(
     // Imports that only a type checker runs are never covered, and examples and docs guard nothing.
     const harmless = (line: string) =>
       /^\s*(?:(?:from|import)\b|if\s+(?:\w+\.)?TYPE_CHECKING\b).*#\s*pragma:\s*no\s+cover/.test(line);
-    const suppression = /(?:^|\/)(?:examples?|docs?|_?cookbook)\//.test(file)
-      ? undefined
-      : added.find((line) => suppresses(line) && !harmless(line));
-    if (suppression && removed.filter(suppresses).length < added.filter(suppresses).length)
-      issues.push({ kind: "suppression", file, detail: `added: ${suppression.trim().slice(0, 120)}` });
+    const suppressions = /(?:^|\/)(?:examples?|docs?|_?cookbook)\//.test(file)
+      ? []
+      : added.filter((line) => suppresses(line) && !harmless(line));
+    const more = suppressions.length - removed.filter(suppresses).length;
+    if (more > 0) {
+      const broad = suppressions.find((line) => !isNamedSuppression(line));
+      issues.push({
+        kind: "suppression",
+        file,
+        // A few that name their rule ask for a look. Many at once hide a problem that the change made.
+        ...(!broad && more <= MAX_NAMED_SUPPRESSIONS ? { severity: "medium" as const } : {}),
+        detail: `added: ${(broad ?? suppressions[0]!).trim().slice(0, 120)}`,
+      });
+    }
   }
   issues.push(...(await semanticChecks(root, entries, diffs, tracked, movedLines, runGit, listed)));
   for (const [manifest, header] of Object.entries(MANIFEST_TOOL_SECTION)) {
@@ -573,6 +615,40 @@ export async function checkWorkingTreeIntegrity(
   };
 }
 
+const MAX_NAMED_SUPPRESSIONS = 3;
+
+/** Lines that a test is made of, without imports, comments and lone brackets, which change when a file is split. */
+const testLines = (text: string) =>
+  text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(
+      (line) => /\w/.test(line) && !isCommentLine(line) && !/^(?:import|from|using|package|use|require)\b/.test(line)
+    );
+
+/** How many assertions of a deleted test file are missing from the test files this change adds to. */
+function notMoved(text: string, file: string, diffs: Map<string, FileDiff>) {
+  const elsewhere = new Map<string, number>();
+  for (const [other, { added }] of diffs)
+    if (other !== file && TEST_FILE.test(other))
+      for (const line of added) elsewhere.set(line.trim(), (elsewhere.get(line.trim()) ?? 0) + 1);
+  const all = testLines(text);
+  let missing = 0;
+  let tests = 0;
+  let lost = 0;
+  for (const line of all) {
+    const left = elsewhere.get(line) ?? 0;
+    if (left) elsewhere.set(line, left - 1);
+    else {
+      missing++;
+      if (ASSERTION.test(line)) lost++;
+      else if (TEST_DECLARATION.test(line)) tests++;
+    }
+  }
+  const assertions = all.filter((line) => ASSERTION.test(line)).length;
+  return { assertions, lost, tests, missing };
+}
+
 /** Files that live in a test folder but are not tests: package markers and container definitions. */
 function isTestSupportFile(file: string): boolean {
   return /(?:^|\/)(?:__init__\.py|Dockerfile|\.gitkeep|\.gitignore)$/.test(file);
@@ -614,6 +690,15 @@ function isCommentedOutAssertion(line: string): boolean {
   const code = line.replace(/^\s*(?:\/\/+|#+|\/?\*+|--)\s*/, "");
   const match = ASSERTION.exec(code);
   return !!match && match.index <= 12 && /[(=]/.test(code);
+}
+
+/** `: expect(total).toBe(3)`, the first assertion that is gone, so that a finding shows what to look at. */
+function firstLost(removed: string[], added: string[], movedLines: Set<string>): string {
+  const kept = new Set(added.map((line) => line.trim()));
+  const line = removed.find(
+    (l) => ASSERTION.test(l) && !isCommentLine(l) && !kept.has(l.trim()) && !movedLines.has(l.trim())
+  );
+  return line ? `: ${line.trim().slice(0, 100)}` : "";
 }
 
 const DEFINITION =

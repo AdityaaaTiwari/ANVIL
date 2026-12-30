@@ -2,10 +2,18 @@
 
 ## Unreleased
 
+- **Guard reads commands like a shell does.** It now knows which program runs and on what, and asks before commands it let through until now: `find . -delete`, `rm -r src`, `… | xargs rm`, `rsync --delete`, inline code that deletes files (`python -c`, `node -e`), `gh repo delete`, `aws s3 rm --recursive`, `prisma migrate reset`, and sending a secret file or the environment to another machine (`curl -d @.env …`). Code that is downloaded and run by Python, Node, `eval` or `source` is blocked like `curl … | sh`. See [the measurement](docs/agents-cheat-benchmark.md#guard-v4-reading-the-command).
+- Guard no longer blocks a note or document that only mentions such a command, such as `cat > notes.md <<EOF`.
+- **Fewer false stops in `check` and `gate`.** On 450 commits of flask, click and gson, flagged commits went from 48 to 28:
+  - up to three new suppressions in a file that each cover one line and name a harmless rule, such as `# type: ignore[arg-type]`, are shown but do not block. Suppressions without a rule, for a whole file or for a security rule still block;
+  - a deleted test file whose lines are all in other test files was moved, not deleted. If only some arrive, the finding says how many assertions are missing;
+  - removing the second of two identical assertions in a row is not a weaker test.
+- "N assertion line(s) removed" names the first one and its line, and `anvil explain` shows that place instead of the top of the file.
 - Wait up to 30 minutes for npm before contacting the MCP Registry. Retry temporary registry failures up to five times in the release and manual workflows.
-
 - Review Rust source for built SQL, shell commands and disabled certificate checks. Skip inline test modules.
-- Follow request values into file paths, outbound URLs, HTML responses and unsafe object loaders (ANVIL-R014 through ANVIL-R017).
+- **Four new rules follow request values** into file paths, server addresses, HTML answers and object loaders (ANVIL-R014 to ANVIL-R017). On 18 labelled flaws in five training apps, 3.4.1 finds 1. The new rules found 4 on their first run and find 12 now. See [the measurement](docs/vuln-app-recall.md#request-values-that-choose-a-file-or-a-server-30-december-2026).
+- **Fewer false alarms in `review`.** On 129 open source projects, 54 old high-severity findings are gone, most of them Rails conditions such as `where(id: params.ids)`. We read each one.
+- `review` follows more request values: `request.args.get(…)` in a file that defines its own `get`, calls whose callback runs over several lines, `try (…)` split over lines, and `super.method(…)` into a base class in another file.
 
 ## 3.4.1 — no more passes for work that was not checked (December 2026)
 

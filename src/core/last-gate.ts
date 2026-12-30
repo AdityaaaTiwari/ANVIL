@@ -19,6 +19,8 @@ export interface LastGateFinding {
   title?: string;
   digest?: string;
   explanation?: string;
+  /** The line number counts in the old file, because the finding is about a line that is gone. */
+  removed?: boolean;
 }
 
 export interface LastGateRecord {
@@ -98,6 +100,7 @@ export async function saveLastGateRecord(
         const key = finding.ruleId === "ANVIL-INTEGRITY" ? original.message.split(":", 1)[0]! : finding.ruleId;
         finding.explanation =
           key === "weakened-config" && /\btest\b.*\|\|\s*true\b/.test(original.message) ? "ignored-test-failure" : key;
+        if (finding.ruleId === "ANVIL-INTEGRITY" && /\bremoved\b/.test(original.message)) finding.removed = true;
         // Details may include a literal source line, even without a second colon.
         if (finding.ruleId === "ANVIL-INTEGRITY") finding.message = key;
         const digest =
