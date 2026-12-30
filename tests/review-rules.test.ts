@@ -179,6 +179,10 @@ describe("language rules: safe forms and non-code are not flagged", () => {
     expect(await review(file, source)).toEqual([]);
   });
 
+  it("takes exec( in a regular expression for text, and a call for a call", async () => {
+    expect(await review("a.js", "const OPTION = /^--exec(?:-batch)?$/;\n")).toEqual([]);
+    expect(await review("a.js", "exec(command);\n")).toEqual(["1 ANVIL-R002 medium"]);
+  });
   it("a # anvil-disable-next-line comment with a reason suppresses a Python finding", async () => {
     const source =
       '# anvil-disable-next-line ANVIL-R008 -- fixed command, value is an enum\nos.system("svc " + mode)\n';

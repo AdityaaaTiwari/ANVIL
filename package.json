@@ -1,6 +1,6 @@
 {
   "name": "anvil-engineering-workbench",
-  "version": "3.4.1",
+  "version": "3.5.0",
   "mcpName": "io.github.AdityaaaTiwari/anvil",
   "author": "Aditya Tiwari <m.g.atiwari28@gmail.com> (https://github.com/AdityaaaTiwari)",
   "contributors": [
@@ -108,7 +108,7 @@
   },
   "overrides": {
     "@stryker-mutator/core": {
-      "minimatch": "^11.0.21"
+      "minimatch": "^11.0.25"
     },
     "typed-rest-client": {
       "qs": "^6.17.2"

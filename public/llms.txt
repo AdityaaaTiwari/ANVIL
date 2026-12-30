@@ -3,7 +3,7 @@
 
 Skipped tests, weakened assertions, and unsafe code hidden in helpers. It runs locally and is free.
 
-**New in 3.4: `anvil prove` runs the tests from before a change on the code after it**, so a test that was edited to accept a bug cannot hide it. ANVIL also compares every test with its own earlier version (does it still run, do its assertions still run, do they check as much). `anvil demo` shows it in a temporary repository. It also guards CI steps, coverage limits, login checks, row security and cloud protection. It checks proofs too (Lean, Coq, Dafny, Verus, Kani, Rattle). One command to start (`anvil check`). A help screen you can read. Every number on this page is reproducible.
+**New in 3.5: `anvil mutate` puts one small bug at a time into the changed lines and shows which bugs the tests miss.** `anvil prove` runs the tests from before a change on the code after it, so a test that was edited to accept a bug cannot hide it. ANVIL also compares every test with its own earlier version (does it still run, do its assertions still run, do they check as much). `anvil demo` shows it in a temporary repository. It also guards CI steps, coverage limits, login checks, row security and cloud protection. It checks proofs too (Lean, Coq, Dafny, Verus, Kani, Rattle). One command to start (`anvil check`). A help screen you can read. Every number on this page is reproducible.
 
 ## Quick Start
 ```bash

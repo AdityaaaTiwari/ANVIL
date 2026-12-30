@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "anvil-engineering-workbench@3.4.1",
+        "anvil-engineering-workbench@3.5.0",
         "mcp",
         "start"
       ]

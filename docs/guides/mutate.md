@@ -101,7 +101,7 @@ One run for each bug, plus two or three to prepare. ANVIL stops starting new run
   with:
     fetch-depth: 0
 - run: npm ci
-- uses: AdityaaaTiwari/ANVIL@v3.4.1
+- uses: AdityaaaTiwari/ANVIL@v3.5.0
   with:
     mutate: npm test
 ```

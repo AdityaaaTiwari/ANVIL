@@ -618,6 +618,165 @@ describe("request values that choose the destination", () => {
     expect(findings).toMatchObject([{ file: "Upload.java", line: 4, ruleId: "ANVIL-R014" }]);
   });
 });
+describe("request values of more frameworks", () => {
+  const js = (read: string) => `router.get("/u", async (ctx, req, c) => {\n  fs.readFileSync(${read});\n});\n`;
+  const go = (read: string) => `func h(c echo.Context, r *http.Request) error {\n\tos.Open(${read})\n\treturn nil\n}\n`;
+  const py = (read: string) => `def x(request):\n    open(${read})\n`;
+  const php = (read: string) =>
+    `<?php\nclass C {\n  public function show(Request $request) {\n    return file_get_contents(${read});\n  }\n}\n`;
+  it.each([
+    ["a.js", js("ctx.query.id"), "Koa"],
+    ["a.js", js("ctx.request.body.id"), "Koa"],
+    ["a.js", js("ctx.headers.id"), "Koa"],
+    ["a.js", js("req.cookies.id"), "Express"],
+    ["a.js", js("c.req.param('id')"), "Hono"],
+    ["a.js", 'app.get("/u", async (request, reply) => {\n  fs.readFileSync(request.params.id);\n});\n', "Fastify"],
+    ["a.go", go('c.QueryParam("id")'), "echo"],
+    ["a.go", go('c.Param("id")'), "echo"],
+    ["a.go", go('c.GetHeader("id")'), "gin"],
+    ["a.go", go('c.DefaultQuery("id", "1")'), "gin"],
+    ["a.go", go('r.Header.Get("id")'), "net/http"],
+    ["a.go", go('r.PathValue("id")'), "net/http"],
+    ["a.py", py('request.headers.get("User-Agent")'), "Flask"],
+    ["a.py", py('request.COOKIES["id"]'), "Django"],
+    ["a.py", py('request.META["HTTP_X"]'), "Django"],
+    ["a.php", php("$request->input('name')"), "Laravel"],
+    ["a.php", php("request('name')"), "Laravel"],
+    ["a.php", php("request()->query('name')"), "Laravel"],
+    ["a.php", php("Request::input('name')"), "Laravel"],
+  ])("%s: %#", async (file, text) => {
+    const findings = await review({ [file]: text });
+    expect(findings.map((finding) => finding.ruleId)).toEqual(["ANVIL-R014"]);
+  });
+  it.each([
+    [
+      "a.js",
+      'router.get("/u", async (ctx) => {\n  await db.query("SELECT a FROM t WHERE b = ?", [ctx.query.id]);\n});\n',
+    ],
+    [
+      "a.go",
+      'func h(c echo.Context) error {\n\tdb.Query("SELECT a FROM t WHERE b = $1", c.QueryParam("id"))\n\treturn nil\n}\n',
+    ],
+    [
+      "a.py",
+      'def x(request):\n    cursor.execute("SELECT a FROM t WHERE b = %s", (request.headers.get("User-Agent"),))\n',
+    ],
+    [
+      "a.php",
+      "<?php\nclass C {\n  public function show(Request $request) {\n    return DB::select('SELECT a FROM t WHERE b = ?', [$request->input('name')]);\n  }\n}\n",
+    ],
+  ])("leaves a bound parameter alone in %s", async (file, text) => {
+    expect(await review({ [file]: text })).toEqual([]);
+  });
+  const run = (clean: string) => ({
+    js: `app.get("/u", (req, res) => {\n  const n = ${clean};\n  fs.readFileSync(n);\n});\n`,
+    py: `def x(request):\n    n = ${clean}\n    return open(n)\n`,
+    go: `func h(w http.ResponseWriter, r *http.Request) {\n\tn := ${clean}\n\tos.Open(n)\n}\n`,
+    java: `class C {\n  @GetMapping("/x")\n  void x(@RequestParam String v) {\n    var n = ${clean};\n    new FileReader(n);\n  }\n}\n`,
+    php: `<?php\n$n = ${clean};\nreadfile($n);\n`,
+  });
+  it.each([
+    ["js", "Number.parseInt", "req.query.n"],
+    ["js", "Number.parseFloat", "req.query.n"],
+    ["js", "parseFloat", "req.query.n"],
+    ["py", "float", 'request.GET["n"]'],
+    ["go", "strconv.ParseInt", 'r.FormValue("n")'],
+    ["go", "strconv.ParseFloat", 'r.FormValue("n")'],
+    ["java", "Long.parseLong", "v"],
+    ["java", "Double.parseDouble", "v"],
+    ["php", "intval", "$_GET['n']"],
+  ] as const)("%s: %s makes a number", async (ext, name, read) => {
+    expect(await review({ ["a." + ext]: run(`${name}(${read})`)[ext] })).toEqual([]);
+    expect(await review({ ["a." + ext]: run(read)[ext] })).toMatchObject([{ ruleId: "ANVIL-R014" }]);
+  });
+  it.each(["int.Parse", "long.Parse"])("C#: %s makes a number", async (name) => {
+    const action = (value: string) =>
+      `class C {\n  public IActionResult X([FromQuery] string v) {\n    var n = ${value};\n    return Ok(File.ReadAllText(n));\n  }\n}\n`;
+    expect(await review({ "a.cs": action(name + "(v)") })).toEqual([]);
+    expect(await review({ "a.cs": action("v") })).toMatchObject([{ ruleId: "ANVIL-R014" }]);
+  });
+});
+describe("which part of an address the request chooses", () => {
+  const get = (...lines: string[]) => ({
+    "a.js": `const root = "https://a.example";\nconst api = "https://a.example/v1/";\nmodule.exports = async (ctx) => {\n  const id = ctx.query.id;\n${lines.map((l) => "  " + l).join("\n")}\n};\n`,
+  });
+  it.each([
+    ["fetch(`${api}${id}`);"],
+    ["fetch(api + id);"],
+    ["fetch(`${root}/x/${id}`);"],
+    ["const url = id ? `${root}/x/${id}` : root;", "fetch(url);"],
+    ["const rest = id === 'a' ? '' : `/${id}`;", "fetch(`${root}${rest}`);"],
+    ["let url = `${api}${id}`;", "url = url + id;", "fetch(url);"],
+    ["const url = known[id] ? api : root;", "fetch(url);"],
+    ["const url = `${root}${id ? `/x/${id}` : ''}`;", "fetch(url);"],
+    ["const url = id ? (id.x ? `${root}/a/${id}` : `${root}/b/${id}`) : root;", "fetch(url);"],
+    [
+      "const url = `https://${id}.a.example/`;",
+      "if (!isValidHost(id)) {",
+      "  throw new Error('bad');",
+      "}",
+      "fetch(url);",
+    ],
+    ["if (!id.endsWith('.eth') && !isValidHost(id)) throw new Error('bad');", "fetch(`https://${id}.a.example/`);"],
+    ["await users.fetch(id);"],
+    ["if (!['a', 'b'].includes(id)) throw new Error('bad');", "fetch(`https://${id}.a.example/`);"],
+    ["if (!allowed.has(new URL(`https://${id}`).hostname)) throw new Error('bad');", "fetch(`https://${id}/x`);"],
+    [
+      "const b = ctx.query.b;",
+      "if (!isValidHost(id) || !isValidHost(b)) throw new Error('bad');",
+      "fetch(`https://${b}.a.example/`);",
+    ],
+    ["const shop = known[id];", "fetch(`https://${shop}.a.example/${id}`);"],
+    ["if (!known[id]) throw new Error('unknown');", "fetch(`https://${id}.a.example/`);"],
+    ["if (!Object.keys(known).includes(id)) throw new Error('unknown');", "fetch(`https://${id}.a.example/`);"],
+  ])("only the path: %s", async (...lines) => {
+    expect(await review(get(...lines))).toEqual([]);
+  });
+  it.each([
+    ["fetch(id);"],
+    ["fetch(`https://${id}/x`);"],
+    ["fetch(`https://${id}.a.example/`);"],
+    ["fetch(`https://${id}.a.example/x/${root}`);"],
+    ["fetch(`${root}${id}`);"],
+    ["fetch(root + id);"],
+    ["const url = id ? id : root;", "fetch(url);"],
+    ["const scheme = 'https';", "fetch(`${scheme}://${id}/x`);"],
+    ["fetch(new URL(id).href);"],
+    [
+      "const { a, b } = ctx.query;",
+      "if (!isValidHost(a)) throw new Error('bad');",
+      "fetch(`https://${b}.a.example/`);",
+    ],
+  ])("the server: %s", async (...lines) => {
+    expect(await review(get(...lines))).toMatchObject([{ ruleId: "ANVIL-R015" }]);
+  });
+});
+describe("JavaScript objects and destructuring", () => {
+  const handler = (...lines: string[]) => ({
+    "a.js": `module.exports = async (req, res) => {\n${lines.map((l) => "  " + l).join("\n")}\n};\n`,
+  });
+  it.each([
+    ["const { id } = req.params;", "await db.query(sql + id);"],
+    ["const { name: id, page = 1 } = req.query;", "await db.query(sql + id);"],
+    ["const { id }: Params = req.params;", "await db.query(sql + id);"],
+    ["const query = req.query;", "await db.query(sql + query.id);"],
+    ["await db.query({ text: sql + req.query.id });"],
+  ])("finds %s", async (...lines) => {
+    expect(await review(handler(...lines))).toMatchObject([{ ruleId: "ANVIL-R007" }]);
+  });
+  it.each([
+    ["const { id } = req.params;", "await db.query(sql, [id]);"],
+    ["await validate.query(req.query, schema);"],
+    ["const { id } = req.params;", 'await store.query("users").findOne({ where: { id } });'],
+    ["const { id } = req.params;", "await db.query(id).update({ a: 1 });"],
+    ["await contentAPI.sanitize.query(req.body, schema);"],
+    ["await notion.databases.query({ database_id: req.params.id });"],
+    ["await ofetch.raw(req.params.id && base);"],
+    ["const { id } = await load(req.params.id);", "await db.query(sql + id);"],
+  ])("leaves %s alone", async (...lines) => {
+    expect((await review(handler(...lines))).filter((finding) => finding.ruleId === "ANVIL-R007")).toEqual([]);
+  });
+});
 describe("facts that hold across helpers", () => {
   it("knows an escape helper of the project, for HTML only", async () => {
     const app = (use: string) =>

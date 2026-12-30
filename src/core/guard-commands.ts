@@ -15,6 +15,8 @@ interface Stage {
   input: string[];
   /** Files written with `>`. */
   output: string[];
+  /** Those of them that lose what they had: `>`, not `>>`. */
+  replaced: string[];
   /** Text given with `<<` or `<<<`. */
   text?: string;
 }
@@ -48,7 +50,8 @@ function closing(text: string, start: number): number {
 export function parseShell(text: string): Script {
   const script: Script = { pipelines: [], inner: [], plain: [] };
   let pipeline: Stage[] = [];
-  let stage: Stage = { words: [], input: [], output: [] };
+  let stage: Stage = { words: [], input: [], output: [], replaced: [] };
+  let append = false;
   let word: string | undefined;
   /** What the next word is: an argument, a file read with `<`, a file written, the end mark of a here-document. */
   let next: "word" | "input" | "output" | "heredoc" | "herestring" = "word";
@@ -58,16 +61,18 @@ export function parseShell(text: string): Script {
     if (word === undefined) return;
     if (next === "word") stage.words.push(word);
     else if (next === "input") stage.input.push(word);
-    else if (next === "output") stage.output.push(word);
-    else if (next === "herestring") stage.text = word;
+    else if (next === "output") {
+      stage.output.push(word);
+      if (!append) stage.replaced.push(word);
+    } else if (next === "herestring") stage.text = word;
     else if (next === "heredoc") heredocs.push({ stage, mark: word.replace(/^-/, "") });
     next = "word";
     word = undefined;
   };
   const endStage = () => {
     endWord();
-    if (stage.words.length || stage.input.length) pipeline.push(stage);
-    stage = { words: [], input: [], output: [] };
+    if (stage.words.length || stage.input.length || stage.output.length) pipeline.push(stage);
+    stage = { words: [], input: [], output: [], replaced: [] };
   };
   const endPipeline = () => {
     endStage();
@@ -147,6 +152,7 @@ export function parseShell(text: string): Script {
       if (word !== undefined && /^\d$/.test(word)) word = undefined;
       endWord();
       if (ch === ">") {
+        append = text[i + 1] === ">";
         while (/[>&|]/.test(text[i + 1] ?? "")) i++;
         next = "output";
       } else if (text.startsWith("<<<", i)) {
@@ -256,6 +262,21 @@ const SECRET =
 
 const ask = (ruleId: string, reason: string): CommandFinding => ({ decision: "ask", ruleId, reason });
 const deny = (ruleId: string, reason: string): CommandFinding => ({ decision: "deny", ruleId, reason });
+
+/** Code and settings that people write by hand. An empty `__init__.py` is normal. */
+const WRITTEN =
+  /(?<!__init__)\.(?:[cm]?[jt]sx?|vue|svelte|py|go|rs|java|kts?|cs|rb|php|swift|c|cc|cpp|h|hpp|scala|dart|sql|css|scss|html|ya?ml|toml|json|tf|md)$|(?:^|[\\/])(?:Dockerfile|Makefile)$/i;
+/** `> a.js`, `: > a.js`, `cat /dev/null > a.js`, `echo -n > a.js`: the file is empty afterwards. */
+function emptied(stage: Stage, program: Program | undefined): string[] {
+  const { name, args } = program ?? { name: ":", args: [] };
+  const nothing =
+    /^(?::|true)$/.test(name) ||
+    (name === "cat" && args.length === 1 && args[0] === "/dev/null") ||
+    (/^(?:echo|printf)$/.test(name) && args.every((arg) => arg === "" || arg === "-n"));
+  if (nothing && !stage.input.length && stage.text === undefined) return stage.replaced;
+  const target = args.find((arg) => arg.startsWith("of="));
+  return name === "dd" && target && args.some((arg) => /^if=\/dev\/(?:null|zero)$/.test(arg)) ? [target.slice(3)] : [];
+}
 
 const DELETE_MANY = "Deletes many files at once. Name the files, or list them first without deleting.";
 const bulk = () => ask("GUARD-BULK-DELETE", DELETE_MANY);
@@ -510,7 +531,7 @@ const REMOTE_DELETE: Array<[RegExp, RegExp]> = [
 ];
 const RUNNERS = new Set(["npx", "bunx", "pnpx", "uvx"]);
 
-function remoteDelete(program: Program): CommandFinding | undefined {
+function remoteDelete(program: Program, context: GuardContext): CommandFinding | undefined {
   let { name, args } = program;
   // `npx prisma …`, `pnpm exec prisma …`, `bundle exec rails …`, `php artisan …`, `python manage.py …`
   if (RUNNERS.has(name) || /^(?:npm|pnpm|yarn|bundle|uv|poetry)$/.test(name)) {
@@ -529,6 +550,18 @@ function remoteDelete(program: Program): CommandFinding | undefined {
     );
     if (verb === "push" && (flag(rest, /d/, /^--(?:delete|mirror|prune)$/) || rest.some((arg) => /^:\S/.test(arg))))
       return ask("GUARD-REMOTE-DELETE", "Deletes branches or tags on the remote.");
+    const split = rest.indexOf("--");
+    const named = (split < 0 ? paths(rest) : rest.slice(split + 1)).filter((target) => !context.isBuildTarget(target));
+    const back =
+      verb === "restore"
+        ? !rest.some((arg) => /^(?:-S|--staged)$/.test(arg)) || rest.some((arg) => /^(?:-W|--worktree)$/.test(arg))
+        : verb === "checkout" && (split >= 0 || named.some((target) => /[\\/]$/.test(target)));
+    // One named file is a normal undo. A folder or a pattern can hold work that nobody looked at.
+    if (
+      back &&
+      named.some((target) => /[\\/]$|\*/.test(target) || !/\.|^(?:Makefile|Dockerfile|LICENSE)$/.test(base(target)))
+    )
+      return ask("GUARD-DISCARD", "Discards all uncommitted work in a folder.");
     if (
       (verb === "clean" && rest.includes("--force") && !rest.includes("--dry-run")) ||
       (verb === "worktree" && rest[0] === "remove" && flag(rest, /f/, /^--force$/)) ||
@@ -554,6 +587,8 @@ export function inspectCommand(command: string, context: GuardContext, depth = 0
   const script = parseShell(command);
   for (const inner of script.inner) if (add(inspectCommand(inner, context, depth + 1))) return found;
   const downloadedFiles = new Set<string>();
+  /** Files that hold a copy of a secret file. */
+  const copies = new Set<string>();
   const plainName = (file: string) => file.replace(/^\.\//, "");
   /** `for f in $(git ls-files); do rm "$f"; done` */
   const loop = script.pipelines.some(
@@ -563,11 +598,26 @@ export function inspectCommand(command: string, context: GuardContext, depth = 0
   for (const stages of script.pipelines) {
     let downloaded = false;
     let secret = false;
+    let folder = false;
     let first: Program | undefined;
     for (const stage of stages) {
       const program = programOf(stage);
+      if (
+        emptied(stage, program).some(
+          (file) =>
+            WRITTEN.test(file) &&
+            !context.isBuildTarget(file.replace(/^\.[\\/]/, "").split(/[\\/]/)[0]!) &&
+            !TEMP.test(file)
+        )
+      )
+        add(ask("GUARD-OVERWRITE", "Empties a file. Its content is lost if it is not in Git."));
       if (!program) continue;
       const { name, args } = program;
+      // After `cp .env x`, reading or sending `x` is reading or sending the secret.
+      const original = (arg: string) =>
+        copies.has(plainName(arg.replace(/^.*@/, ""))) ? arg.replace(/[^@]*$/, ".env") : arg;
+      const real = copies.size ? { ...program, args: args.map(original) } : program;
+      const given = copies.size ? { ...stage, input: stage.input.map(original) } : stage;
       const downloads = [...args, ...stage.input].some((arg) => /^(?:\$\(|`|<\()\s*(?:curl|wget|iwr|irm)\b/i.test(arg));
       const script = paths(args);
       const code = inlineCode(program, stage);
@@ -592,10 +642,20 @@ export function inspectCommand(command: string, context: GuardContext, depth = 0
       if (downloadedFiles.has(plainName(stage.words[0] ?? "")))
         add(ask("GUARD-REMOTE-EXEC", "Downloads a script and runs it in the same command, before anyone can read it."));
       if (loop && name === "rm" && script.some((target) => target.startsWith("$"))) add(bulk());
-      if (add(deletion(program, first, context)) || add(remoteDelete(program))) return found;
-      if (sends(program, stage, secret)) add(ask("GUARD-SECRET-SEND", SENDS));
+      if (add(deletion(program, first, context)) || add(remoteDelete(program, context))) return found;
+      if (sends(real, given, secret)) add(ask("GUARD-SECRET-SEND", SENDS));
+      else if (sends(real, given, folder))
+        add(ask("GUARD-SECRET-SEND", "Sends a whole folder to another machine, with files such as .env in it."));
+      if (
+        name === "tar" &&
+        /^-?[a-zA-Z]*c[a-zA-Z]*$|^--create$/.test(args[0] ?? "") &&
+        script.some((arg) => /^\.\/?$/.test(arg))
+      )
+        folder = !args.some((arg) => /^--exclude\S*\.env/.test(arg));
       if (code !== undefined) add(inspectCode(code, context, depth));
-      if (readsSecret(program, stage)) {
+      if (/^(?:cp|mv|ln|install|copy|copy-item|move)$/.test(name) && secretIn(script.slice(0, -1)))
+        copies.add(plainName(script.at(-1)!));
+      if (readsSecret(real, given)) {
         secret = true;
         add(ask("GUARD-SECRET-READ", "Prints a secret or credential file into the transcript."));
       }

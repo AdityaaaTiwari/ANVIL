@@ -216,8 +216,9 @@ const rules: ReviewRuleDef[] = [
     severity: "medium",
     title: "Shell execution API usage",
     // `.exec(` alone is usually RegExp.prototype.exec, so only count it on child_process-like receivers.
+    // `exec(?:` is a group inside a regular expression, not a call.
     pattern:
-      /(?:^|[^\w$])(?:execSync|execFile|execFileSync|spawn|spawnSync)\s*\(|(?:^|[^.\w$])exec\s*\(|\b(?:cp|child_process|childProcess|childprocess|shell|shelljs)\.exec\s*\(/,
+      /(?:^|[^\w$])(?:execSync|execFile|execFileSync|spawn|spawnSync)\s*\(|(?:^|[^.\w$])exec\s*\((?!\?[:=!<])|\b(?:cp|child_process|childProcess|childprocess|shell|shelljs)\.exec\s*\(/,
     recommendation:
       "Review argument handling, executable allow-lists, and whether shell mode is enabled. Prefer argument arrays and avoid shell interpolation.",
     baseConfidence: "medium",

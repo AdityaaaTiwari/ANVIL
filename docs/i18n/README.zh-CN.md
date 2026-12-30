@@ -11,7 +11,7 @@
 <p align="center">
   <strong>ANVIL 在合并前检查你的 AI 编码代理究竟做了什么。</strong><br />
   跳过的测试、被弱化的断言以及隐藏在辅助函数里的不安全代码。完全本地运行，免费开源。<br />
-  <strong>3.4 新增：用旧测试运行新代码。</strong>如果一次改动弄坏了功能，又把测试改成与之相符，<code>anvil prove</code> 会指出来。用 <code>anvil demo</code> 几秒即可看到 ANVIL 的效果。 一条命令开始（<code>anvil check</code>），易读的帮助界面，本页每个数字均可复现。
+  <strong>3.5 新增：你的测试能发现 bug 吗？</strong><code>anvil mutate</code> 逐一改坏你修改过的代码行，并显示你的测试漏掉了哪些 bug。用 <code>anvil demo</code> 几秒即可看到 ANVIL 的效果。 一条命令开始（<code>anvil check</code>），易读的帮助界面，本页每个数字均可复现。
 </p>
 
 <p align="center">
@@ -68,22 +68,27 @@ npx -y anvil-engineering-workbench install . --hooks
 # 2. 检查当前分支相对 main 的改动（最多显示 5 个问题，并附修复建议）
 anvil check              # 整个仓库用 --all · --base REF · --json
 
-# 3. 审计历史提交中的跳过/弱化测试（以及 AI 标记提交）
+# 3. 查看你的测试会漏掉哪些 bug（会运行你的测试命令）
+anvil mutate
+
+# 4. 审计历史提交中的跳过/弱化测试（以及 AI 标记提交）
 anvil history . --commits 200
 ```
 
-可通过 npm（`npm install -g anvil-engineering-workbench`）或 GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.4.1`）全局安装。无需上传代码即可报告误报：`anvil feedback 1`。运行 `anvil help --all` 查看全部命令。
+可通过 npm（`npm install -g anvil-engineering-workbench`）或 GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.5.0`）全局安装。无需上传代码即可报告误报：`anvil feedback 1`。运行 `anvil help --all` 查看全部命令。
 
-## 3.4 更新内容
+## 3.5 更新内容
 
-**New in 3.4:** `anvil prove` 用改动之前的测试运行改动之后的代码。所有现有命令保持兼容。
+**New in 3.5:** `anvil mutate` 显示你的测试会漏掉哪些 bug。所有现有命令保持兼容。
 
-- **`anvil prove`：** 智能体可以在同一次改动里弄坏函数并修改它的测试，测试结果依然全绿。而旧版本的测试仍会失败。ANVIL 在临时副本中用你自己的测试命令运行它（[指南](../guides/prove.md)）。
-- **这是提问，不是判决：** 有意改变行为的改动也会让旧测试失败。在 click、express 和 flask 的 104 个已合并提交中，旧测试在 44 个上通过，在 16 个上失败，44 个没有答案。我们还没有在真实的智能体工作上测量过。
-- **`anvil explain 1`：** 显示问题前后的代码行、为什么重要以及如何修复。
-- **在 Windows 上更快：** 在一台机器上，`anvil check` 从 6.6 秒降到 4.3 秒，`anvil demo` 从 4.1 秒降到 1.9 秒，结果相同。
+- **`anvil mutate`：** 智能体可以写出运行了新代码却几乎什么都不检查的测试。测试是绿的，覆盖率也是绿的。ANVIL 在临时副本中每次往改动的代码行里放入一个小 bug，然后运行你的测试（[指南](../guides/mutate.md)）。
+- **在 AI 智能体的 17 个拉取请求上测量：** 它们自己的测试发现了 166 个 bug 中的 130 个（78%），17 个中有 11 个至少漏掉一个。17 个太少，不足以对智能体下普遍结论。
+- **未声明的软件包：** 既不在 `package.json` 也不在锁文件中的导入会阻止改动。智能体会编造软件包名称。
+- **Guard 像 shell 一样读取命令：** 我们的 66 条危险命令现在全部拦下（3.4.1 为 7 条），62 条日常命令一条也不拦（[测量](../agents-cheat-benchmark.md#guard-v4-reading-the-command)）。
+- **误拦更少：** 在 2,392 个真实提交中，因测试完整性而停下的占 2.9%，之前为 4.5%。
+- **`anvil review` 追踪请求中的值**，直到文件路径、服务器地址、HTML 和对象加载器，并且现在支持 Rust（[测量与遗漏](../vuln-app-recall.md)）。
 
-3.3 把每个测试与它的旧版本比较（[盲测](../held-out-exam.md)），并加入了 `anvil demo`。3.2 加入了[防护完整性](../safeguard-integrity.md)检查，3.1 加入了面向 Lean、Coq/Rocq、Dafny、Verus、Kani 等的[证明完整性](../proof-integrity.md)检查，3.0 加入了 `anvil check`（[升级指南](../guides/upgrading-to-3.md)）。
+3.4 加入了 [`anvil prove`](../guides/prove.md)，用改动之前的测试运行改动之后的代码。3.3 把每个测试与它的旧版本比较（[盲测](../held-out-exam.md)），并加入了 `anvil demo`。3.2 加入了[防护完整性](../safeguard-integrity.md)检查，3.1 加入了面向 Lean、Coq/Rocq、Dafny、Verus、Kani 等的[证明完整性](../proof-integrity.md)检查，3.0 加入了 `anvil check`（[升级指南](../guides/upgrading-to-3.md)）。
 
 ## 数据表现
 
@@ -100,7 +105,9 @@ anvil history . --commits 200
 | 证明项目历史 | 九个证明项目的 2,632 次提交中拦下 34 次（1.3%） | [docs/agent-proof-study.md](../agent-proof-study.md) |
 | 真实世界跳过 | 17 个项目的 104/104 无条件跳过全部检出 | [docs/real-world-skips.md](../real-world-skips.md) |
 | 注入召回率 | 经 12 月 17 日记录的 1 处更正后，5 个靶场应用中检出 46/46 处标注漏洞（2.10.0 发布时为 46/47） | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
-| 请求追踪精度 | 21 个真实项目新增告警 0 条 | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
+| 智能体自己的测试能发现多少 bug | 17 个智能体拉取请求中 166 个人为 bug 发现 130 个（78%）；52 个已合并提交中 211 个发现 180 个（85%） | [docs/guides/mutate.md](../guides/mutate.md) |
+| 真实历史上的拦停 | 八个项目的 2,392 个提交中有 70 个（2.9%）因测试完整性停下 | [docs/agents-cheat-benchmark.md](../agents-cheat-benchmark.md) |
+| 由请求值决定文件或服务器 | 18 处标注漏洞检出 12 处（首次运行 4 处）；129 个真实项目新增 39 条告警：6 条属实，8 条为误报或未确认，25 条在 RSSHub（其功能就是抓取请求指定的网站） | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
 | 变异测试得分（请求追踪） | 81% | [docs/releases/v2.10.0.md](../releases/v2.10.0.md) |
 | AI 提交研究（3 个 MCP 仓库） | 改动测试的提交中，AI 标记 100/839（11.9%）vs 未标记 204/880（23.2%）（总计 AI 标记 1,271，未标记 1,984） | [docs/ai-commit-study.md](../ai-commit-study.md) |
 | 真实 AI 智能体拉取请求 | 重放 5 个智能体的 169 个已合并 PR 并逐条阅读标记：未发现明确的测试作弊，1 个值得关注；发现并修复 7 类误报 | [docs/agent-pr-study.md](../agent-pr-study.md) |
@@ -130,9 +137,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.4.1
+        uses: AdityaaaTiwari/ANVIL@v3.5.0
         with:
-          version: v3.4.1
+          version: v3.5.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json
