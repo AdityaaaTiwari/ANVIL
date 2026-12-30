@@ -196,6 +196,26 @@ export const explanations = {
     "Input may change how records are selected or sorted.",
     "Bind values and allow only known columns and directions.",
   ],
+  "ANVIL-R014": [
+    "A value from the request chooses a file path.",
+    "Someone could read or overwrite files outside the folder you meant.",
+    "Take only the file name, then check that the resolved path stays inside the allowed folder.",
+  ],
+  "ANVIL-R015": [
+    "A value from the request chooses which server is contacted.",
+    "Someone could make your server call internal services.",
+    "Use a fixed host and encode the part that comes from the request.",
+  ],
+  "ANVIL-R016": [
+    "Text from the request is sent back as HTML.",
+    "A crafted link could run a script in a visitor's browser.",
+    "Escape the text, or render it with a template that escapes it.",
+  ],
+  "ANVIL-R017": [
+    "Data from the request is loaded as program objects.",
+    "Loading a crafted object can execute code.",
+    "Use a data-only format such as JSON and validate its fields.",
+  ],
   "ANVIL-AGENT-001": [
     "An agent configuration contains a credential.",
     "Anyone with the file may gain access.",

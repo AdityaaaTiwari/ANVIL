@@ -39,15 +39,17 @@ const frameworks: Framework[] = [
   { extensions: jvm, expression: /\b(?:request|req|q)\.(?:getParameter|getHeader|getInputStream)\s*\(/ },
   { extensions: [".js"], expression: /\b(?:req|request)\.(?:query|body|params|headers)\b/ },
   { extensions: [".py"], expression: /\brequest\.(?:args|form|values|json|get_json|data|get_data|body)\b/ },
-  { extensions: [".py"], expression: /\brequest\.(?:GET|POST)\b/ },
+  { extensions: [".py"], expression: /\brequest\.(?:GET|POST|files|FILES|cookies|COOKIES)\b/ },
   { extensions: [".py"], route: /@(?:app|router)\.(?:get|post|patch|delete|put|options|head|api_route)\s*\(/ },
   { extensions: [".go"], expression: /\br\.(?:URL\.Query\(\)\.Get|FormValue|PostFormValue)\s*\(/ },
   { extensions: [".go"], expression: /\bc\.(?:Query|Param|PostForm)\s*\(/ },
   { extensions: [".php"], expression: /\$_(?:GET|POST|REQUEST|COOKIE)\b/ },
-  { extensions: [".rb"], expression: /(?<![.:\w])params\b/ },
+  { extensions: [".rb"], expression: /(?<![.:\w@])params\b/ },
 ];
 const cleaner =
   /^(?:parseInt|Number|int|Integer\.parseInt|strconv\.Atoi|UUID\.fromString|shlex\.quote|escapeshellarg)$/;
+/** A project's own helper that makes text safe to show as HTML. It does not make it safe for SQL or a shell. */
+const ESCAPES = /^(?:(?:html_?)?escape(?:_?html)?|htmlspecialchars|htmlentities|sanitize(?:_?html))$/i;
 const family = (ext: string) => (/^\.[cm]?[jt]sx?$/.test(ext) ? ".js" : ext);
 interface Origin {
   file: string;
@@ -57,6 +59,10 @@ interface Origin {
 interface Flow {
   fixedHost?: boolean;
   confined?: boolean;
+  /** A test of the value came first, and the code stopped when it failed. */
+  checked?: boolean;
+  /** Passed through an HTML escape helper. */
+  escaped?: boolean;
   from: Origin | number;
   via: string[];
   /** The component carrying this origin, absent on ordinary scalar values. */
@@ -129,6 +135,8 @@ function header(text: string, ext: string) {
   const ruby = ext === ".rb" && /^\s*def\s+(\w+)\s*$/.exec(text);
   if (ruby) return { name: ruby[1]!, args: [], inline: "" };
   const plain = text.trim().replace(/^(?:@\w+(?:\([^)]*\))?\s+)+/, "");
+  // `new Reader(new Stream(x))) {` continues a `try (` above. It does not declare anything.
+  if (/^(?:new|return|await|yield)\s/.test(plain)) return;
   const arrow = /^(?:export\s+)?(?:const|let|var)\s+(\w+)\s*=\s*(?:async\s*)?\(/.exec(plain);
   const signature =
     arrow ??
@@ -297,11 +305,14 @@ function visible(text: string, ext: string) {
         (ext === ".cs" && prefix === "$") ||
         (s.startsWith('"') && [".kt", ".kts", ".rb", ".php"].includes(ext));
       if (!interpolate) return " ".repeat(s.length);
-      const values = Array.from(
-        s.matchAll(/(?<!\\)(?:[$#]?\{([^{}]*)\}|\$(\w+))/g),
-        (m) => m[1] ?? (ext === ".php" ? "$" : "") + m[2]
-      );
-      return values.length ? " " + values.join(" ") + " " : " ".repeat(s.length);
+      // Every value stays at its own place, so an offset means the same in both texts.
+      let shown = "";
+      for (const m of s.matchAll(/(?<!\\)(?:[$#]?\{([^{}]*)\}|\$(\w+))/g)) {
+        const text = m[1] ?? (ext === ".php" ? "$" : "") + m[2];
+        const at = m.index + m[0].indexOf(m[1] ?? m[2]!, 1) - (m[1] === undefined && ext === ".php" ? 1 : 0);
+        shown += " ".repeat(at - shown.length) + text;
+      }
+      return shown.padEnd(s.length);
     }
   );
 }
@@ -365,7 +376,9 @@ function dedup(flows: Flow[]) {
       flow.component,
       flow.read,
       flow.fixedHost,
+      flow.escaped,
       flow.confined,
+      flow.checked,
     ].join(":");
     const old = found.get(k);
     if (!old || old.via.length > flow.via.length) found.set(k, flow);
@@ -438,6 +451,11 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
       if (local.length) return local.length === 1 ? local[0] : undefined;
     }
     if (group.length === 1) return group[0];
+    if (receiver === "super") {
+      const parent = /\bclass\s+\w+(?:<[^{]*>)?\s+(?:extends|:)\s+([A-Z]\w*)/.exec(fn.input.source)?.[1];
+      const base = parent ? group.filter((o) => new RegExp("\\bclass\\s+" + parent + "\\b").test(o.input.source)) : [];
+      return base.length === 1 ? base[0] : undefined;
+    }
     // A typed receiver (`private final OrderService service;`) picks the one class it names.
     if (!receiver || !/^[a-z_]\w*$/.test(receiver)) return;
     const declared = new RegExp("\\b([A-Z]\\w*)(?:<[^<>;]*>)?\\s+" + receiver + "\\s*[;=,)]").exec(
@@ -474,28 +492,60 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
     const sinks = requestSinks[family(ext)];
     let plain = false;
     let guard = "";
+    /** Expressions such as `req.params.name` that were tested before use. */
+    const tested = new Set<string>();
+    let testing = "";
     for (const instruction of body) {
       const { text, line, sinkLine } = instruction;
       const emit = (id: string, values: Flow[], at?: number) => {
         const row = at ?? (id === "ANVIL-R007" ? sinkLine : line);
-        for (const flow of values) result.sinks.push({ input, line: row, flow, id });
+        const request = requestRules.some((rule) => rule.id === id);
+        for (const flow of values) if (!(request && flow.checked)) result.sinks.push({ input, line: row, flow, id });
       };
       function value(expr: string, level = 0): Flow[] {
         if (level > 12 || !expr) return [];
+        // In `x == null ? null : escape(x)` the first `x` is only looked at.
+        expr = expr.replace(/^\s*\$?[\w.]+\s*[!=]==?\s*(?:null|undefined)\s*\?(?![?.])/, "");
         const code = visible(expr, ext);
         const flows: Flow[] = [];
         const calls = /\br\.URL\.Query\(\)\.Get\s*\(|[$\w]+(?:\.[$\w]+)*\s*\(/g;
         let pos = 0;
-        function direct(part: string) {
-          for (const rule of fn.rules) {
+        /** `icons[name]` gives what is stored under the name: the request picks an entry, not the text. */
+        const picksEntry = (part: string, at: number) => {
+          let depth = 0;
+          for (let i = at - 1; i >= 0; i--) {
+            if (part[i] === "]") depth++;
+            else if (part[i] === "[" && depth-- === 0) return /[\w$)\]]\s*$/.test(part.slice(0, i));
+          }
+          return false;
+        };
+        /** Neither an entry's key, a number nor the first letter of a name can be a path or a host. */
+        const harmless = (part: string, base: number, at: number, length: number) =>
+          picksEntry(code, base + at) ||
+          /^(?:\s*\[[^\]]*\]|\.(?:first|to_s|strip))*(?:\.(?:to_i|to_f)\b|\[0\]\.(?:up|down|to)?(?:case|upper|lower|UpperCase|LowerCase)\b)/.test(
+            part.slice(at + length)
+          );
+        function direct(part: string, base: number) {
+          // A parameter named `params` is whatever the caller passes, not the Rails request.
+          const own = ext === ".rb" && fn.params.includes("params");
+          for (const rule of own ? [] : fn.rules) {
             const source = rule.expression?.exec(part);
             if (source) {
               const label = source[0].replace(/[([]$/, "").trim();
-              flows.push({ from: { file, line, name: label }, via: [name] });
+              const whole = part.slice(source.index);
+              const checked = [...tested].some(
+                (text) => whole.startsWith(text) && !/^[\w$.[]/.test(whole.slice(text.length))
+              );
+              flows.push({
+                from: { file, line, name: label },
+                via: [name],
+                ...(checked || harmless(part, base, source.index, source[0].length) ? { checked: true } : {}),
+              });
             }
           }
           for (const token of part.matchAll(/(?<![\w$.])\$?[a-zA-Z_]\w*/g)) {
             const binding = vars.get(token[0]);
+            const entry = harmless(part, base, token.index!, token[0].length);
             if (!binding && ext === ".rb" && remaining > 0 && part[token.index! - 1] !== ":") {
               const methods = index
                 .get(key(token[0], 0))
@@ -508,7 +558,7 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
             }
             if (binding) {
               const accessor = /^\.(\w+)/.exec(part.slice(token.index! + token[0].length))?.[1];
-              flows.push(...project(binding, accessor));
+              flows.push(...project(entry ? binding.map((f) => ({ ...f, checked: true })) : binding, accessor));
             }
           }
         }
@@ -516,12 +566,12 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
           const open = calls.lastIndex - 1;
           const end = close(code, open);
           if (end < 0) continue;
-          direct(code.slice(pos, call.index));
+          direct(code.slice(pos, call.index), pos);
           pos = calls.lastIndex = end + 1;
           const callee = call[0].slice(0, -1).trim();
           if (cleaner.test(callee)) continue;
           const method = callee.split(".").at(-1)!;
-          const parts = split((expr.length === code.length ? expr : code).slice(open + 1, end));
+          const parts = split(expr.slice(open + 1, end));
           const accessor = types.size ? /^\.(\w+)/.exec(code.slice(end + 1))?.[1] : undefined;
           const fields = types.get(method);
           if (fields) {
@@ -538,9 +588,13 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
             });
             continue;
           }
-          const target = remaining > 0 ? resolve(fn, callee, parts.length) : undefined;
+          // `request.args.get(…)` reads the request, also where the file has a function named `get`.
+          const reads = fn.rules.some((rule) => rule.expression?.test(call![0]));
+          const target = remaining > 0 && !reads ? resolve(fn, callee, parts.length) : undefined;
           if (target) {
-            const args = parts.map((p) => value(p, level + 1));
+            const args = parts.map((p) =>
+              value(p, level + 1).map((flow) => (ESCAPES.test(method) ? { ...flow, escaped: true } : flow))
+            );
             const summary = summarize(target, remaining - 1);
             function substitute(flow: Flow) {
               if (typeof flow.from !== "number") return [flow];
@@ -549,6 +603,8 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
                   ...a,
                   ...(flow.fixedHost ? { fixedHost: true } : {}),
                   ...(flow.confined ? { confined: true } : {}),
+                  ...(flow.checked ? { checked: true } : {}),
+                  ...(flow.escaped ? { escaped: true } : {}),
                   via: [...a.via, ...flow.via],
                   component: flow.component ?? a.component,
                 }))
@@ -564,23 +620,48 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
                       return { input, line: row, text: input.lines[row - 1]!.trim() };
                     })()
                   : undefined);
-              for (const flow of substitute(sink.flow)) result.sinks.push({ ...sink, flow, ...(call ? { call } : {}) });
+              for (const flow of substitute(sink.flow)) {
+                // What the caller already settled holds inside the helper too.
+                if (sink.id === "ANVIL-R015" && flow.fixedHost) continue;
+                if (sink.id === "ANVIL-R014" && flow.confined) continue;
+                if (sink.id === "ANVIL-R016" && flow.escaped) continue;
+                if (flow.checked && requestRules.some((rule) => rule.id === sink.id)) continue;
+                result.sinks.push({ ...sink, flow, ...(call ? { call } : {}) });
+              }
             }
             for (const flow of summary.returns) flows.push(...project(substitute(flow), accessor));
           } else {
-            direct(code.slice(call.index, open + 1));
+            direct(code.slice(call.index, open + 1), call.index);
             if (
-              /^(?:format|Sprintf|sprintf|join|Join|concat|str|String|toString|trim|get|Get|resolve|normalize|Path|of|abspath|realpath|GetFullPath|create|parse)$/.test(
-                method
+              /^(?:format|Sprintf|sprintf|join|Join|concat|str|String|toString|trim|get|Get)$/.test(method) ||
+              /^(?:(?:\w+\.)*b64decode|new\s+(?:\w+\.)*(?:File|ByteArrayInputStream|FileInputStream|BufferedInputStream)|File|ByteArrayInputStream|FileInputStream|BufferedInputStream|(?:\w+(?:\(\))?\.)*(?:getDecoder\(\)\.)?decode|Path\.Combine|path\.(?:resolve|normalize)|(?:os\.path\.)?(?:abspath|realpath|normpath)|Path|(?:\w+\.)*Paths?\.(?:of|get|GetFullPath)|URI\.create|new\s+URI|ur[il]\.parse|URI\.parse)$/i.test(
+                callee
               )
             ) {
-              for (const part of parts) flows.push(...value(part, level + 1));
+              // `map.get(key)` gives what is stored under the key, or the default that follows it.
+              const stored = /^get$/i.test(method) && !/\bPaths\.get$/.test(callee);
+              // `objects.get(key=x)` is a database lookup: its named arguments choose a row.
+              const row = (part: string) => stored && /^(?!default\b)\w+\s*=(?!=)/.test(part);
+              for (const part of (stored ? parts.slice(1) : parts).filter((part) => !row(part)))
+                flows.push(...value(part, level + 1));
+            } else {
+              // The result is unknown, but a call inside the arguments still runs. Only the request rules
+              // look there: for SQL and shells this found nothing real on the projects we measured.
+              const before = result.sinks.length;
+              for (const part of parts) if (part.includes("(")) value(part, level + 1);
+              const inside = result.sinks.splice(before);
+              result.sinks.push(...inside.filter((sink) => requestRules.some((rule) => rule.id === sink.id)));
             }
           }
         }
-        direct(code.slice(pos));
+        direct(code.slice(pos), pos);
         const unique = dedup(flows);
-        return fixedHost.test(expr.trim()) ? unique.map((f) => ({ ...f, fixedHost: true })) : unique;
+        // `${base}/items`: a base that does not come from the request names the server.
+        const base = /^(?:`\$\{([^{}]*)\}|f["']\{([^{}]*)\}|"#\{([^{}]*)\}|([\w.]+)\s*\+\s*["'`])[/?\w]/.exec(
+          expr.trim()
+        );
+        const settled = base && !value((base[1] ?? base[2] ?? base[3] ?? base[4])!, level + 1).length;
+        return settled || fixedHost.test(expr.trim()) ? unique.map((f) => ({ ...f, fixedHost: true })) : unique;
       }
       const mask = blankQuotedStrings(text);
       // Only inspect the destination argument. Request values in headers, file
@@ -595,6 +676,21 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
       }
       if (type && /^(?:text\/|application\/|plain$|html$|json$)/i.test(type[1]!))
         plain = /^(?:text\/plain|plain|application\/json|json)\b/i.test(type[1]!);
+      const typed = /["']content-type["']\s*:\s*["']([^"']+)["']/i.exec(text);
+      if (typed && /\bwriteHead\s*\(/.test(mask)) plain = /^(?:text\/plain|application\/json)\b/i.test(typed[1]!);
+      const stops = /\b(?:return|throw|raise|abort|exit|die|halt|next)\b/.test(mask);
+      const test = rejected(text);
+      if (test) testing = test;
+      if (testing && stops) {
+        tested.add(testing);
+        const known = vars.get(testing);
+        if (known)
+          vars.set(
+            testing,
+            known.map((f) => ({ ...f, checked: true }))
+          );
+        testing = "";
+      } else if (!test && mask.trim() !== "{") testing = "";
       const check = /\bif\s*\(?\s*(?:!|not\s+)(\$?\w+)\.(?:startsWith|startswith|is_relative_to)\s*\(\s*\w+/.exec(mask);
       if (check) guard = check[1]!;
       if (guard && /\b(?:return|throw|raise|abort)\b/.test(mask)) {
@@ -608,12 +704,26 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
       } else if (!check && mask.trim() !== "{") guard = "";
       const insideCheck = /^\s*if\s*\(\s*(\w+)\.startsWith\(\s*\w+\s*\+\s*path\.sep\s*\)\s*\)\s*\{?/.exec(mask);
       const path = (arg: string, offset = 0) => {
+        if (ext === ".rb" && UPLOADED.test(arg)) return;
         if (insideCheck?.[1] === arg && !mask.slice(0, offset).includes("}")) return;
         emit(
           "ANVIL-R014",
           value(arg).filter((f) => !f.confined)
         );
       };
+      if (ext === ".rb") {
+        // Ruby calls need no brackets: `send_file name, disposition: "attachment"`.
+        const bare = /\b(?:send_file|File\.(?:read|open|binread|write)|IO\.read)\s(?!\s*[=(])/.exec(mask);
+        if (bare) path(split(text.slice(bare.index + bare[0].length))[0] ?? "");
+      }
+      if (jvm.includes(ext)) {
+        // The target comes second.
+        const copy = /\b(?:FileCopyUtils|Files|IOUtils|FileUtils)\.(?:copy|copyInputStreamToFile)\s*\(/.exec(mask);
+        if (copy) {
+          const open = copy.index + copy[0].length - 1;
+          path(split(text.slice(open + 1, close(mask, open)))[1] ?? "");
+        }
+      }
       if (ext === ".go") {
         const send = /\bhttp\.ServeFile\s*\(/.exec(mask);
         if (send) {
@@ -632,7 +742,10 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
       }
       const html = (arg: string) => {
         if (!plain && !/["'](?:text\/plain|application\/json)\b/i.test(text) && !/^\s*[\[{]/.test(arg))
-          emit("ANVIL-R016", value(arg));
+          emit(
+            "ANVIL-R016",
+            value(arg).filter((f) => !f.escaped)
+          );
       };
       for (const kind of ["path", "url", "html", "loader"] as const) {
         const pattern = sinks?.[kind];
@@ -640,10 +753,17 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
         for (const match of mask.matchAll(pattern)) {
           const open = match.index! + match[0].length - 1;
           const end = close(mask, open);
-          if (end < 0) continue;
-          const args = split(text.slice(open + 1, end));
+          const args = split(text.slice(open + 1, end < 0 ? undefined : end));
+          // A callback can keep the call open for many lines. What comes before it is complete.
+          if (end < 0 && args.length < 2) continue;
           const first = args[0] ?? "";
-          if (kind === "path") path(first, match.index);
+          // `sendFile(name, root)` and `sendFile(name, { root })` refuse a name that leaves the root.
+          const rooted =
+            /\bsendFile\s*\($/.test(match[0]) &&
+            args[1] !== undefined &&
+            !/^(?:\(|function\b|async\b)|=>/.test(args[1]) &&
+            (!args[1].startsWith("{") || /\broot\b/.test(args[1]));
+          if (kind === "path" && !rooted) path(first, match.index);
           if (kind === "url") {
             const destination = first.startsWith("{")
               ? (/(?:^|[,{])\s*["']?(?:host(?:name)?|url)["']?\s*:\s*([^,}]+)/.exec(first)?.[1] ?? "")
@@ -664,7 +784,7 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
         }
       }
       if (ext === ".php") {
-        const include = /\b(?:require|include)(?:_once)?\s+(?!\s*\()/.exec(mask);
+        const include = /\b(?:require|include)(?:_once)?\s(?!\s*\()/.exec(mask);
         if (include) path(text.slice(include.index + include[0].length));
         const echo = /\b(?:echo|print)\b/.exec(mask);
         if (echo) html(text.slice(echo.index + echo[0].length));
@@ -677,7 +797,8 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
       }
       const sqlMatch = patterns.sql.exec(text);
       // `super.execute(…)` and `this.execute(…)` call the class's own method, not a driver.
-      const ownMethod = sqlMatch && /\b(?:super|this)\s*\.?\s*$/.test(text.slice(0, sqlMatch.index));
+      const ownMethod =
+        sqlMatch && /(?:\b(?:super|this)\s*\.?|\b(?:c|ctx|context)\.req)\s*$/.test(text.slice(0, sqlMatch.index));
       const sql = ownMethod ? "" : argument(patterns.sql);
       if (ext === ".rb") {
         // Isolate each first argument, including chained calls inside a scope.
@@ -717,7 +838,11 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
       const assign = /^(?:[\w.<>?]+\s+)*(\$?\w+)\s*(?::\s*\w+\s*)?:?=(?!=|>)\s*(.*)$/.exec(text);
       const returns = /^return\s+(.+)/.exec(text);
       const values = value(assign?.[2] ?? returns?.[1] ?? text);
-      if (assign) vars.set(assign[1]!, reported.has(file + ":" + line) ? [] : values);
+      if (assign) {
+        tested.delete(assign[1]!);
+        const own = ext === ".rb" && UPLOADED.test(assign[2]!);
+        vars.set(assign[1]!, own || reported.has(file + ":" + line) ? [] : values);
+      }
       if (returns || (ext === ".rb" && instruction === body.at(-1))) result.returns.push(...values);
     }
     result.returns = dedup(result.returns);
@@ -728,6 +853,28 @@ function summaries(functions: Fn[], reported: Set<string>, types: Map<string, st
     return result;
   }
   return summarize;
+}
+
+/** Rails and Rack choose where an uploaded file is stored. */
+const UPLOADED = /\.(?:tempfile(?:\.path)?|path)\s*$/;
+/**
+ * The value in a test that turns a request away: `if (!NAME.test(x))`, `if x not in ALLOWED:`,
+ * `raise … unless valid_name?(x)`. What the test allows is not known, but someone thought about it.
+ */
+function rejected(text: string): string | undefined {
+  const value = String.raw`(\$?[\w$]+(?:\.[\w$]+|\[[^\]\s]+\])*)`;
+  const call = String.raw`(?:[\w$.\/^\\[\]+*{},:?!()|-]*\.(?:test|includes|has|contains|Contains|MatchString|IsMatch|match|fullmatch)|(?:\w+\.)*\w*(?:valid|allowed|safe|permitted|whitelist)\w*\??|in_array|array_key_exists|preg_match)`;
+  for (const pattern of [
+    new RegExp(String.raw`\b(?:if|elif)\s*\(?\s*(?:!|not\s+)\s*${call}\s*\((?:[^(),]*,\s*)?${value}\s*[,)]`, "i"),
+    new RegExp(String.raw`\b(?:if|elif)\s+${value}\s+not\s+in\b`),
+    new RegExp(String.raw`\bif\s*\(\s*!\s*\(\s*${value}\s+in\b`),
+    new RegExp(String.raw`\bunless\s+${call}\s*\(\s*${value}\s*[,)]`, "i"),
+    new RegExp(String.raw`\b(?:unless\s+|if\s+!)${value}\.(?:match\?|in\?)`),
+  ]) {
+    const found = pattern.exec(text)?.[1];
+    if (found) return found;
+  }
+  return undefined;
 }
 
 interface Rule {

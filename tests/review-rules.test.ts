@@ -68,10 +68,10 @@ describe("Rust production code", () => {
         "src/lib.rs",
         [
           "fn run() {",
-          'sqlx::query(&format!("SELECT {}", x));',
-          'let q = "SELECT ".to_owned() + &name;',
+          'sqlx::query(&format!("SELECT a FROM t WHERE b = {}", x));',
+          'let q = "SELECT a FROM t WHERE b = \'".to_owned() + &name;',
           "db.prepare(&q);",
-          'let mut s = String::from("SELECT ");',
+          'let mut s = String::from("SELECT a FROM t WHERE b=");',
           "s.push_str(x);",
           "db.execute(s.as_str(), []);",
           'Command::new("sh").arg("-c").arg(format!("run {name}"));',

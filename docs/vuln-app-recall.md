@@ -103,6 +103,42 @@ The lesson grades whether the defensive configuration blocks a known payload. It
 
 The list now has 46 flaws. The rows above keep the denominators they were published with, and the last row shows 2.10.0 on the corrected list. Removing a label that a tool misses makes its score look better, so the reasoning is written here and in the `corrections` field of the ground-truth file. Anyone who disagrees can reopen it as an issue.
 
+## Request values that choose a file or a server (30 December 2026)
+
+`ANVIL-R014` to `ANVIL-R017` follow a request value into a file path, a server address, an HTML answer or an object loader. We labelled 18 such flaws in the same five apps by hand, before the rules ran on them. The list is [`request-ground-truth.json`](../benchmarks/vuln-apps/request-ground-truth.json).
+
+```bash
+npx tsx scripts/vuln-app-recall.ts <that folder> --requests
+```
+
+| | Caught | Inside one function | Across files | In an archive |
+|---|---|---|---|---|
+| ANVIL 3.4.1 | 1 / 18 | 1 / 10 | 0 / 7 | 0 / 1 |
+| New rules, first run | 4 / 18 | 4 / 10 | 0 / 7 | 0 / 1 |
+| After we read the misses | **12 / 18** | 9 / 10 | 3 / 7 | 0 / 1 |
+
+The last row is tuned on this list, so the first run says more about code we have not seen. The injection list above stays at 46 / 46.
+
+Still missed:
+- **DVWA file inclusion and reflected XSS (4):** the value travels through a global variable from an included file to a template.
+- **WebGoat zip slip:** the name comes from inside an uploaded archive.
+- **WebGoat XSS lesson 5a:** the text is collected in a `StringBuffer` and sent by a helper of the framework.
+
+### False alarms on real projects
+
+We compared 3.4.1 with the new version on 129 open source projects and read every difference.
+
+| Projects | New findings on the first run | Of these real |
+|---|---|---|
+| 55 used while tuning | 81 | none that we could confirm; most were Rust table names and placeholders |
+| 24 not seen before | 4 | 0 |
+| 24 more | 6 | 4 |
+| 26 more, at the end | 6 | 0 |
+
+After fixing the general causes, all 129 together have 11 new findings. In 6 of them a request value does reach the file path or address: four in one project that checks only the file ending, one export that puts an ID from the request in a file name, and one form check that contacts an address on purpose. The other 5 are false alarms. "Real" is our reading of the code. We did not attack any of these projects.
+
+The same work removed 54 old high-severity false alarms, 53 of them in one large Rails project. Most were hash conditions such as `where(id: params.ids)`, in service classes where `params` is an ordinary argument.
+
 ## Limits
 
 - The ground truth covers each app's injection lessons. It does not cover every injectable line in the app.

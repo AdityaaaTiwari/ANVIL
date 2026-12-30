@@ -22,7 +22,7 @@ export const requestRules = [
     id: "ANVIL-R017",
     title: "Request data goes to an unsafe object loader",
     recommendation:
-      "Use yaml.safe_load for YAML or a data-only JSON parser such as JSON.parse instead of loading native objects.",
+      "Use yaml.safe_load for YAML, and a data-only format such as JSON instead of pickle, Marshal or Java serialization.",
   },
 ];
 
@@ -34,7 +34,7 @@ interface Sink {
 }
 
 const java: Sink = {
-  path: /\b(?:Files\.(?:readString|readAllBytes|write|writeString|newInputStream|newOutputStream)|FileInputStream|FileOutputStream|FileReader|FileWriter)\s*\(/g,
+  path: /\b(?:Files\.(?:readString|readAllBytes|write|writeString|newInputStream|newOutputStream)|FileInputStream|FileOutputStream|FileReader|FileWriter|FileCopyUtils\.copyToByteArray|FileUtils\.(?:readFileToString|readFileToByteArray|writeStringToFile))\s*\(/g,
   url: /\b(?:new\s+URL|RestTemplate\.getForObject|restTemplate\.getForObject)\s*\(/g,
   html: /\b(?:response|resp)\.getWriter\(\)\.(?:write|print|println)\s*\(/g,
   loader: /\bObjectInputStream\s*\(/g,
@@ -46,21 +46,22 @@ export const requestSinks: Record<string, Sink> = {
   ".kts": java,
   ".js": {
     path: /\b(?:readFile(?:Sync)?|writeFile(?:Sync)?|appendFile(?:Sync)?|createReadStream|createWriteStream|sendFile|download)\s*\(/g,
-    url: /\b(?:fetch|axios(?:\.(?:get|post|put|delete|patch))?|https?\.(?:get|request))\s*\(/g,
+    url: /\b(?:fetch|axios(?:\.(?:get|post|put|delete|patch|head|request))?|(?:needle|superagent|undici)\.(?:get|post|put|request|head)|got(?:\.(?:get|post|stream))?|https?\.(?:get|request))\s*\(/g,
     html: /\b(?:res|response|reply)(?:\.(?:status|type|set|header|contentType)\([^()]*\))*\.(?:send|write|end)\s*\(/g,
   },
   ".py": {
     path: /(?<![\w.])(?:open|send_file)\s*\(/g,
     url: /\b(?:requests\.(?:get|post|put|delete|patch)|httpx\.(?:get|post)|urlopen)\s*\(/g,
     html: /\b(?:HttpResponse|HTMLResponse|Response)\s*\(/g,
-    loader: /\byaml\.(?:load|load_all|unsafe_load|unsafe_load_all)\s*\(/g,
+    loader:
+      /\b(?:yaml\.(?:load|load_all|unsafe_load|unsafe_load_all)|(?:c?[pP]ickle|dill|marshal|jsonpickle)\.(?:loads?|decode))\s*\(/g,
   },
   ".go": {
-    path: /\b(?:os|ioutil)\.(?:ReadFile|WriteFile|Open|OpenFile|Create)\s*\(/g,
+    path: /\b(?:(?:os|ioutil)\.(?:ReadFile|WriteFile|Open|OpenFile|Create)|c\.File)\s*\(/g,
     url: /\bhttp\.(?:Get|Post|Head)\s*\(/g,
   },
   ".rb": {
-    path: /\bFile\.(?:read|write|open|binread)\s*\(/g,
+    path: /\b(?:File\.(?:read|write|open|binread)|IO\.read|send_file)\s*\(/g,
     url: /\b(?:URI\.open|Net::HTTP\.get)\s*\(/g,
     loader: /\bMarshal\.load\s*\(/g,
   },
