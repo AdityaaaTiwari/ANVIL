@@ -3,7 +3,8 @@ import { git, headerName } from "./git.js";
 import type { ChangedFile } from "./types.js";
 
 /** Files that are allowed to change silently. Everything else is part of the agent's diff. */
-export const IGNORED = /^(?:\.anvil\/|node_modules\/|dist\/|build\/|coverage\/|\.next\/|target\/)/;
+export const IGNORED =
+  /^(?:\.anvil\/|node_modules\/|dist\/|build\/(?!(?:.*\/)?(?:tests?|__tests__|spec)\/|.*[._-](?:test|spec)\.\w+$|(?:.*\/)?test_[^/]+\.py$)|coverage\/|\.next\/|target\/)/;
 
 export async function changedFiles(
   root: string,

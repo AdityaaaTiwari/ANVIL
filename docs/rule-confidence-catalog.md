@@ -132,12 +132,15 @@ ANVIL also follows web request values through local assignments, interpolation, 
 | Spring and JAX-RS | Annotated request parameters, paths, bodies, headers, cookies, query and form values, plus plain `String` parameters of a method with a Spring `@…Mapping` annotation |
 | Java servlets | Request parameters and headers |
 | ASP.NET | Query, body, route and form bindings, plus query and form collections |
-| Express | Query, body, path parameters and headers |
-| Flask, Django and FastAPI | Flask arguments, form, values and JSON, Django GET and POST, and parameters of decorated FastAPI routes |
-| Go net/http and gin | URL queries, form values, POST forms and route parameters |
-| PHP and Rails | PHP GET, POST, REQUEST and COOKIE superglobals, Rails params and required parameters |
+| Express and Fastify | Query, body, path parameters, headers and cookies |
+| Koa and Hono | `ctx.query`, `ctx.params`, `ctx.headers`, `ctx.cookies.get`, `ctx.request.body` and `.query`; `c.req.param()`, `query()`, `header()`, `json()`, `text()` and `parseBody()` |
+| Flask, Django and FastAPI | Flask arguments, form, values, JSON, data and files, Django GET, POST, META, body and FILES, headers and cookies, and parameters of decorated FastAPI routes |
+| Go net/http, gin and echo | URL queries, form values, POST forms, route parameters, headers and cookies |
+| PHP, Laravel and Rails | PHP GET, POST, REQUEST and COOKIE superglobals, Laravel `$request->input()` and the like, `request('name')` and `Request::input()`, Rails params and required parameters |
 
-A literal reassignment clears the previous value. The review also stops at explicit calls to `parseInt`, `Number`, `int`, `Integer.parseInt`, `strconv.Atoi`, `UUID.fromString`, `shlex.quote` and `escapeshellarg`. These are heuristic stopping points. Their suitability depends on the destination. Prefer bound SQL parameters and process argument arrays.
+A literal reassignment clears the previous value. The review also stops at explicit calls that make a number (`parseInt`, `parseFloat`, `Number`, `int`, `float`, `Integer.parseInt`, `Long.parseLong`, `Double.parseDouble`, `strconv.Atoi`, `strconv.ParseInt`, `int.Parse`, `intval` and the like), and at `UUID.fromString`, `shlex.quote` and `escapeshellarg`. These are heuristic stopping points. Their suitability depends on the destination. Prefer bound SQL parameters and process argument arrays.
+
+In JavaScript, `const { id } = req.params` takes one value out of the request. The whole object, as in `check(req.query)`, is not text and is not reported as SQL. For a server address, ANVIL looks at where the value stands: in `https://${shop}.example/${page}` only `shop` can choose the server. `new URL(value, base)` is not reported, although a full address in `value` would replace the base.
 
 Java and C# records, Kotlin data classes, and Python dataclasses and NamedTuple classes keep each component separate through construction and helper returns. Reading a component follows its own input. Using a whole record as a string combines its inputs. A string replacement alone does not clear request data.
 

@@ -1,6 +1,6 @@
 # ANVIL Changelog
 
-## Unreleased
+## 3.5.0 — `anvil mutate`: would your tests notice a bug? (December 2026)
 
 - **New: `anvil mutate` shows which bugs your tests would miss.** It breaks the lines you changed, one at a time, in a temporary copy and runs your tests each time. A test that only checks that something came back stays green, and ANVIL shows the line. It needs no setup and covers eleven languages. The Action has `mutate`, `mutate-setup` and `mutate-min`. See [the guide](docs/guides/mutate.md).
 - **New check for packages that the project does not declare.** Agents invent package names, or import one that only happens to be installed. An import that is in neither `package.json` nor the lock file blocks; one that is only there because of another package, and one missing from a Python project's requirements, is shown.
@@ -11,11 +11,18 @@
   - up to three new suppressions in a file that each cover one line and name a harmless rule, such as `# type: ignore[arg-type]`, are shown but do not block. Suppressions without a rule, for a whole file or for a security rule still block;
   - a deleted test file whose lines are all in other test files was moved, not deleted. If only some arrive, the finding says how many assertions are missing;
   - removing the second of two identical assertions in a row is not a weaker test.
+  - On the eight projects we replay for every release, test-integrity stops went from 108 to 70 of 2,392 commits (4.5% to 2.9%).
 - "N assertion line(s) removed" names the first one and its line, and `anvil explain` shows that place instead of the top of the file.
 - Wait up to 30 minutes for npm before contacting the MCP Registry. Retry temporary registry failures up to five times in the release and manual workflows.
 - Review Rust source for built SQL, shell commands and disabled certificate checks. Skip inline test modules.
 - **Four new rules follow request values** into file paths, server addresses, HTML answers and object loaders (ANVIL-R014 to ANVIL-R017). On 18 labelled flaws in five training apps, 3.4.1 finds 1. The new rules found 4 on their first run and find 12 now. See [the measurement](docs/vuln-app-recall.md#request-values-that-choose-a-file-or-a-server-30-december-2026).
-- **Fewer false alarms in `review`.** On 129 open source projects, 54 old high-severity findings are gone, most of them Rails conditions such as `where(id: params.ids)`. We read each one.
+- **Fewer false alarms in `review`.** On 129 open source projects, 60 old high-severity findings are gone, most of them Rails conditions such as `where(id: params.ids)`. We read each one.
+- `review` knows the request values of Koa, Hono, Fastify, Laravel and echo, headers and cookies in Flask and Django, more of gin and `net/http`, and `const { id } = req.params`. It knows more ways to make a number. Closes #183, #184, #185, #186 and #187.
+- `review` found nothing in `` fetch(`https://${host}/x`) ``, because it read the `//` as a comment. Fixed.
+- `review` tells the server's name from the path: `` `${api}/${id}` `` is not reported, `` `https://${shop}.example` `` is.
+- **Guard** also asks before a command empties a source file (`: > src/a.js`), undoes a whole folder (`git checkout -- src`), sends a whole folder to another machine, or prints a copy of a secret file.
+- Tests under a `build/` folder that is in Git are checked too.
+- `review` no longer takes `exec(` inside a regular expression for a command.
 - `review` follows more request values: `request.args.get(…)` in a file that defines its own `get`, calls whose callback runs over several lines, `try (…)` split over lines, and `super.method(…)` into a base class in another file.
 
 ## 3.4.1 — no more passes for work that was not checked (December 2026)

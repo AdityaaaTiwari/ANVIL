@@ -1,7 +1,5 @@
-import { gitExecutable } from "./git-executable.js";
-import { execFile } from "node:child_process";
 import path from "node:path";
-import { headerName, NOT_BINARY, TEXT_DIFF } from "./integrity/git.js";
+import { git, headerName, NOT_BINARY, TEXT_DIFF } from "./integrity/git.js";
 
 /** Lines a change added or modified, per file. "all" means the whole file is new. */
 export type ChangedLines = Map<string, Array<[number, number]> | "all">;
@@ -53,14 +51,6 @@ export function isChangedLine(changed: ChangedLines, file: string, line: number)
   const ranges = changed.get(file.replace(/\\/g, "/"));
   if (ranges === "all") return true;
   return Boolean(ranges?.some(([from, to]) => line >= from && line <= to));
-}
-
-function git(root: string, args: string[]): Promise<string> {
-  return new Promise((resolve, reject) => {
-    execFile(gitExecutable(), args, { cwd: root, maxBuffer: 64 * 1024 * 1024 }, (error, stdout) =>
-      error ? reject(error) : resolve(stdout)
-    );
-  });
 }
 
 /**

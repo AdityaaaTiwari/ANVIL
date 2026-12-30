@@ -46,7 +46,7 @@ export const requestSinks: Record<string, Sink> = {
   ".kts": java,
   ".js": {
     path: /\b(?:readFile(?:Sync)?|writeFile(?:Sync)?|appendFile(?:Sync)?|createReadStream|createWriteStream|sendFile|download)\s*\(/g,
-    url: /\b(?:fetch|axios(?:\.(?:get|post|put|delete|patch|head|request))?|(?:needle|superagent|undici)\.(?:get|post|put|request|head)|got(?:\.(?:get|post|stream))?|https?\.(?:get|request))\s*\(/g,
+    url: /(?:(?<![.\w$])(?:(?:window|globalThis|self|undici)\.)?fetch|\b(?:axios(?:\.(?:get|post|put|delete|patch|head|request))?|(?:needle|superagent|undici)\.(?:get|post|put|request|head)|got(?:\.(?:get|post|stream))?|https?\.(?:get|request)))\s*\(/g,
     html: /\b(?:res|response|reply)(?:\.(?:status|type|set|header|contentType)\([^()]*\))*\.(?:send|write|end)\s*\(/g,
   },
   ".py": {

@@ -65,7 +65,7 @@ The copies use the packages you have installed (`node_modules`, `.venv`, `vendor
   with:
     fetch-depth: 0
 - run: npm ci
-- uses: AdityaaaTiwari/ANVIL@v3.4.1
+- uses: AdityaaaTiwari/ANVIL@v3.5.0
   with:
     prove: npm test
 ```

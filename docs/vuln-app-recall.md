@@ -137,6 +137,8 @@ We compared 3.4.1 with the new version on 129 open source projects and read ever
 
 After fixing the general causes, all 129 together have 11 new findings. In 6 of them a request value does reach the file path or address: four in one project that checks only the file ending, one export that puts an ID from the request in a file name, and one form check that contacts an address on purpose. The other 5 are false alarms. "Real" is our reading of the code. We did not attack any of these projects.
 
+**More frameworks, later the same day.** We then added Koa, Hono, Laravel, echo and destructuring (`const { id } = req.params`), and found that `` fetch(`https://${host}/x`) `` had been missed in every project, because the `//` was read as a comment. The first run of these additions gave about 100 false alarms on 79 of the projects, nearly all in RSSHub and Strapi. After fixing the causes, 28 findings are new there: 25 in RSSHub, a program whose work is to fetch the sites that a request names, and 3 elsewhere, of which we could confirm none. 6 more old false alarms are gone. On 19 projects not seen before, the first run gave 1 new finding, and it was false. Both lists of labelled flaws give the same result as before.
+
 The same work removed 54 old high-severity false alarms, 53 of them in one large Rails project. Most were hash conditions such as `where(id: params.ids)`, in service classes where `params` is an ordinary argument.
 
 ## Limits
