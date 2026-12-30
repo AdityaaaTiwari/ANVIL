@@ -3,8 +3,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 
-function run(command, args, timeout) {
-  const result = spawnSync(command, args, { encoding: "utf8", timeout });
+function outcome(result) {
   return {
     ok: result.status === 0,
     output: [result.stdout, result.stderr, result.error?.message].filter(Boolean).join("\n").trim(),
@@ -13,12 +12,11 @@ function run(command, args, timeout) {
 
 export async function waitForNpm(version, wait = sleep, now = Date.now) {
   const deadline = now() + 30 * 60_000;
+  const name = "anvil-engineering-workbench@" + version;
   while (now() < deadline) {
-    const result = run(
-      "npm",
-      ["view", "anvil-engineering-workbench@" + version, "version", "--prefer-online", "--fetch-retries=0"],
-      Math.max(1, Math.min(20_000, deadline - now()))
-    );
+    const options = { encoding: "utf8", timeout: Math.max(1, Math.min(20_000, deadline - now())) };
+    const view = spawnSync("npm", ["view", name, "version", "--prefer-online", "--fetch-retries=0"], options);
+    const result = outcome(view);
     if (result.ok && result.output.split(/\r?\n/)[0] === version) return;
     await wait(Math.max(0, Math.min(20_000, deadline - now())));
   }
@@ -42,7 +40,7 @@ function delay(output) {
 
 export async function publish(wait = sleep) {
   for (let retry = 0; retry <= 5; retry++) {
-    const result = run("./mcp-publisher", ["publish"]);
+    const result = outcome(spawnSync("./mcp-publisher", ["publish"], { encoding: "utf8" }));
     if (result.ok) {
       console.log(result.output);
       return;
