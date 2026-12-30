@@ -1,0 +1,177 @@
+{
+  "schema": "anvil-vuln-ground-truth/v1",
+  "description": "Path traversal, server-side request forgery, reflected HTML and unsafe object loading in the security lessons of the same five apps. Labelled by hand from the source on 2026-12-30, before the rules ran on them.",
+  "categories": {
+    "same-function": "The request value reaches the call inside one function.",
+    "across-files": "The value passes through another file: a base class, an include or a page template.",
+    "archive": "The value is a name inside an uploaded archive."
+  },
+  "apps": {
+    "DVWA": {
+      "repo": "https://github.com/digininja/DVWA",
+      "commit": "5c41a21"
+    },
+    "pygoat": {
+      "repo": "https://github.com/adeyosemanputra/pygoat",
+      "commit": "2aa4cc1"
+    },
+    "railsgoat": {
+      "repo": "https://github.com/OWASP/railsgoat",
+      "commit": "f5951f1"
+    },
+    "NodeGoat": {
+      "repo": "https://github.com/OWASP/NodeGoat",
+      "commit": "c5cb68a"
+    },
+    "WebGoat": {
+      "repo": "https://github.com/WebGoat/WebGoat",
+      "commit": "7a31224"
+    }
+  },
+  "flaws": [
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/fi/index.php",
+      "sinkLine": 36,
+      "builderLines": [],
+      "kind": "path",
+      "category": "across-files"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/xss_r/source/low.php",
+      "sinkLine": 8,
+      "builderLines": [],
+      "kind": "html",
+      "category": "across-files"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/xss_r/source/medium.php",
+      "sinkLine": 11,
+      "builderLines": [8],
+      "kind": "html",
+      "category": "across-files"
+    },
+    {
+      "app": "DVWA",
+      "file": "vulnerabilities/xss_r/source/high.php",
+      "sinkLine": 11,
+      "builderLines": [8],
+      "kind": "html",
+      "category": "across-files"
+    },
+    {
+      "app": "pygoat",
+      "file": "dockerized_labs/ssrf_lab/app.py",
+      "sinkLine": 22,
+      "builderLines": [21],
+      "kind": "path",
+      "category": "same-function"
+    },
+    {
+      "app": "pygoat",
+      "file": "dockerized_labs/ssrf_lab/app.py",
+      "sinkLine": 37,
+      "builderLines": [],
+      "kind": "url",
+      "category": "same-function"
+    },
+    {
+      "app": "pygoat",
+      "file": "dockerized_labs/a9_uckv_lab/app.py",
+      "sinkLine": 62,
+      "builderLines": [],
+      "kind": "loader",
+      "category": "same-function"
+    },
+    {
+      "app": "pygoat",
+      "file": "dockerized_labs/insec_des_lab/main.py",
+      "sinkLine": 40,
+      "builderLines": [],
+      "kind": "loader",
+      "category": "same-function"
+    },
+    {
+      "app": "railsgoat",
+      "file": "app/controllers/benefit_forms_controller.rb",
+      "sinkLine": 13,
+      "builderLines": [12],
+      "kind": "path",
+      "category": "same-function"
+    },
+    {
+      "app": "NodeGoat",
+      "file": "app/routes/research.js",
+      "sinkLine": 16,
+      "builderLines": [15],
+      "kind": "url",
+      "category": "same-function"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileUpload.java",
+      "sinkLine": 43,
+      "builderLines": [],
+      "kind": "path",
+      "category": "across-files"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileUploadFix.java",
+      "sinkLine": 43,
+      "builderLines": [],
+      "kind": "path",
+      "category": "across-files"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileUploadRemoveUserInput.java",
+      "sinkLine": 41,
+      "builderLines": [],
+      "kind": "path",
+      "category": "across-files"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileUploadRetrieval.java",
+      "sinkLine": 101,
+      "builderLines": [106, 112],
+      "kind": "path",
+      "category": "same-function"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileZipSlip.java",
+      "sinkLine": 79,
+      "builderLines": [81],
+      "kind": "path",
+      "category": "archive"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/ssrf/SSRFTask2.java",
+      "sinkLine": 36,
+      "builderLines": [],
+      "kind": "url",
+      "category": "same-function"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/deserialization/InsecureDeserializationTask.java",
+      "sinkLine": 43,
+      "builderLines": [42],
+      "kind": "loader",
+      "category": "same-function"
+    },
+    {
+      "app": "WebGoat",
+      "file": "src/main/java/org/owasp/webgoat/lessons/xss/CrossSiteScriptingLesson5a.java",
+      "sinkLine": 65,
+      "builderLines": [79, 84, 89],
+      "kind": "html",
+      "category": "same-function"
+    }
+  ]
+}

@@ -110,6 +110,14 @@ export function statement(lines: readonly string[], start: number, language: str
       if (char === "(" || char === "[" || char === "{") depth++;
       if (char === ")" || char === "]" || char === "}") depth--;
     }
+    // `try (X x = new X(…)) {` is complete: the open brace starts its body.
+    if (
+      index > start &&
+      depth === 1 &&
+      code.trimEnd().endsWith("{") &&
+      /^\}?\s*(?:try|if|while|using|switch)\s*\(/.test(text)
+    )
+      return { text, end: index + 1, sinkLine };
     const next = lines[index + 1] ?? "";
     const more = python
       ? part.endsWith("\\")

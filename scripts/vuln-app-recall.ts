@@ -8,7 +8,8 @@
  * are full of other deliberate flaws, so they say nothing about precision. Precision is measured on
  * real projects instead (docs/field-test.md).
  *
- * Usage: npx tsx scripts/vuln-app-recall.ts <dir containing DVWA, pygoat, …> [--json]
+ * Usage: npx tsx scripts/vuln-app-recall.ts <dir containing DVWA, pygoat, …> [--requests] [--json]
+ * `--requests` uses request-ground-truth.json: request values that choose a file or a server, or end up in HTML or a loader.
  * Clone each app at the commit in the ground-truth file first.
  */
 import { execFile } from "node:child_process";
@@ -36,9 +37,9 @@ interface GroundTruth {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-export async function measure(appsDir: string) {
+export async function measure(appsDir: string, list = "ground-truth.json") {
   const truth = JSON.parse(
-    await readFile(path.join(here, "..", "benchmarks", "vuln-apps", "ground-truth.json"), "utf8")
+    await readFile(path.join(here, "..", "benchmarks", "vuln-apps", list), "utf8")
   ) as GroundTruth;
   const warnings: string[] = [];
   const results: Array<Flaw & { caught: boolean; rules: string[] }> = [];
@@ -90,11 +91,14 @@ async function main() {
   const args = process.argv.slice(2);
   const dir = args.find((a) => !a.startsWith("--"));
   if (!dir) {
-    process.stderr.write("Usage: npx tsx scripts/vuln-app-recall.ts <apps dir> [--json]\n");
+    process.stderr.write("Usage: npx tsx scripts/vuln-app-recall.ts <apps dir> [--requests] [--json]\n");
     process.exitCode = 1;
     return;
   }
-  const out = await measure(path.resolve(dir));
+  const out = await measure(
+    path.resolve(dir),
+    args.includes("--requests") ? "request-ground-truth.json" : "ground-truth.json"
+  );
   if (args.includes("--json")) {
     process.stdout.write(JSON.stringify(out, null, 2) + "\n");
     return;

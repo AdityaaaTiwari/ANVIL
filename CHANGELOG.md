@@ -12,6 +12,11 @@
   - a deleted test file whose lines are all in other test files was moved, not deleted. If only some arrive, the finding says how many assertions are missing;
   - removing the second of two identical assertions in a row is not a weaker test.
 - "N assertion line(s) removed" names the first one and its line, and `anvil explain` shows that place instead of the top of the file.
+- Wait up to 30 minutes for npm before contacting the MCP Registry. Retry temporary registry failures up to five times in the release and manual workflows.
+- Review Rust source for built SQL, shell commands and disabled certificate checks. Skip inline test modules.
+- **Four new rules follow request values** into file paths, server addresses, HTML answers and object loaders (ANVIL-R014 to ANVIL-R017). On 18 labelled flaws in five training apps, 3.4.1 finds 1. The new rules found 4 on their first run and find 12 now. See [the measurement](docs/vuln-app-recall.md#request-values-that-choose-a-file-or-a-server-30-december-2026).
+- **Fewer false alarms in `review`.** On 129 open source projects, 54 old high-severity findings are gone, most of them Rails conditions such as `where(id: params.ids)`. We read each one.
+- `review` follows more request values: `request.args.get(…)` in a file that defines its own `get`, calls whose callback runs over several lines, `try (…)` split over lines, and `super.method(…)` into a base class in another file.
 
 ## 3.4.1 — no more passes for work that was not checked (December 2026)
 

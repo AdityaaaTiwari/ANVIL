@@ -27,6 +27,96 @@ async function review(file: string, source: string): Promise<string[]> {
   return report.findings.map((finding) => `${finding.line} ${finding.ruleId} ${finding.severity}`);
 }
 
+// Labeled before measuring the request and Rust rules. Keep these independent of the implementation fixtures.
+describe("destination controls", () => {
+  it.each([
+    ["lib.rs", 'jobs.execute(format!("job-{}", id));'],
+    ["lib.rs", 'let command = format!("log");\nCommand::new("bash").arg("-c").arg(command);'],
+    ["lib.rs", '#[cfg(test)] mod smoke { fn f() { db.query(format!("SELECT {}", id)); } }'],
+    ["lib.rs", 'let mut q = String::from("SELECT ");\nq.push_str("1");\ndb.prepare(&q);'],
+    ["app.py", 'name = request.args["n"]\nopen("report.txt", "w").write(name)'],
+    ["app.py", "yaml.load(request.data, yaml.CSafeLoader)"],
+    ["app.js", 'https.get({hostname:"api.example.org",path:req.query.p})'],
+    ["app.js", 'fetch("https://example.org", {body:req.body.data})'],
+    ["app.js", 'const id=req.params.id;\nfetch("https://example.org" + "/users/" + id)'],
+    ["app.js", "const p=path.resolve(base,req.query.p);\nif (p.startsWith(base + path.sep)) { fs.readFileSync(p); }"],
+    ["app.js", 'res.setHeader("Content-Type","application/json");\nres.end(req.body.json)'],
+    ["app.php", "header('Content-Type: text/plain');\necho $_GET['name'];"],
+    ["app.go", 'http.ServeFile(w,r,filepath.Base(r.FormValue("p")))'],
+    ["app.rb", 'File.write("note", params[:text])'],
+    ["App.java", "new ObjectInputStream(local).readObject();\nlog(q.getInputStream());"],
+  ])("safe %s %s", async (file, source) => expect(await review(file, source)).toEqual([]));
+  it.each([
+    ["app.js", "fs.createReadStream(req.query.file)", 14],
+    ["app.py", "Path(request.args['p']).read_text()", 14],
+    ["app.go", 'http.ServeFile(w,r,r.FormValue("p"))', 14],
+    ["app.js", "https.get({hostname:req.query.host,path:'/index'})", 15],
+    ["app.py", "url=request.args['dest']\nrequests.post(url)", 15],
+    ["app.go", 'http.Get(r.FormValue("url"))', 15],
+    ["app.js", "res.status(200).send(req.params.html)", 16],
+    ["app.php", "print $_GET['name'];", 16],
+    ["app.py", "return HTMLResponse(request.args['name'])", 16],
+  ] as const)("request %s %s", async (file, source, id) =>
+    expect(await review(file, source)).toEqual([expect.stringContaining("ANVIL-R0" + id + " high")])
+  );
+});
+
+describe("Rust production code", () => {
+  it("checks built statements, shell commands and TLS settings at the call", async () => {
+    expect(
+      await review(
+        "src/lib.rs",
+        [
+          "fn run() {",
+          'sqlx::query(&format!("SELECT a FROM t WHERE b = {}", x));',
+          'let q = "SELECT a FROM t WHERE b = \'".to_owned() + &name;',
+          "db.prepare(&q);",
+          'let mut s = String::from("SELECT a FROM t WHERE b=");',
+          "s.push_str(x);",
+          "db.execute(s.as_str(), []);",
+          'Command::new("sh").arg("-c").arg(format!("run {name}"));',
+          "client.danger_accept_invalid_certs(true);",
+          "}",
+        ].join("\n")
+      )
+    ).toEqual([
+      "2 ANVIL-R007 high",
+      "4 ANVIL-R007 high",
+      "7 ANVIL-R007 high",
+      "8 ANVIL-R008 high",
+      "9 ANVIL-R011 high",
+    ]);
+  });
+  it.each([
+    ["bash", "-c"],
+    ["cmd", "/C"],
+    ["powershell", "-Command"],
+  ])("recognizes %s across lines", async (name, flag) => {
+    expect(
+      await review("main.rs", 'Command::new("' + name + '")\n.arg("' + flag + '")\n.arg(format!("run {}",x));')
+    ).toEqual(["1 ANVIL-R008 high"]);
+  });
+  it("ignores constants, parameters, comments, test modules and test paths", async () => {
+    const danger = "client.danger_accept_invalid_certs(true);";
+    expect(await review("tests/io.rs", danger)).toEqual([]);
+    expect(
+      await review(
+        "src/main.rs",
+        [
+          'sqlx::query!("SELECT $1", x);',
+          'sqlx::query("SELECT $1").bind(x);',
+          'Command::new("git").arg(x);',
+          'Command::new("sh").arg("-c").arg("date");',
+          "// " + danger,
+          "#[cfg(test)]",
+          "mod tests { fn nested() { " + danger + " } }",
+          danger,
+        ].join("\n")
+      )
+    ).toEqual(["8 ANVIL-R011 high"]);
+  });
+});
+
 describe("language rules: unsafe shapes are found", () => {
   const cases: Array<[string, string, string[]]> = [
     ["app.py", 'cur.execute(f"SELECT * FROM users WHERE id = {uid}")\n', ["1 ANVIL-R007 high"]],

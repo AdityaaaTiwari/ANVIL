@@ -20,6 +20,25 @@ By default, the Policy-as-Code gate (`anvil gate`) sets `quality.minConfidence =
 
 ## Static Review Rule Catalog
 
+### Request values
+
+The following high-severity rules require a request source. High confidence here means the bounded analysis traced a value to a supported call. It does not prove exploitability. Check custom validation and framework defaults before acting.
+
+| Rule | What reaches the call | Safer approach |
+|---|---|---|
+| ANVIL-R014 | A request controls a file path or PHP include | Use `path.basename`, `secure_filename` or `filepath.Base` and check the resolved path against the allowed folder. |
+| ANVIL-R015 | A request controls a URL or host | Use a fixed host and encode individual path segments. |
+| ANVIL-R016 | A server sends request text as HTML | Use an escaping template, `htmlspecialchars` or `res.json`. |
+| ANVIL-R017 | Request data goes into a native object loader or unsafe YAML loader | Use `yaml.safe_load` or parse a data-only format such as JSON. |
+
+A test of the value that stops the request counts as a check, for example `if (!NAME.test(file)) return`. So does an entry picked by name (`icons[name]`), a number, a fixed start of the address (`${base}/items`), and `sendFile` with a root folder. ANVIL does not judge whether such a check is strict enough.
+
+Measured on 18 labelled flaws and 129 open source projects: see [Request values that choose a file or a server](vuln-app-recall.md#request-values-that-choose-a-file-or-a-server-30-december-2026).
+
+### Rust source
+
+Rust uses ANVIL-R007 for constructed SQL passed to a database and ANVIL-R008 for constructed shell commands (high severity, medium confidence). ANVIL-R011 covers disabled certificate verification (high severity and confidence). The review skips test paths and inline `#[cfg(test)]` modules. SQL is reported when a value goes after a comparison or inside quotes. Table names, numbers, placeholders and `AssertSqlSafe` are not reported. Builder tracking is local and bounded to 40 lines.
+
 ### `ANVIL-R001`: Dynamic Code Evaluation
 - **Severity:** `High`
 - **Pattern:** `/\beval\s*\(|\bnew\s+Function\s*\(/`
