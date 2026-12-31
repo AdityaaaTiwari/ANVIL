@@ -44,6 +44,7 @@ export interface MutateReport {
 }
 
 export interface MutateOptions extends WorkspaceOptions {
+  only?: Mutant[] | undefined;
   command?: string | undefined;
   /** At most this many bugs. */
   max?: number | undefined;
@@ -280,7 +281,11 @@ export async function mutateChange(options: MutateOptions): Promise<MutateReport
         ...extra,
       });
 
-    const order = pickMutants(loaded, options.max ?? 20);
+    const order = options.only
+      ? options.only.filter(
+          (m) => !unloaded.includes(m.file) && texts.get(m.file)?.split(/\r?\n/)[m.line - 1] === m.before
+        )
+      : pickMutants(loaded, options.max ?? 20);
     const missed: Mutant[] = [];
     let caught = 0;
     let invalid = 0;

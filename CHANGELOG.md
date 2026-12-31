@@ -1,5 +1,9 @@
 # ANVIL Changelog
 
+## Unreleased
+
+- Run `anvil mutate --missed` to retry the bugs your tests missed, even when their lines moved.
+
 ## 3.5.0 — `anvil mutate`: would your tests notice a bug? (December 2026)
 
 - **New: `anvil mutate` shows which bugs your tests would miss.** It breaks the lines you changed, one at a time, in a temporary copy and runs your tests each time. A test that only checks that something came back stays green, and ANVIL shows the line. It needs no setup and covers eleven languages. The Action has `mutate`, `mutate-setup` and `mutate-min`. See [the guide](docs/guides/mutate.md).
