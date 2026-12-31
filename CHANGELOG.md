@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The `close-test-gaps` skill and `/close-gaps` command guide agents through up to three rounds of adding and verifying behavior tests.
+
 - Run `anvil mutate --missed` to retry the bugs your tests missed, even when their lines moved.
 
 ## 3.5.0 — `anvil mutate`: would your tests notice a bug? (December 2026)
