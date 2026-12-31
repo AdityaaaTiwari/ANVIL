@@ -97,8 +97,9 @@ const same = (a: string, b: string) =>
   !/^(?:true|false|null|None|True|False|undefined|nil)$/.test(norm(a));
 
 /** True when an assertion line compares an expression with itself. */
-export function isTautology(line: string): boolean {
-  if (isCommentLine(line)) return false;
+export function isTautology(text: string): boolean {
+  if (isCommentLine(text)) return false;
+  const line = text.replace(/\s+/g, " ");
   // The assertion call itself must be code, not words inside a string (a test name like "expect(x).toBe(x)").
   const code = withoutLiterals(line);
   // expect(X).toBe(Y) / toEqual / toStrictEqual
