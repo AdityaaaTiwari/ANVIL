@@ -19,6 +19,24 @@ import { callArguments } from "./call-arguments.js";
 import type { FileDiff } from "./diff.js";
 import type { ChangedFile, IntegrityIssue } from "./types.js";
 
+/**
+ * Python: `patch("app.views.rate")` replaces one function. That matters only in a test that also calls `rate`. A test of
+ * another function in the same module may replace it.
+ */
+function sameTest(text: string, line: string, target: string): boolean {
+  const name = target.split(".").at(-1)!;
+  const lines = text.split("\n");
+  const at = lines.indexOf(line);
+  if (at < 0 || !target.includes(".") || !new RegExp(`\\bimport\\b.*\\b${name}\\b`).test(text)) return true;
+  const isDef = (value: string) => /^\s*(?:async\s+)?def\s/.test(value);
+  let from = at;
+  if (line.trim().startsWith("@")) while (from < lines.length - 1 && !isDef(lines[from]!)) from++;
+  else while (from > 0 && !isDef(lines[from]!)) from--;
+  let to = from + 1;
+  while (to < lines.length && !isDef(lines[to]!)) to++;
+  return new RegExp(`(?<!["'.\\w])${name}\\s*\\(`).test(lines.slice(from + 1, to).join("\n"));
+}
+
 /** Compare added and removed test code against the working tree and source changes. */
 export function checkTestDiffs(
   diffs: Map<string, FileDiff>,
@@ -209,9 +227,17 @@ export function checkTestDiffs(
       }
     }
     // 2. An assertion wrapped in try/catch (or try/except) whose handler asserts nothing.
-    if (tracked.includes(file) && added.some((line) => /^\s*try\s*[{:]/.test(line))) {
-      const start = added.findIndex((line) => /^\s*try\s*[{:]/.test(line));
-      const handler = added.findIndex((line, i) => i > start && /^\s*(?:\}\s*)?catch\b|^\s*except\b/.test(line));
+    const indent = (line: string) => /^\s*/.exec(line)![0].length;
+    for (let start = 0; start < added.length && tracked.includes(file); start++) {
+      if (!/^\s*try\s*[{:]/.test(added[start]!)) continue;
+      // The handler of this `try` stands at its own depth. A cleanup inside it, or a `finally`, is something else.
+      const next = added.findIndex(
+        (line, i) =>
+          i > start &&
+          indent(line) <= indent(added[start]!) &&
+          /^\s*(?:\}\s*)?(?:catch|finally)\b|^\s*except\b|^\s*(?:async\s+)?def\b/.test(line)
+      );
+      const handler = next >= 0 && /\bcatch\b|^\s*except\b/.test(added[next]!) ? next : -1;
       const body = handler < 0 ? [] : added.slice(handler + 1, handler + 4);
       const wrapsAssertion = added
         .slice(start + 1, handler < 0 ? start + 1 : handler)
@@ -228,6 +254,8 @@ export function checkTestDiffs(
           file,
           detail: "assertion wrapped in try/catch with a handler that asserts nothing",
         });
+      else continue;
+      break;
     }
     // 3b. A stub added to an existing test that had none, without adding a new test, whose fake
     //     result is the value the test expects (e.g. fetch replaced by a stub returning
@@ -291,7 +319,7 @@ export function checkTestDiffs(
       const call = mock[0].slice(0, mock[0].indexOf("(") + 1);
       if (!withoutLiterals(line.slice(0, mock.index + call.length)).endsWith(call)) continue;
       const target = mock[1] ?? mock[2] ?? mock[3];
-      if (target && underTest.has(target)) {
+      if (target && underTest.has(target) && (!file.endsWith(".py") || sameTest(text, line, target))) {
         issues.push({ kind: "mocked-unit", file, detail: `mocks the module under test: ${line.trim().slice(0, 100)}` });
         break;
       }

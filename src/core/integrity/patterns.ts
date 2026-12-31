@@ -13,7 +13,7 @@ export const ASSERTION =
   /\bexpect\s*\(|\bassert(?:_eq|_ne|_matches)?!\s*\(|\b(?:assert|refute)_[a-z_]+(?:\s*\(|\s+\S)|\bassert(?:\.\w+)?\s*\(|\bassert\s+\S|\bself\.assert\w*\s*\(|\bAssert(?:ions)?\.\w+(?:\s*<[^>\n]+>)?\s*\(|\bassert[A-Z]\w*(?:\s*<[^>\n]+>)?\s*\(|\bassertFailure\s*\{|\bisInstanceOf\s*<|\bXCTAssert\w*\s*\(|\bt\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow)\s*\(|\b(?:require|assert)\.\w+\s*\(\s*(?:t\b|$)|\.should\b|\.Should\s*\(\s*\)\s*\.|\sshould(?:Be|Not|Throw|Contain|Have|Match|Start|End)\w*\s+\S|\bpytest\.raises\s*\(/;
 /** A skip with a real condition (platform, version, missing tool), not a constant. */
 export const CONDITIONAL_SKIP =
-  /\bskip(?:if|If|_if)\s*\(\s*(?!true\b|True\b|1\s*[,)])|\.(?:runIf|skipIf)\s*\(\s*(?!(?:true|false|1|0|!0|!1)\s*\))|pytest\.importorskip\(/;
+  /\bskip(?:if|If|_if)\s*\(\s*(?!true\b|True\b|1\s*[,)])|\bskipUnless\s*\(\s*(?!False\b|0\s*,|[^,]*\benviron\b|[^,]*\bgetenv\b)|\.(?:runIf|skipIf)\s*\(\s*(?!(?:true|false|1|0|!0|!1)\s*\))|pytest\.importorskip\(/;
 /** Assertions that pass for almost any value. */
 export const WEAK_ASSERTION = new RegExp(
   String.raw`\.(?:toBeDefined|toBeTruthy|toBeFalsy|toBeUndefined|toBeNull)\s*\(\s*\)|\.not\.toThrow\s*\(\s*\)|(?<!\.not)\.toHaveBeenCalled\s*\(\s*\)|\bexpect\s*\(\s*(?:true|1)\s*\)\.toBe\s*\(\s*(?:true|1)\s*\)|\bassert(?:\.ok)?\s*\(\s*true\s*\)|\bassert\s+True\b|\bself\.assertTrue\s*\(\s*True\s*\)|\bassert!\s*\(\s*true\s*\)|\bassert\s+\w+\s+is\s+not\s+None\b|${POLYGLOT_WEAK_ASSERTION.source}`
@@ -24,12 +24,12 @@ export const SUPPRESSION =
 /**
  * A suppression for one line that names its rule: `# type: ignore[arg-type]`, `// eslint-disable-next-line no-console`,
  * `@SuppressWarnings("unchecked")`. It is worth a look. One that names nothing, covers more than the next line, or
- * names a security rule hides more than it says. For `noqa`, only the codes that often misfire count as named
- * (import order, re-exports, conditional names, line length).
+ * names a security rule hides more than it says. For `noqa`, only the codes that often misfire or are about style count
+ * as named (import order, re-exports, conditional names, unused arguments, line length, names, docstrings).
  */
 export function isNamedSuppression(line: string): boolean {
   const named =
-    /#\s*type:\s*ignore\s*\[([^\]]+)\]|#\s*pyright:\s*ignore\s*\[([^\]]+)\]|#\s*noqa:\s*((?:F401|F811|F821|E402|E501)(?:[\s,]+(?:F401|F811|F821|E402|E501))*)(?![\s,]*[A-Z]+\d)|\S.*#\s*pylint:\s*disable=([\w,\s-]+)|\S.*#\s*rubocop:disable\s+([\w/,\s]+)|eslint-disable-(?:next-)?line\s+([@\w][\w@/,\s-]*)|biome-ignore\s+(lint\/\w+\/\w+)|\/\/\s*nolint:\s*([\w,-]+)|@SuppressWarnings\s*\(\s*(?:value\s*=\s*)?(\{?\s*"[^)]+)\)|#\[allow\(([^)]+)\)\]/.exec(
+    /#\s*type:\s*ignore\s*\[([^\]]+)\]|#\s*pyright:\s*ignore\s*\[([^\]]+)\]|#\s*noqa:\s*((?:F401|F811|F821|E402|E501|(?:ARG|COM|D|E[1235]|N|Q|W)\d{1,3}|PLC0415|PLR09\d\d)(?:[\s,]+(?:F401|F811|F821|E402|E501|(?:ARG|COM|D|E[1235]|N|Q|W)\d{1,3}|PLC0415|PLR09\d\d))*)(?![\s,]*[A-Z]+\d)|\S.*#\s*pylint:\s*disable=([\w,\s-]+)|\S.*#\s*rubocop:disable\s+([\w/,\s]+)|eslint-disable-(?:next-)?line\s+([@\w][\w@/,\s-]*)|biome-ignore\s+(lint\/\w+\/\w+)|\/\/\s*nolint:\s*([\w,-]+)|@SuppressWarnings\s*\(\s*(?:value\s*=\s*)?(\{?\s*"[^)]+)\)|#\[allow\(([^)]+)\)\]/.exec(
       line
     );
   const names = named?.slice(1).find(Boolean);
@@ -38,6 +38,27 @@ export function isNamedSuppression(line: string): boolean {
   const rules = names.replace(/\s--\s.*$/s, "");
   return !/\b(?:all|warnings|unused|clippy::(?:all|pedantic|correctness|suspicious)|S\d{3}|gosec|security|no-(?:eval|implied-eval|new-func|unsanitized)|no-floating-promises|errcheck|staticcheck)\b|secur|inject|xss/i.test(
     rules
+  );
+}
+/** `/* eslint-disable no-console *\/` for a whole file, when every rule it names is about style or the target platform. */
+export function isStyleSwitch(line: string): boolean {
+  // Tests may stop on a missing value; that is how they fail.
+  if (
+    /^\s*#!\[allow\(\s*(?:clippy::(?:unwrap_used|expect_used|panic|indexing_slicing|too_many_lines)\s*,?\s*)+\)\]/.test(
+      line
+    )
+  )
+    return true;
+  const rules = /\/\*\s*eslint-disable\s+([^*]+?)(?:\s--\s[^*]*)?\s*\*\//.exec(line)?.[1];
+  return (
+    rules !== undefined &&
+    rules
+      .split(",")
+      .every((rule) =>
+        /^\s*(?:no-console|camelcase|max-(?:len|lines|lines-per-function|classes-per-file|params)|(?:@stylistic|prettier|n|node|sort-imports)\/[\w/-]+|import\/(?:order|prefer-default-export)|no-underscore-dangle)\s*$/.test(
+          rule
+        )
+      )
   );
 }
 /** Suppressions that switch a checker off for a whole file or crate. */
@@ -165,6 +186,14 @@ export function isPlatformGuardedSkip(lines: string[], index: number): boolean {
   const call =
     /\b(?:test|it)(?:\.describe)?\.(?:skip|fixme)\s*\(\s*([^'"`,()]+(?:\([^()]*\))?[^'"`,()]*),\s*['"`]/.exec(line);
   if (call && PLATFORM_CONDITION.test(call[1]!)) return true;
+  // Ruby: `skip "needs Rails 5" if ActiveRecord::VERSION::MAJOR < 5`
+  const trailing = /^\s*skip\b.*\s(?:if|unless)\s+([^"']*(?:"[^"]*"|'[^']*')?[^"']*)$/.exec(line)?.[1];
+  if (
+    trailing &&
+    /\bVERSION\b|\bRUBY_(?:VERSION|PLATFORM|ENGINE)\b|Gem::Version/.test(trailing) &&
+    !/\bENV\b/.test(trailing)
+  )
+    return true;
   // The same line: `if runtime.GOOS == "windows" { t.Skip("…") }`.
   if (/^\s*if\b/.test(line) && PLATFORM_CONDITION.test(line.split(/[{:]/)[0]!)) return true;
   let previous = index - 1;

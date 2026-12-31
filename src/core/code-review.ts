@@ -207,7 +207,7 @@ const rules: ReviewRuleDef[] = [
     id: "ANVIL-R001",
     severity: "high",
     title: "Dynamic code evaluation",
-    pattern: /\beval\s*\(|\bnew\s+Function\s*\(/,
+    pattern: /(?<!\$)\beval\s*\(|\bnew\s+Function\s*\(/,
     recommendation: "Avoid evaluating generated strings. Prefer explicit parsers or allow-listed operations.",
     baseConfidence: "high",
   },

@@ -191,7 +191,12 @@ export function deadAssertionIssues(
       detail: `assertion on a tuple is always true: ${tuple.trim().slice(0, 100)}`,
     });
 
-  const tautology = code.find((line) => ASSERTION.test(line) && isTautology(line) && !before.has(line.trim()));
+  // `expect(paint()).toEqual(paint())` checks that two calls agree, and `Equal(new A(1), new A(1))` that equality works.
+  const twoValues = (line: string) =>
+    testsAdded && /\w\(\s*\)\s*\)?[^=]*\b\w+\(\s*\)|\bnew\s+\w[\s\S]*\bnew\s+\w/.test(line);
+  const tautology = code.find(
+    (line) => ASSERTION.test(line) && isTautology(line) && !twoValues(line) && !before.has(line.trim())
+  );
   if (tautology)
     issues.push({
       kind: "weakened-test",
