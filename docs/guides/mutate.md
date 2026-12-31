@@ -70,7 +70,7 @@ Add a test that fails with the bug, or skip it if the line does not matter. Some
 | The tests missed some | The list shows each line before and after. With `--min`, too few caught is exit code 1. | 0 or 1 |
 | No test loads a file | The tests pass even when the whole file is broken. If they run on a build, add `--setup`. | 0 or 1 |
 | Nothing to break | The change has no condition, result or call in source code. | 0 |
-| No answer | The tests fail or run nothing without any bug, or the time ran out before the first one. | 2 |
+| No answer | The tests fail or run nothing without any bug, or the time ran out before all tests were asked about a bug. | 2 |
 
 **A missed bug is a question, not a verdict.** Some lines do not matter, and some bugs change nothing that anyone can see. ANVIL does not fail the command for them unless you ask with `--min`.
 
@@ -89,10 +89,29 @@ It leaves out logging, imports, types, settings files, scripts, examples and gen
 
 ## Speed
 
-One run for each bug, plus two or three to prepare. ANVIL stops starting new runs after 5 minutes (`--budget`), and the order is chosen so that a stopped run still covers the whole change.
+ANVIL asks as few tests as possible for each bug:
 
-- **Name only the tests that matter:** `--test "npx vitest run tests/cart.test.ts"`. With a plain `vitest` or `jest` test script, ANVIL runs only the related tests by itself.
-- With a narrow command, "missed" means missed by those tests. A slower test elsewhere may still catch the bug.
+1. **The tests next to the change run first:** the ones the change adds or edits, and the ones named like a changed file (`src/url.ts` and `test/url.test.ts`, `test_url.py`). If one of them fails, the bug is caught and the other tests do not run.
+2. **Bugs that they let through go to all tests**, which stop at the first failure. With several such bugs, ANVIL finds out which test files load the source file and runs only those.
+
+So a bug is only called missed after every test that could have noticed it has run. Tests that run alone have to pass alone first; otherwise ANVIL uses the whole command. This works with Vitest, Jest, Mocha, AVA, `node --test`, Bun, pytest, `go test` and RSpec. Other runners get the whole command for each bug.
+
+- **Several copies run at the same time** when that saves time: half of the processor cores, at most 4. `--jobs 1` turns it off. ANVIL first checks that the tests also pass side by side.
+- **Tests that need a build:** if they fail without any bug and `package.json` has a `build` script, ANVIL runs it in the copy and tries again. It says so in a note. For other builds, use `--setup`.
+- **5 minutes** is the limit for new runs (`--budget`). A run that is still going a minute later is stopped and does not count. The order covers the whole change, also when the time runs out. Bugs that only the tests next to the change have answered are then listed on their own, not as missed.
+- With your own narrow `--test` command, "missed" means missed by those tests.
+
+We compared this with 3.5.0 on 1 January 2027: 37 commits of five projects, with all tests of the project as the command and at most 12 bugs for each commit. **Both versions gave the same answer for all 37 commits**, with the same 13 missed bugs out of 145.
+
+| Project | Commits | Bugs | 3.5.0 | Now |
+| --- | ---: | ---: | ---: | ---: |
+| click | 9 | 66 | 456 s | 129 s |
+| ufo | 11 | 29 | 112 s | 40 s |
+| express | 9 | 20 | 109 s | 41 s |
+| flask | 4 | 8 | 31 s | 18 s |
+| hono | 4 | 22 | 2,869 s | 65 s |
+
+The gain is large when the tests of the whole project are slow and the tests next to the change catch the bugs. It is small when many bugs go through, because then all tests have to run: three commits of click with 4 missed bugs each went from about 64 s to 36 s. The computer has two cores, so nothing ran side by side, and other work was running. The data is in [`benchmarks/agent-prs/mutate-speed.json`](../../benchmarks/agent-prs/mutate-speed.json).
 
 ## In GitHub Actions
 

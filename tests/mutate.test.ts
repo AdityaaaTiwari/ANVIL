@@ -5,7 +5,10 @@ import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { formatMutation, runMutate } from "../src/commands/mutate.js";
 import { mutateChange, type MutateOptions } from "../src/core/mutate.js";
+import { OutOfTime, untilDeadline, useCopy } from "../src/core/mutate-copy.js";
 import { compareRuns } from "../src/core/prove.js";
+import type { Workspace } from "../src/core/prove-workspace.js";
+import type { Exec } from "../src/core/verified-loop.js";
 
 let root: string;
 const git = (...args: string[]) =>
@@ -111,9 +114,82 @@ it("leaves out tests that failed already", async () => {
   git("branch", "-f", "main");
   await put("src/a.js", NEW);
   await put("tests/a.test.js", STRONG);
+  // The tests next to the change answer everything, so the others do not even run.
+  const steps: string[] = [];
+  const quick = await mutate({ onStep: (step) => steps.push(step) });
+  expect(quick).toMatchObject({ status: "caught", missed: [], notes: [] });
+  expect(steps.join("\n")).not.toContain("without any bug");
+  await put("tests/a.test.js", WEAK);
   const report = await mutate();
-  expect(report).toMatchObject({ status: "caught", missed: [] });
+  expect(report).toMatchObject({ status: "missed" });
   expect(report.notes.join()).toContain("1 test fails without any bug");
+}, 120_000);
+
+it("asks the other tests before it calls a bug missed", async () => {
+  await put("tests/shop.test.js", STRONG);
+  await put("tests/more.test.js", 'import test from "node:test";\ntest("else", () => {});\n');
+  git("add", "-A");
+  git("commit", "-qm", "old");
+  git("branch", "-f", "main");
+  await put("src/a.js", NEW);
+  await put("tests/a.test.js", WEAK);
+  const steps: string[] = [];
+  const report = await mutate({ onStep: (step) => steps.push(step) });
+  expect(steps.join("\n")).toMatch(/let \d through\. Ask all tests/);
+  expect(report).toMatchObject({ status: "caught", missed: [], unsettled: [], passesOnOldCode: true });
+}, 120_000);
+
+it("says which bugs are open when the time runs out before all tests ran", async () => {
+  await put(
+    "tests/slow.test.js",
+    'import test from "node:test";\ntest("slow", () => new Promise((r) => setTimeout(r, 4000)));\n'
+  );
+  git("add", "-A");
+  git("commit", "-qm", "old");
+  git("branch", "-f", "main");
+  await put("src/a.js", NEW);
+  await put("tests/a.test.js", WEAK);
+  // The clean run of all tests uses up what is left of the time.
+  const report = await mutate({ budgetMs: 4000 });
+  expect(report.status).toBe("inconclusive");
+  expect(report.caught).toBeGreaterThan(0);
+  expect(report.unsettled.length).toBeGreaterThan(0);
+  expect(report.reason).toContain("before all tests were asked");
+  const text = formatMutation(report, "main");
+  expect(text).toContain("? The tests caught");
+  expect(text).toContain("The other tests were not asked in time");
+  expect(text).not.toContain("✓");
+}, 120_000);
+
+it("builds by itself when the tests need it", async () => {
+  await put(".gitignore", "dist/\n");
+  await put("build.js", 'import fs from "node:fs";\nfs.cpSync("src", "dist", { recursive: true });\n');
+  await put("package.json", '{"type":"module","scripts":{"test":"node --test","build":"node build.js"}}\n');
+  await put("tests/a.test.js", STRONG.replace("../src/", "../dist/"));
+  git("add", "-A");
+  git("commit", "-qm", "build");
+  git("branch", "-f", "main");
+  await put("src/a.js", NEW);
+  const report = await mutate({ command: undefined });
+  expect(report).toMatchObject({ status: "caught", command: "npm test", unloaded: [] });
+  expect(report.notes.join()).toContain("ANVIL ran npm run build in the copy");
+}, 120_000);
+
+it("gives the same answer with several copies at once", async () => {
+  await put("tests/more.test.js", 'import test from "node:test";\ntest("else", () => {});\n');
+  git("add", "-A");
+  git("commit", "-qm", "old");
+  git("branch", "-f", "main");
+  await put("src/a.js", NEW);
+  const slow = 'test("slow", () => new Promise((r) => setTimeout(r, 2200)));\n';
+  await put("tests/a.test.js", WEAK + slow);
+  const steps: string[] = [];
+  const several = await mutate({ jobs: 2, onStep: (step) => steps.push(step) });
+  const one = await mutate({ jobs: 1 });
+  expect(steps).toContain("Make 1 more copy, to run 2 at the same time");
+  expect(several.missed).toEqual(one.missed);
+  expect(several).toMatchObject({ status: one.status, caught: one.caught, tried: one.tried });
+  expect(git("worktree", "list").trim().split("\n")).toHaveLength(1);
 }, 120_000);
 
 it("does not judge when most tests cannot run here", async () => {
@@ -171,4 +247,46 @@ it("compares a run with one that already had failures", () => {
   expect(compare(run("", 0))).toBe("same");
   expect(compareRuns(run("boom"))).toBeUndefined();
   expect(compareRuns(run("FAILED a.py::one\n1 failed"))).toBeUndefined();
+});
+
+const fakeSpace = (shell: Workspace["shell"], prepare: Workspace["prepare"] = async () => undefined) =>
+  ({ shell, prepare }) as unknown as Workspace;
+const ran = (more: Partial<Exec> = {}): Exec => ({ exitCode: 0, output: "", timedOut: false, durationMs: 1, ...more });
+
+it("builds again without the bug before the next bug", async () => {
+  await put("src/a.js", "good\n");
+  const built: string[] = [];
+  const space = fakeSpace(
+    async () => ran(),
+    async (at) => void built.push(await readFile(path.join(at, "src/a.js"), "utf8"))
+  );
+  const copy = useCopy(space, root, () => true);
+  await copy.withText("src/a.js", "bug 1\n", async () => {
+    await copy.build();
+    return "same";
+  });
+  // The next tests may use the build too, and must not fail because of the bug before.
+  let atStart: string[] = [];
+  await copy.withText("src/a.js", "bug 2\n", async () => {
+    atStart = [...built];
+    return "same";
+  });
+  expect(atStart).toEqual(["bug 1\n", "good\n"]);
+  expect(await readFile(path.join(root, "src/a.js"), "utf8")).toBe("good\n");
+});
+
+it("does not take a command that was stopped at the end of the time for a caught bug", async () => {
+  const limits: number[] = [];
+  const slow = fakeSpace(async (_at, _line, limit) => {
+    limits.push(limit!);
+    return ran({ exitCode: null, timedOut: true });
+  });
+  // Stopped by its own limit: the bug made a loop without an end, so the tests noticed it.
+  await expect(untilDeadline(slow, Date.now() + 50_000).shell("", "x", 1000)).resolves.toMatchObject({
+    timedOut: true,
+  });
+  await expect(untilDeadline(slow, Date.now(), 5000).shell("", "x", 90_000)).rejects.toBeInstanceOf(OutOfTime);
+  await expect(untilDeadline(slow, Date.now() - 6000, 5000).shell("", "x", 1000)).rejects.toBeInstanceOf(OutOfTime);
+  expect(limits).toHaveLength(2);
+  expect(limits[1]).toBeLessThanOrEqual(5000);
 });
