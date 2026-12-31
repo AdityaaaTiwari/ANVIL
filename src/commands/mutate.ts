@@ -134,8 +134,7 @@ async function mutate(rest: string[]) {
     report.possible = saved.only.length;
     const summary = report.caught + " caught now, " + report.missed.length + " still missed.";
     if (!complete) {
-      report.reason =
-        summary + " No answer for " + (saved.only.length - report.tried) + ". " + (report.tried ? "" : report.reason);
+      if (report.tried) report.reason = `${summary} No answer for ${saved.only.length - report.tried}.`;
       report.status = report.missed.length ? "missed" : "inconclusive";
       report.notes.push("Kept the previous run so untested bugs can be retried.");
     } else {

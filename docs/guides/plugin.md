@@ -62,7 +62,7 @@ node dist/cli.js plugin build --check
 ```
 
 ```text
-ANVIL plugin is up to date (54 agents · 164 skills · 44 commands · 14 rule skills).
+ANVIL plugin is up to date (54 agents · 165 skills · 45 commands · 14 rule skills).
 ```
 
 ## Flags

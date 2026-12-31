@@ -87,6 +87,14 @@ In changed lines of source files, at most 20 bugs (`--max`), spread over the fil
 
 It leaves out logging, imports, types, settings files, scripts, examples and generated code. A bug that does not compile does not count.
 
+## Close the gaps
+
+```bash
+anvil mutate --missed                       # tries only the bugs that the last run missed
+```
+
+ANVIL keeps the last result in `.anvil/mutate/last.json`, with a `.gitignore` next to it. Add a test and run `--missed`: it finds the same lines again, also when they moved, and says how many are caught now. The exit code is 0 when all are caught, 1 when some are still missed and 2 without an answer. In Claude Code, `/close-gaps` lets the agent write the tests. See [Close test gaps](close-test-gaps.md) for what that did on eight public commits.
+
 ## Speed
 
 ANVIL asks as few tests as possible for each bug:
