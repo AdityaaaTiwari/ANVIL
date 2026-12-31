@@ -8,8 +8,8 @@ export const outcomes: Record<string, Record<number, string>> = {
     2: "No answer: the earlier tests also fail on the old code, did not run, or did not finish. Also a run that could not start.",
   },
   mutate: {
-    1: "The tests caught fewer bugs than --min asks for.",
-    2: "No answer: the tests fail or do not run without any bug, or no bug could be tried. Also a run that could not start.",
+    1: "The tests caught fewer bugs than --min asks for, or --missed found remaining gaps.",
+    2: "No answer. The run could not start or finish, the tests failed on unchanged code, or --missed had no usable saved run.",
   },
   security: { 1: "The scan found critical or high issues." },
   guard: { 2: "guard check denied the action. Allow and ask return 0." },

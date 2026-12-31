@@ -16,11 +16,9 @@ async function location(root: string, create: boolean) {
   const top = await realpath((await git(start, ["rev-parse", "--show-toplevel"])).trim());
   const target = path.join(start, relative);
   const name = path.relative(top, target).split(path.sep).join("/");
-  const [index, head] = await Promise.all([
-    git(top, ["--literal-pathspecs", "ls-files", "-z", "--", name]),
-    git(top, ["--literal-pathspecs", "ls-tree", "-z", "HEAD", "--", name]),
-  ]);
-  if (index || head) throw new Error("Git tracks " + relative + ". Refusing to use saved commands.");
+  // Include staged additions, staged deletions and case aliases on Windows.
+  const tracked = await git(top, ["ls-files", "--with-tree=HEAD", "-z", "--", ":(icase,literal)" + name]);
+  if (tracked) throw new Error("Git tracks " + relative + ". Refusing to use saved commands.");
   for (const dir of [path.join(start, ".anvil"), path.dirname(target)]) {
     if (create)
       await mkdir(dir).catch((e: NodeJS.ErrnoException) => {

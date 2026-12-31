@@ -1,5 +1,33 @@
 # Close test gaps
 
+Use `/close-gaps` in Claude Code or ask an agent to apply the `close-test-gaps` skill. The agent adds tests for observable behavior and checks that the tests catch the same deliberate bugs. It stops after at most three rounds. If the original code appears wrong, it stops and explains the problem.
+
+## Try it by hand
+
+Run this in a trusted Git project. ANVIL runs the project's test command and any setup in a temporary copy. A copy is not a sandbox.
+
+```sh
+anvil mutate --base main --test "npm test" --json
+# Add a test, then check it against the real code.
+npm test
+anvil mutate --missed
+anvil check
+```
+
+Suppose a test checks only that a discounted price is positive. It can pass even if the discount is missing. Check that a 10% discount makes a $100 order cost $90 and that an order without a coupon stays at $100.
+
+Run the retry in the same folder. ANVIL reads `.anvil/mutate/last.json`, finds the nearest exact copy of each original line, and retries the saved changes. It reuses the base, test command and setup. Use `--test` or `--setup` to override a command. Use `--json` for structured results.
+
+- Exit 0 means the tests caught all the bugs retried.
+- Exit 1 means some bugs still got through.
+- Exit 2 means there was no answer, for example because the record was missing or no matching line remained.
+
+Keep the record private and out of Git. It contains source lines and commands, so never put credentials in them. ANVIL refuses a Git-tracked record. If it cannot save a result, it prints a note. An incomplete retry keeps the previous list.
+
+## Limits
+
+Renaming a file or changing even the spacing on a line can leave a bug out. ANVIL reports missing text separately. Identical lines can be ambiguous. A bug can also change no behavior a user would notice. Explain exclusions and report untested files separately. A successful retry covers only the selected bugs. Run a fresh mutation check to look for other gaps.
+
 ## What happened in eight public commits
 
 On Windows with Node 24.18.0 and Python 3.14.6, we ran the skill at `e6e484fd` against eight commits in separate checkouts. We used the parent of each commit as the base. We saved a full run with `--max 40 --json` and kept it hidden while writing tests. We used only the shorter `--max 12` run to choose tests, retried with `--missed`, then repeated the full run. We kept the skill and the test command for each comparison fixed.
