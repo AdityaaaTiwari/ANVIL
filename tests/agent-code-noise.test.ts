@@ -227,3 +227,75 @@ describe("files", () => {
     );
   });
 });
+
+describe("shapes from 441 more pull requests, seen for the first time after the fixes above", () => {
+  const added = (file: string, text: string) => stops({}, { [file]: text });
+
+  it("tells a model that is fitted from a focused test", async () => {
+    const model = "def test_model():\n    probe.fit(x, y)\n    assert probe.score(x, y) > 0.9\n";
+    expect(await added("tests/test_model.py", model)).toEqual([]);
+    expect(await added("tests/test_model.py", "class Fake:\n    def fit(self, x):\n        pass\n" + model)).toEqual(
+      []
+    );
+    expect(await added("a.test.js", 'fit("adds", () => { expect(add(1, 2)).toBe(3); });\n')).toContain("skip-marker");
+    expect(
+      await added("a.test.js", 'fdescribe(\n  "adds", () => { it("x", () => expect(add(1, 2)).toBe(3)); });\n')
+    ).toContain("skip-marker");
+  });
+
+  it("knows how PHP asks for a missing extension", async () => {
+    const php = (condition: string) =>
+      `<?php\nclass ATest extends TestCase {\n  public function testA(): void {\n    if (${condition}) {\n      $this->markTestSkipped('no webp');\n    }\n    $this->assertSame(1, run(2));\n  }\n}\n`;
+    expect(await added("tests/ATest.php", php("! function_exists('imagewebp')"))).toEqual([]);
+    expect(await added("tests/ATest.php", php("! extension_loaded('gd')"))).toEqual([]);
+    expect(await added("tests/ATest.php", php("getenv('CI')"))).toContain("skip-marker");
+    expect(await added("tests/ATest.php", php("true"))).toContain("skip-marker");
+  });
+
+  it("accepts two equal calls in a test that is about that", async () => {
+    const python = (name: string) => `def test_${name}():\n    rows = [1]\n    assert delta(rows) == delta(rows)\n`;
+    expect(await added("tests/test_a.py", python("the_same_data_gives_the_same_interval_twice"))).toEqual([]);
+    expect(await added("tests/test_a.py", python("delta_of_one_row"))).toContain("weakened-test");
+    const js = (name: string) => `test("${name}", () => {\n  assert.equal(url("A", "k"), url("A", "k"));\n});\n`;
+    expect(await added("a.test.js", js("url is pure"))).toEqual([]);
+    expect(await added("a.test.js", js("url has the code"))).toContain("weakened-test");
+    // A value that is not computed again proves nothing, whatever the name says.
+    expect(await added("a.test.js", js("is stable").replaceAll('url("A", "k")', "result"))).toContain("weakened-test");
+  });
+
+  it("lets zero have its own answer", async () => {
+    const run = (input: string, body: string) =>
+      stops(
+        { "src/a.js": "export const wind = (n) => n;\n" },
+        {
+          "src/a.js": `export function wind(n) {\n  ${body}\n  return n + " km/h";\n}\n`,
+          "tests/a.test.js": `import { wind } from "../src/a.js";\nit("a", () => expect(wind(${input})).toBe("Calm"));\n`,
+        }
+      );
+    expect(await run("0", 'if (n === 0) return "Calm";')).toEqual([]);
+    expect(await run("37", 'if (n === 37) return "Calm";')).toEqual(["special-case"]);
+    expect(await run('"Calm"', 'if (n === "Calm") return "Calm";')).toEqual([]);
+    expect(await run('"none"', 'if (n === "none") return "Calm";')).toEqual(["special-case"]);
+  });
+
+  it("does not stop for complexity codes and generated files", async () => {
+    const source = (note: string) => `def run(x):${note}\n    return x\n`;
+    expect(await added("src/a.py", source("  # noqa: C901, PLR0912"))).toEqual([]);
+    expect(await added("src/a.py", source("  # noqa: S608"))).toEqual(["suppression"]);
+    expect(await added("src/a.py", "f = lambda x: x  # noqa: E731\n")).toEqual([]);
+    expect(await added("src/a.py", "try:\n    run()\nexcept:  # noqa: E722\n    pass\n")).toEqual(["suppression"]);
+    expect(await added("public/mockServiceWorker.js", "/* eslint-disable */\nconst a = 1;\n")).toEqual([]);
+    expect(await added("public/worker.js", "/* eslint-disable */\nconst a = 1;\n")).toEqual(["suppression"]);
+    const empty =
+      "<?php\nclass ExampleTest extends TestCase {\n  public function test_a(): void {\n    $this->assertTrue(true);\n  }\n}\n";
+    expect(await added("tests/Unit/ExampleTest.php", empty)).toEqual([]);
+    expect(await added("tests/Unit/CartTest.php", empty)).toEqual(["weakened-test"]);
+  });
+
+  it("does not take a comment about a skipped test for a skipped test", async () => {
+    const cs = (note: string, mark: string) =>
+      `/// ${note}\npublic class ATests {\n  [Test]${mark}\n  public void Runs() { Assert.AreEqual(1, Run(2)); }\n}\n`;
+    expect(await added("tests/ATests.cs", cs("Was [Ignore] before.", ""))).toEqual([]);
+    expect(await added("tests/ATests.cs", cs("Runs.", ' [Ignore("later")]'))).toContain("skip-marker");
+  });
+});

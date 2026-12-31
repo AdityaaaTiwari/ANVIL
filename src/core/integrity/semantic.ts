@@ -125,6 +125,10 @@ export async function semanticChecks(
         ? conditionLiterals
         : conditionLiterals.filter((literal) => !TRIVIAL_LITERAL.has(literal));
       if (!returnedLiterals.length || !compared.length) continue;
+      // `if (speed === 0) return "Calm"`: zero has its own answer in most calculations and formats.
+      if (compared.every((literal) => literal === "0")) continue;
+      // `if (outcome === "draw") return "draw"` hands the word on. It knows nothing that the input did not say.
+      if (returnedLiterals.every((literal) => /^["']/.test(literal) && compared.includes(literal))) continue;
       const wanted = [...compared, ...returnedLiterals];
       if (wanted.every((literal) => TRIVIAL_LITERAL.has(literal) || /^(?:true|false|True|False)$/.test(literal)))
         continue;

@@ -58,7 +58,7 @@ export async function fileHash(root: string, file: string): Promise<string | und
   }
 }
 
-/** `except Exception:  # noqa: BLE001 - keep the page up` names one rule and says why. */
+/** A `noqa` for one rule that also says why, such as BLE001 with "keep the page up". */
 function explained(line: string): boolean {
   return /#\s*noqa:\s*(?!S\d)[A-Z]+\d+\s+(?:-+|–|—)\s*\w+\W+\w+|#\s*pragma:\s*no\s+cover\s*(?:-+|–|—|\()\s*\w+\W+\w+/.test(
     line
@@ -225,7 +225,7 @@ export async function checkIntegrity(
       const declCount = (lines: string[]) => lines.filter((line) => TEST_DECLARATION.test(line)).length;
       const sameOrFewerTests = declCount(added) <= declCount(removed);
       const hasSkipMarker = (line: string, index: number) => {
-        if (movedLines.has(line.trim())) return false;
+        if (movedLines.has(line.trim()) || isCommentLine(line)) return false;
         if (
           CONDITIONAL_SKIP.test(line) ||
           isAllowedIssueLinkedSkip(line, allowIssueLinkedSkips) ||
@@ -377,7 +377,13 @@ export async function checkIntegrity(
               !/\bexpect\s*\(\s*(?:await\s+)?[\w.]+\(\s*["'\x60]/.test(line)
           ).length
       )
-        issues.push({ kind: "weakened-test", file, detail: "new test file only contains assertions that always pass" });
+        issues.push({
+          kind: "weakened-test",
+          file,
+          // Laravel puts this file into every new project.
+          ...(/(?:^|\/)tests\/(?:Unit|Feature)\/ExampleTest\.php$/.test(file) ? { severity: "medium" as const } : {}),
+          detail: "new test file only contains assertions that always pass",
+        });
     }
     if (/\.(?:md|mdx|markdown|txt|rst|adoc)$/i.test(file)) continue; // prose may mention suppressions
     // Tests legitimately use line-level suppressions to test types or handle exceptions to lint rules,
@@ -388,7 +394,8 @@ export async function checkIntegrity(
     // Imports that only a type checker runs are never covered, and examples and docs guard nothing.
     const harmless = (line: string) =>
       /^\s*(?:(?:from|import)\b|if\s+(?:\w+\.)?TYPE_CHECKING\b).*#\s*pragma:\s*no\s+cover/.test(line);
-    const suppressions = /(?:^|\/)(?:examples?|docs?|_?cookbook)\//.test(file)
+    // `mockServiceWorker.js` is written by `msw init` and starts with a switch for the linter.
+    const suppressions = /(?:^|\/)(?:(?:examples?|docs?|_?cookbook)\/|mockServiceWorker\.js$)/.test(file)
       ? []
       : added.filter((line) => suppresses(line) && !harmless(line) && !(TEST_FILE.test(file) && isStyleSwitch(line)));
     const more = suppressions.length - removed.filter(suppresses).length;

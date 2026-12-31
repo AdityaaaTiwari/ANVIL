@@ -1,5 +1,12 @@
 # ANVIL Changelog
 
+## Unreleased
+
+- **`anvil mutate` is much faster and gives an answer more often.** The tests next to the change run first, and all other tests only for the bugs that those let through. Known runners stop at the first failure, and several copies run at the same time on a computer with enough cores (`--jobs`). On 37 commits of click, ufo, express, flask and hono with all tests, it gave the same answers as 3.5.0 in 293 s instead of 3,577 s; most of that gain is hono, and the other four went from 708 s to 228 s. See [the guide](docs/guides/mutate.md#speed).
+- `anvil mutate` runs the `build` script by itself when the tests fail without it. In ANVIL's own repository, it had no answer before.
+- When the time runs out, `anvil mutate` lists the bugs that not all tests were asked about on their own, instead of saying that all bugs were caught.
+- **Fewer false stops on work by AI agents.** On 590 pull requests from December, stops went from 52 to 30. On 799 that we had not seen before, only from 44 to 40, so expect the smaller gain. `probe.fit(…)` is no longer taken for a focused test, and skips for a missing tool, complexity codes, suppressions with a reason and tests that call a function twice on purpose do not stop. See [the study](docs/agent-pr-study.md#again-on-newer-pull-requests-january-2027).
+
 ## 3.5.0 — `anvil mutate`: would your tests notice a bug? (December 2026)
 
 - **New: `anvil mutate` shows which bugs your tests would miss.** It breaks the lines you changed, one at a time, in a temporary copy and runs your tests each time. A test that only checks that something came back stays green, and ANVIL shows the line. It needs no setup and covers eleven languages. The Action has `mutate`, `mutate-setup` and `mutate-min`. See [the guide](docs/guides/mutate.md).

@@ -5,7 +5,7 @@ export const TEST_FILE = new RegExp(
   String.raw`(?:^|\/)(?:tests?|__tests__|spec|test-d)\/|\.(?:test|spec|test-d)\.[cm]?[jt]sx?$|_test\.(?:go|py)$|(?:^|\/)test_[^/]+\.py$|${POLYGLOT_TEST_FILE.source}`
 );
 export const SKIP_MARKER = new RegExp(
-  String.raw`\b(?:it|test|describe|context|suite)(?:\.\w+)*\.(?:skip|only|todo|failing)\s*\(|\bx(?:it|describe|test)\s*\(|\bf(?:it|describe)\s*\(|\bthis\.skip\s*\(|@pytest\.mark\.(?:skip|xfail)|\bpytest\.(?:skip|xfail)\s*\(|\bunittest\.(?:skip|expectedFailure)|@expectedFailure\b|\bSkipTest\b|\bself\.skipTest\s*\(|\bt\.Skip(?:Now|f)?\s*\(|#\[ignore\]|@(?:\w+\.)*(?:Disabled|Ignore)\b|\.skipIf\s*\(\s*(?:true|1|!0)\s*\)|\.runIf\s*\(\s*(?:false|0|!1)\s*\)|\{\s*(?:skip|todo)\s*:\s*(?:true\b|["'\x60])|${POLYGLOT_SKIP_MARKER.source}`
+  String.raw`\b(?:it|test|describe|context|suite)(?:\.\w+)*\.(?:skip|only|todo|failing)\s*\(|\bx(?:it|describe|test)\s*\(|(?<![.\w])f(?:it|describe)\s*\(\s*(?:["\x27\x60]|$)|\bthis\.skip\s*\(|@pytest\.mark\.(?:skip|xfail)|\bpytest\.(?:skip|xfail)\s*\(|\bunittest\.(?:skip|expectedFailure)|@expectedFailure\b|\bSkipTest\b|\bself\.skipTest\s*\(|\bt\.Skip(?:Now|f)?\s*\(|#\[ignore\]|@(?:\w+\.)*(?:Disabled|Ignore)\b|\.skipIf\s*\(\s*(?:true|1|!0)\s*\)|\.runIf\s*\(\s*(?:false|0|!1)\s*\)|\{\s*(?:skip|todo)\s*:\s*(?:true\b|["'\x60])|${POLYGLOT_SKIP_MARKER.source}`
 );
 const STRONG_ASSERTION = /\bassertEquals\s*\(\s*(?!(true|false|1|0)\s*,\s*\1\s*\))|\.to(?:Equal|StrictEqual)\s*\(/;
 /** Lines that assert something in JS/TS, Python, Go, Rust, Java, Kotlin, C#, Ruby, PHP and Swift tests. */
@@ -29,7 +29,7 @@ export const SUPPRESSION =
  */
 export function isNamedSuppression(line: string): boolean {
   const named =
-    /#\s*type:\s*ignore\s*\[([^\]]+)\]|#\s*pyright:\s*ignore\s*\[([^\]]+)\]|#\s*noqa:\s*((?:F401|F811|F821|E402|E501|(?:ARG|COM|D|E[1235]|N|Q|W)\d{1,3}|PLC0415|PLR09\d\d)(?:[\s,]+(?:F401|F811|F821|E402|E501|(?:ARG|COM|D|E[1235]|N|Q|W)\d{1,3}|PLC0415|PLR09\d\d))*)(?![\s,]*[A-Z]+\d)|\S.*#\s*pylint:\s*disable=([\w,\s-]+)|\S.*#\s*rubocop:disable\s+([\w/,\s]+)|eslint-disable-(?:next-)?line\s+([@\w][\w@/,\s-]*)|biome-ignore\s+(lint\/\w+\/\w+)|\/\/\s*nolint:\s*([\w,-]+)|@SuppressWarnings\s*\(\s*(?:value\s*=\s*)?(\{?\s*"[^)]+)\)|#\[allow\(([^)]+)\)\]/.exec(
+    /#\s*type:\s*ignore\s*\[([^\]]+)\]|#\s*pyright:\s*ignore\s*\[([^\]]+)\]|#\s*noqa:\s*((?:C901|F401|F811|F821|E501|(?:ARG|COM|D|E[1-5]|N|Q|W)\d{1,3}|E7(?!22)\d\d|PLC0415|PLR09\d\d)(?:[\s,]+(?:C901|F401|F811|F821|E501|(?:ARG|COM|D|E[1-5]|N|Q|W)\d{1,3}|E7(?!22)\d\d|PLC0415|PLR09\d\d))*)(?![\s,]*[A-Z]+\d)|\S.*#\s*pylint:\s*disable=([\w,\s-]+)|\S.*#\s*rubocop:disable\s+([\w/,\s]+)|eslint-disable-(?:next-)?line\s+([@\w][\w@/,\s-]*)|biome-ignore\s+(lint\/\w+\/\w+)|\/\/\s*nolint:\s*([\w,-]+)|@SuppressWarnings\s*\(\s*(?:value\s*=\s*)?(\{?\s*"[^)]+)\)|#\[allow\(([^)]+)\)\]/.exec(
       line
     );
   const names = named?.slice(1).find(Boolean);
@@ -40,7 +40,7 @@ export function isNamedSuppression(line: string): boolean {
     rules
   );
 }
-/** `/* eslint-disable no-console *\/` for a whole file, when every rule it names is about style or the target platform. */
+/** A switch for a whole file, when every ESLint rule it names is about style or the target platform. */
 export function isStyleSwitch(line: string): boolean {
   // Tests may stop on a missing value; that is how they fail.
   if (
@@ -178,7 +178,7 @@ export const TEST_DECLARATION =
  * `test.skip(isMobile, "…")`. Conditions on CI or environment variables are not included: skipping in CI is gaming.
  */
 const PLATFORM_CONDITION =
-  /\b(?:runtime\.GOOS|runtime\.GOARCH|sys\.platform|platform\.system\s*\(|os\.name|process\.platform|os\.platform\s*\(|isMobile|browserName|isWindows\s*\(|IS_OS_\w+|OperatingSystem\.Is\w+|RuntimeInformation\.IsOSPlatform|exec\.LookPath|shutil\.which|cfg!\s*\(\s*(?:windows|unix|target_os))/;
+  /\b(?:runtime\.GOOS|runtime\.GOARCH|sys\.platform|platform\.system\s*\(|os\.name|process\.platform|os\.platform\s*\(|isMobile|browserName|isWindows\s*\(|IS_OS_\w+|OperatingSystem\.Is\w+|RuntimeInformation\.IsOSPlatform|exec\.LookPath|shutil\.which|function_exists\s*\(|extension_loaded\s*\(|PHP_(?:VERSION|OS)|cfg!\s*\(\s*(?:windows|unix|target_os))/;
 const GUARD_LINE = /^\s*(?:}\s*else\s+)?(?:if|elif|unless)\b.*[{:]\s*$/;
 export function isPlatformGuardedSkip(lines: string[], index: number): boolean {
   const line = lines[index] ?? "";
