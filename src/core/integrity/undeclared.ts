@@ -153,6 +153,13 @@ export async function undeclaredImports(
     return false;
   };
 
+  /** Tests that build their own project name the version there: `useSandbox(["elysia@1.4.32"])`. */
+  const testLines = [...diffs].filter(([file]) => TEST_FILE.test(file)).flatMap(([, { added }]) => added);
+  const installedByTests = (name: string) =>
+    testLines.some((line) =>
+      new RegExp(`["'\x60 ]${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}@[\\^~]?\\d`).test(line)
+    );
+
   for (const [file, { added }] of diffs) {
     if (/(?:^|\/)(?:docs?|examples?|fixtures?|templates?|__fixtures__|testdata|node_modules|vendor)\//.test(file))
       continue;
@@ -163,6 +170,7 @@ export async function undeclaredImports(
         const name = specifier && packageOf(specifier);
         if (!name || seen.has(name)) continue;
         seen.add(name);
+        if (installedByTests(name)) continue;
         const verdict = await javascript(file, name, specifier);
         if (verdict === "fine" || (await usedBefore(name, "js"))) continue;
         issues.push({

@@ -112,6 +112,27 @@ Across the 18 projects, test-integrity stops fall from 341 to 323. On the 8 proj
 | ky, click, cobra, ripgrep | 161 → 157 | 59 → 55 (4.6%) |
 | gson, okio, AutoFixture, rubocop | 179 → 175 | 67 → 62 (5.2%) |
 
+## Again on newer pull requests (January 2027)
+
+We ran 3.5.0 on merged agent pull requests from December 2026, read what it stopped, and fixed what was wrong. Then we ran both versions on pull requests from repositories that we had not looked at.
+
+| Set | Pull requests with an answer | Stopped by 3.5.0 | Stopped after the fixes |
+| --- | ---: | ---: | ---: |
+| December 2026, used to find the fixes | 590 | 52 (8.8%) | 30 (5.1%) |
+| October 2026, not seen before | 441 | 27 (6.1%) | 25 (5.7%) |
+| November 2026, not seen before, with more fixes from October | 358 | 17 (4.7%) | 15 (4.2%) |
+
+**On new pull requests the fixes help much less than on the ones we found them with.** The last two rows are the ones to expect. Not every stop is a mistake: many of these pull requests delete tests, remove assertions or switch off a rule without a reason, and a person should look at that.
+
+What no longer stops, each with a test for the cheat that looks like it (`tests/agent-code-noise.test.ts`):
+
+- `probe.fit(X, y)` in a Python test, which looked like a focused Jasmine test, and a comment about a skipped test
+- a skip for a missing tool or extension (`skipUnless(HAVE_CLIENT, …)`, `function_exists(…)`)
+- suppressions for complexity and style codes (`C901`, `E402`), and ones that give their reason
+- a function that sorts a result into a known kind (`if (status === "queued") return "waiting"`) or answers zero on its own
+- a test that calls a function twice to show that the answer stays the same
+- `page.$eval(…)`, which is not `eval(…)`
+
 ## Limits
 
 - **Merged pull requests passed human review.** Gaming that reviewers caught never got merged, so this sample cannot measure how often agents try. The stop gate and Guard work inside the agent's session, before any pull request exists.

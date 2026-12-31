@@ -34,10 +34,18 @@ async function location(root: string, create: boolean) {
   return { target, top };
 }
 
-export async function saveMutation(root: string, report: MutateReport, setup?: string) {
+/** Keeps what `--missed` needs: also the bugs that not all tests were asked about, and a build that ANVIL found itself. */
+export async function saveMutation(root: string, report: MutateReport) {
   const { target } = await location(root, true);
   const tmp = target + "." + randomUUID();
-  const { base, command, missed } = report;
+  const { base, command, setup } = report;
+  const missed = [...report.missed, ...report.unsettled];
+  // The record holds source lines, so it stays out of a commit also where `.anvil` is not ignored.
+  await writeFile(path.join(path.dirname(target), ".gitignore"), "# ANVIL results: local only\n*\n", {
+    flag: "wx",
+  }).catch((e: NodeJS.ErrnoException) => {
+    if (e.code !== "EEXIST") throw e;
+  });
   try {
     await writeFile(tmp, JSON.stringify({ schema, base, command, setup: setup ?? null, missed }), {
       flag: "wx",

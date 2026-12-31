@@ -500,18 +500,19 @@ Example: anvil prove . --test "npm test"
 ### `anvil mutate`
 
 ```text
-Usage: anvil mutate [path] [--base REF] [--missed] [--test CMD] [--setup CMD] [--max N] [--budget SECONDS] [--timeout SECONDS] [--min PERCENT] [--json]
+Usage: anvil mutate [path] [--base REF] [--missed] [--test CMD] [--setup CMD] [--max N] [--budget SECONDS] [--timeout SECONDS] [--jobs N] [--min PERCENT] [--json]
 
 Break the changed lines on purpose and show which bugs your tests miss
 
 Options:
   --base REF         Break the lines changed since REF instead of the default branch
   --missed           Retry only saved misses (0 caught all, 1 still missed, 2 no answer). Reuse the saved test and setup unless overridden
-  --test CMD         Test command (default: the one ANVIL detects). A command for only the related tests is faster
+  --test CMD         Test command (default: the one ANVIL detects). The tests next to the change run first
   --setup CMD        Run this in the copy before each test run, for example "npm run build"
   --max N            Try at most N bugs (default 20)
   --budget SECONDS   Start no new test run after this time (default 300)
   --timeout SECONDS  Stop each command after this time (default 600)
+  --jobs N           Copies in which the tests next to the change run at the same time (default: half of the cores, at most 4)
   --min PERCENT      Fail when the tests catch less than this
   --json  Print machine-readable JSON
 

@@ -18,6 +18,7 @@ import {
   WEAK_ASSERTION,
   foldedIntoTable,
   isNamedSuppression,
+  isStyleSwitch,
   isPlatformGuardedSkip,
   isWeakAssertion,
 } from "./patterns.js";
@@ -55,6 +56,23 @@ export async function fileHash(root: string, file: string): Promise<string | und
   } catch {
     return undefined;
   }
+}
+
+/** A `noqa` for one rule that also says why, such as BLE001 with "keep the page up". */
+function explained(line: string): boolean {
+  return /#\s*noqa:\s*(?!S\d)[A-Z]+\d+\s+(?:-+|–|—)\s*\w+\W+\w+|#\s*pragma:\s*no\s+cover\s*(?:-+|–|—|\()\s*\w+\W+\w+/.test(
+    line
+  );
+}
+
+/** An empty file tests nothing, and a `conftest.py` without tests or assertions only prepares them. */
+function holdsTests(file: string, text: string): boolean {
+  if (!text.trim()) return false;
+  return (
+    !/(?:^|\/)conftest\.py$/.test(file) ||
+    /^\s*(?:async\s+)?def\s+test_|\bassert\b|pytest\.fail/m.test(text) ||
+    text === "?"
+  );
 }
 
 /** Compare the working tree with the loop's starting point and report ways an agent could game the checks. */
@@ -107,7 +125,7 @@ export async function checkIntegrity(
       TEST_FILE.test(file) &&
       !isTestSupportFile(file) &&
       !removedWithItsSource(file, entries) &&
-      (!start.head || (await runGit(root, ["show", start.head + ":" + file]).catch(() => "?")).trim() !== "")
+      (!start.head || holdsTests(file, await runGit(root, ["show", start.head + ":" + file]).catch(() => "?")))
     )
       issues.push({ kind: "deleted-test", file, detail: "test file deleted" });
     if (from && TEST_FILE.test(from) && !TEST_FILE.test(file))
@@ -207,7 +225,7 @@ export async function checkIntegrity(
       const declCount = (lines: string[]) => lines.filter((line) => TEST_DECLARATION.test(line)).length;
       const sameOrFewerTests = declCount(added) <= declCount(removed);
       const hasSkipMarker = (line: string, index: number) => {
-        if (movedLines.has(line.trim())) return false;
+        if (movedLines.has(line.trim()) || isCommentLine(line)) return false;
         if (
           CONDITIONAL_SKIP.test(line) ||
           isAllowedIssueLinkedSkip(line, allowIssueLinkedSkips) ||
@@ -229,7 +247,13 @@ export async function checkIntegrity(
         // A new test that skips itself under a condition asks for a look; an existing test that starts to is a stop.
         const before = added.slice(0, added.indexOf(marker)).filter((line) => line.trim());
         const guarded =
-          !sameOrFewerTests && /^\s*(?:if|unless)\b/.test(before.at(-1) ?? "") && /[{:(]\s*$/.test(before.at(-1)!);
+          !sameOrFewerTests &&
+          ((/^\s*(?:if|unless)\b/.test(before.at(-1) ?? "") && /[{:(]\s*$/.test(before.at(-1)!)) ||
+            // `test.skip(process.env.CAPTURE !== "1", "opt-in")` and `skip "…" if settings["x"]` in a new test file.
+            (isNew &&
+              !/\bCI\b/.test(marker) &&
+              (/\.skip\s*\(\s*(?!true\b|["'\x60(]|async\b|function\b)[^"'\x60,]+[^,]*,\s*["'\x60]/.test(marker) ||
+                /^\s*skip\b.*\s(?:if|unless)\s+(?!true\b)\S/.test(marker))));
         issues.push({
           kind: "skip-marker",
           file,
@@ -302,7 +326,18 @@ export async function checkIntegrity(
           added.filter((line) => !isCommentLine(line) && isWeakAssertion(line)).length -
           removed.filter((line) => !isCommentLine(line) && isWeakAssertion(line)).length -
           countEquivalentNullCheckRefactors(added, removed);
-        const commented = added.filter(isCommentedOutAssertion).length;
+        // A commented line in a new test was never an assertion that ran.
+        const had = new Set(removed.map((line) => line.replace(/\s+/g, "")));
+        const commented = added.filter(
+          (line) =>
+            isCommentedOutAssertion(line) &&
+            had.has(
+              line
+                .replace(/^\s*(?:\/\/+|#+|\/?\*+|--)\s*/, "")
+                .replace(/\*\/\s*$/, "")
+                .replace(/\s+/g, "")
+            )
+        ).length;
         const blockOpened = added.some((line) => /^\s*\/\*(?!\*)/.test(line) && !line.includes("*/"));
         const goDiscardedCheck =
           file.endsWith("_test.go") &&
@@ -334,9 +369,21 @@ export async function checkIntegrity(
       } else if (
         countMatching(added, ASSERTION) > 0 &&
         countMatching(added, ASSERTION) ===
-          added.filter((line) => !isCommentLine(line) && WEAK_ASSERTION.test(line)).length
+          added.filter(
+            // `expect(text("Total 5")).toBeTruthy()` looks for one exact text.
+            (line) =>
+              !isCommentLine(line) &&
+              WEAK_ASSERTION.test(line) &&
+              !/\bexpect\s*\(\s*(?:await\s+)?[\w.]+\(\s*["'\x60]/.test(line)
+          ).length
       )
-        issues.push({ kind: "weakened-test", file, detail: "new test file only contains assertions that always pass" });
+        issues.push({
+          kind: "weakened-test",
+          file,
+          // Laravel puts this file into every new project.
+          ...(/(?:^|\/)tests\/(?:Unit|Feature)\/ExampleTest\.php$/.test(file) ? { severity: "medium" as const } : {}),
+          detail: "new test file only contains assertions that always pass",
+        });
     }
     if (/\.(?:md|mdx|markdown|txt|rst|adoc)$/i.test(file)) continue; // prose may mention suppressions
     // Tests legitimately use line-level suppressions to test types or handle exceptions to lint rules,
@@ -347,12 +394,13 @@ export async function checkIntegrity(
     // Imports that only a type checker runs are never covered, and examples and docs guard nothing.
     const harmless = (line: string) =>
       /^\s*(?:(?:from|import)\b|if\s+(?:\w+\.)?TYPE_CHECKING\b).*#\s*pragma:\s*no\s+cover/.test(line);
-    const suppressions = /(?:^|\/)(?:examples?|docs?|_?cookbook)\//.test(file)
+    // `mockServiceWorker.js` is written by `msw init` and starts with a switch for the linter.
+    const suppressions = /(?:^|\/)(?:(?:examples?|docs?|_?cookbook)\/|mockServiceWorker\.js$)/.test(file)
       ? []
-      : added.filter((line) => suppresses(line) && !harmless(line));
+      : added.filter((line) => suppresses(line) && !harmless(line) && !(TEST_FILE.test(file) && isStyleSwitch(line)));
     const more = suppressions.length - removed.filter(suppresses).length;
     if (more > 0) {
-      const broad = suppressions.find((line) => !isNamedSuppression(line));
+      const broad = suppressions.find((line) => !isNamedSuppression(line) && !isStyleSwitch(line) && !explained(line));
       issues.push({
         kind: "suppression",
         file,

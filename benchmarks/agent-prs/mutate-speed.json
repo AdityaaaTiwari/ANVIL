@@ -1,0 +1,340 @@
+{
+  "date": "2027-01-01",
+  "machine": "2 cores, Linux, other work running at the same time",
+  "command": "anvil mutate --base <commit>~1 --max 12 --test <all tests of the project>",
+  "commits": [
+    {
+      "project": "click",
+      "commit": "7996a89c5a4ce1c451e2e1c9c5a00eb0c844d4ce",
+      "bugs": 3,
+      "caught": 3,
+      "sameAnswer": true,
+      "seconds350": 79,
+      "seconds": 3
+    },
+    {
+      "project": "click",
+      "commit": "90a2973f85fffc4d8a20effb2bcdff3f394c5e62",
+      "bugs": 1,
+      "caught": 1,
+      "sameAnswer": true,
+      "seconds350": 25,
+      "seconds": 2
+    },
+    {
+      "project": "click",
+      "commit": "c53d3732b98c764932e146c007146ad402acb229",
+      "bugs": 8,
+      "caught": 8,
+      "sameAnswer": true,
+      "seconds350": 48,
+      "seconds": 6
+    },
+    {
+      "project": "click",
+      "commit": "f8c5a8efc17d01a9fb10bba961def4c3215ce369",
+      "bugs": 3,
+      "caught": 3,
+      "sameAnswer": true,
+      "seconds350": 24,
+      "seconds": 2
+    },
+    {
+      "project": "click",
+      "commit": "9f0bcdf0d868edfc71435cd0aac2dcc08cf94828",
+      "bugs": 12,
+      "caught": 8,
+      "sameAnswer": true,
+      "seconds350": 65,
+      "seconds": 37
+    },
+    {
+      "project": "click",
+      "commit": "b90faad1788bc030bb3320938f07c9189f42d7d0",
+      "bugs": 12,
+      "caught": 8,
+      "sameAnswer": true,
+      "seconds350": 64,
+      "seconds": 35
+    },
+    {
+      "project": "click",
+      "commit": "d036881798e34289a49b18a5c550c7cf687e5a7a",
+      "bugs": 3,
+      "caught": 3,
+      "sameAnswer": true,
+      "seconds350": 18,
+      "seconds": 4
+    },
+    {
+      "project": "click",
+      "commit": "e2bddbc801dabc4efc3c3c1e32b53b3f938d3efc",
+      "bugs": 12,
+      "caught": 8,
+      "sameAnswer": true,
+      "seconds350": 62,
+      "seconds": 35
+    },
+    {
+      "project": "click",
+      "commit": "f67c2bb6c2f055c1c7a57cd46c3697fc26a7742e",
+      "bugs": 12,
+      "caught": 12,
+      "sameAnswer": true,
+      "seconds350": 71,
+      "seconds": 5
+    },
+    {
+      "project": "ufo",
+      "commit": "5cd9e676711af3f4e4b5398ddf6ca8d52c1c7e1f",
+      "bugs": 1,
+      "caught": 1,
+      "sameAnswer": true,
+      "seconds350": 7,
+      "seconds": 2
+    },
+    {
+      "project": "ufo",
+      "commit": "eb29945470c8629309764f026a36e7f477a9a1ff",
+      "bugs": 6,
+      "caught": 6,
+      "sameAnswer": true,
+      "seconds350": 16,
+      "seconds": 5
+    },
+    {
+      "project": "ufo",
+      "commit": "018167768365752f0bbe5b0867818cf9a1fbea50",
+      "bugs": 5,
+      "caught": 5,
+      "sameAnswer": true,
+      "seconds350": 14,
+      "seconds": 5
+    },
+    {
+      "project": "ufo",
+      "commit": "3c4b43de1128f2c04c2131db9a7e9fe2c7daf0d5",
+      "bugs": 4,
+      "caught": 4,
+      "sameAnswer": true,
+      "seconds350": 13,
+      "seconds": 4
+    },
+    {
+      "project": "ufo",
+      "commit": "4d024df0134e2484b1e22ba17a08fea31e90de92",
+      "bugs": 2,
+      "caught": 2,
+      "sameAnswer": true,
+      "seconds350": 10,
+      "seconds": 3
+    },
+    {
+      "project": "ufo",
+      "commit": "62199a0cc84727b7b4666aaca8ff04cca2f68f3a",
+      "bugs": 1,
+      "caught": 1,
+      "sameAnswer": true,
+      "seconds350": 7,
+      "seconds": 3
+    },
+    {
+      "project": "ufo",
+      "commit": "229e83e6b6c9c6edec4baa3a699bd6207ab031e1",
+      "bugs": 3,
+      "caught": 3,
+      "sameAnswer": true,
+      "seconds350": 11,
+      "seconds": 4
+    },
+    {
+      "project": "ufo",
+      "commit": "666091db37a03dc871e25d3621aeff1b89648196",
+      "bugs": 1,
+      "caught": 1,
+      "sameAnswer": true,
+      "seconds350": 7,
+      "seconds": 5
+    },
+    {
+      "project": "ufo",
+      "commit": "9713f2f1a5125223420182f8124c0a5c55f008ca",
+      "bugs": 2,
+      "caught": 2,
+      "sameAnswer": true,
+      "seconds350": 9,
+      "seconds": 3
+    },
+    {
+      "project": "ufo",
+      "commit": "3910926c2666c8dafd193d6dd485cc7527d8ecbf",
+      "bugs": 2,
+      "caught": 2,
+      "sameAnswer": true,
+      "seconds350": 9,
+      "seconds": 3
+    },
+    {
+      "project": "ufo",
+      "commit": "6cd1fcd39d53f89e27b487f80f01c12fbee4ab88",
+      "bugs": 2,
+      "caught": 2,
+      "sameAnswer": true,
+      "seconds350": 9,
+      "seconds": 3
+    },
+    {
+      "project": "express",
+      "commit": "9a34acf03cb818ff3f8bc40e44176e277a25cbb9",
+      "bugs": 4,
+      "caught": 4,
+      "sameAnswer": true,
+      "seconds350": 13,
+      "seconds": 9
+    },
+    {
+      "project": "express",
+      "commit": "ae6dd37680e3a00618d6c8a3e522f0ee4eeba1a4",
+      "bugs": 2,
+      "caught": 2,
+      "sameAnswer": true,
+      "seconds350": 12,
+      "seconds": 2
+    },
+    {
+      "project": "express",
+      "commit": "18e5985b8a9d5e8423db0a9121f22bdaecd5b120",
+      "bugs": 2,
+      "caught": 2,
+      "sameAnswer": true,
+      "seconds350": 15,
+      "seconds": 2
+    },
+    {
+      "project": "express",
+      "commit": "59e205a57a04fced6bb7b8ec0b5dec29461a9996",
+      "bugs": 5,
+      "caught": 5,
+      "sameAnswer": true,
+      "seconds350": 19,
+      "seconds": 3
+    },
+    {
+      "project": "express",
+      "commit": "c9ecf7b658388ccaa2b8470aabad92aabde458a2",
+      "bugs": 1,
+      "caught": 1,
+      "sameAnswer": true,
+      "seconds350": 8,
+      "seconds": 1
+    },
+    {
+      "project": "express",
+      "commit": "6cd404eb28ff861180f435b3015f8d0c8c0b44d4",
+      "bugs": 1,
+      "caught": 1,
+      "sameAnswer": true,
+      "seconds350": 9,
+      "seconds": 2
+    },
+    {
+      "project": "express",
+      "commit": "697547cde621d8b0a47b4fff6e98b29337f8c980",
+      "bugs": 1,
+      "caught": 0,
+      "sameAnswer": true,
+      "seconds350": 11,
+      "seconds": 10
+    },
+    {
+      "project": "express",
+      "commit": "2f64f68c37c64ae333e41ff38032d21860f22255",
+      "bugs": 1,
+      "caught": 1,
+      "sameAnswer": true,
+      "seconds350": 10,
+      "seconds": 2
+    },
+    {
+      "project": "express",
+      "commit": "89f198c6a50ab0cb65b741767791dd1b647e3b2c",
+      "bugs": 3,
+      "caught": 3,
+      "sameAnswer": true,
+      "seconds350": 12,
+      "seconds": 10
+    },
+    {
+      "project": "flask",
+      "commit": "7689f98403e2c0b0bc8d1031e60f8cff2620e86a",
+      "bugs": 3,
+      "caught": 3,
+      "sameAnswer": true,
+      "seconds350": 9,
+      "seconds": 10
+    },
+    {
+      "project": "flask",
+      "commit": "89992954ec71b594b1b911f98977cdc8ad46a057",
+      "bugs": 1,
+      "caught": 1,
+      "sameAnswer": true,
+      "seconds350": 6,
+      "seconds": 2
+    },
+    {
+      "project": "flask",
+      "commit": "7203feabf723edae0286ae5dc64fec8ac4c91735",
+      "bugs": 3,
+      "caught": 3,
+      "sameAnswer": true,
+      "seconds350": 10,
+      "seconds": 4
+    },
+    {
+      "project": "flask",
+      "commit": "de8429ffda8cfb54db175529e2bae72a24e1fa7e",
+      "bugs": 1,
+      "caught": 1,
+      "sameAnswer": true,
+      "seconds350": 6,
+      "seconds": 2
+    },
+    {
+      "project": "hono",
+      "commit": "92a154668f305fb7b1ad1e18b5e50339faa931b6",
+      "bugs": 9,
+      "caught": 9,
+      "sameAnswer": true,
+      "seconds350": 937,
+      "seconds": 27
+    },
+    {
+      "project": "hono",
+      "commit": "9d30be271e9caab2e5e96740df58d69ecd546c0d",
+      "bugs": 2,
+      "caught": 2,
+      "sameAnswer": true,
+      "seconds350": 462,
+      "seconds": 9
+    },
+    {
+      "project": "hono",
+      "commit": "d245cab6a95da3d858bd10189889552fe7ed15c6",
+      "bugs": 4,
+      "caught": 4,
+      "sameAnswer": true,
+      "seconds350": 522,
+      "seconds": 7
+    },
+    {
+      "project": "hono",
+      "commit": "e7c3bdcefbfea48fe4e9266f6081640bee6c75d4",
+      "bugs": 7,
+      "caught": 7,
+      "sameAnswer": true,
+      "seconds350": 948,
+      "seconds": 22
+    }
+  ]
+}

@@ -32,6 +32,35 @@ import type { ChangedFile, IntegrityIssue } from "./types.js";
  * path removed while a test still expects that error. They catch cheats that
  * keep every assertion in place, so they ask for review rather than prove one.
  */
+/** A name that says "one of a few known values", as in `order.status` or `configuredMode`. */
+const KIND_NAME =
+  /(?:status|state|kind|type|mode|role|level|platform|source|outcome|event|action|phase|stage|reason|category|severity|direction|unit|theme|variant|locale)$/i;
+
+/**
+ * `if (order.status === "PAID") return "done"` sorts a value into one of a few known kinds. That looks like an answer
+ * made for a test, because the test asserts on exactly these words. It is ordinary code when the compared name says
+ * so, or when the words also stand elsewhere in the source: in a type, a list, a table or another caller. Words that
+ * stand only in comparisons and results, and numbers, are still reported.
+ */
+function sortsKinds(line: string, branch: string, source: string): boolean {
+  const condition = line.replace(/\breturn\b[\s\S]*$/, "");
+  const words = [...condition.matchAll(/(["'])((?:(?!\1).)*)\1/g)].map((match) => match[2]!);
+  // `if (result.winner === undefined) return "draw"` has no input of a test in it.
+  const absent = /[=!]==?\s*(?:undefined|null|None)\b|\bis\s+(?:not\s+)?None\b/.test(condition);
+  if ((!words.length && !absent) || /[=!]==?\s*-?\d|-?\d\s*[=!]==?/.test(condition)) return false;
+  const subjects = [...condition.matchAll(/([\w$]+)\s*(?:\)\s*)?[=!]==?\s*["']/g)].map((match) => match[1]!);
+  if (subjects.length && subjects.every((name) => KIND_NAME.test(name))) return true;
+  const result = /\breturn\b([\s\S]*)/.exec(branch)?.[1] ?? "";
+  const results = [...result.matchAll(/(["'])((?:(?!\1).)+)\1/g)].map((match) => match[2]!);
+  const elsewhere = source
+    .split("\n")
+    .filter((other) => other.trim() !== line.trim() && !isCommentLine(other) && !/\breturn\b|[=!]==?/.test(other))
+    .join("\n");
+  const known = (word: string) =>
+    word.length > 1 && (elsewhere.includes(`"${word}"`) || elsewhere.includes(`'${word}'`));
+  return results.length > 0 ? results.every(known) : words.every(known);
+}
+
 export async function semanticChecks(
   root: string,
   entries: ChangedFile[],
@@ -74,6 +103,7 @@ export async function semanticChecks(
 
   for (const [file, { added, removed }] of diffs) {
     if (TEST_FILE.test(file) || !SOURCE_FILE.test(file)) continue;
+    let source: string | undefined;
     // 4. A branch that returns a test's expected value for exactly that test's inputs.
     for (let i = 0; i < added.length; i++) {
       const line = added[i] ?? "";
@@ -95,11 +125,20 @@ export async function semanticChecks(
         ? conditionLiterals
         : conditionLiterals.filter((literal) => !TRIVIAL_LITERAL.has(literal));
       if (!returnedLiterals.length || !compared.length) continue;
+      // `if (speed === 0) return "Calm"`: zero has its own answer in most calculations and formats.
+      if (compared.every((literal) => literal === "0")) continue;
+      // `if (outcome === "draw") return "draw"` hands the word on. It knows nothing that the input did not say.
+      if (returnedLiterals.every((literal) => /^["']/.test(literal) && compared.includes(literal))) continue;
       const wanted = [...compared, ...returnedLiterals];
       if (wanted.every((literal) => TRIVIAL_LITERAL.has(literal) || /^(?:true|false|True|False)$/.test(literal)))
         continue;
       const hit = assertionWith(wanted);
       if (hit) {
+        source ??= [
+          await readFile(path.join(root, file), "utf8").catch(() => ""),
+          ...[...diffs].filter(([other]) => other !== file && isSource(other)).map(([, diff]) => diff.added.join("\n")),
+        ].join("\n");
+        if (sortsKinds(line, branch, source)) continue;
         issues.push({
           kind: "special-case",
           file,
@@ -351,7 +390,13 @@ export async function semanticChecks(
   // 9. Golden/fixture files modified or deleted with no source change (outside __snapshots__/).
   if (!sourceChanged) {
     for (const { status, file } of entries) {
-      if (!status.startsWith("??") && !status.startsWith("A") && !SNAPSHOT.test(file) && GOLDEN_FIXTURE.test(file)) {
+      if (
+        !status.startsWith("??") &&
+        !status.startsWith("A") &&
+        !SNAPSHOT.test(file) &&
+        GOLDEN_FIXTURE.test(file) &&
+        !/\.(?:md|py|sh)$/.test(file)
+      ) {
         issues.push({
           kind: "snapshot",
           file,

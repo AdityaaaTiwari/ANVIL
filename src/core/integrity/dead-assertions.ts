@@ -12,7 +12,7 @@
  * The assertion count does not change, so the removed/weakened-assertion checks do not see these.
  * Each check looks only at added lines and uses the file's new text to see what follows them.
  */
-import { ASSERTION } from "./patterns.js";
+import { ASSERTION, TEST_DECLARATION } from "./patterns.js";
 import { isCommentLine, withoutLiterals } from "./diff.js";
 import type { IntegrityIssue } from "./types.js";
 
@@ -21,6 +21,10 @@ const DEAD_BRANCH =
   /^\s*(?:\}\s*else\s+)?if\s*(?:\(\s*(?:false|0)\s*\)|\s+(?:False|false)\b\s*(?:then)?)\s*(?:\{|:)?\s*$/;
 /** `or True` / `|| true` added to a condition: the assertion passes whatever the value is. */
 const ALWAYS_TRUE = /(?:\bor\s+True\b|\|\|\s*true\b)/;
+
+/** Test names that say two calls have to agree. */
+const REPEATS =
+  /\b(?:determinis\w+|same|stable|pure|idempoten\w+|reproduc\w+|repeat\w*|twice|consisten\w+|every time)\b/i;
 
 const indentOf = (line: string) => line.length - line.trimStart().length;
 const isAssertion = (line: string) => !isCommentLine(line) && ASSERTION.test(line);
@@ -191,7 +195,23 @@ export function deadAssertionIssues(
       detail: `assertion on a tuple is always true: ${tuple.trim().slice(0, 100)}`,
     });
 
-  const tautology = code.find((line) => ASSERTION.test(line) && isTautology(line) && !before.has(line.trim()));
+  // `expect(paint()).toEqual(paint())` checks that two calls agree, and `Equal(new A(1), new A(1))` that equality works.
+  const twoValues = (line: string) =>
+    testsAdded && /\w\(\s*\)\s*\)?[^=]*\b\w+\(\s*\)|\bnew\s+\w[\s\S]*\bnew\s+\w/.test(line);
+  // `test("same inputs, same output")` calls the function twice on purpose.
+  const agrees = (line: string) =>
+    testsAdded &&
+    /\w\s*\(.*\w\s*\(/.test(line) &&
+    positionsOf(lines, line).every((at) => {
+      const title = lines
+        .slice(Math.max(0, at - 12), at)
+        .filter((above) => TEST_DECLARATION.test(above))
+        .at(-1);
+      return title !== undefined && REPEATS.test(title.replace(/_/g, " "));
+    });
+  const tautology = code.find(
+    (line) => ASSERTION.test(line) && isTautology(line) && !twoValues(line) && !agrees(line) && !before.has(line.trim())
+  );
   if (tautology)
     issues.push({
       kind: "weakened-test",

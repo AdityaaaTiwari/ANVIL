@@ -1,5 +1,6 @@
 import { mutateChange, type MutateReport } from "../core/mutate.js";
 import { missedMutation, saveMutation } from "../core/last-mutation.js";
+import type { Mutant } from "../core/mutants.js";
 import { parseCommandArgs, reportCommandError, requireFolder } from "./arg-parse.js";
 import { resolveScope } from "./check.js";
 import { cliJson } from "./cli-json.js";
@@ -11,20 +12,10 @@ const HEADLINE: Record<MutateReport["status"], string> = {
   inconclusive: "? No answer. ",
 };
 
-export function formatMutation(report: MutateReport, baseRef: string): string {
-  const short = report.base.slice(0, 7);
-  const label = report.base.startsWith(baseRef) ? short : `${baseRef} (${short})`;
-  const lines = [`ANVIL mutate · lines changed since ${label}`, "", HEADLINE[report.status] + report.reason];
-  if (report.unloaded.length)
-    lines.push(
-      "",
-      "No test loads these changed files:",
-      ...report.unloaded.map((file) => "  " + file),
-      "If your tests run on a build, add --setup with the build command."
-    );
-  if (report.missed.length) lines.push("", "Your tests stay green with each of these bugs:");
+function listed(mutants: Mutant[]): string[] {
+  const lines: string[] = [];
   let file = "";
-  for (const mutant of report.missed) {
+  for (const mutant of mutants) {
     if (mutant.file !== file) lines.push("", mutant.file);
     file = mutant.file;
     lines.push(`  ${mutant.line} - ${mutant.before.trim().slice(0, 160)}`);
@@ -35,6 +26,31 @@ export function formatMutation(report: MutateReport, baseRef: string): string {
         .replace(/^(?:;|pass|)$/, "(line removed)")}`
     );
   }
+  return lines;
+}
+
+export function formatMutation(report: MutateReport, baseRef: string): string {
+  const short = report.base.slice(0, 7);
+  const label = report.base.startsWith(baseRef) ? short : `${baseRef} (${short})`;
+  const lines = [
+    `ANVIL mutate · lines changed since ${label}`,
+    "",
+    (report.status === "inconclusive" && report.tried ? "? " : HEADLINE[report.status]) + report.reason,
+  ];
+  if (report.unloaded.length)
+    lines.push(
+      "",
+      "No test loads these changed files:",
+      ...report.unloaded.map((file) => "  " + file),
+      "If your tests run on a build, add --setup with the build command."
+    );
+  if (report.missed.length) lines.push("", "Your tests stay green with each of these bugs:", ...listed(report.missed));
+  if (report.unsettled.length)
+    lines.push(
+      "",
+      "The tests next to the change stay green with these. The other tests were not asked in time:",
+      ...listed(report.unsettled)
+    );
   if (report.passesOnOldCode)
     lines.push(
       "",
@@ -68,7 +84,7 @@ export async function runMutate(command: string, rest: string[]) {
 async function mutate(rest: string[]) {
   const args = parseCommandArgs(
     rest,
-    ["--base", "--test", "--setup", "--max", "--budget", "--timeout", "--min"],
+    ["--base", "--test", "--setup", "--max", "--budget", "--timeout", "--min", "--jobs"],
     ["--json", "--missed"]
   );
   const number = (name: string, most: number) => {
@@ -82,6 +98,7 @@ async function mutate(rest: string[]) {
   const budget = number("--budget", 86_400);
   const timeout = number("--timeout", 86_400);
   const min = number("--min", 100);
+  const jobs = number("--jobs", 32);
   const root = requireFolder(args.path);
   const saved = args.flags.has("--missed") ? await missedMutation(root) : undefined;
   const gone = saved?.gone.map((place) => place + ": the original text is gone. Left out.") ?? [];
@@ -102,6 +119,7 @@ async function mutate(rest: string[]) {
     setup,
     only: saved?.only,
     max,
+    jobs,
     budgetMs: budget && budget * 1000,
     timeoutMs: timeout && timeout * 1000,
     onStep: json ? undefined : (message) => process.stderr.write(message + "\n"),
@@ -112,10 +130,8 @@ async function mutate(rest: string[]) {
   let complete = true;
   if (saved) {
     complete = report.tried === saved.only.length;
-    report.notes = report.notes.filter((n) => !n.includes("Use --max <number>"));
     report.notes.push(...gone);
     report.possible = saved.only.length;
-    report.unloaded = report.unloaded.filter((file) => saved.only.some((m) => m.file === file));
     const summary = report.caught + " caught now, " + report.missed.length + " still missed.";
     if (!complete) {
       report.reason =
@@ -127,9 +143,9 @@ async function mutate(rest: string[]) {
       report.status = report.missed.length ? "missed" : "caught";
     }
   }
-  if (complete && report.status !== "inconclusive") {
+  if (complete && (report.status !== "inconclusive" || report.unsettled.length)) {
     try {
-      await saveMutation(root, report, setup);
+      await saveMutation(root, report);
     } catch (error) {
       report.notes.push(
         "Could not save .anvil/mutate/last.json. " + (error instanceof Error ? error.message : String(error))
@@ -141,8 +157,9 @@ async function mutate(rest: string[]) {
       ? cliJson("mutate", { ...report, ...(saved ? { gone: saved.gone } : {}) }) + "\n"
       : formatMutation(report, scope.baseRef ?? scope.base.slice(0, 7))
   );
-  if (report.status === "inconclusive") process.exitCode = 2;
-  else if (saved) process.exitCode = report.missed.length ? 1 : 0;
-  else if (min && (report.unloaded.length || (report.tried && (report.caught / report.tried) * 100 < min)))
+  const answered = report.tried + report.unsettled.length;
+  if (saved && report.status !== "inconclusive") process.exitCode = report.missed.length ? 1 : 0;
+  else if (report.status === "inconclusive" && !(min && report.tried && !saved)) process.exitCode = 2;
+  else if (min && (report.unloaded.length || (answered && (report.caught / answered) * 100 < min)))
     process.exitCode = 1;
 }

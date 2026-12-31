@@ -3,7 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runMutate } from "../src/commands/mutate.js";
-import { missedMutation } from "../src/core/last-mutation.js";
+import { missedMutation, saveMutation } from "../src/core/last-mutation.js";
+import { mutateChange, type MutateReport } from "../src/core/mutate.js";
 import { mutantsFor } from "../src/core/mutants.js";
 import { commitFixture } from "./helpers/git-fixture.js";
 
@@ -138,8 +139,46 @@ it("overrides both commands and keeps the result when saving fails", async () =>
     tried: 1,
     command: testCommand,
   });
-  git("add", record);
+  git("add", "-f", record);
   const result = await invoke("--base", "HEAD", "--test", testCommand);
   expect(result.status).toBe("missed");
   expect(result.notes.join(" ")).toContain("Could not save");
+}, 120000);
+
+it("keeps the record out of a commit", async () => {
+  await invoke("--base", "HEAD", "--test", testCommand);
+  expect(await readFile(path.join(root, record), "utf8")).toContain("anvil-mutate-last/v1");
+  git("add", "-A");
+  expect(git("diff", "--cached", "--name-only").trim()).toBe("calc.js");
+}, 120000);
+
+it("remembers a build that ANVIL found itself", async () => {
+  await put(".gitignore", "dist/\n");
+  await put("package.json", '{"scripts":{"test":"node --test","build":"node make.js"}}\n');
+  await put("make.js", 'require("node:fs").cpSync("calc.js", "dist/calc.js");\n');
+  await put("calc.test.js", weak.replace("./calc.js", "./dist/calc.js"));
+  git("add", "-A");
+  git("commit", "-qm", "build");
+  await put("calc.js", code.replace("x * 2", "x * 3"));
+  const first = await invoke("--base", "HEAD");
+  expect(first).toMatchObject({ status: "missed", setup: "npm run build" });
+  const again = await invoke("--missed");
+  expect(again).toMatchObject({ exit: 1, setup: "npm run build", tried: first.missed.length, missed: first.missed });
+}, 120000);
+
+it("saves the bugs that not all tests were asked about", async () => {
+  const report = { base: saved().base, command: testCommand, missed: [], unsettled: [selected] };
+  await saveMutation(root, report as unknown as MutateReport);
+  expect((await missedMutation(root)).only).toEqual([selected]);
+});
+
+it("tries nothing but the saved bugs", async () => {
+  await put("other.js", "module.exports = (x) => x > 1;\n");
+  await put("calc.test.js", weak + 'require("./other.js");\n');
+  await put(record, JSON.stringify(saved()));
+  const steps: string[] = [];
+  const { base, setup, command, missed: only } = saved();
+  const report = await mutateChange({ root, base, setup, command, only, onStep: (step) => steps.push(step) });
+  expect(report).toMatchObject({ tried: 1, possible: 1 });
+  expect(steps.join("\n")).not.toMatch(/other\.js|before the change/);
 }, 120000);
