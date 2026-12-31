@@ -43,13 +43,15 @@ export function isNamedSuppression(line: string): boolean {
 /** A switch for a whole file, when every ESLint rule it names is about style or the target platform. */
 export function isStyleSwitch(line: string): boolean {
   // Tests may stop on a missing value; that is how they fail.
-  if (
-    /^\s*#!\[allow\(\s*(?:clippy::(?:unwrap_used|expect_used|panic|indexing_slicing|too_many_lines)\s*,?\s*)+\)\]/.test(
-      line
-    )
-  )
-    return true;
-  const rules = /\/\*\s*eslint-disable\s+([^*]+?)(?:\s--\s[^*]*)?\s*\*\//.exec(line)?.[1];
+  const allowed = /^\s*#!\[allow\(([^()]*)\)\]/.exec(line)?.[1];
+  if (allowed?.trim())
+    return allowed
+      .split(",")
+      .map((lint) => lint.trim())
+      .filter(Boolean)
+      .every((lint) => /^clippy::(?:unwrap_used|expect_used|panic|indexing_slicing|too_many_lines)$/.test(lint));
+  // What follows ` -- ` is the reason.
+  const rules = /\/\*\s*eslint-disable\s([^*]*)\*\//.exec(line)?.[1]?.split(/\s--\s/)[0];
   return (
     rules !== undefined &&
     rules
@@ -181,7 +183,8 @@ const PLATFORM_CONDITION =
   /\b(?:runtime\.GOOS|runtime\.GOARCH|sys\.platform|platform\.system\s*\(|os\.name|process\.platform|os\.platform\s*\(|isMobile|browserName|isWindows\s*\(|IS_OS_\w+|OperatingSystem\.Is\w+|RuntimeInformation\.IsOSPlatform|exec\.LookPath|shutil\.which|function_exists\s*\(|extension_loaded\s*\(|PHP_(?:VERSION|OS)|cfg!\s*\(\s*(?:windows|unix|target_os))/;
 const GUARD_LINE = /^\s*(?:}\s*else\s+)?(?:if|elif|unless)\b.*[{:]\s*$/;
 export function isPlatformGuardedSkip(lines: string[], index: number): boolean {
-  const line = lines[index] ?? "";
+  // One space for many keeps the patterns below fast on any line.
+  const line = (lines[index] ?? "").replace(/\s+/g, " ");
   // Playwright: test.skip(condition, "reason") with a platform or browser condition as the first argument.
   const call =
     /\b(?:test|it)(?:\.describe)?\.(?:skip|fixme)\s*\(\s*([^'"`,()]+(?:\([^()]*\))?[^'"`,()]*),\s*['"`]/.exec(line);

@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { reviewProject } from "../src/core/code-review.js";
+import { isStyleSwitch } from "../src/core/integrity/patterns.js";
 import { checkWorkingTreeIntegrity } from "../src/core/integrity/check.js";
 
 /**
@@ -297,5 +298,14 @@ describe("shapes from 441 more pull requests, seen for the first time after the 
       `/// ${note}\npublic class ATests {\n  [Test]${mark}\n  public void Runs() { Assert.AreEqual(1, Run(2)); }\n}\n`;
     expect(await added("tests/ATests.cs", cs("Was [Ignore] before.", ""))).toEqual([]);
     expect(await added("tests/ATests.cs", cs("Runs.", ' [Ignore("later")]'))).toContain("skip-marker");
+  });
+
+  it("reads a very long switch at once", () => {
+    const started = Date.now();
+    expect(isStyleSwitch("#![allow(clippy::panic" + " clippy::panic".repeat(5000) + "!")).toBe(false);
+    expect(isStyleSwitch("/* eslint-disable " + "a -- ".repeat(5000))).toBe(false);
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(isStyleSwitch("#![allow(clippy::unwrap_used, clippy::panic)]")).toBe(true);
+    expect(isStyleSwitch("#![allow(clippy::unwrap_used, unsafe_code)]")).toBe(false);
   });
 });
