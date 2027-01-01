@@ -1,4 +1,5 @@
 import { mutateChange, type MutateReport } from "../core/mutate.js";
+import { missedMutation, saveMutation } from "../core/last-mutation.js";
 import type { Mutant } from "../core/mutants.js";
 import { parseCommandArgs, reportCommandError, requireFolder } from "./arg-parse.js";
 import { resolveScope } from "./check.js";
@@ -70,7 +71,12 @@ export async function runMutate(command: string, rest: string[]) {
   try {
     await mutate(rest);
   } catch (error) {
-    reportCommandError(command, error);
+    if (rest.includes("--json") && rest.includes("--missed")) {
+      const reason = error instanceof Error ? error.message : String(error);
+      process.stdout.write(
+        cliJson("mutate", { status: "inconclusive", reason, tried: 0, caught: 0, missed: [] }) + "\n"
+      );
+    } else reportCommandError(command, error);
     process.exitCode = 2;
   }
 }
@@ -79,7 +85,7 @@ async function mutate(rest: string[]) {
   const args = parseCommandArgs(
     rest,
     ["--base", "--test", "--setup", "--max", "--budget", "--timeout", "--min", "--jobs"],
-    ["--json"]
+    ["--json", "--missed"]
   );
   const number = (name: string, most: number) => {
     const value = args.values.get(name);
@@ -93,7 +99,12 @@ async function mutate(rest: string[]) {
   const timeout = number("--timeout", 86_400);
   const min = number("--min", 100);
   const jobs = number("--jobs", 32);
-  const scope = await resolveScope(requireFolder(args.path), args.values.get("--base"));
+  const root = requireFolder(args.path);
+  const saved = args.flags.has("--missed") ? await missedMutation(root) : undefined;
+  const gone = saved?.gone.map((place) => place + ": the original text is gone. Left out.") ?? [];
+  if (saved && !saved.only.length) throw new Error([...gone, "No saved bug remains to try."].join(" "));
+  const scope = await resolveScope(root, args.values.get("--base") ?? saved?.base);
+  const setup = args.values.get("--setup") ?? saved?.setup ?? undefined;
   const json = args.flags.has("--json");
   if (!scope.base) throw new Error((scope.reason ?? "No base found") + ".");
   const stop = new AbortController();
@@ -104,8 +115,9 @@ async function mutate(rest: string[]) {
     root: args.path,
     base: scope.base,
     signal: stop.signal,
-    command: args.values.get("--test"),
-    setup: args.values.get("--setup"),
+    command: args.values.get("--test") ?? saved?.command,
+    setup,
+    only: saved?.only,
     max,
     jobs,
     budgetMs: budget && budget * 1000,
@@ -115,11 +127,38 @@ async function mutate(rest: string[]) {
     process.off("SIGINT", interrupt);
     process.off("SIGTERM", interrupt);
   });
+  let complete = true;
+  if (saved) {
+    complete = report.tried === saved.only.length;
+    report.notes.push(...gone);
+    report.possible = saved.only.length;
+    const summary = report.caught + " caught now, " + report.missed.length + " still missed.";
+    if (!complete) {
+      if (report.tried) report.reason = `${summary} No answer for ${saved.only.length - report.tried}.`;
+      report.status = report.missed.length ? "missed" : "inconclusive";
+      report.notes.push("Kept the previous run so untested bugs can be retried.");
+    } else {
+      report.reason = summary;
+      report.status = report.missed.length ? "missed" : "caught";
+    }
+  }
+  if (complete && (report.status !== "inconclusive" || report.unsettled.length)) {
+    try {
+      await saveMutation(root, report);
+    } catch (error) {
+      report.notes.push(
+        "Could not save .anvil/mutate/last.json. " + (error instanceof Error ? error.message : String(error))
+      );
+    }
+  }
   process.stdout.write(
-    json ? cliJson("mutate", { ...report }) + "\n" : formatMutation(report, scope.baseRef ?? scope.base.slice(0, 7))
+    json
+      ? cliJson("mutate", { ...report, ...(saved ? { gone: saved.gone } : {}) }) + "\n"
+      : formatMutation(report, scope.baseRef ?? scope.base.slice(0, 7))
   );
   const answered = report.tried + report.unsettled.length;
-  if (report.status === "inconclusive" && !(min && report.tried)) process.exitCode = 2;
+  if (saved && report.status !== "inconclusive") process.exitCode = report.missed.length ? 1 : 0;
+  else if (report.status === "inconclusive" && !(min && report.tried && !saved)) process.exitCode = 2;
   else if (min && (report.unloaded.length || (answered && (report.caught / answered) * 100 < min)))
     process.exitCode = 1;
 }

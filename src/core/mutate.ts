@@ -38,6 +38,8 @@ export interface MutateReport {
   status: MutateStatus;
   base: string;
   command: string;
+  /** The command that ran before the tests, named by the user or found by ANVIL. */
+  setup?: string;
   reason: string;
   /** Bugs that were tried and gave an answer. */
   tried: number;
@@ -58,6 +60,8 @@ export interface MutateReport {
 
 export interface MutateOptions extends WorkspaceOptions {
   command?: string | undefined;
+  /** Try only these bugs, from an earlier run, and nothing else about the change. */
+  only?: Mutant[] | undefined;
   /** At most this many bugs. */
   max?: number | undefined;
   /** Stop starting new runs after this time. */
@@ -181,7 +185,7 @@ const placeOf = (mutant: Mutant) =>
   `${mutant.file}:${mutant.line} ${mutant.after.trim().slice(0, 80) || "(line removed)"}`;
 
 /** The changed lines that can be broken. */
-async function findMutants({ git, top, base, tree, changes }: Workspace) {
+async function findMutants({ git, top, base, tree, changes }: Workspace, only?: Mutant[]) {
   const sources = changes.filter((c) => c.status !== "D" && isSource(c.to)).map((c) => c.to);
   if (!sources.length) throw new Settled("nothing", "The change has no source code that tests could check.");
   const lines = new Map<string, Set<number>>();
@@ -198,6 +202,11 @@ async function findMutants({ git, top, base, tree, changes }: Workspace) {
     if (text.includes("\0") || text.length > 1_000_000) continue;
     texts.set(file, text);
     all.push(...mutantsFor(file, text, lines.get(file) ?? new Set()));
+  }
+  if (only) {
+    const wanted = only.filter((mutant) => texts.get(mutant.file)?.split(/\r?\n/)[mutant.line - 1] === mutant.before);
+    if (!wanted.length) throw new Settled("inconclusive", "None of these bugs is in the changed files any more.");
+    return { sources: [...new Set(wanted.map((mutant) => mutant.file))], texts, all: wanted, diff };
   }
   if (!all.length)
     throw new Settled("nothing", "No changed line has a condition, a result or a call that could be broken.");
@@ -314,11 +323,12 @@ export async function mutateChange(options: MutateOptions): Promise<MutateReport
     possible: 0,
     notes,
     outputTail: "",
+    ...(settings.setup ? { setup: settings.setup } : {}),
     ...more,
     durationMs: Date.now() - started,
   });
   try {
-    const found = await findMutants(space);
+    const found = await findMutants(space, options.only);
     const related = options.command
       ? undefined
       : await relatedCommand(path.join(space.top, space.folder), found.sources, space.folder);
@@ -332,7 +342,9 @@ export async function mutateChange(options: MutateOptions): Promise<MutateReport
       if (!(error instanceof SetupError)) throw error;
       return report("inconclusive", "The setup command failed.", { command, outputTail: tail(error.result.output) });
     }
-    const suite = await openSuite(space, command, related !== undefined);
+    // The same command from an earlier run is still the one that asks for the related tests.
+    const made = related !== undefined || /^npx (?:vitest related --run|jest --findRelatedTests) /.test(command);
+    const suite = await openSuite(space, command, made);
     return await tryBugs(
       {
         ...found,
@@ -340,7 +352,7 @@ export async function mutateChange(options: MutateOptions): Promise<MutateReport
         settings,
         space,
         suite,
-        related: related !== undefined,
+        related: made,
         copy,
         notes,
         limit: options.timeoutMs ?? 10 * 60_000,
@@ -407,7 +419,7 @@ async function tryBugs(
 
   const extra: Partial<MutateReport> = {};
   // Tests that were written with the change, on the code from before it.
-  if (run.space.changes.some((c) => c.status !== "D" && TEST_FILE.test(c.to))) {
+  if (!run.options.only && run.space.changes.some((c) => c.status !== "D" && TEST_FILE.test(c.to))) {
     const tests = near?.complete && seen.size === files.length ? undefined : await whole();
     extra.passesOnOldCode = await onOldCode(run, async () => {
       if (!tests) return near!.ask(copy.at);
@@ -425,7 +437,7 @@ async function tryBugs(
       ...extra,
     });
 
-  const order = pickMutants(loaded, run.options.max ?? 20);
+  const order = run.options.only ? loaded : pickMutants(loaded, run.options.max ?? 20);
   const missed: Mutant[] = [];
   let caught = 0;
   let invalid = 0;

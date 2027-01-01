@@ -118,7 +118,7 @@ O 3.4 trouxe [`anvil prove`](../guides/prove.md), que roda os testes de antes de
 - **Stop gate:** hooks de parada verificam o diff e a integridade dos testes antes de o agente concluir ([Agent Stop Hooks](../agent-hooks.md)).
 - **`check` / `gate` em CI:** `anvil check` no dia a dia; política completa, baselines e SARIF com `anvil gate` ([CI Gate & SARIF](../ci-gate-and-sarif.md)).
 - **GitHub App:** comentários automáticos de verificação em PR e Control Center sem adicionar workflow ([GitHub App](../github-app.md)).
-- **Ferramentas MCP:** ferramentas locais somente leitura (`anvil_inspect_project`, `anvil_map_architecture`, `anvil_quality_audit`, `anvil_security_audit`), sincronizadas em 10 ferramentas de IA, mais um catálogo com 54 agentes, 164 habilidades, 44 comandos e 39 regras ([MCP Server](../mcp-server.md)).
+- **Ferramentas MCP:** ferramentas locais somente leitura (`anvil_inspect_project`, `anvil_map_architecture`, `anvil_quality_audit`, `anvil_security_audit`), sincronizadas em 10 ferramentas de IA, mais um catálogo com 54 agentes, 165 habilidades, 45 comandos e 39 regras ([MCP Server](../mcp-server.md)).
 
 ## Use em CI
 

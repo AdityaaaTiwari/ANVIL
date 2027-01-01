@@ -118,7 +118,7 @@ anvil history . --commits 200
 - **停止门禁：** stop 钩子在代理宣布完成前运行 diff 和测试完整性检查（[Agent Stop Hooks](../agent-hooks.md)）。
 - **CI 中的 `check` / `gate`：** 本地使用 `anvil check`；策略、基线与 SARIF 使用 `anvil gate`（[CI Gate & SARIF](../ci-gate-and-sarif.md)）。
 - **GitHub App：** 无需添加工作流即可提供 PR 验证评论和 Control Center（[GitHub App](../github-app.md)）。
-- **MCP 工具：** 只读本地工具（`anvil_inspect_project`、`anvil_map_architecture`、`anvil_quality_audit`、`anvil_security_audit`），同步至 10 款 AI 工具，并内置 54 个代理、164 项技能、44 个命令和 39 组规则（[MCP Server](../mcp-server.md)）。
+- **MCP 工具：** 只读本地工具（`anvil_inspect_project`、`anvil_map_architecture`、`anvil_quality_audit`、`anvil_security_audit`），同步至 10 款 AI 工具，并内置 54 个代理、165 项技能、45 个命令和 39 组规则（[MCP Server](../mcp-server.md)）。
 
 ## 在 CI 中使用
 

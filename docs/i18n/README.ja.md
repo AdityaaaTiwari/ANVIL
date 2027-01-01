@@ -118,7 +118,7 @@ npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm ins
 - **ストップゲート:** エージェント完了時に diff とテスト整合性チェックを実行します（[Agent Stop Hooks](../agent-hooks.md)）。
 - **CI の `check` / `gate`:** ローカルでは `anvil check`、ポリシー・ベースライン・SARIF には `anvil gate` を使用します（[CI Gate & SARIF](../ci-gate-and-sarif.md)）。
 - **GitHub App:** ワークフロー不要で PR 検証コメントと Control Center を提供します（[GitHub App](../github-app.md)）。
-- **MCP ツール:** `anvil_inspect_project` / `anvil_map_architecture` / `anvil_quality_audit` / `anvil_security_audit` などの読み取り専用ローカルツールを 10 個の AI ツールへ同期。54 のエージェント、164 のスキル、44 のコマンド、39 のルールセットも内蔵しています（[MCP Server](../mcp-server.md)）。
+- **MCP ツール:** `anvil_inspect_project` / `anvil_map_architecture` / `anvil_quality_audit` / `anvil_security_audit` などの読み取り専用ローカルツールを 10 個の AI ツールへ同期。54 のエージェント、165 のスキル、45 のコマンド、39 のルールセットも内蔵しています（[MCP Server](../mcp-server.md)）。
 
 ## CI での利用
 

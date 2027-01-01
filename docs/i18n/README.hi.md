@@ -118,7 +118,7 @@ npm (`npm install -g anvil-engineering-workbench`) या GitHub (`npm install -
 - **स्टॉप गेट:** एजेंट के काम पूरा बताने से पहले स्टॉप हुक्स diff और टेस्ट-इंटेग्रिटी जांच चलाते हैं ([Agent Stop Hooks](../agent-hooks.md))।
 - **CI में `check` / `gate`:** लोकल के लिए `anvil check`; पूरी पॉलिसी, बेसलाइन और SARIF के लिए `anvil gate` ([CI Gate & SARIF](../ci-gate-and-sarif.md))।
 - **GitHub App:** बिना वर्कफ़्लो जोड़े हर PR पर स्वचालित सत्यापन टिप्पणी और Control Center ([GitHub App](../github-app.md))।
-- **MCP टूल्स:** `anvil_inspect_project`, `anvil_map_architecture`, `anvil_quality_audit` और `anvil_security_audit` सहित रीड-ओनली लोकल टूल्स (10 AI टूल्स में सिंक), साथ ही 54 एजेंट्स, 164 स्किल्स, 44 कमांड्स और 39 रूल सेट्स ([MCP Server](../mcp-server.md))।
+- **MCP टूल्स:** `anvil_inspect_project`, `anvil_map_architecture`, `anvil_quality_audit` और `anvil_security_audit` सहित रीड-ओनली लोकल टूल्स (10 AI टूल्स में सिंक), साथ ही 54 एजेंट्स, 165 स्किल्स, 45 कमांड्स और 39 रूल सेट्स ([MCP Server](../mcp-server.md))।
 
 ## CI में उपयोग करें
 

@@ -137,7 +137,7 @@ Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub
 - **Stop gate:** Agent stop hooks run diff and test-integrity checks before an agent claims success ([Agent Stop Hooks](docs/agent-hooks.md)).
 - **`check` / `gate` in CI:** Human-friendly `anvil check` locally; full policy, baselines, and SARIF with `anvil gate` ([CI Gate & SARIF](docs/ci-gate-and-sarif.md)).
 - **GitHub App:** Automated PR verification comments and Control Center across repositories without adding a workflow ([GitHub App](docs/github-app.md)).
-- **MCP tools:** Read-only local tools including `anvil_inspect_project`, `anvil_map_architecture`, `anvil_quality_audit`, and `anvil_security_audit`, synced across 10 AI tools, plus a catalog of 54 agents, 164 skills, 44 commands, and 39 rules ([MCP Server](docs/mcp-server.md)).
+- **MCP tools:** Read-only local tools including `anvil_inspect_project`, `anvil_map_architecture`, `anvil_quality_audit`, and `anvil_security_audit`, synced across 10 AI tools, plus a catalog of 54 agents, 165 skills, 45 commands, and 39 rules ([MCP Server](docs/mcp-server.md)).
 
 ## Use it in CI
 
