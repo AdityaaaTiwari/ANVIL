@@ -12,7 +12,9 @@ anvil mutate --setup "npm run build"        # runs this before each test run
 anvil mutate --min 80                       # exit code 1 below 80%
 ```
 
-**It runs your test command.** Use it on code that you would test on this machine anyway. It works in a temporary git worktree, so your files are never touched, also when you press Ctrl+C.
+**It runs your test command.** Use it on code that you would test on this machine anyway. It works in a temporary git worktree, so your files are never touched, also when you press Ctrl+C. If the process is killed, the next run removes the copy it left.
+
+**The copy is not a sandbox.** The tests run as you, with your environment variables and your network, and some installed packages are shared with the original folder. For code that you do not trust, run ANVIL in a container or a throwaway machine without credentials.
 
 ## Example
 
@@ -95,6 +97,10 @@ anvil mutate --missed                       # tries only the bugs that the last 
 
 ANVIL keeps the last result in `.anvil/mutate/last.json`, with a `.gitignore` next to it. Add a test and run `--missed`: it finds the same lines again, also when they moved, and says how many are caught now. The exit code is 0 when all are caught, 1 when some are still missed and 2 without an answer. In Claude Code, `/close-gaps` lets the agent write the tests. See [Close test gaps](close-test-gaps.md) for what that did on eight public commits.
 
+## When the tests do not finish
+
+A bug can make the tests run forever, and a busy computer can make them slow. In both cases no test said no. ANVIL lists these bugs on their own and counts them neither as caught nor as missed. If the tests finish with none of the bugs, there is no answer (exit code 2), also with `--min`. Some other tools count a timeout as caught.
+
 ## Speed
 
 ANVIL asks as few tests as possible for each bug:
@@ -133,7 +139,7 @@ The gain is large when the tests of the whole project are slow and the tests nex
     mutate: npm test
 ```
 
-Missed bugs show a warning and are listed in the job summary. `mutate-min: "80"` fails the job below 80%. Do not use this with `pull_request_target`: it runs code from the pull request.
+Missed bugs show a warning and are listed in the job summary. `mutate-min: "80"` fails the job below 80%, and also when there is no answer. Do not use this with `pull_request_target`: it runs code from the pull request.
 
 ## How much do real tests miss?
 

@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { gitExecutable } from "./git-executable.js";
+import { claim, removeLeftCopies } from "./temporary-copies.js";
 
 const exec = promisify(execFile);
 
@@ -54,6 +55,8 @@ export async function openStagedCopy(root: string): Promise<StagedCopy | "merge"
     await git(top, ["worktree", "prune"], clean).catch(() => undefined);
   };
   try {
+    await claim(temporary);
+    await removeLeftCopies(top, (cwd, args) => git(cwd, args, clean));
     const hooks = `core.hooksPath=${path.join(temporary, "no-hooks")}`;
     await git(top, ["-c", hooks, "worktree", "add", "-q", "--no-checkout", "--detach", at, base], clean);
     await git(at, ["-c", hooks, "read-tree", "-u", "--reset", tree], clean);

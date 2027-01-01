@@ -10,6 +10,7 @@ import { addProjectMemory, buildProjectMemoryContext, listProjectMemory } from "
 import { parseJsonText } from "./json-reader.js";
 import { parseRates, recordSessionCost, type ModelRate } from "./session-cost.js";
 import { runVerification } from "./verification.js";
+import { noteHookFailure } from "./hook-failures.js";
 import { ensureLogDirectory } from "./session-dir.js";
 
 /**
@@ -1345,6 +1346,7 @@ export async function runHarnessHook(
       }
       if (event === "stop") {
         const onError = await resolveStopHookOnError(root);
+        await noteHookFailure(root, event, configError, onError !== "block" || Boolean(input.stop_hook_active));
         const warning = `WARNING: ANVIL stop hook failed to load ${HARNESS_HOOK_CONFIG_PATH} (${cfgMsg}); ${
           onError === "block" && !input.stop_hook_active
             ? 'blocking stop because stopHook.onError is "block".'
@@ -1387,6 +1389,7 @@ export async function runHarnessHook(
     if (event === "stop") {
       const onError = config?.stopHook.onError ?? (await resolveStopHookOnError(root));
       const willBlock = onError === "block" && !input.stop_hook_active;
+      await noteHookFailure(root, event, error, !willBlock);
       const warning = `WARNING: ANVIL stop hook failed (${errMsg}); ${
         willBlock
           ? 'blocking stop because stopHook.onError is "block".'

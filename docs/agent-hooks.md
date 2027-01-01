@@ -74,7 +74,7 @@ Every diff-scoped gate (`anvil gate --diff` and every agent stop hook) runs ANVI
 | **Cursor** | `.cursor/hooks.json` (`hooks.stop`) | Fires on agent completion event. Responds with `{ "followup_message": "<feedback>" }`. |
 | **Codex** | `.codex/hooks.json` (`Stop`) | Fires when the agent finishes. Codex asks you to trust project hooks once with `/hooks`. |
 | **Gemini CLI** | `.gemini/settings.json` (`hooks.AfterAgent`) | Fires after the agent's turn. |
-| **Every other tool** (Copilot, Windsurf, Antigravity, OpenCode, …) | `.git/hooks/pre-commit` | No native ANVIL stop hook. Gate every commit with `anvil hook install`, or in CI with the GitHub Action. |
+| **Every other tool** (Copilot, Windsurf, Antigravity, OpenCode, …) | `.git/hooks/pre-commit` | No native ANVIL stop hook. Check every commit with `anvil hook install` (it runs `anvil check --staged`), or in CI with the GitHub Action. |
 
 ### Preserves Existing Hooks
 ANVIL's installer safely merges into `.claude/settings.json`, `.cursor/hooks.json`, `.codex/hooks.json` and `.gemini/settings.json` without modifying or removing any existing user hooks.
@@ -98,6 +98,7 @@ To guarantee that agents do not become stuck in infinite evaluation loops:
 }
 ```
 
+  `anvil guard status` says how often a hook could not do its check, and how often the agent could finish without one. Only the time, the event and the kind of error are kept.
   Supported values for `stopHook.onError` are `"allow"` (default) and `"block"`. Invalid values or malformed `.anvil/harness-hooks.json` Guard rules fail Guard pre-tool checks closed with a clear error message.
 
 ---

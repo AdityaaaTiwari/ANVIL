@@ -539,7 +539,7 @@ async function evaluate(
 
   const needsIntegrity = (effectivePolicy.quality?.diffOnly || since) && integrityMode !== "off";
   const [security, review, integrity] = await Promise.allSettled([
-    Promise.resolve().then(() => scanProjectSecurity(targetPath)),
+    Promise.resolve().then(() => scanProjectSecurity(targetPath, { only: changes && changedFilesSet })),
     Promise.resolve().then(() => reviewProject(targetPath, { all: true })),
     Promise.resolve().then(() =>
       needsIntegrity
@@ -583,6 +583,16 @@ async function evaluate(
       findings: [],
     };
   }
+
+  // Lock files are large and hold no secrets of their own.
+  const unread = (securityReport.tooLarge ?? []).filter(
+    (file) =>
+      !/(?:^|\/)(?:package-lock|npm-shrinkwrap|composer|deno)\.?(?:lock|json)*$|[-.]lock\.(?:json|ya?ml)$/.test(file)
+  );
+  if (unread.length)
+    warnings.push(
+      `Not read for secrets, because ${unread.length === 1 ? "it is" : "they are"} larger than 500 KB: ${unread.slice(0, 3).join(", ")}${unread.length > 3 ? ` and ${unread.length - 3} more` : ""}.`
+    );
 
   const allFindings: NormalizedFinding[] = [];
   // --diff checks uncommitted work against HEAD; --since <base> checks everything since that base, commits included.

@@ -1,3 +1,4 @@
+import { readHookFailures } from "../core/hook-failures.js";
 import { cliJson } from "./cli-json.js";
 import path from "node:path";
 import {
@@ -74,7 +75,9 @@ async function guardStatus(args: string[]): Promise<void> {
     guarded,
     unguarded: (doctor.targets ?? []).filter((target) => !guarded.includes(target)),
     interventions: (await readGuardEvents(options.path)).length,
+    hookFailures: (await readHookFailures(options.path)) ?? null,
   };
+  const failures = status.hookFailures;
   if (options.flags.has("--json")) {
     process.stdout.write(cliJson("guard", status) + "\n");
     return;
@@ -85,6 +88,16 @@ async function guardStatus(args: string[]): Promise<void> {
       `  live in:   ${guarded.length ? guarded.join(", ") : "none (run `anvil install --hooks`)"}`,
       ...(status.unguarded.length ? [`  no hooks:  ${status.unguarded.join(", ")} (instructions only)`] : []),
       `  blocked or asked so far: ${status.interventions}`,
+      ...(failures
+        ? [
+            `  hooks that could not check: ${failures.count} (last: ${failures.last.event}, ${failures.last.error}, ${failures.last.at})`,
+            ...(failures.allowed
+              ? [
+                  `  the agent could finish without a check ${failures.allowed} time${failures.allowed === 1 ? "" : "s"}. To stop it instead, set stopHook.onError to "block" in .anvil/harness-hooks.json`,
+                ]
+              : []),
+          ]
+        : []),
     ].join("\n") + "\n"
   );
 }

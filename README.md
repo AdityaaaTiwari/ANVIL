@@ -155,6 +155,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the commits to compare with, so that weakened tests are found
       - name: Run ANVIL Quality & Security Gate
         uses: AdityaaaTiwari/ANVIL@v3.5.0
         with:

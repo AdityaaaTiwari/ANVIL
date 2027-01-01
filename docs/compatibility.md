@@ -7,7 +7,7 @@ ANVIL works with an AI coding tool at four levels. They are different things, so
 - **Guard hook**: ANVIL checks each shell command (and, where the tool allows, file reads and edits) before the tool runs it, and blocks or questions risky ones.
 - **Stop gate**: when the agent says it is done, ANVIL runs `anvil gate --diff` and sends findings back to the agent instead of letting it finish.
 - **`anvil loop` runner**: ANVIL can start the agent itself (`anvil loop --agent`, `anvil lead run`, `anvil honesty run`) and judge the result.
-- **Git pre-commit hook** (`anvil hook install`): runs the gate on every commit, whatever tool wrote the code. Works with all tools below and with none.
+- **Git pre-commit hook** (`anvil hook install`): runs `anvil check --staged` on every commit: it judges exactly what the commit would change, tests included, whatever tool wrote the code. Works with all tools below and with none.
 
 Guard and stop hooks are installed by `anvil install --hooks` for Claude Code, Cursor, Codex and Gemini CLI. Every other tool gets ANVIL's shared instructions and, where it has an MCP client, the ANVIL MCP server, but no runtime hooks: use the pre-commit hook or the GitHub Action there.
 
