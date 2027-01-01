@@ -11,6 +11,7 @@
 - **Fixed: the secret scan stopped after 2,000 files and did not say so.** In a larger project, a key in a later file passed `check` and `gate`. Now every file is read, and files over 500 KB that were not read are named.
 - **Fixed: the pre-commit hook let a weakened test through.** It ran the whole-project gate, which does not compare tests. It now runs the new `anvil check --staged`, which judges exactly what the commit would change, also with `git commit -a` and `git commit <file>`. Run `anvil hook install` again to get it. The hook no longer blocks a commit because of old warnings elsewhere.
 - **Fixed: the GitHub Action did not compare tests without a `since` input.** On a pull request it now finds the base itself, and gets the history when the checkout is shallow. Without a base it says "TEST CHANGES NOT CHECKED", and `require-base: "true"` fails the job. New for the CLI: `anvil gate --tests-since <base>`.
+- Fixed: on a macOS runner, the Action stopped with an error when no SARIF file, base or other option was set.
 - **Fixed: `mutate-min` and `prove-required` passed without an answer**, for example without a test runner. They now fail the job.
 - **Fixed: bugs that only made the tests time out counted as caught.** They are now listed on their own.
 - `check`, `gate` and `mutate` return the same `decision` in `--json`, with what was compared and whether test changes were checked. An empty folder is "nothing was checked", not a pass. See [what a green result covers](docs/ci-gate-and-sarif.md#what-a-green-result-covers).

@@ -27,7 +27,7 @@ export const SUPPRESSION =
  * without code are looked at, and Pylint reads its switch anywhere.
  */
 export function mentionsSuppression(line: string): boolean {
-  const comment = /^\s*(?:\/\/+|#+(?!\[|!)|\/\*+|\*(?!\/)|--|<!--)\s*(.*)$/.exec(line)?.[1];
+  const comment = /^\s*(?:\/\/+|#+(?!\[|!)|\/\*+|\*(?!\/)|--)\s*(.*)$/.exec(line)?.[1];
   if (!comment || /\bpylint:/.test(comment)) return false;
   return !/^(?:@|#|\[|eslint-|biome-|tslint:|prettier-|istanbul\b|c8\b|v8\b|noqa\b|type:|pyright:|mypy:|ruff:|flake8[:-]|pragma:|nolint\b|rubocop:|fmt:|isort:|lint:|ts-|nosec\b)/i.test(
     comment

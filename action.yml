@@ -147,7 +147,7 @@ runs:
             TARGET="+refs/heads/$GITHUB_BASE_REF:refs/remotes/origin/$GITHUB_BASE_REF"
             DEEPEN=()
             if [[ "$(git -C "$ANVIL_PROJECT_PATH" rev-parse --is-shallow-repository 2>/dev/null)" == "true" ]]; then DEEPEN=(--unshallow); fi
-            git -C "$ANVIL_PROJECT_PATH" fetch --quiet --no-tags "${DEEPEN[@]+"${DEEPEN[@]}"}" origin "$TARGET" ${GITHUB_REF:+"$GITHUB_REF"} 2>/dev/null || true
+            git -C "$ANVIL_PROJECT_PATH" fetch --quiet --no-tags ${DEEPEN[@]+"${DEEPEN[@]}"} origin "$TARGET" ${GITHUB_REF:+"$GITHUB_REF"} 2>/dev/null || true
             ANVIL_BASE="$(common)" || ANVIL_BASE=""
           }
           if [[ -n "$ANVIL_BASE" ]]; then echo "Comparing with $ANVIL_BASE"; fi
@@ -205,7 +205,7 @@ runs:
             fi
             if [[ -n "$ANVIL_MIN_CONFIDENCE" ]]; then EXTRA_ARGS+=(--min-confidence "$ANVIL_MIN_CONFIDENCE"); fi
             if [[ -n "$ANVIL_IMPORT_SARIF" ]]; then EXTRA_ARGS+=(--import-sarif "$ANVIL_IMPORT_SARIF"); fi
-            "$RUN_BIN" gate "$ANVIL_PROJECT_PATH" "${EXTRA_ARGS[@]}"
+            "$RUN_BIN" gate "$ANVIL_PROJECT_PATH" ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
             ;;
           inspect) "$RUN_BIN" inspect "$ANVIL_PROJECT_PATH" ;;
           security) "$RUN_BIN" security "$ANVIL_PROJECT_PATH" ;;

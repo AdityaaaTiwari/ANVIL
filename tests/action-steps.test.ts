@@ -150,6 +150,9 @@ describe.skipIf(process.platform === "win32")("the steps of the Action", () => {
       });
     expect(find("main")).toMatchObject({ code: 0, out: expect.stringContaining(`Comparing with ${fork}`) });
     expect(readFileSync(path.join(dir, "env"), "utf8")).toContain(`ANVIL_BASE=${fork}`);
+    // A complete clone that only does not know the branch yet.
+    git(clone, "update-ref", "-d", "refs/remotes/origin/main");
+    expect(find("main").out).toContain(`Comparing with ${fork}`);
     expect(find("gone").code).toBe(0);
     expect(readFileSync(path.join(dir, "env"), "utf8")).toBe("ANVIL_BASE=\n");
   });
