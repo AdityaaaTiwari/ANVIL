@@ -228,7 +228,7 @@ describe("anvil install (harness installer)", () => {
       "codebuddy",
     ]);
     expect(parseTargets(undefined)).toEqual([...DEFAULT_TARGETS]);
-    expect(parseTargets("claude-code,copilot,cursor,cursor")).toEqual(["claude", "vscode", "cursor"]);
+    expect(parseTargets("claude-code,copilot,cursor,cursor")).toEqual(["claude", "copilot", "cursor"]);
     expect(() => parseTargets("chatgpt")).toThrow(/Unknown target/);
   });
 });

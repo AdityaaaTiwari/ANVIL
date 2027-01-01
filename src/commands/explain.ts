@@ -1,5 +1,5 @@
 import path from "node:path";
-import { readLastGateRecord } from "../core/last-gate.js";
+import { readLastCheckRecord } from "../core/last-gate.js";
 import { currentFile } from "../core/check-file.js";
 import { explainRule } from "../core/explanations.js";
 import { git, TEXT_DIFF } from "../core/integrity/git.js";
@@ -73,7 +73,7 @@ export async function runExplain(_command: string, rest: string[]) {
   const number = Number(raw);
   if (!/^[1-9]\d*$/.test(raw ?? "") || !Number.isSafeInteger(number))
     return error("Choose a finding number from " + again + ".");
-  const record = await readLastGateRecord(root);
+  const record = await readLastCheckRecord(root);
   if (record?.checkBase === undefined) return error("No saved check is available, so run " + again + " first.");
   const finding = record.findings[number - 1];
   if (!finding || finding.index !== number)

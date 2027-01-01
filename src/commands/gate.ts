@@ -4,7 +4,27 @@ import path from "node:path";
 import { evaluateGate, generateBaselineJson } from "../core/policy-engine.js";
 import { mkdir, writeFile } from "node:fs/promises";
 import { generateSarif } from "../core/sarif-formatter.js";
+import { decide, type Decision } from "../core/decision.js";
 import { saveLastGateRecord } from "../core/last-gate.js";
+
+export function gateDecision(
+  command: string,
+  evaluation: Awaited<ReturnType<typeof evaluateGate>>,
+  scope: Decision["scope"],
+  reason?: string
+): Decision {
+  return decide({
+    command,
+    outcome: reason ? "nothing" : evaluation.passed ? "pass" : "fail",
+    reason:
+      reason ??
+      (evaluation.passed ? "No rule of the policy was broken." : (evaluation.violations[0] ?? "A rule was broken.")),
+    scope,
+    testChanges: evaluation.testChanges,
+    testsRan: false,
+    policy: evaluation.policySource,
+  });
+}
 
 export function gatePayload(target: string, evaluation: Awaited<ReturnType<typeof evaluateGate>>) {
   const located = (f: (typeof evaluation.activeFindings)[number]) =>
@@ -18,6 +38,7 @@ export function gatePayload(target: string, evaluation: Awaited<ReturnType<typeo
     policySource: evaluation.policySource,
     baselineSource: evaluation.baselineSource,
     testsStatus: evaluation.testsStatus,
+    testChanges: evaluation.testChanges,
     violations: evaluation.violations,
     warnings: evaluation.warnings,
     summary: evaluation.summary,
@@ -35,6 +56,7 @@ const VALUE_OPTIONS = [
   "--baseline",
   "--generate-baseline",
   "--since",
+  "--tests-since",
   "--min-confidence",
   "--import-sarif",
 ];
@@ -63,6 +85,8 @@ Options:
   --baseline PATH           Baseline JSON file to suppress known existing findings
   --generate-baseline PATH  Export current findings as a baseline JSON file
   --since REF               Evaluate only files modified since git revision (e.g. origin/main, HEAD~1)
+  --tests-since REF         Evaluate the whole project, and also check what changed in the tests, CI files and
+                            policy since git revision. Without this, --since or --diff, a weakened test passes
   --diff                    Evaluate only modified files in current working tree relative to HEAD
   --changed-lines           With --since or --diff, count only findings on lines the change added or
                             modified (old findings elsewhere in a changed file no longer block)
@@ -108,6 +132,7 @@ Exit codes:
   const baselinePath = option("--baseline");
   const generateBaselinePath = option("--generate-baseline");
   const since = option("--since");
+  const testsSince = option("--tests-since");
   const minConfidence = option("--min-confidence") as "high" | "medium" | "low" | undefined;
   const externalSarifPaths: string[] = [];
   for (let i = 0; i < rest.length; i++) {
@@ -125,6 +150,7 @@ Exit codes:
       arg !== baselinePath &&
       arg !== generateBaselinePath &&
       arg !== since &&
+      arg !== testsSince &&
       arg !== minConfidence &&
       rest[index - 1] !== "--import-sarif"
   );
@@ -136,6 +162,7 @@ Exit codes:
       baselinePath,
       failOnWarnings,
       since,
+      testsSince,
       ...(diffOnly ? { diffOnly } : {}),
       ...(rest.includes("--changed-lines") ? { changedLinesOnly: true } : {}),
       minConfidence,
@@ -195,7 +222,12 @@ Exit codes:
     }
 
     if (isJson) {
-      process.stdout.write(cliJson("gate", gatePayload(target, evaluation)) + "\n");
+      const decision = gateDecision("gate", evaluation, {
+        kind: evaluation.diffBase ? "changes" : "project",
+        base: evaluation.diffBase ?? null,
+        files: evaluation.reviewReport.filesReviewed.length,
+      });
+      process.stdout.write(cliJson("gate", { ...gatePayload(target, evaluation), decision }) + "\n");
     } else {
       const lines = [
         `# ANVIL CI Quality & Security Gate`,
@@ -208,6 +240,10 @@ Exit codes:
       if (evaluation.testsStatus !== "not-configured" && primaryTest) {
         lines.push(`Test command detected: ${primaryTest.command.join(" ")} (${primaryTest.source})`);
       }
+      if (evaluation.testChanges === "not-checked")
+        lines.push(
+          "Test changes: NOT CHECKED. A weakened or deleted test passes this gate. Use --tests-since <base>, or run anvil check"
+        );
       if (evaluation.baselineSource) {
         lines.push(
           `Baseline: ${evaluation.baselineSource} (${evaluation.summary.suppressedByBaseline} findings suppressed)`

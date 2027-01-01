@@ -263,7 +263,7 @@ describe("cleanProject", () => {
 
     const hookContent = await readFile(hookResult.hookPath, "utf8");
     expect(hookContent).toContain("#!/usr/bin/env sh");
-    expect(hookContent).toContain("anvil clean");
+    expect(hookContent).toContain("anvil check . --staged");
   });
 
   it("protects template literal whitespace even when an apostrophe in JSX text precedes it on the same line", async () => {
@@ -385,7 +385,7 @@ end\`}
     await writeShim("node", `echo "node:$*" >> "${logPosix}"`);
     await writeShim("npx", `echo "npx:$*" >> "${logPosix}"`);
     execFileSync(shExe, [hookPath], { cwd: root, env: { PATH: fakeBin }, encoding: "utf8" });
-    expect(await readFile(logFile, "utf8")).toBe("anvil:clean --json\nanvil:gate . --fail-on-warnings\n");
+    expect(await readFile(logFile, "utf8")).toBe("anvil:check . --staged\n");
 
     // 2. No anvil on PATH, ./dist/cli.js + node present: falls back to ./dist/cli.js.
     await writeFile(logFile, "", "utf8");
@@ -400,9 +400,7 @@ end\`}
       mode: 0o755,
     });
     execFileSync(shExe, [hookPath], { cwd: root, env: { PATH: noAnvilBin }, encoding: "utf8" });
-    expect(await readFile(logFile, "utf8")).toBe(
-      "node:./dist/cli.js clean --json\nnode:./dist/cli.js gate . --fail-on-warnings\n"
-    );
+    expect(await readFile(logFile, "utf8")).toBe("node:./dist/cli.js check . --staged\n");
 
     // 3. No anvil and no ./dist/cli.js, npx present: falls back to npx -y anvil-engineering-workbench.
     await writeFile(logFile, "", "utf8");
@@ -414,9 +412,7 @@ end\`}
       mode: 0o755,
     });
     execFileSync(shExe, [hookPath], { cwd: root, env: { PATH: npxOnlyBin }, encoding: "utf8" });
-    expect(await readFile(logFile, "utf8")).toBe(
-      "npx:-y anvil-engineering-workbench clean --json\nnpx:-y anvil-engineering-workbench gate . --fail-on-warnings\n"
-    );
+    expect(await readFile(logFile, "utf8")).toBe("npx:-y anvil-engineering-workbench check . --staged\n");
 
     // 4. None runnable: fails closed with exit 1 and install hint.
     let errOutput = "";

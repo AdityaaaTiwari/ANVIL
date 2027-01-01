@@ -1,5 +1,6 @@
 import { mutateChange, type MutateReport } from "../core/mutate.js";
 import { missedMutation, saveMutation } from "../core/last-mutation.js";
+import { decide } from "../core/decision.js";
 import type { Mutant } from "../core/mutants.js";
 import { parseCommandArgs, reportCommandError, requireFolder } from "./arg-parse.js";
 import { resolveScope } from "./check.js";
@@ -51,6 +52,8 @@ export function formatMutation(report: MutateReport, baseRef: string): string {
       "The tests next to the change stay green with these. The other tests were not asked in time:",
       ...listed(report.unsettled)
     );
+  if (report.timedOut.length)
+    lines.push("", "The tests did not finish in time with these. That is not a catch:", ...listed(report.timedOut));
   if (report.passesOnOldCode)
     lines.push(
       "",
@@ -151,14 +154,33 @@ async function mutate(rest: string[]) {
       );
     }
   }
+  const answered = report.tried + report.unsettled.length;
+  let code = 0;
+  if (saved && report.status !== "inconclusive") code = report.missed.length ? 1 : 0;
+  else if (report.status === "inconclusive" && !(min && report.tried && !saved)) code = 2;
+  else if (min && (report.unloaded.length || (answered && (report.caught / answered) * 100 < min))) code = 1;
+  process.exitCode = code;
+  const decision = decide({
+    command: "mutate",
+    outcome:
+      report.status === "nothing"
+        ? "nothing"
+        : code === 2
+          ? "no-answer"
+          : code || report.missed.length
+            ? "fail"
+            : "pass",
+    reason: report.reason,
+    // Without --min, missed bugs are reported and do not fail the command.
+    enforced: min !== undefined || saved !== undefined,
+    scope: { kind: "changes", base: report.base, files: 0 },
+    testChanges: "not-checked",
+    testsRan: report.status !== "nothing",
+    policy: min ? `--min ${min}` : null,
+  });
   process.stdout.write(
     json
-      ? cliJson("mutate", { ...report, ...(saved ? { gone: saved.gone } : {}) }) + "\n"
+      ? cliJson("mutate", { ...report, decision, ...(saved ? { gone: saved.gone } : {}) }) + "\n"
       : formatMutation(report, scope.baseRef ?? scope.base.slice(0, 7))
   );
-  const answered = report.tried + report.unsettled.length;
-  if (saved && report.status !== "inconclusive") process.exitCode = report.missed.length ? 1 : 0;
-  else if (report.status === "inconclusive" && !(min && report.tried && !saved)) process.exitCode = 2;
-  else if (min && (report.unloaded.length || (answered && (report.caught / answered) * 100 < min)))
-    process.exitCode = 1;
 }

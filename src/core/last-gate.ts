@@ -1,6 +1,7 @@
 import { currentFile } from "./check-file.js";
 import { readFileSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { GateEvaluation } from "./policy-engine.js";
 import { ensureLogDirectory } from "./session-dir.js";
@@ -48,6 +49,23 @@ export function resolveAnvilVersion(): string {
 
 export function lastGatePath(targetRoot: string): string {
   return path.join(path.resolve(targetRoot), ".anvil", "session", "last-gate.json");
+}
+
+/** The last `anvil check`. A gate that runs later must not take away what `anvil explain` needs. */
+export function lastCheckPath(targetRoot: string): string {
+  return path.join(path.dirname(lastGatePath(targetRoot)), "last-check.json");
+}
+
+/** Writes the file in one step, so that two runs at the same time cannot leave half of each. */
+async function replaceFile(file: string, text: string): Promise<void> {
+  const temporary = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+  await writeFile(temporary, text, { encoding: "utf8", flag: "wx" });
+  try {
+    await rename(temporary, file);
+  } catch (error) {
+    await rm(temporary, { force: true });
+    throw error;
+  }
 }
 
 /**
@@ -113,16 +131,27 @@ export async function saveLastGateRecord(
         finding.digest = digest;
       }
     }
-    await writeFile(filePath, JSON.stringify(record, null, 2) + "\n", "utf8");
+    const text = JSON.stringify(record, null, 2) + "\n";
+    await replaceFile(filePath, text);
+    if (checkBase !== undefined) await replaceFile(lastCheckPath(targetRoot), text);
   } catch (error) {
     // Never fail the gate if writing .anvil/session/last-gate.json fails
     onFailure?.(error);
   }
 }
 
+/** The last check, also when a gate ran after it. */
+export async function readLastCheckRecord(targetRoot: string): Promise<LastGateRecord | null> {
+  return (await readRecord(lastCheckPath(targetRoot))) ?? readLastGateRecord(targetRoot);
+}
+
 export async function readLastGateRecord(targetRoot: string): Promise<LastGateRecord | null> {
+  return readRecord(lastGatePath(targetRoot));
+}
+
+async function readRecord(file: string): Promise<LastGateRecord | null> {
   try {
-    const raw = await readFile(lastGatePath(targetRoot), "utf8");
+    const raw = await readFile(file, "utf8");
     const parsed = JSON.parse(raw) as Partial<LastGateRecord>;
     if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.findings)) {
       return null;

@@ -34,9 +34,9 @@ export const commands = [
       name: "check",
       summary: "Check branch changes against the gate policy",
       short: "Check",
-      usage: ["[path] [--base REF] [--all] [--strict] [--json]"],
+      usage: ["[path] [--base REF | --staged | --all] [--strict] [--json]"],
       options:
-        "--base REF  Check changed lines since REF, including local changes\n--all       Check the whole repository\n--strict    Fail on medium warnings as well",
+        "--base REF  Check changed lines since REF, including local changes\n--staged    Check exactly what the next commit would change (the pre-commit hook runs this)\n--all       Check the whole repository\n--strict    Fail on medium warnings as well",
       example: "check . --base main",
     },
     {

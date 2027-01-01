@@ -1,11 +1,14 @@
 import { gitExecutable } from "../core/git-executable.js";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import path from "node:path";
+import { decide } from "../core/decision.js";
 import { saveLastGateRecord } from "../core/last-gate.js";
 import { evaluateCheck, type GateEvaluation, type NormalizedFinding } from "../core/policy-engine.js";
 import { parseCommandArgs, requireFolder } from "./arg-parse.js";
-import { gatePayload } from "./gate.js";
+import { gateDecision, gatePayload } from "./gate.js";
 import { cliJson } from "./cli-json.js";
+import { forgetHookVariables, openStagedCopy } from "../core/staged-copy.js";
 
 const exec = promisify(execFile);
 export function followUp() {
@@ -14,7 +17,7 @@ export function followUp() {
     : "anvil";
 }
 interface Scope {
-  scope: "branch" | "since" | "all";
+  scope: "branch" | "since" | "staged" | "all";
   base: string | null;
   baseRef: string | null;
   files: number;
@@ -166,11 +169,14 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
           : "Policy checks failed";
   const icon = e.passed ? (ascii ? "OK" : "✓") : ascii ? "FAIL" : "✗";
   const sha = scope.base?.slice(0, 7);
-  const header = scope.base
-    ? scope.files + " file" + (scope.files === 1 ? "" : "s") + " changed since " + scope.baseRef + " (" + sha + ")"
-    : scope.folder
-      ? "one folder"
-      : "whole repository";
+  const header =
+    scope.scope === "staged"
+      ? scope.files + " file" + (scope.files === 1 ? "" : "s") + " in the next commit"
+      : scope.base
+        ? scope.files + " file" + (scope.files === 1 ? "" : "s") + " changed since " + scope.baseRef + " (" + sha + ")"
+        : scope.folder
+          ? "one folder"
+          : "whole repository";
   const lines = ["ANVIL check " + (ascii ? "-" : "·") + " " + header];
   if (scope.reason)
     lines.push(
@@ -179,6 +185,7 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
           ? ", checking the whole " + (scope.folder ? "folder" : "repository") + "."
           : ". Checking the whole repository.")
     );
+  if (!scope.base) lines.push("Changes to tests were not checked, because there is nothing to compare the files with.");
   if (scope.folder)
     lines.push(
       "Only the folder " + scope.folder + " was checked. Run this at the top of the repository to check it all."
@@ -254,17 +261,48 @@ export function formatCheck(e: GateEvaluation, scope: Scope, root: string, feedb
   return lines.map((l) => l.replace(/[\r\n]+/g, " ")).join("\n") + "\n";
 }
 export async function checkProject(rest: string[]) {
-  const args = parseCommandArgs(rest, ["--base", "--policy", "--policy-ref"], ["--all", "--strict", "--json"]);
+  const args = parseCommandArgs(
+    rest,
+    ["--base", "--policy", "--policy-ref"],
+    ["--all", "--staged", "--strict", "--json"]
+  );
   const ref = args.values.get("--base");
+  const staged = args.flags.has("--staged");
   if (ref && args.flags.has("--all")) throw new Error("Choose either --base or --all");
-  let scope = args.flags.has("--all") ? whole() : await resolveScope(requireFolder(args.path), ref);
-  const { evaluation, files } = await evaluateCheck(args.path, scope.base, {
+  if (staged && (ref || args.flags.has("--all"))) throw new Error("--staged cannot be combined with --base or --all");
+  const options = {
     policyPath: args.values.get("--policy"),
     policyRef: args.values.get("--policy-ref"),
     failOnWarnings: args.flags.has("--strict"),
-  });
+  };
+  let scope: Scope;
+  let result: Awaited<ReturnType<typeof evaluateCheck>>;
+  const copy = staged ? await openStagedCopy(requireFolder(args.path)) : undefined;
+  if (copy === "merge")
+    throw new NothingToCheck(
+      "This commit finishes a merge, so its files hold work that was checked on another branch."
+    );
+  if (copy && copy !== "no-commit") {
+    // The copy is a repository of its own: the files in it are exactly what would be committed.
+    forgetHookVariables();
+    try {
+      scope = { ...(await resolveScope(copy.root, copy.base)), scope: "staged", baseRef: "HEAD" };
+      result = await evaluateCheck(copy.root, copy.base, options);
+      if (!result.files) throw new NothingToCheck("Nothing is staged for the next commit.");
+      const { evaluation } = result;
+      if (evaluation.policySource.startsWith(copy.root))
+        evaluation.policySource = path.join(args.path, path.relative(copy.root, evaluation.policySource));
+      evaluation.target = args.path;
+    } finally {
+      await copy.close();
+    }
+  } else {
+    scope = args.flags.has("--all") ? whole() : await resolveScope(requireFolder(args.path), ref);
+    result = await evaluateCheck(args.path, scope.base, options);
+  }
+  const { evaluation, files } = result;
   const { folder } = scope;
-  if (scope.base && !files)
+  if (scope.base && !files && !staged)
     scope = whole((folder ? "No changes in this folder against " : "No changes found against ") + scope.baseRef);
   if (folder) {
     scope.folder = folder;
@@ -274,6 +312,16 @@ export async function checkProject(rest: string[]) {
   }
   scope.files = scope.base ? files : evaluation.reviewReport.filesReviewed.length;
   return { args, scope, evaluation };
+}
+
+/** There is nothing to judge, and that is neither a pass nor a failure. */
+class NothingToCheck extends Error {}
+
+/** Says why a result covers nothing. An empty folder must not look like a checked one. */
+function nothingChecked(scope: Scope, evaluation: GateEvaluation): string | undefined {
+  if (!evaluation.passed) return undefined;
+  const read = evaluation.reviewReport.filesReviewed.length + evaluation.securityReport.scannedFiles;
+  return scope.scope === "all" && !read ? "There are no files here that ANVIL reads." : undefined;
 }
 
 async function cleanSummary(root: string, scope: Scope, evaluation: GateEvaluation) {
@@ -312,15 +360,55 @@ async function cleanSummary(root: string, scope: Scope, evaluation: GateEvaluati
   return lines.join("\n") + "\n";
 }
 export async function runCheck(_command: string, rest: string[]) {
-  const { args, scope, evaluation } = await checkProject(rest);
+  let found: Awaited<ReturnType<typeof checkProject>>;
+  try {
+    found = await checkProject(rest);
+  } catch (error) {
+    if (!(error instanceof NothingToCheck)) throw error;
+    if (rest.includes("--json"))
+      process.stdout.write(
+        cliJson("gate", {
+          decision: decide({
+            command: "check",
+            outcome: "nothing",
+            reason: error.message,
+            scope: { kind: "staged", base: null, files: 0 },
+            testChanges: "not-checked",
+            testsRan: false,
+            policy: null,
+          }),
+        }) + "\n"
+      );
+    else
+      process.stdout.write(
+        "ANVIL check: nothing was checked\n" +
+          error.message +
+          "\nTo check the whole branch, run " +
+          followUp() +
+          " check --base <branch>\n"
+      );
+    return;
+  }
+  const { args, scope, evaluation } = found;
   const { reason: _, ...metadata } = scope;
   const displayPath = args.path === process.cwd() ? "." : JSON.stringify(args.path);
   const display = args.flags.has("--json") ? undefined : checkDisplay(evaluation);
+  const nothing = nothingChecked(scope, evaluation);
+  const kind = scope.scope === "staged" ? "staged" : scope.scope === "all" ? "project" : "changes";
   process.stdout.write(
     !display
-      ? cliJson("gate", { ...gatePayload(args.path, evaluation), check: { schema: "anvil-check/v1", ...metadata } }) +
-          "\n"
-      : formatCheck(evaluation, scope, displayPath, true, display) + (await cleanSummary(args.path, scope, evaluation))
+      ? cliJson("gate", {
+          ...gatePayload(args.path, evaluation),
+          check: { schema: "anvil-check/v1", ...metadata },
+          decision: gateDecision("check", evaluation, { kind, base: scope.base, files: scope.files }, nothing),
+        }) + "\n"
+      : nothing
+        ? "ANVIL check: nothing was checked\n" +
+          [nothing, scope.reason && scope.reason + ". Checking the whole repository."].filter(Boolean).join("\n") +
+          "\n" +
+          (await cleanSummary(args.path, scope, evaluation))
+        : formatCheck(evaluation, scope, displayPath, true, display) +
+          (await cleanSummary(args.path, scope, evaluation))
   );
   await saveLastGateRecord(
     args.path,

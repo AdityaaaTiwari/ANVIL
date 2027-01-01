@@ -2,6 +2,7 @@ import { readdir, readFile, stat, unlink, rm, writeFile, mkdir, copyFile, cp } f
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { gitExecutable } from "./git-executable.js";
 import { isExcludedScanDirectory } from "./workspace-scan-policy.js";
 import { mapArchitecture } from "./architecture-map.js";
 import { parseJsonText } from "./json-reader.js";
@@ -985,13 +986,34 @@ async function resolveCleanerTestCommand(root: string, explicit?: string): Promi
   return { bin, args, label };
 }
 
+/** Where Git looks for hooks: shared between worktrees, and elsewhere when `core.hooksPath` is set (Husky does). */
+async function hooksFolder(root: string): Promise<{ folder: string; redirected?: string }> {
+  const ask = (args: string[]) =>
+    promisify(execFile)(gitExecutable(), ["-C", root, ...args], { windowsHide: true }).then(
+      ({ stdout }) => stdout.trim(),
+      () => ""
+    );
+  const redirected = await ask(["config", "--get", "core.hooksPath"]);
+  const common = await ask(["rev-parse", "--git-common-dir"]);
+  return {
+    folder: path.join(common ? path.resolve(root, common) : path.join(root, ".git"), "hooks"),
+    ...(redirected ? { redirected } : {}),
+  };
+}
+
 export async function installPrecommitHook(
   inputPath: string,
   options?: { force?: boolean }
 ): Promise<{ success: boolean; hookPath: string; detail: string }> {
   const root = path.resolve(inputPath);
-  const gitHooksDir = path.join(root, ".git", "hooks");
+  const { folder: gitHooksDir, redirected } = await hooksFolder(root);
   const hookPath = path.join(gitHooksDir, "pre-commit");
+  if (redirected)
+    return {
+      success: false,
+      hookPath,
+      detail: `This repository keeps its hooks in ${redirected} (core.hooksPath), so Git would ignore a hook in .git/hooks. Add this line to your pre-commit hook there: anvil check . --staged`,
+    };
   try {
     try {
       const existing = await readFile(hookPath, "utf8");
@@ -1008,17 +1030,13 @@ export async function installPrecommitHook(
 
     await mkdir(gitHooksDir, { recursive: true });
     const script = `#!/usr/bin/env sh
-# ANVIL automated pre-commit quality gate
-echo "[ANVIL] Running pre-commit clean & quality check..."
+# ANVIL automated pre-commit check: judges exactly what this commit would change, its tests included.
 if command -v anvil >/dev/null 2>&1; then
-  anvil clean --json > /dev/null 2>&1 || true
-  anvil gate . --fail-on-warnings
+  anvil check . --staged
 elif [ -f "./dist/cli.js" ] && command -v node >/dev/null 2>&1; then
-  node ./dist/cli.js clean --json > /dev/null 2>&1 || true
-  node ./dist/cli.js gate . --fail-on-warnings
+  node ./dist/cli.js check . --staged
 elif command -v npx >/dev/null 2>&1; then
-  npx -y anvil-engineering-workbench clean --json > /dev/null 2>&1 || true
-  npx -y anvil-engineering-workbench gate . --fail-on-warnings
+  npx -y anvil-engineering-workbench check . --staged
 else
   echo "ANVIL pre-commit hook: anvil not found; install with npm i -g anvil-engineering-workbench" >&2
   exit 1
@@ -1043,8 +1061,7 @@ export async function uninstallPrecommitHook(
   inputPath: string
 ): Promise<{ success: boolean; hookPath: string; detail: string }> {
   const root = path.resolve(inputPath);
-  const gitHooksDir = path.join(root, ".git", "hooks");
-  const hookPath = path.join(gitHooksDir, "pre-commit");
+  const hookPath = path.join((await hooksFolder(root)).folder, "pre-commit");
   try {
     try {
       const content = await readFile(hookPath, "utf8");

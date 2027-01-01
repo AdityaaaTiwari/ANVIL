@@ -22,6 +22,18 @@ export const WEAK_ASSERTION = new RegExp(
 export const SUPPRESSION =
   /(?:eslint-disable|biome-ignore|@ts-(?:ignore|nocheck|expect-error)|#\s*noqa\b|#\s*type:\s*ignore|#\s*pylint:\s*disable|#\s*pyright:\s*ignore|\/\/\s*nolint\b|#!?\[allow\(|@SuppressWarnings\b|#\s*rubocop:disable|istanbul\s+ignore|c8\s+ignore|v8\s+ignore|#\s*pragma:\s*no\s+cover)/;
 /**
+ * A whole-line comment that talks about a suppression: "# Only respect `# pyright: ignore` here". A tool reads its
+ * switch at the start of a comment, or after other switches. After code, `# reason # noqa` still works, so only lines
+ * without code are looked at, and Pylint reads its switch anywhere.
+ */
+export function mentionsSuppression(line: string): boolean {
+  const comment = /^\s*(?:\/\/+|#+(?!\[|!)|\/\*+|\*(?!\/)|--|<!--)\s*(.*)$/.exec(line)?.[1];
+  if (!comment || /\bpylint:/.test(comment)) return false;
+  return !/^(?:@|#|\[|eslint-|biome-|tslint:|prettier-|istanbul\b|c8\b|v8\b|noqa\b|type:|pyright:|mypy:|ruff:|flake8[:-]|pragma:|nolint\b|rubocop:|fmt:|isort:|lint:|ts-|nosec\b)/i.test(
+    comment
+  );
+}
+/**
  * A suppression for one line that names its rule: `# type: ignore[arg-type]`, `// eslint-disable-next-line no-console`,
  * `@SuppressWarnings("unchecked")`. It is worth a look. One that names nothing, covers more than the next line, or
  * names a security rule hides more than it says. For `noqa`, only the codes that often misfire or are about style count

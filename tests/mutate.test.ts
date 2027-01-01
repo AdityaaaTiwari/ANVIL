@@ -290,3 +290,16 @@ it("does not take a command that was stopped at the end of the time for a caught
   expect(limits).toHaveLength(2);
   expect(limits[1]).toBeLessThanOrEqual(5000);
 });
+
+it("does not count a bug that only made the tests slow as caught", async () => {
+  await put("src/a.js", NEW);
+  // These tests check nothing. They only wait when the result is not the usual one.
+  await put(
+    "tests/a.test.js",
+    'import test from "node:test";\nimport { price } from "../src/a.js";\ntest("a", async () => {\n  if (price(100, "TEN") !== 90 || price(100, "") !== 100) await new Promise((r) => setTimeout(r, 60000));\n});\n'
+  );
+  const report = await mutate({ timeoutMs: 1500, max: 2 });
+  expect(report).toMatchObject({ caught: 0, status: "inconclusive" });
+  expect(report.timedOut.length).toBeGreaterThan(0);
+  expect(formatMutation(report, "main")).toContain("That is not a catch");
+}, 120_000);

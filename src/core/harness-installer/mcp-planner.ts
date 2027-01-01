@@ -376,7 +376,10 @@ export async function planHarnessInstall(options: InstallOptions, remove = false
           )
         );
         break;
+      case "copilot":
       case "vscode":
+        // Copilot runs in VS Code and reads the same file; only the first of the two writes it.
+        if (target !== targets.find((t) => t === "copilot" || t === "vscode")) break;
         plans.push(
           await planJsonEntry(
             target,
@@ -615,6 +618,7 @@ export async function planHarnessInstall(options: InstallOptions, remove = false
       ["AGENTS.md", true],
       ["CLAUDE.md", targets.includes("claude")],
       ["GEMINI.md", targets.includes("gemini")],
+      [".github/copilot-instructions.md", targets.includes("copilot")],
     ];
     for (const [relPath, enabled] of instructionFiles) {
       if (enabled && !skip.has(relPath)) {

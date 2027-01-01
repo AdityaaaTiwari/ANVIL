@@ -97,6 +97,13 @@ function wordBefore(line: string, end: number): string {
   return line.slice(start, end);
 }
 
+/** A Rust lifetime such as `'a`, without a closing quote. */
+function startsLifetime(line: string, at: number): boolean {
+  const word = /'[A-Za-z_]\w*(?!')/y;
+  word.lastIndex = at;
+  return word.test(line);
+}
+
 /**
  * The line with the contents of string and regex literals blanked out, so text
  * that only appears inside a literal (a fixture, an error message, the
@@ -104,7 +111,14 @@ function wordBefore(line: string, end: number): string {
  * are: suppressions such as `// eslint-disable-line` live in comments.
  */
 export function withoutLiterals(line: string): string {
-  let out = "";
+  // One entry for each character. Reading the end of a growing string would copy all of it each time.
+  const out: string[] = [];
+  let blank = true;
+  const emit = (ch: string) => {
+    out.push(ch);
+    if (blank && /\S/.test(ch)) blank = false;
+  };
+  const end = () => out.slice(-TAIL).join("");
   let quote = "";
   let keep = false;
   let regex = false;
@@ -121,52 +135,52 @@ export function withoutLiterals(line: string): string {
         else if (ch === "]") inClass = false;
         else if (ch === "/" && !inClass) {
           regex = false;
-          out += "/";
+          emit("/");
         }
         continue;
       }
       if (ch === quote) {
         quote = "";
-        out += ch;
-      } else if (keep) out += ch;
+        emit(ch);
+      } else if (keep) emit(ch);
       continue;
     }
     // A comment runs to the end of the line; keep it verbatim.
     const comment =
       (ch === "/" && (line[i + 1] === "/" || line[i + 1] === "*")) ||
       (ch === "#" && (i === 0 || /\s/.test(line[i - 1]!)) && line[i + 1] !== "[" && line[i + 1] !== "!");
-    if (comment) return out + line.slice(i);
+    if (comment) return out.join("") + line.slice(i);
     if (ch === '"' || ch === "'" || ch === "`") {
       // An apostrophe right after a word (Rust lifetime `'a`, `don't`) is not a string,
       // unless the word is a Python string prefix (f'…', r'…', b'…').
       const word = ch === "'" ? wordBefore(line, i) : "";
-      const lifetime = ch === "'" && /[<&]/.test(line[i - 1] ?? "") && /^'[A-Za-z_]\w*(?!')/.test(line.slice(i));
+      const lifetime = ch === "'" && /[<&]/.test(line[i - 1] ?? "") && startsLifetime(line, i);
       if (lifetime || (ch === "'" && word && !/^(?:[rRbBuUfF]{1,2})$/.test(word))) {
-        out += ch;
+        emit(ch);
         continue;
       }
       quote = ch;
       // The key of an environment lookup is code, not text: os.environ.get("CI"), process.env["VITEST"].
-      keep = /(?:\benviron(?:\.get)?\s*[([]|\bgetenv\s*\(|\bprocess\.env\s*\[)\s*$/.test(out.slice(-TAIL));
-      out += ch;
+      keep = /(?:\benviron(?:\.get)?\s*[([]|\bgetenv\s*\(|\bprocess\.env\s*\[)\s*$/.test(end());
+      emit(ch);
       continue;
     }
     if (ch === "/") {
-      const before = out.slice(-TAIL).trimEnd();
+      const before = end().trimEnd();
       if (
-        (!before && (out.length <= TAIL || !out.trim())) ||
+        (!before && (out.length <= TAIL || blank)) ||
         /[(,=:[!&|?{};+\-*%<>~^]$/.test(before) ||
         /\breturn$/.test(before)
       ) {
         regex = true;
         inClass = false;
-        out += "/";
+        emit("/");
         continue;
       }
     }
-    out += ch;
+    emit(ch);
   }
-  return out;
+  return out.join("");
 }
 
 export function isCommentLine(line: string): boolean {
