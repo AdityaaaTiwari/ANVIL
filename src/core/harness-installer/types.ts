@@ -92,7 +92,6 @@ export function normalizeHarnessTargets(targets: readonly string[]): HarnessTarg
   const supported = new Set<string>(HARNESS_TARGETS);
   const aliases: Record<string, HarnessTarget> = {
     "claude-code": "claude",
-    copilot: "vscode",
     "gemini-cli": "gemini",
     "google-antigravity": "antigravity",
     ampcode: "amp",

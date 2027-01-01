@@ -37,7 +37,8 @@ This document states the verified maturity of ANVIL honestly, separating what is
 
 - **OS-level command sandboxing inside pre-tool hooks**: Guard inspects static command strings; dynamic external environment variables (`$EXTERNAL_VAR`), split-token obfuscation, or general-purpose inline scripts (`python -c`, `node -e`) are not intercepted by a kernel/OS syscall sandbox during IDE hook checks (documented in [`docs/security/THREAT-MODEL.md`](security/THREAT-MODEL.md#known-limitations-unfixable-without-full-runtime-sandboxing)).
 - **Property/fuzz testing for binary & regex parsers**: No automated libFuzzer / fast-check property fuzzing yet for malformed ELF/PE/ZIP/ASAR inputs or custom Guard `.anvil/harness-hooks.json` regex backtracking (ReDoS).
-- **Automated browser & response-header E2E tests for `anvil dashboard`**: Unit tests cover HTTP status codes and route handlers, while automated headless browser tests verifying CSP headers and XSS resistance across live rendered pages do not exist yet.
+- **Response-header checks on rendered dashboard pages**: Two headless browser tests open `anvil dashboard` ([`tests/e2e/dashboard.e2e.test.ts`](../tests/e2e/dashboard.e2e.test.ts)), and unit tests cover the HTTP status codes and route handlers. No test checks the CSP headers and XSS resistance of every rendered page yet.
+- **Isolation of the tests that `prove` and `mutate` run**: They run in a temporary Git worktree as the same user, with the same environment variables and network. ANVIL does not start a container for them. Reports under `.anvil/` are plain files that the same user can change, so a required check has to run in CI, from a workflow that the pull request cannot edit.
 - **Unprivileged Windows file-symlink CI enforcement**: Directory junctions work without elevated privileges on Windows, while Windows `file` symlinks skip gracefully (`trySymlink`) on standard runners without Developer Mode.
 
 ---

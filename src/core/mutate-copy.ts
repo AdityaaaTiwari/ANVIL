@@ -7,7 +7,8 @@ import type { Exec } from "./verified-loop.js";
 export type Verdict = Exec | "same";
 /** Asks tests in the copy at this path. */
 export type Ask = (at: string) => Promise<Verdict>;
-export type Answer = "passed" | "failed" | "invalid";
+/** "timeout": the tests did not finish. That can be an endless loop or a slow computer, and no test said no. */
+export type Answer = "passed" | "failed" | "invalid" | "timeout";
 
 /** The bug made code that cannot be built, so a failing run says nothing about the tests. */
 const NOT_VALID =
@@ -63,7 +64,8 @@ export function useCopy(space: Workspace, at: string, hasBuild: () => boolean): 
         await writeFile(target, text);
         const result = await ask(at);
         if (result === "same") return "passed";
-        return !result.timedOut && NOT_VALID.test(result.output) ? "invalid" : "failed";
+        if (result.timedOut) return "timeout";
+        return NOT_VALID.test(result.output) ? "invalid" : "failed";
       } catch (error) {
         if (error instanceof SetupError) return "invalid";
         throw error;

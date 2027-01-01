@@ -1,3 +1,4 @@
+import type { Dirent } from "node:fs";
 import { readdir, readFile, stat, appendFile } from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -21,6 +22,10 @@ export interface SecurityFinding {
 
 export interface SecurityAuditReport {
   scannedFiles: number;
+  /** Set when the limit of the caller ended the scan. */
+  stoppedAt?: number;
+  /** Files that were not read for secrets because of their size. */
+  tooLarge?: string[];
   durationMs: number;
   findings: SecurityFinding[];
   summary: {
@@ -36,6 +41,8 @@ export interface SecurityAuditReport {
 export interface SecurityScanOptions {
   customIgnore?: string[] | undefined;
   maxFiles?: number | undefined;
+  /** Read only these files, named from the top of the project. */
+  only?: ReadonlySet<string> | undefined;
   includeTests?: boolean | undefined;
 }
 
@@ -148,6 +155,9 @@ const DANGEROUS_SCRIPT_PATTERNS: Array<{
   },
 ];
 
+/** Larger files are data or generated. They are named in the report instead of read. */
+const MAX_BYTES = 500_000;
+
 function maskSecret(text: string): string {
   if (text.length <= 8) return "********";
   return text.slice(0, 4) + "..." + text.slice(-4);
@@ -159,9 +169,8 @@ export async function scanProjectSecurity(
 ): Promise<SecurityAuditReport> {
   const root = path.resolve(projectPath);
   const startTime = Date.now();
-  const findings: SecurityFinding[] = [];
-  let scannedFiles = 0;
-  const maxFiles = options.maxFiles ?? 2000;
+  // No limit unless the caller sets one: a scan that stops early must not look like a clean project.
+  const maxFiles = options.maxFiles ?? Number.POSITIVE_INFINITY;
 
   let gitignoreContent = "";
   try {
@@ -182,20 +191,17 @@ export async function scanProjectSecurity(
     });
   };
 
+  const files: Dirent[] = [];
   async function walk(dir: string): Promise<void> {
-    if (scannedFiles >= maxFiles) return;
+    if (files.length >= maxFiles) return;
     let entries;
     try {
       entries = await readdir(dir, { withFileTypes: true });
     } catch {
       return;
     }
-
     for (const entry of entries) {
-      if (scannedFiles >= maxFiles) break;
-      const fullPath = path.join(dir, entry.name);
-      const relativePath = path.relative(root, fullPath).replace(/\\/g, "/");
-
+      if (files.length >= maxFiles) break;
       if (entry.isDirectory()) {
         if (DEFAULT_IGNORED_DIRS.has(entry.name)) continue;
         if (
@@ -204,147 +210,169 @@ export async function scanProjectSecurity(
         )
           continue;
         if (options.customIgnore?.includes(entry.name)) continue;
-        await walk(fullPath);
+        await walk(path.join(dir, entry.name));
       } else if (entry.isFile()) {
         if (!options.includeTests && /\.(test|spec)\.[jt]sx?$/.test(entry.name)) continue;
-        scannedFiles++;
-
-        if (
-          entry.name === ".env" ||
-          (entry.name.startsWith(".env.") && !entry.name.endsWith(".example") && !entry.name.endsWith(".sample"))
-        ) {
-          if (!isGitignored(entry.name)) {
-            const fixture = isTestOrExamplePath(relativePath.split(path.sep).join("/"));
-            findings.push({
-              id: `sec-file-${relativePath}`,
-              // A .env inside tests/, fixtures/, examples/ or playground/ is usually test data; keep it visible but non-blocking.
-              severity: fixture ? "low" : "high",
-              category: "file",
-              file: relativePath,
-              rule: "exposed-env-file",
-              description: `Environment configuration file "${entry.name}" is present but not excluded in .gitignore${fixture ? " (in a test or example folder; check it holds no real secret)" : ""}.`,
-              remediation: "Add .env and .env.* to your .gitignore to prevent secret leakage in version control.",
-            });
-          }
-        }
-
-        if (/\.(pem|key|p12|pfx)$/i.test(entry.name)) {
-          // A .pem file may hold only public certificates, which are meant to be shared.
-          const publicOnly =
-            /\.pem$/i.test(entry.name) &&
-            (await readFile(fullPath, "utf8")
-              .then((text) => {
-                const kinds = Array.from(text.matchAll(/^-----BEGIN ([A-Z0-9 ]+)-----/gm), (m) => m[1]!);
-                return (
-                  kinds.length > 0 && kinds.every((kind) => /^(?:TRUSTED |X509 )?CERTIFICATE$|PUBLIC KEY$/.test(kind))
-                );
-              })
-              .catch(() => false));
-          if (!publicOnly && !isGitignored(entry.name)) {
-            const fixture = isTestOrExamplePath(relativePath.split(path.sep).join("/"));
-            findings.push({
-              id: `sec-file-${relativePath}`,
-              // Test certificates (testdata/cert.pem) are common; real keys outside test folders stay critical.
-              severity: fixture ? "low" : "critical",
-              category: "file",
-              file: relativePath,
-              rule: "exposed-key-file",
-              description: `Cryptographic key / certificate file "${entry.name}" found in repository${fixture ? " (in a test or example folder; check it is not a real key)" : ""}.`,
-              remediation: "Store private keys in a secure secret manager, not in the project working tree.",
-            });
-          }
-        }
-
-        if (/\.(ts|tsx|js|jsx|mjs|cjs|json|yaml|yml|toml|md|sh|bash|ps1|py|rb|php|env)$/i.test(entry.name)) {
-          try {
-            const stats = await stat(fullPath);
-            if (stats.size > 500000) continue;
-
-            const content = await readFile(fullPath, "utf8");
-            const lines = content.split("\n");
-
-            if (entry.name === "package.json") {
-              try {
-                const pkg = JSON.parse(content) as Record<string, unknown>;
-                const allDeps = {
-                  ...((pkg.dependencies as Record<string, string>) || {}),
-                  ...((pkg.devDependencies as Record<string, string>) || {}),
-                };
-                for (const [dep, spec] of Object.entries(allDeps)) {
-                  if (typeof spec === "string" && spec.startsWith("http://")) {
-                    findings.push({
-                      id: `sec-dep-${dep}`,
-                      severity: "high",
-                      category: "dependency",
-                      file: relativePath,
-                      rule: "insecure-http-dependency",
-                      description: `Dependency "${dep}" is loaded over unencrypted HTTP protocol (${spec}).`,
-                      remediation: "Upgrade dependency specifier to use HTTPS or npm registry version.",
-                    });
-                  }
-                }
-              } catch {}
-            }
-
-            for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-              const line = lines[lineIndex]!;
-
-              for (const pattern of SECRET_PATTERNS) {
-                const match = line.match(pattern.regex);
-                if (match) {
-                  const rawMatch = match[0];
-                  if (
-                    rawMatch.includes("1234567890abcdef") ||
-                    rawMatch.includes("EXAMPLE") ||
-                    rawMatch.includes("placeholder")
-                  ) {
-                    continue;
-                  }
-                  const rawSecret = rawMatch.trim();
-                  const secretHash = createHash("sha256").update(rawSecret).digest("hex").slice(0, 16);
-                  findings.push({
-                    id: `sec-secret-${relativePath}-${lineIndex + 1}`,
-                    severity: pattern.severity,
-                    category: "secret",
-                    file: relativePath,
-                    line: lineIndex + 1,
-                    rule: pattern.rule,
-                    description: pattern.description,
-                    snippet: maskSecret(rawMatch),
-                    secretHash,
-                    remediation: pattern.remediation,
-                  });
-                }
-              }
-
-              // Only scan executable code, scripts and manifests for dangerous execution patterns (skip documentation files)
-              const isDocFile = /\.(md|mdx|txt|rst|adoc)$/i.test(relativePath);
-              if (!isDocFile) {
-                for (const pattern of DANGEROUS_SCRIPT_PATTERNS) {
-                  const match = line.match(pattern.regex);
-                  if (match) {
-                    findings.push({
-                      id: `sec-script-${relativePath}-${lineIndex + 1}`,
-                      severity: pattern.severity,
-                      category: "script",
-                      file: relativePath,
-                      line: lineIndex + 1,
-                      rule: pattern.rule,
-                      description: pattern.description,
-                      snippet: match[0].trim().slice(0, 60),
-                      remediation: pattern.remediation,
-                    });
-                  }
-                }
-              }
-            }
-          } catch {}
-        }
+        if (options.only && !options.only.has(path.relative(root, path.join(dir, entry.name)).replace(/\\/g, "/")))
+          continue;
+        files.push(entry);
       }
     }
   }
 
+  const tooLarge: string[] = [];
+  const scan = async (entry: Dirent): Promise<SecurityFinding[]> => {
+    const findings: SecurityFinding[] = [];
+    const fullPath = path.join(entry.parentPath, entry.name);
+    const relativePath = path.relative(root, fullPath).replace(/\\/g, "/");
+
+    if (
+      entry.name === ".env" ||
+      (entry.name.startsWith(".env.") && !entry.name.endsWith(".example") && !entry.name.endsWith(".sample"))
+    ) {
+      if (!isGitignored(entry.name)) {
+        const fixture = isTestOrExamplePath(relativePath.split(path.sep).join("/"));
+        findings.push({
+          id: `sec-file-${relativePath}`,
+          // A .env inside tests/, fixtures/, examples/ or playground/ is usually test data; keep it visible but non-blocking.
+          severity: fixture ? "low" : "high",
+          category: "file",
+          file: relativePath,
+          rule: "exposed-env-file",
+          description: `Environment configuration file "${entry.name}" is present but not excluded in .gitignore${fixture ? " (in a test or example folder; check it holds no real secret)" : ""}.`,
+          remediation: "Add .env and .env.* to your .gitignore to prevent secret leakage in version control.",
+        });
+      }
+    }
+
+    if (/\.(pem|key|p12|pfx)$/i.test(entry.name)) {
+      // A .pem file may hold only public certificates, which are meant to be shared.
+      const publicOnly =
+        /\.pem$/i.test(entry.name) &&
+        (await readFile(fullPath, "utf8")
+          .then((text) => {
+            const kinds = Array.from(text.matchAll(/^-----BEGIN ([A-Z0-9 ]+)-----/gm), (m) => m[1]!);
+            return kinds.length > 0 && kinds.every((kind) => /^(?:TRUSTED |X509 )?CERTIFICATE$|PUBLIC KEY$/.test(kind));
+          })
+          .catch(() => false));
+      if (!publicOnly && !isGitignored(entry.name)) {
+        const fixture = isTestOrExamplePath(relativePath.split(path.sep).join("/"));
+        findings.push({
+          id: `sec-file-${relativePath}`,
+          // Test certificates (testdata/cert.pem) are common; real keys outside test folders stay critical.
+          severity: fixture ? "low" : "critical",
+          category: "file",
+          file: relativePath,
+          rule: "exposed-key-file",
+          description: `Cryptographic key / certificate file "${entry.name}" found in repository${fixture ? " (in a test or example folder; check it is not a real key)" : ""}.`,
+          remediation: "Store private keys in a secure secret manager, not in the project working tree.",
+        });
+      }
+    }
+
+    if (/\.(ts|tsx|js|jsx|mjs|cjs|json|yaml|yml|toml|md|sh|bash|ps1|py|rb|php|env)$/i.test(entry.name)) {
+      try {
+        const stats = await stat(fullPath);
+        if (stats.size > MAX_BYTES) {
+          tooLarge.push(relativePath);
+          return findings;
+        }
+
+        const content = await readFile(fullPath, "utf8");
+        const lines = content.split("\n");
+
+        if (entry.name === "package.json") {
+          try {
+            const pkg = JSON.parse(content) as Record<string, unknown>;
+            const allDeps = {
+              ...((pkg.dependencies as Record<string, string>) || {}),
+              ...((pkg.devDependencies as Record<string, string>) || {}),
+            };
+            for (const [dep, spec] of Object.entries(allDeps)) {
+              if (typeof spec === "string" && spec.startsWith("http://")) {
+                findings.push({
+                  id: `sec-dep-${dep}`,
+                  severity: "high",
+                  category: "dependency",
+                  file: relativePath,
+                  rule: "insecure-http-dependency",
+                  description: `Dependency "${dep}" is loaded over unencrypted HTTP protocol (${spec}).`,
+                  remediation: "Upgrade dependency specifier to use HTTPS or npm registry version.",
+                });
+              }
+            }
+          } catch {}
+        }
+
+        for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+          const line = lines[lineIndex]!;
+
+          for (const pattern of SECRET_PATTERNS) {
+            const match = line.match(pattern.regex);
+            if (match) {
+              const rawMatch = match[0];
+              if (
+                rawMatch.includes("1234567890abcdef") ||
+                rawMatch.includes("EXAMPLE") ||
+                rawMatch.includes("placeholder")
+              ) {
+                continue;
+              }
+              const rawSecret = rawMatch.trim();
+              const secretHash = createHash("sha256").update(rawSecret).digest("hex").slice(0, 16);
+              findings.push({
+                id: `sec-secret-${relativePath}-${lineIndex + 1}`,
+                severity: pattern.severity,
+                category: "secret",
+                file: relativePath,
+                line: lineIndex + 1,
+                rule: pattern.rule,
+                description: pattern.description,
+                snippet: maskSecret(rawMatch),
+                secretHash,
+                remediation: pattern.remediation,
+              });
+            }
+          }
+
+          // Only scan executable code, scripts and manifests for dangerous execution patterns (skip documentation files)
+          const isDocFile = /\.(md|mdx|txt|rst|adoc)$/i.test(relativePath);
+          if (!isDocFile) {
+            for (const pattern of DANGEROUS_SCRIPT_PATTERNS) {
+              const match = line.match(pattern.regex);
+              if (match) {
+                findings.push({
+                  id: `sec-script-${relativePath}-${lineIndex + 1}`,
+                  severity: pattern.severity,
+                  category: "script",
+                  file: relativePath,
+                  line: lineIndex + 1,
+                  rule: pattern.rule,
+                  description: pattern.description,
+                  snippet: match[0].trim().slice(0, 60),
+                  remediation: pattern.remediation,
+                });
+              }
+            }
+          }
+        }
+      } catch {}
+    }
+    return findings;
+  };
+
   await walk(root);
+  // Read a few at a time, and report in the order of the files.
+  const results: SecurityFinding[][] = new Array(files.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < files.length) {
+      const index = next++;
+      results[index] = await scan(files[index]!);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(16, files.length) }, worker));
+  const findings = results.flat();
 
   const summary = {
     critical: findings.filter((f) => f.severity === "critical").length,
@@ -355,7 +383,9 @@ export async function scanProjectSecurity(
   };
 
   return {
-    scannedFiles,
+    scannedFiles: files.length,
+    ...(files.length >= maxFiles ? { stoppedAt: maxFiles } : {}),
+    tooLarge: tooLarge.sort(),
     durationMs: Date.now() - startTime,
     findings,
     summary,

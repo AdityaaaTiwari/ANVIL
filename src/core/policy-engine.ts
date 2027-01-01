@@ -145,6 +145,8 @@ export interface GateEvaluation {
   baselineSource?: string | undefined;
   diffBase?: string | undefined;
   testsStatus?: "not-configured" | "not-executed-by-static-gate";
+  /** Whether changes to tests and other safeguards were examined. Without a base there is nothing to compare. */
+  testChanges: "checked" | "not-checked" | "off";
   detectedTestCommands?: DetectedTestCommand[] | undefined;
   violations: string[];
   warnings: string[];
@@ -361,6 +363,8 @@ export interface EvaluateGateOptions {
   baselinePath?: string | undefined;
   failOnWarnings?: boolean | undefined;
   since?: string | undefined;
+  /** Judge the whole project, and also what changed in the tests, safeguards and policy since this revision. */
+  testsSince?: string | undefined;
   diffOnly?: boolean | undefined;
   /** With a diff scope, count only findings on lines the change added or modified. */
   changedLinesOnly?: boolean | undefined;
@@ -409,14 +413,15 @@ async function evaluate(
   const policyIssues: IntegrityIssue[] = [];
   let baseline = await loadBaseline(options.baselinePath);
   let revision: string | undefined;
-  if (options.since) {
+  const since = options.since ?? options.testsSince;
+  if (since) {
     try {
       revision = changes
-        ? options.since
-        : (await git(targetPath, ["rev-parse", "--verify", "--end-of-options", options.since + "^{commit}"])).trim();
+        ? since
+        : (await git(targetPath, ["rev-parse", "--verify", "--end-of-options", since + "^{commit}"])).trim();
     } catch (err) {
       throw new Error(
-        `Git diff failed for --since ${options.since}: ${err instanceof Error ? err.message : String(err)}`
+        `Git diff failed for --${options.since ? "" : "tests-"}since ${since}: ${err instanceof Error ? err.message : String(err)}`
       );
     }
     // A policy named on the command line is the caller's choice, unless the change under review edited that file.
@@ -427,7 +432,7 @@ async function evaluate(
     if (before !== undefined || (!options.policyPath && !options.policyRef)) {
       const base =
         before !== undefined
-          ? { policy: validateGatePolicy(before, `git:${options.since}:${file}`), source: "base" }
+          ? { policy: validateGatePolicy(before, `git:${since}:${file}`), source: "base" }
           : await policyAtCommit(targetPath, revision, true, revision);
       const compared = reconcilePolicy(
         base.policy,
@@ -471,7 +476,7 @@ async function evaluate(
   let changedFilesSet: Set<string> | undefined;
   let changedLines: ChangedLines | undefined;
   let totalDiffChanges = 0;
-  const diffBase = revision ?? (effectivePolicy.quality?.diffOnly ? "HEAD" : undefined);
+  const diffBase = (options.since ? revision : undefined) ?? (effectivePolicy.quality?.diffOnly ? "HEAD" : undefined);
   if (effectivePolicy.quality?.changedLinesOnly && !diffBase)
     throw new Error("Changed-lines mode needs a diff scope: add --since <base> or --diff.");
   if (diffBase) {
@@ -506,8 +511,17 @@ async function evaluate(
     }
   }
 
-  if (revision && changedFilesSet) {
-    const compared = await compareBaselines(targetPath, revision, changedFilesSet, options.baselinePath);
+  const changedFiles =
+    changedFilesSet ??
+    (revision
+      ? new Set(
+          (await changesAgainstCommit(path.resolve(targetPath), revision))
+            .filter((c) => c.status !== "D")
+            .map((c) => c.file.replace(/\\/g, "/"))
+        )
+      : undefined);
+  if (revision && changedFiles) {
+    const compared = await compareBaselines(targetPath, revision, changedFiles, options.baselinePath);
     policyIssues.push(...compared.issues);
     if (compared.previous !== undefined) {
       const known = await loadBaseline(options.baselinePath, compared.previous);
@@ -523,9 +537,9 @@ async function evaluate(
   const integrityMode = typeof config === "object" ? config.mode : (config ?? "block");
   const safeguards = typeof config === "object" ? config.safeguards : undefined;
 
-  const needsIntegrity = (effectivePolicy.quality?.diffOnly || options.since) && integrityMode !== "off";
+  const needsIntegrity = (effectivePolicy.quality?.diffOnly || since) && integrityMode !== "off";
   const [security, review, integrity] = await Promise.allSettled([
-    Promise.resolve().then(() => scanProjectSecurity(targetPath)),
+    Promise.resolve().then(() => scanProjectSecurity(targetPath, { only: changes && changedFilesSet })),
     Promise.resolve().then(() => reviewProject(targetPath, { all: true })),
     Promise.resolve().then(() =>
       needsIntegrity
@@ -570,9 +584,19 @@ async function evaluate(
     };
   }
 
+  // Lock files are large and hold no secrets of their own.
+  const unread = (securityReport.tooLarge ?? []).filter(
+    (file) =>
+      !/(?:^|\/)(?:package-lock|npm-shrinkwrap|composer|deno)\.?(?:lock|json)*$|[-.]lock\.(?:json|ya?ml)$/.test(file)
+  );
+  if (unread.length)
+    warnings.push(
+      `Not read for secrets, because ${unread.length === 1 ? "it is" : "they are"} larger than 500 KB: ${unread.slice(0, 3).join(", ")}${unread.length > 3 ? ` and ${unread.length - 3} more` : ""}.`
+    );
+
   const allFindings: NormalizedFinding[] = [];
   // --diff checks uncommitted work against HEAD; --since <base> checks everything since that base, commits included.
-  if ((effectivePolicy.quality?.diffOnly || options.since) && (integrityMode !== "off" || policyIssues.length)) {
+  if ((effectivePolicy.quality?.diffOnly || since) && (integrityMode !== "off" || policyIssues.length)) {
     try {
       if (integrity.status === "rejected") throw integrity.reason;
       const { issues } = integrity.value;
@@ -1021,6 +1045,7 @@ async function evaluate(
     ...(options.baselinePath ? { baselineSource: options.baselinePath } : {}),
     ...(diffBase ? { diffBase: options.since ?? diffBase } : {}),
     testsStatus,
+    testChanges: integrityMode === "off" ? "off" : needsIntegrity ? "checked" : "not-checked",
     ...(detectedTestCommands.length ? { detectedTestCommands } : {}),
     violations,
     warnings,

@@ -34,6 +34,41 @@ jobs:
 
 ---
 
+
+## What a green result covers
+
+The same change gets the same answer from every entry point. What each one looks at:
+
+| Entry point | Whole project | Changed tests, CI files and policy |
+| --- | --- | --- |
+| `anvil check` | no, only the change | yes, against the base branch |
+| `anvil check --staged`, and the hook from `anvil hook install` | no, only what the next commit changes | yes, against the last commit |
+| `anvil gate .` | yes | **no**, and it says so: a weakened test passes |
+| `anvil gate . --tests-since <base>` | yes | yes |
+| The GitHub Action on a pull request | yes | yes. It finds the base itself and gets the missing history |
+
+- **No base in the Action:** it prints the warning "TEST CHANGES NOT CHECKED" and goes on. `require-base: "true"` fails the job instead. `test-changes: "false"` turns the comparison off.
+- **A required answer that is missing is a failure:** with `mutate-min` or `prove-required: "true"`, the job also fails when there is no answer, for example without a test runner.
+- **Nothing to check is not a pass:** an empty folder, or nothing staged, prints "nothing was checked".
+
+With `--json`, `check`, `gate` and `mutate` return the same `decision` object:
+
+```json
+{
+  "schema": "anvil-decision/v1",
+  "command": "gate",
+  "outcome": "pass",
+  "enforced": true,
+  "reason": "No rule of the policy was broken.",
+  "scope": { "kind": "project", "base": null, "files": 412 },
+  "testChanges": "not-checked",
+  "testsRan": false,
+  "policy": "default"
+}
+```
+
+`outcome` is `pass`, `fail`, `no-answer` or `nothing`. `testChanges` is `checked`, `not-checked` or `off`. `enforced` is false when the exit code does not follow the outcome: `anvil mutate` without `--min` only informs. For a required check, ask for `"outcome": "pass"` **and** `"testChanges": "checked"`.
+
 ## Key CI Modes & Capabilities
 
 ### 1. PR-Diff Mode (`--since <ref>`)

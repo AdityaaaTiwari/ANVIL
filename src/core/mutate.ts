@@ -47,6 +47,8 @@ export interface MutateReport {
   missed: Mutant[];
   /** Bugs that the tests next to the change let through, when the time ran out before all tests were asked. */
   unsettled: Mutant[];
+  /** Bugs with which the tests did not finish. No test failed, so they count neither as caught nor as missed. */
+  timedOut: Mutant[];
   /** Changed files that the tests do not even load. */
   unloaded: string[];
   /** Mutants that could have been tried, and changed lines that no rule fits. */
@@ -319,6 +321,7 @@ export async function mutateChange(options: MutateOptions): Promise<MutateReport
     caught: 0,
     missed: [],
     unsettled: [],
+    timedOut: [],
     unloaded: [],
     possible: 0,
     notes,
@@ -439,6 +442,7 @@ async function tryBugs(
 
   const order = run.options.only ? loaded : pickMutants(loaded, run.options.max ?? 20);
   const missed: Mutant[] = [];
+  const timedOut: Mutant[] = [];
   let caught = 0;
   let invalid = 0;
   const attempt = async (mutant: Mutant, place: Copy, ask: Ask): Promise<Answer> => {
@@ -447,6 +451,7 @@ async function tryBugs(
     text[mutant.line - 1] = mutant.after + end;
     const result = await place.withText(mutant.file, text.join("\n"), ask);
     if (result === "failed") caught++;
+    else if (result === "timeout") timedOut.push(mutant);
     else if (result === "invalid") invalid++;
     return result;
   };
@@ -511,13 +516,27 @@ async function tryBugs(
   const unsettled = open.filter((mutant) => passed.includes(mutant)).sort(byPlace);
   const tried = caught + missed.length;
   if (invalid) notes.push(`${invalid} of the bugs did not compile and ${invalid === 1 ? "does" : "do"} not count.`);
+  if (timedOut.length)
+    notes.push(
+      `With ${timedOut.length} of the bugs the tests did not finish in time. No test failed, so ${timedOut.length === 1 ? "it does" : "they do"} not count as caught.`
+    );
   if (outOfTime)
     notes.push(
       "The time ran out before every bug was tried. Use --budget <seconds> for more, or name a faster test command."
     );
   else if (loaded.length > order.length)
     notes.push(`${loaded.length} bugs were possible and ${order.length} were tried. Use --max <number> for more.`);
-  const more = { command: suite.command, tried, caught, missed, unsettled, unloaded, possible: all.length, ...extra };
+  const more = {
+    command: suite.command,
+    tried,
+    caught,
+    missed,
+    unsettled,
+    timedOut: timedOut.sort(byPlace),
+    unloaded,
+    possible: all.length,
+    ...extra,
+  };
   if (missed.length) return report("missed", `The tests missed ${missed.length} of ${tried} deliberate bugs.`, more);
   if (unloaded.length) return report("missed", "The tests do not load every changed file.", more);
   if (unsettled.length)
@@ -529,7 +548,11 @@ async function tryBugs(
   if (!tried)
     return report(
       "inconclusive",
-      outOfTime ? "The time ran out before the first bug was tried." : "None of the bugs compiled.",
+      outOfTime
+        ? "The time ran out before the first bug was tried."
+        : timedOut.length
+          ? "No test failed: the tests ran out of time with every bug."
+          : "None of the bugs compiled.",
       more
     );
   return report("caught", `The tests caught all ${tried} deliberate bugs.`, more);

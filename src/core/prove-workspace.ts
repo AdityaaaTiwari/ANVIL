@@ -4,6 +4,7 @@ import { cp, lstat, mkdir, mkdtemp, readdir, realpath, rm, symlink } from "node:
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import { claim, removeLeftCopies } from "./temporary-copies.js";
 import { detectTestCommands } from "./test-command.js";
 import { run, type Exec } from "./verified-loop.js";
 
@@ -113,6 +114,10 @@ export async function openWorkspace(options: WorkspaceOptions): Promise<Workspac
 
   try {
     top = await realpath((await git(start, ["rev-parse", "--show-toplevel"])).trim());
+    await claim(temporary);
+    const left = await removeLeftCopies(top, git);
+    if (left.length)
+      step(`Removed ${left.length} temporary cop${left.length === 1 ? "y" : "ies"} of a run that was stopped`);
     const folder = path.relative(top, start);
     const base = (await git(top, ["rev-parse", "--verify", "--end-of-options", `${options.base}^{commit}`])).trim();
     const index = { GIT_INDEX_FILE: path.join(temporary, "index") };

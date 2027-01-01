@@ -12,6 +12,7 @@ import {
   SNAPSHOT,
   SOURCE_FILE,
   SUPPRESSION,
+  mentionsSuppression,
   TEST_DECLARATION,
   TEST_FILE,
   THROW,
@@ -390,7 +391,7 @@ export async function checkIntegrity(
     // so in test files only file-wide switches count.
     const pattern = TEST_FILE.test(file) ? FILE_WIDE_SUPPRESSION : SUPPRESSION;
     // A suppression only counts as code; the same words inside a string or regex literal do nothing.
-    const suppresses = (line: string) => pattern.test(withoutLiterals(line));
+    const suppresses = (line: string) => pattern.test(withoutLiterals(line)) && !mentionsSuppression(line);
     // Imports that only a type checker runs are never covered, and examples and docs guard nothing.
     const harmless = (line: string) =>
       /^\s*(?:(?:from|import)\b|if\s+(?:\w+\.)?TYPE_CHECKING\b).*#\s*pragma:\s*no\s+cover/.test(line);

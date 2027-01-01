@@ -2644,7 +2644,23 @@ async function runExternalCase(
   const reply = parseCheckerReply(run.stdout);
   if (reply) return reply;
   const evidence = (run.stdout + run.stderr).trim().split(/\r?\n/).filter(Boolean).slice(0, 3);
+  if (didNotStart(run.code, run.stderr))
+    throw new Error(
+      `The checker did not start (exit ${run.code}), so it has no verdict: ${evidence[0] ?? checker.command}`
+    );
   return { flagged: run.code !== 0, evidence: run.code !== 0 ? [`exit ${run.code}`, ...evidence] : [] };
+}
+
+/** A shell that cannot find or run the program also ends with an error. Counted as a verdict, it would flag everything. */
+function didNotStart(code: number, stderr: string): boolean {
+  return (
+    code === 126 ||
+    code === 127 ||
+    code === 9009 ||
+    /is not recognized as an internal or external command|\bCannot find module '|^(?:\/\S*\/)?(?:ba|da|z)?sh: .*(?:can(?:'t|not) open|No such file)/m.test(
+      stderr
+    )
+  );
 }
 
 /** A JSON verdict on the last non-empty stdout line, in either the bench or the hook format. */

@@ -106,13 +106,19 @@ export async function redisCommand<T = unknown>(command: unknown[]): Promise<T> 
   return payload.result as T;
 }
 
+/** A failed write must not stop a webhook, and must not stay unseen. No names, contents or addresses go into the log. */
+function notStored(what: string, error: unknown): void {
+  const status = /^Redis request failed: (\d{3})$/.exec(error instanceof Error ? error.message : "")?.[1];
+  console.error(JSON.stringify({ level: "error", source: "anvil-storage", what, status: status ?? "unreachable" }));
+}
+
 export async function recordRepoEvent(
   fullName: string,
   event: { at: string; event: string; action: string; detail?: string; url?: string }
 ): Promise<void> {
   const key = `anvil:repo:${fullName.toLowerCase()}:events`;
-  await redisCommand(["LPUSH", key, JSON.stringify(event)]).catch(() => undefined);
-  await redisCommand(["LTRIM", key, 0, 49]).catch(() => undefined);
+  await redisCommand(["LPUSH", key, JSON.stringify(event)]).catch((error) => notStored("event", error));
+  await redisCommand(["LTRIM", key, 0, 49]).catch((error) => notStored("event limit", error));
 }
 
 export async function readRepoBadge(fullName: string): Promise<RepoBadgeRecord | undefined> {
@@ -152,7 +158,7 @@ export async function saveRepoBadge(
         isPrivate: false,
         updatedAt: new Date().toISOString(),
       };
-  await redisCommand(["SET", badgeKey(update.fullName), JSON.stringify(merged), "EX", ttlSeconds]).catch(
-    () => undefined
+  await redisCommand(["SET", badgeKey(update.fullName), JSON.stringify(merged), "EX", ttlSeconds]).catch((error) =>
+    notStored("badge", error)
   );
 }

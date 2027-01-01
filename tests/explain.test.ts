@@ -7,7 +7,7 @@ import { anchors, runExplain } from "../src/commands/explain.js";
 import { runCheck } from "../src/commands/check.js";
 import { currentFile } from "../src/core/check-file.js";
 import { explainRule } from "../src/core/explanations.js";
-import { lastGatePath } from "../src/core/last-gate.js";
+import { lastCheckPath } from "../src/core/last-gate.js";
 
 let root: string;
 const exit = process.exitCode;
@@ -78,7 +78,7 @@ it("uses the printed order, reads actual Git lines and rejects stale files", asy
   await writeFile(view, "output.innerHTML = input;\n");
   const check = await invoke("check", "--base", "HEAD");
   expect(check.out.trim().split("\n").at(-1)).toBe("Details: anvil explain 1 " + JSON.stringify(root));
-  const raw = await readFile(lastGatePath(root), "utf8");
+  const raw = await readFile(lastCheckPath(root), "utf8");
   expect(raw).not.toMatch(/cart total|npm test|output\.innerHTML/);
   for (const [i, f] of ["cart.test.js", ".gitlab-ci.yml", "view.js"].entries()) {
     const result = await invoke("explain", String(i + 1), "--json");
@@ -100,9 +100,9 @@ it("uses the printed order, reads actual Git lines and rejects stale files", asy
     /What was found[\s\S]+Before[\s\S]+After[\s\S]+Why it matters[\s\S]+How to fix it[\s\S]+feedback 3/
   );
   const data = JSON.parse(raw);
-  await writeFile(lastGatePath(root), JSON.stringify({ ...data, checkBase: "f".repeat(40) }));
+  await writeFile(lastCheckPath(root), JSON.stringify({ ...data, checkBase: "f".repeat(40) }));
   expect((await invoke("explain", "1")).err).toContain("Git base");
-  await writeFile(lastGatePath(root), raw);
+  await writeFile(lastCheckPath(root), raw);
   await writeFile(file, "changed()\n");
   const stale = await invoke("explain", "1");
   expect(stale.code).toBe(2);
@@ -126,7 +126,7 @@ it("redacts credentials even in neighboring lines and uses the npx form", async 
     });
     expect(result.out).toContain("[redacted]");
   }
-  expect(await readFile(lastGatePath(root), "utf8")).not.toContain(credential);
+  expect(await readFile(lastCheckPath(root), "utf8")).not.toContain(credential);
 });
 it.each([
   ['app.delete("/orders/:id", verifyToken, handler);', false],

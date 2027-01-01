@@ -69,8 +69,15 @@ it("checks committed, working and untracked changes and saves the same feedback 
   const explicit = JSON.parse((await cli("check", "--base", "main", root, "--json")).out);
   expect(explicit.check).toMatchObject({ scope: "since", base, files: 3 });
   const gate = JSON.parse((await cli("gate", root, "--since", base, "--changed-lines", "--json")).out);
-  const { check, ...common } = json;
-  expect(common).toEqual(gate);
+  const { check, decision, ...common } = json;
+  const { decision: gateDecision, ...rest } = gate;
+  expect(common).toEqual(rest);
+  expect(decision).toMatchObject({
+    outcome: "fail",
+    testChanges: "checked",
+    scope: { kind: "changes", base, files: 3 },
+  });
+  expect(gateDecision).toMatchObject({ outcome: "fail", testChanges: "checked", scope: { base } });
 }, 30000);
 it("falls back on a clean branch and outside git without adding prose to JSON", async () => {
   expect((await cli("check", root)).out).toMatch(/git.*whole repository/i);

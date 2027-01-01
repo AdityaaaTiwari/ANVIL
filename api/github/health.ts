@@ -1,6 +1,7 @@
+import { redisCommand } from "../_lib/github-app.js";
 import type { VercelRequest, VercelResponse } from "../_lib/vercel-types.js";
 
-export default function handler(_req: VercelRequest, res: VercelResponse) {
+export default async function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
   const configured = Boolean(
@@ -13,10 +14,19 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
     (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL) &&
     (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN)
   );
-  return res.status(configured ? 200 : 503).json({
-    status: configured ? "configured" : "setup_required",
-    message: configured
-      ? "GitHub App backend environment variables are present."
-      : "One or more GitHub App backend environment variables are missing.",
+  // Events and badges are lost without storage, so an unreachable one is not healthy.
+  const stored =
+    configured &&
+    (await redisCommand(["PING"]).then(
+      () => true,
+      () => false
+    ));
+  return res.status(configured && stored ? 200 : 503).json({
+    status: !configured ? "setup_required" : stored ? "configured" : "storage_unavailable",
+    message: !configured
+      ? "One or more GitHub App backend environment variables are missing."
+      : stored
+        ? "GitHub App backend environment variables are present."
+        : "The storage for events, badges and sessions does not answer.",
   });
 }

@@ -32,6 +32,8 @@ const passing = () => ({
   suppressedFindings: [],
   inlineSuppressions: [],
   diffBase: undefined,
+  testChanges: "not-checked",
+  reviewReport: { filesReviewed: ["a.js"] },
 });
 let stdout: string[];
 let stderr: string[];
@@ -113,12 +115,14 @@ describe("runGate command contract", () => {
       "policySource",
       "baselineSource",
       "testsStatus",
+      "testChanges",
       "violations",
       "warnings",
       "summary",
       "activeFindings",
       "suppressedFindings",
       "inlineSuppressions",
+      "decision",
     ]);
     expect(JSON.parse(stdout.join("")).testsStatus).toBe("not-configured");
   });

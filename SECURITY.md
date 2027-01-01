@@ -16,7 +16,7 @@ Only the latest minor release line receives security updates. We strongly encour
 | Component | Supported |
 |---|---|
 | Node.js | 22 and 24 (tested on Linux, macOS and Windows in CI) |
-| TypeScript (runtime dependency) | 5.x. TypeScript 7 is not supported yet because ANVIL uses the compiler API. |
+| TypeScript (runtime dependency) | 5.8.3 or later, and 6.x. TypeScript 7 is not supported yet because ANVIL uses the compiler API. |
 
 ## Verifying a Release
 

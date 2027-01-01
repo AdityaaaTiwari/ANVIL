@@ -27,6 +27,27 @@ What each column means:
   changed so the integrity checks have work to do.
 - **Full `gate`** is the static gate over the whole repo, as in CI.
 
+## Large repositories
+
+Measured on 1 January 2027 with Node 22 on Linux with 2 cores. The repository is generated: many small JavaScript files, one changed source file and one test. It shows how the time grows with the number of files, not with the size of an application. Windows opens files more slowly, so expect more there.
+
+| Files | Command | First run | Median | Slowest | Peak memory |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 5,000 | check | 1.0 s | 0.9 s | 1.0 s | 104 MB |
+| 5,000 | check --staged | 1.1 s | 1.1 s | 1.1 s | 103 MB |
+| 5,000 | gate (whole project) | 1.2 s | 1.1 s | 1.2 s | 105 MB |
+| 5,000 | mutate, 2 bugs or more | 1.1 s | 1.1 s | 1.1 s | 67 MB |
+| 50,000 | check | 5.6 s | 5.6 s | 5.7 s | 164 MB |
+| 50,000 | check --staged | 6.8 s | 6.9 s | 7.2 s | 164 MB |
+| 50,000 | gate (whole project) | 9.6 s | 9.7 s | 9.7 s | 167 MB |
+| 50,000 | mutate, 2 bugs or more | 2.8 s | 2.6 s | 2.8 s | 76 MB |
+
+- **`check` and `gate` grow with the number of files**, because following a value from a request to a query needs the other source files too. `check` reads only the changed files for secrets.
+- **`mutate` hardly grows**, because it runs the tests next to the change first. With a real project, your own tests take most of the time. See [the guide](guides/mutate.md#speed).
+- **One very long line** (630,000 characters, as in minified files) took 6.2 s in 3.5.0 and takes 0.3 s now.
+
+Repeat it with `npm run build && node scripts/measure-large-repo.mjs`.
+
 ## What made it faster
 
 - **Guard hook (#158):** `anvil hook pre-tool` used to load every CLI command and the gate engine before

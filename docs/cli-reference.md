@@ -467,12 +467,13 @@ Open the local read-only dashboard
 ### `anvil check`
 
 ```text
-Usage: anvil check [path] [--base REF] [--all] [--strict] [--json]
+Usage: anvil check [path] [--base REF | --staged | --all] [--strict] [--json]
 
 Check branch changes against the gate policy
 
 Options:
   --base REF  Check changed lines since REF, including local changes
+  --staged    Check exactly what the next commit would change (the pre-commit hook runs this)
   --all       Check the whole repository
   --strict    Fail on medium warnings as well
   --json  Print machine-readable JSON
@@ -544,6 +545,8 @@ Options:
   --baseline PATH           Baseline JSON file to suppress known existing findings
   --generate-baseline PATH  Export current findings as a baseline JSON file
   --since REF               Evaluate only files modified since git revision (e.g. origin/main, HEAD~1)
+  --tests-since REF         Evaluate the whole project, and also check what changed in the tests, CI files and
+                            policy since git revision. Without this, --since or --diff, a weakened test passes
   --diff                    Evaluate only modified files in current working tree relative to HEAD
   --changed-lines           With --since or --diff, count only findings on lines the change added or
                             modified (old findings elsewhere in a changed file no longer block)

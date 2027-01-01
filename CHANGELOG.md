@@ -8,6 +8,21 @@
 - **New: agents close their own test gaps.** The `close-test-gaps` skill and the `/close-gaps` command let an agent write tests for the bugs that `anvil mutate` shows, without touching source code. On eight public commits, the new tests caught 18 of 19 missed bugs that the agent was shown, and 4 of 5 that it was never shown. Five are too few for a general statement. See [the guide](docs/guides/close-test-gaps.md).
 - `anvil mutate --missed` tries only the bugs that the last run missed, also when their lines moved.
 - **Fewer false stops on work by AI agents.** On 590 pull requests from December, stops went from 52 to 30. On 799 that we had not seen before, only from 44 to 40, so expect the smaller gain. `probe.fit(…)` is no longer taken for a focused test, and skips for a missing tool, complexity codes, suppressions with a reason and tests that call a function twice on purpose do not stop. See [the study](docs/agent-pr-study.md#again-on-newer-pull-requests-january-2027).
+- **Fixed: the secret scan stopped after 2,000 files and did not say so.** In a larger project, a key in a later file passed `check` and `gate`. Now every file is read, and files over 500 KB that were not read are named.
+- **Fixed: the pre-commit hook let a weakened test through.** It ran the whole-project gate, which does not compare tests. It now runs the new `anvil check --staged`, which judges exactly what the commit would change, also with `git commit -a` and `git commit <file>`. Run `anvil hook install` again to get it. The hook no longer blocks a commit because of old warnings elsewhere.
+- **Fixed: the GitHub Action did not compare tests without a `since` input.** On a pull request it now finds the base itself, and gets the history when the checkout is shallow. Without a base it says "TEST CHANGES NOT CHECKED", and `require-base: "true"` fails the job. New for the CLI: `anvil gate --tests-since <base>`.
+- Fixed: on a macOS runner, the Action stopped with an error when no SARIF file, base or other option was set.
+- **Fixed: `mutate-min` and `prove-required` passed without an answer**, for example without a test runner. They now fail the job.
+- **Fixed: bugs that only made the tests time out counted as caught.** They are now listed on their own.
+- `check`, `gate` and `mutate` return the same `decision` in `--json`, with what was compared and whether test changes were checked. An empty folder is "nothing was checked", not a pass. See [what a green result covers](docs/ci-gate-and-sarif.md#what-a-green-result-covers).
+- **Fixed: `--target copilot` installed VS Code files only.** It now writes `.github/copilot-instructions.md`, and with `--profile` also instructions, prompts and agents, and removes them again.
+- Fixed: `anvil explain` lost its finding when a gate ran after the check. Two checks at the same time no longer mix their files.
+- Fixed: a comment that talks about a suppression is not a suppression.
+- Fixed: very long lines are read in linear time.
+- Copies that a killed `prove` or `mutate` left behind are removed by the next run.
+- `anvil guard status` says how often a hook could not do its check.
+- `anvil cheat-bench --checker` stops when the checker does not start, instead of counting that as a catch. All cases are listed in `benchmarks/cheat-cases.json`.
+- Website: the Control Center link works from both hosts, small text is readable, and the page no longer scrolls sideways on small phones.
 
 ## 3.5.0 — `anvil mutate`: would your tests notice a bug? (December 2026)
 
