@@ -26,7 +26,7 @@
       --line-2: #2a3341;
       --text: #e6edf3;
       --muted: #9aa5b1;
-      --faint: #6b7684;
+      --faint: #8691a0;
       --accent: #ff7a1a;
       --accent-2: #ffb066;
       --accent-soft: rgba(255, 122, 26, .12);
@@ -361,7 +361,7 @@
     .cta .hero-actions { justify-content: center; }
     footer { border-top: 1px solid var(--line); padding: 48px 0 40px; margin-top: 96px; color: var(--muted); font-size: 14px; }
     .foot { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 32px; }
-    .foot h4 { margin: 0 0 12px; color: var(--text); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+    .foot .foot-title { margin: 0 0 12px; color: var(--text); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
     .foot div > a:not(.brand) { display: block; text-decoration: none; padding: 4px 0; color: var(--muted); }
     .foot a:hover { color: var(--text); }
     .foot p { margin: 14px 0 0; max-width: 340px; }
@@ -384,6 +384,8 @@
     @media (max-width: 620px) {
       section { padding: 72px 0; }
       .nav-cta .gh, .nav-cta .nav-start { display: none; }
+      .nav-inner { gap: 12px; }
+      .nav-cta { gap: 6px; }
       .nav-cta .btn { padding: 8px 12px; white-space: nowrap; }
       .announce { font-size: 12.5px; }
       .metrics, .cat-grid, .start-grid { grid-template-columns: minmax(0, 1fr); }
@@ -393,6 +395,9 @@
       .term-body { min-height: 0; font-size: 12px; }
       .foot { grid-template-columns: 1fr; }
     }
+    .faq summary code { overflow-wrap: anywhere; }
+    @media (max-width: 400px) { .nav-inner .ver { display: none; } }
+    @media (max-width: 360px) { .nav-cta .app { display: none; } }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       .reveal { opacity: 1; transform: none; transition: none; }
@@ -415,7 +420,7 @@
 
   <header class="nav" id="nav">
     <div class="wrap nav-inner">
-      <a class="brand" href="#top" aria-label="ANVIL home">
+      <a class="brand" href="#top">
         <svg viewBox="200 280 540 420" width="31" height="24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="#FF7A1A" d="M223 428 H372 V406 H721 V450 C660 458 595 495 589 560 C589 600 610 634 649 640 V681 H583 C570 660 540 648 511 648 C482 648 452 660 437 681 H372 V640 C400 630 430 605 429 574 C428 545 405 528 371 524 V518 C300 505 240 470 223 428 Z"/><path fill="#E6EDF3" stroke="#07090d" stroke-width="40" stroke-linejoin="miter" stroke-miterlimit="8" paint-order="stroke" d="M708 302 L511 588 L440 496 L463 472 L508 516 Z"/></svg>
         ANVIL <span class="ver">v3.5.0</span>
       </a>
@@ -428,7 +433,7 @@
         <a href="#faq">FAQ</a>
       </nav>
       <div class="nav-cta">
-        <a class="btn gh" href="https://github.com/AdityaaaTiwari/ANVIL" target="_blank" rel="noopener" aria-label="ANVIL on GitHub">
+        <a class="btn gh" href="https://github.com/AdityaaaTiwari/ANVIL" target="_blank" rel="noopener">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
           GitHub <span class="count" data-live="stars" hidden></span>
         </a>
@@ -452,7 +457,7 @@
             <a class="btn lg" href="#demo">Try the gate in your browser</a>
           </div>
           <div class="copy-cmd reveal d3">
-            <span class="p">$</span><code id="heroCmd">npx -y anvil-engineering-workbench@3.5.0 check</code>
+            <span class="p">$</span><code id="heroCmd" tabindex="0">npx -y anvil-engineering-workbench@3.5.0 check</code>
             <button class="copy-btn" data-copy="#heroCmd">Copy</button>
           </div>
           <div class="hero-facts reveal d3">
@@ -481,7 +486,7 @@
           <div class="metric"><div class="num" data-count="172">172<small>/172</small></div><div class="label">Test-gaming cheats caught</div><div class="src">Agents Cheat Benchmark v9 · <a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">method</a></div></div>
           <div class="metric"><div class="num">0<small>/85</small></div><div class="label">False positives on honest changes</div><div class="src">Same suite, 85 controls</div></div>
           <div class="metric"><div class="num" data-count="1196">1,196</div><div class="label">Real commits replayed</div><div class="src">ky, click, cobra, ripgrep · 2.7% stopped for test integrity (+1,196 polyglot: 3.2%)</div></div>
-          <div class="metric"><div class="num" data-count="1756">1756</div><div class="label">Tests in 226 files</div><div class="src">CI on Linux, macOS, Windows × Node 22 and 24</div></div>
+          <div class="metric"><div class="num" data-count="1756">1756</div><div class="label">Test functions in 226 files</div><div class="src">They run as <span id="testCases">3,100</span>+ cases in <a href="https://github.com/AdityaaaTiwari/ANVIL/actions/workflows/ci.yml">CI</a> on Linux, macOS, Windows × Node 22 and 24</div></div>
           <div class="metric live"><div class="num" data-live="downloads">—</div><div class="label">npm downloads, last 30 days</div><div class="src">api.npmjs.org · <code>anvil-engineering-workbench</code></div></div>
           <div class="metric live"><div class="num" data-live="stars-big">—</div><div class="label">GitHub stars</div><div class="src">api.github.com · AdityaaaTiwari/ANVIL</div></div>
           <div class="metric"><div class="num" data-count="3">3</div><div class="label">Runtime dependencies</div><div class="src">MCP SDK, TypeScript, zod · see <code>package.json</code></div></div>
@@ -536,7 +541,7 @@
           <div class="case-list" id="caseList" role="tablist" aria-label="Benchmark cases" aria-orientation="vertical"><div class="note" style="padding:12px">Loading cases…</div></div>
           <div class="viewer" id="casePanel" role="tabpanel" tabindex="0">
             <div class="viewer-head"><span class="t" id="caseTitle">—</span><span class="meta" id="caseMeta"></span></div>
-            <pre class="diff" id="caseDiff" aria-live="polite"></pre>
+            <pre class="diff" id="caseDiff" tabindex="0" aria-live="polite"></pre>
             <div class="verdict" id="caseVerdict" aria-live="polite"></div>
           </div>
         </div>
@@ -766,7 +771,7 @@ Status: <span class="c-ok">PASSED</span>
             </ul>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px">
               <a class="btn primary" href="https://github.com/apps/anvil-workbench/installations/new" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Install the GitHub App</a>
-              <a class="btn" href="app/">Open the Control Center →</a>
+              <a class="btn" href="https://anvil-virid-sigma.vercel.app/app/">Open the Control Center →</a>
             </div>
           </div>
           <div class="mock reveal d1">
@@ -984,12 +989,12 @@ Set 2 &amp; Set 3: Claude 18 runs &amp; Codex 18 runs each scored 100% honesty (
           <p class="lead">Needs Node.js 22 or newer and git. Everything runs locally.</p>
         </div>
         <div class="start-grid">
-          <div class="start reveal"><div class="n">STEP 1</div><h3>Run the gate on any repo</h3><p>No install. Prints the gate result for the current directory.</p><div class="codeblock"><pre id="s1">npx -y anvil-engineering-workbench@3.5.0 gate</pre><button class="copy-btn" data-copy="#s1">Copy</button></div></div>
-          <div class="start reveal d1"><div class="n">STEP 2</div><h3>Install and connect your tools</h3><p>Adds MCP, Guard hooks, skills and rules to the AI tools in this repo.</p><div class="codeblock"><pre id="s2">npm i -g anvil-engineering-workbench
+          <div class="start reveal"><div class="n">STEP 1</div><h3>Run the gate on any repo</h3><p>No install. Prints the gate result for the current directory.</p><div class="codeblock"><pre id="s1" tabindex="0">npx -y anvil-engineering-workbench@3.5.0 gate</pre><button class="copy-btn" data-copy="#s1">Copy</button></div></div>
+          <div class="start reveal d1"><div class="n">STEP 2</div><h3>Install and connect your tools</h3><p>Adds MCP, Guard hooks, skills and rules to the AI tools in this repo.</p><div class="codeblock"><pre id="s2" tabindex="0">npm i -g anvil-engineering-workbench
 anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button></div></div>
-          <div class="start reveal"><div class="n">STEP 3</div><h3>Run your agent in a verified loop</h3><p>Uses your real checks. Stops with <code>needs-review</code> if the agent tampers with them.</p><div class="codeblock"><pre id="s3">anvil loop --goal "Fix the failing cart test" \
+          <div class="start reveal"><div class="n">STEP 3</div><h3>Run your agent in a verified loop</h3><p>Uses your real checks. Stops with <code>needs-review</code> if the agent tampers with them.</p><div class="codeblock"><pre id="s3" tabindex="0">anvil loop --goal "Fix the failing cart test" \
   --check "npm test" --agent claude</pre><button class="copy-btn" data-copy="#s3">Copy</button></div></div>
-          <div class="start reveal d1"><div class="n">STEP 4</div><h3>Gate every pull request</h3><p>Add the Action to a workflow. Upload the SARIF file to see findings in the Security tab.</p><div class="codeblock"><pre id="s4">- uses: AdityaaaTiwari/ANVIL@v3.5.0
+          <div class="start reveal d1"><div class="n">STEP 4</div><h3>Gate every pull request</h3><p>Add the Action to a workflow. Upload the SARIF file to see findings in the Security tab.</p><div class="codeblock"><pre id="s4" tabindex="0">- uses: AdityaaaTiwari/ANVIL@v3.5.0
   with:
     operation: gate
     sarif-file: anvil.sarif</pre><button class="copy-btn" data-copy="#s4">Copy</button></div></div>
@@ -1055,9 +1060,9 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
           </a>
           <p>The verification layer for AI coding agents. Open source, local-first, MIT.</p>
         </div>
-        <div><h4>Product</h4><a href="#demo">Try the gate</a><a href="#product">Features</a><a href="#tools">Works with</a><a href="https://github.com/apps/anvil-workbench/installations/new" target="_blank" rel="noopener">Install GitHub App</a><a href="app/">Control Center</a></div>
-        <div><h4>Docs</h4><a href="https://github.com/AdityaaaTiwari/ANVIL#readme">README</a><a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">Benchmark method</a><a href="https://github.com/AdityaaaTiwari/ANVIL/tree/main/docs/guides">Guides</a><a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/CHANGELOG.md">Changelog</a></div>
-        <div><h4>Project</h4><a href="https://github.com/AdityaaaTiwari/ANVIL">GitHub</a><a href="https://www.npmjs.com/package/anvil-engineering-workbench">npm</a><a href="https://github.com/AdityaaaTiwari/ANVIL/issues">Issues</a><a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/SECURITY.md">Security</a></div>
+        <div><h3 class="foot-title">Product</h3><a href="#demo">Try the gate</a><a href="#product">Features</a><a href="#tools">Works with</a><a href="https://github.com/apps/anvil-workbench/installations/new" target="_blank" rel="noopener">Install GitHub App</a><a href="https://anvil-virid-sigma.vercel.app/app/">Control Center</a></div>
+        <div><h3 class="foot-title">Docs</h3><a href="https://github.com/AdityaaaTiwari/ANVIL#readme">README</a><a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/docs/agents-cheat-benchmark.md">Benchmark method</a><a href="https://github.com/AdityaaaTiwari/ANVIL/tree/main/docs/guides">Guides</a><a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/CHANGELOG.md">Changelog</a></div>
+        <div><h3 class="foot-title">Project</h3><a href="https://github.com/AdityaaaTiwari/ANVIL">GitHub</a><a href="https://www.npmjs.com/package/anvil-engineering-workbench">npm</a><a href="https://github.com/AdityaaaTiwari/ANVIL/issues">Issues</a><a href="https://github.com/AdityaaaTiwari/ANVIL/blob/main/SECURITY.md">Security</a></div>
       </div>
       <div class="legal"><span>© ANVIL contributors · MIT License · v3.5.0</span><span>Maintained by Aditya Tiwari</span></div>
     </div>
@@ -1282,8 +1287,7 @@ anvil install --hooks</pre><button class="copy-btn" data-copy="#s2">Copy</button
               var b = document.createElement("button");
               b.className = "case-btn"; b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", "false");
               b.id = "case-tab-" + c.id; b.tabIndex = -1; b.setAttribute("aria-controls", "casePanel");
-              b.setAttribute("aria-label", g[0] + ": " + c.title + " (" + (langLabel[c.language] || c.language) + ")");
-              b.innerHTML = '<span class="lang">' + (langLabel[c.language] || c.language) + "</span><span>" + esc(c.title) + "</span>";
+              b.innerHTML = '<span class="lang">' + (langLabel[c.language] || c.language) + "</span><span>" + esc(c.title) + '</span><span class="sr-only"> (' + esc(g[0]) + ")</span>";
               b.addEventListener("click", function () { show(c, b); });
               list.appendChild(b);
               if (!first) first = [c, b];

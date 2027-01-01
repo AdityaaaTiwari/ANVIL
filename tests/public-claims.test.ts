@@ -97,7 +97,7 @@ describe("published numbers match the repository", () => {
       tests += ((await readFile(path.resolve("tests", file), "utf8")).match(/^\s*(?:it|test)\(/gm) ?? []).length;
     const html = await readFile(path.resolve("public", "index.html"), "utf8");
     expect(html).toContain(
-      `data-count="${tests}">${tests}</div><div class="label">Tests in ${files.length} files</div>`
+      `data-count="${tests}">${tests}</div><div class="label">Test functions in ${files.length} files</div>`
     );
   });
 

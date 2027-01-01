@@ -26,3 +26,4 @@ __pycache__/
 .vercel
 .stryker-tmp/
 reports/
+test-results.json

@@ -54,7 +54,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
       - name: Run tests with coverage
-        run: npm run test:coverage
+        run: npm run test:coverage -- --reporter=default --reporter=json --outputFile.json=test-results.json
+      - name: Compare the number of tests on the website with this run
+        run: node scripts/check-test-count.mjs test-results.json
       - name: Build
         run: npm run build
       - name: Run ANVIL Shield
