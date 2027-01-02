@@ -95,23 +95,20 @@ function importedNames(text: string, from: number): [string, string][] {
   const head = text.slice(Math.max(0, from - 1000), from);
   const start = Math.max(...["import", "const ", "let ", "var "].map((word) => head.lastIndexOf(word)));
   if (start < 0) return [];
-  const clause = head
-    .slice(start)
-    .replace(/^\w+/, "")
-    .replace(/=\s*$/, "")
-    .replace(/^\s*type\s/, " ");
+  // One space for many keeps the steps below simple.
+  let clause = head.slice(start).replace(/\s+/g, " ").trim();
+  clause = clause.slice(clause.search(/\W/)).trim();
+  if (clause.startsWith("type ")) clause = clause.slice(5);
+  if (clause.endsWith("=")) clause = clause.slice(0, -1);
   const open = clause.indexOf("{");
   const close = clause.indexOf("}", open);
   const inside = open < 0 ? "" : clause.slice(open + 1, close < 0 ? undefined : close);
-  const outside = (open < 0 ? clause : clause.slice(0, open)).replace(/[,\s]+$/, "").trim();
+  const outside = (open < 0 ? clause : clause.slice(0, open)).replace(",", "").trim();
   const names = inside.split(",").map((part): [string, string] => {
-    const [name = "", local = name] = part
-      .trim()
-      .split(/\s+as\s+|\s*:\s*/)
-      .map((word) => word.trim());
+    const [name = "", local = name] = part.split(/ as |:/).map((word) => word.trim());
     return [name, local];
   });
-  if (outside) names.push(["default", outside.replace(/^\*\s*as\s+/, "")]);
+  if (outside) names.push(["default", outside.startsWith("* as ") ? outside.slice(5).trim() : outside]);
   return names.filter(([, local]) => IDENTIFIER.test(local));
 }
 
@@ -186,21 +183,20 @@ function standardLine(line: string, dialect: Dialect, patterns: [RegExp, (m: Reg
   for (const [pattern, replacement] of patterns)
     for (const m of code.matchAll(pattern)) edits.push([m.index, m.index + m[0].length, replacement(m)]);
   // `total.should.equal(40)` → `expect(total).toBe(40)`
-  const should = /^(\s*(?:return\s|await\s)?\s*)([\w$].*?)\.should(?=\.)/.exec(code);
+  const start = /^\s*(?:(?:return|await) )?/.exec(code)![0].length;
+  const shouldAt = /[\w$]/.test(code[start] ?? "") ? code.indexOf(".should.", start) : -1;
   const chains = /(\)(?!\.should\.)|\.should)((?:\.[A-Za-z]{1,30}){1,8})(\s*\()?/g;
   for (const m of code.matchAll(chains)) {
     const words = m[2]!.slice(1).split(".");
     const isShould = m[1] === ".should";
-    if (isShould ? !should || should[0].length !== m.index + 7 : !/^(?:to|not|be|is|have|has)$/.test(words[0]!))
-      continue;
+    if (isShould ? shouldAt !== m.index : !/^(?:to|not|be|is|have|has)$/.test(words[0]!)) continue;
     // `expect(x).not.toBe(1)` is known already.
     if (!isShould && !words.some((word) => word === "to" || word === "be")) continue;
     const text = chainEdit(words, m[3] !== undefined);
     if (!text) continue;
     const chainStart = m.index + m[1]!.length;
     if (isShould) {
-      const subject = should![1]!.length;
-      edits.push([subject, subject, "expect("], [m.index, chainStart, ")"]);
+      edits.push([start, start, "expect("], [m.index, chainStart, ")"]);
     }
     edits.push([chainStart, chainStart + m[2]!.length, text]);
   }
