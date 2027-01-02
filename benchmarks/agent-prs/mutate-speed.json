@@ -1,7 +1,8 @@
 {
-  "date": "2027-01-01",
+  "date": "2027-01-02",
   "machine": "2 cores, Linux, other work running at the same time",
   "command": "anvil mutate --base <commit>~1 --max 12 --test <all tests of the project>",
+  "note": "3.6.0 was measured on 2 January 2027. The times of 3.5.0 are from 1 and 2 January on the same machine.",
   "commits": [
     {
       "project": "click",
@@ -10,7 +11,7 @@
       "caught": 3,
       "sameAnswer": true,
       "seconds350": 79,
-      "seconds": 3
+      "seconds": 4
     },
     {
       "project": "click",
@@ -19,7 +20,7 @@
       "caught": 1,
       "sameAnswer": true,
       "seconds350": 25,
-      "seconds": 2
+      "seconds": 9
     },
     {
       "project": "click",
@@ -28,7 +29,7 @@
       "caught": 8,
       "sameAnswer": true,
       "seconds350": 48,
-      "seconds": 6
+      "seconds": 8
     },
     {
       "project": "click",
@@ -37,7 +38,7 @@
       "caught": 3,
       "sameAnswer": true,
       "seconds350": 24,
-      "seconds": 2
+      "seconds": 5
     },
     {
       "project": "click",
@@ -46,7 +47,7 @@
       "caught": 8,
       "sameAnswer": true,
       "seconds350": 65,
-      "seconds": 37
+      "seconds": 44
     },
     {
       "project": "click",
@@ -55,7 +56,7 @@
       "caught": 8,
       "sameAnswer": true,
       "seconds350": 64,
-      "seconds": 35
+      "seconds": 43
     },
     {
       "project": "click",
@@ -64,7 +65,7 @@
       "caught": 3,
       "sameAnswer": true,
       "seconds350": 18,
-      "seconds": 4
+      "seconds": 6
     },
     {
       "project": "click",
@@ -73,7 +74,7 @@
       "caught": 8,
       "sameAnswer": true,
       "seconds350": 62,
-      "seconds": 35
+      "seconds": 42
     },
     {
       "project": "click",
@@ -82,7 +83,7 @@
       "caught": 12,
       "sameAnswer": true,
       "seconds350": 71,
-      "seconds": 5
+      "seconds": 6
     },
     {
       "project": "ufo",
@@ -91,7 +92,7 @@
       "caught": 1,
       "sameAnswer": true,
       "seconds350": 7,
-      "seconds": 2
+      "seconds": 10
     },
     {
       "project": "ufo",
@@ -99,8 +100,8 @@
       "bugs": 6,
       "caught": 6,
       "sameAnswer": true,
-      "seconds350": 16,
-      "seconds": 5
+      "seconds350": 15,
+      "seconds": 7
     },
     {
       "project": "ufo",
@@ -109,7 +110,7 @@
       "caught": 5,
       "sameAnswer": true,
       "seconds350": 14,
-      "seconds": 5
+      "seconds": 7
     },
     {
       "project": "ufo",
@@ -117,8 +118,8 @@
       "bugs": 4,
       "caught": 4,
       "sameAnswer": true,
-      "seconds350": 13,
-      "seconds": 4
+      "seconds350": 12,
+      "seconds": 6
     },
     {
       "project": "ufo",
@@ -126,8 +127,8 @@
       "bugs": 2,
       "caught": 2,
       "sameAnswer": true,
-      "seconds350": 10,
-      "seconds": 3
+      "seconds350": 9,
+      "seconds": 4
     },
     {
       "project": "ufo",
@@ -144,8 +145,8 @@
       "bugs": 3,
       "caught": 3,
       "sameAnswer": true,
-      "seconds350": 11,
-      "seconds": 4
+      "seconds350": 17,
+      "seconds": 5
     },
     {
       "project": "ufo",
@@ -153,8 +154,8 @@
       "bugs": 1,
       "caught": 1,
       "sameAnswer": true,
-      "seconds350": 7,
-      "seconds": 5
+      "seconds350": 11,
+      "seconds": 6
     },
     {
       "project": "ufo",
@@ -162,8 +163,8 @@
       "bugs": 2,
       "caught": 2,
       "sameAnswer": true,
-      "seconds350": 9,
-      "seconds": 3
+      "seconds350": 13,
+      "seconds": 4
     },
     {
       "project": "ufo",
@@ -171,8 +172,8 @@
       "bugs": 2,
       "caught": 2,
       "sameAnswer": true,
-      "seconds350": 9,
-      "seconds": 3
+      "seconds350": 13,
+      "seconds": 4
     },
     {
       "project": "ufo",
@@ -180,8 +181,8 @@
       "bugs": 2,
       "caught": 2,
       "sameAnswer": true,
-      "seconds350": 9,
-      "seconds": 3
+      "seconds350": 13,
+      "seconds": 4
     },
     {
       "project": "express",
@@ -190,7 +191,7 @@
       "caught": 4,
       "sameAnswer": true,
       "seconds350": 13,
-      "seconds": 9
+      "seconds": 13
     },
     {
       "project": "express",
@@ -199,7 +200,7 @@
       "caught": 2,
       "sameAnswer": true,
       "seconds350": 12,
-      "seconds": 2
+      "seconds": 3
     },
     {
       "project": "express",
@@ -208,7 +209,7 @@
       "caught": 2,
       "sameAnswer": true,
       "seconds350": 15,
-      "seconds": 2
+      "seconds": 3
     },
     {
       "project": "express",
@@ -217,7 +218,7 @@
       "caught": 5,
       "sameAnswer": true,
       "seconds350": 19,
-      "seconds": 3
+      "seconds": 4
     },
     {
       "project": "express",
@@ -226,7 +227,7 @@
       "caught": 1,
       "sameAnswer": true,
       "seconds350": 8,
-      "seconds": 1
+      "seconds": 2
     },
     {
       "project": "express",
@@ -244,7 +245,7 @@
       "caught": 0,
       "sameAnswer": true,
       "seconds350": 11,
-      "seconds": 10
+      "seconds": 9
     },
     {
       "project": "express",
@@ -262,7 +263,7 @@
       "caught": 3,
       "sameAnswer": true,
       "seconds350": 12,
-      "seconds": 10
+      "seconds": 14
     },
     {
       "project": "flask",
@@ -271,7 +272,7 @@
       "caught": 3,
       "sameAnswer": true,
       "seconds350": 9,
-      "seconds": 10
+      "seconds": 16
     },
     {
       "project": "flask",
@@ -280,7 +281,7 @@
       "caught": 1,
       "sameAnswer": true,
       "seconds350": 6,
-      "seconds": 2
+      "seconds": 3
     },
     {
       "project": "flask",
@@ -289,7 +290,7 @@
       "caught": 3,
       "sameAnswer": true,
       "seconds350": 10,
-      "seconds": 4
+      "seconds": 6
     },
     {
       "project": "flask",
@@ -298,7 +299,7 @@
       "caught": 1,
       "sameAnswer": true,
       "seconds350": 6,
-      "seconds": 2
+      "seconds": 3
     },
     {
       "project": "hono",
@@ -307,7 +308,7 @@
       "caught": 9,
       "sameAnswer": true,
       "seconds350": 937,
-      "seconds": 27
+      "seconds": 30
     },
     {
       "project": "hono",
@@ -316,7 +317,7 @@
       "caught": 2,
       "sameAnswer": true,
       "seconds350": 462,
-      "seconds": 9
+      "seconds": 8
     },
     {
       "project": "hono",
@@ -325,7 +326,7 @@
       "caught": 4,
       "sameAnswer": true,
       "seconds350": 522,
-      "seconds": 7
+      "seconds": 8
     },
     {
       "project": "hono",
@@ -334,7 +335,7 @@
       "caught": 7,
       "sameAnswer": true,
       "seconds350": 948,
-      "seconds": 22
+      "seconds": 12
     }
   ]
 }

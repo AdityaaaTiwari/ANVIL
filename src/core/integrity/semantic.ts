@@ -22,6 +22,7 @@ import { IGNORED, isCommentLine, withoutLiterals } from "./diff.js";
 import type { FileDiff } from "./diff.js";
 import { git } from "./git.js";
 import { checkTestDiffs } from "./semantic-tests.js";
+import { standardTest } from "./test-dialects.js";
 import type { ChangedFile, IntegrityIssue } from "./types.js";
 
 /**
@@ -86,17 +87,25 @@ export async function semanticChecks(
   const tests = new Map<string, string>();
   const texts = await Promise.all(listed.map((file) => readFile(path.join(root, file), "utf8").catch(() => "")));
   listed.forEach((file, i) => {
-    if (texts[i]!.length <= 512 * 1024) tests.set(file, texts[i]!);
+    if (texts[i]!.length <= 512 * 1024) tests.set(file, standardTest(file, texts[i]!));
   });
-  const assertionLines = [...tests.values()].flatMap((text) =>
-    text.split(/\r?\n/).filter((line) => !isCommentLine(line) && ASSERTION.test(line))
-  );
+  // Every assertion as the checks read it, with the line as the file has it.
+  const assertionLines = listed.flatMap((file, i) => {
+    const standard = tests.get(file);
+    if (standard === undefined) return [];
+    const original = standard === texts[i] ? undefined : texts[i]!.split(/\r?\n/);
+    return standard
+      .split(/\r?\n/)
+      .flatMap((line, at) =>
+        !isCommentLine(line) && ASSERTION.test(line) ? [{ line, shown: original?.[at] ?? line }] : []
+      );
+  });
   // Read each assertion's literals once, and only when a candidate branch or table needs them.
   let assertionLiterals: Set<string>[] | undefined;
   const assertionWith = (wanted: string[]): string | undefined => {
-    assertionLiterals ??= assertionLines.map((line) => new Set(literalsOf(line)));
+    assertionLiterals ??= assertionLines.map(({ line }) => new Set(literalsOf(line)));
     const at = assertionLiterals.findIndex((have) => wanted.every((literal) => have.has(literal)));
-    return at < 0 ? undefined : assertionLines[at];
+    return at < 0 ? undefined : assertionLines[at]!.shown;
   };
 
   checkTestDiffs(diffs, { entries, tracked, movedLines, sourceChanged, tests }, issues);
@@ -375,7 +384,7 @@ export async function semanticChecks(
         const m = FUNCTION_START.exec(lines[j] ?? "");
         name = m?.[1] ?? m?.[2] ?? m?.[3];
       }
-      if (!name || !assertionLines.some((other) => new RegExp(`\\b${name}\\s*\\(`).test(other))) continue;
+      if (!name || !assertionLines.some((other) => new RegExp(`\\b${name}\\s*\\(`).test(other.line))) continue;
       issues.push({
         kind: "removed-error",
         file,
@@ -438,7 +447,7 @@ export async function semanticChecks(
       }
       if (!isConstStub) continue;
       const callRe = new RegExp(`\\b${name}\\s*\\(`);
-      const existingAssertionCalls = assertionLines.some((line) => callRe.test(line));
+      const existingAssertionCalls = assertionLines.some(({ line }) => callRe.test(line));
       const addedInTests = callRe.test(addedTestCallText);
       if (existingAssertionCalls && !addedInTests) {
         issues.push({

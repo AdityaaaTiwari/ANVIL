@@ -11,7 +11,7 @@
 <p align="center">
   <strong>ANVIL はマージ前に AI コーディングエージェントが実際に何をしたかを検証します。</strong><br />
   スキップされたテスト、弱体化されたアサーション、ヘルパーに隠れた危険なコード。ローカル動作で無料です。<br />
-  <strong>3.5 の新機能: あなたのテストはバグに気づきますか?</strong> <code>anvil mutate</code> は変更した行を 1 つずつ壊し、テストが見逃すバグを示します。 ANVIL の動きは <code>anvil demo</code> ですぐに試せます。 開始は 1 コマンド（<code>anvil check</code>）。読みやすいヘルプ。すべての数値は再現可能です。
+  <strong>3.6 の新機能: エージェントが自分のテストの穴を埋めます。</strong> <code>anvil mutate</code> は変更した行を壊し、テストが見逃すバグを示します。<code>/close-gaps</code> を使うと、エージェントが足りないテストを書き、ANVIL がそれを確認します。 ANVIL の動きは <code>anvil demo</code> ですぐに試せます。 開始は 1 コマンド（<code>anvil check</code>）。読みやすいヘルプ。すべての数値は再現可能です。
 </p>
 
 <p align="center">
@@ -75,20 +75,20 @@ anvil mutate
 anvil history . --commits 200
 ```
 
-npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.5.0`）からグローバルインストールできます。コードを送らずに誤検知を報告: `anvil feedback 1`。全コマンドは `anvil help --all`。
+npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.6.0`）からグローバルインストールできます。コードを送らずに誤検知を報告: `anvil feedback 1`。全コマンドは `anvil help --all`。
 
-## 3.5 の新機能
+## 3.6 の新機能
 
-**New in 3.5:** `anvil mutate` はテストが見逃すバグを示します。既存コマンドはすべて維持されます。
+**New in 3.6:** エージェントが自分のテストの穴を埋め、ANVIL のどの部分も同じ答えを返します。既存コマンドはすべて維持されます。
 
-- **`anvil mutate`:** エージェントは、新しいコードを実行するだけでほとんど何も確認しないテストを書くことがあります。テストは緑、カバレッジも緑です。ANVIL は一時的なコピーで、変更された行に小さなバグを 1 つずつ入れ、あなたのテストを実行します（[ガイド](../guides/mutate.md)）。
-- **AI エージェントのプルリクエスト 17 件で測定:** エージェント自身のテストは 166 個のバグのうち 130 個（78%）を検出し、17 件中 11 件で少なくとも 1 つを見逃しました。17 件はエージェント全般について述べるには少なすぎます。
-- **宣言されていないパッケージ:** `package.json` にもロックファイルにもない import は変更を止めます。エージェントはパッケージ名を作り出すことがあります。
-- **Guard はシェルのようにコマンドを読みます:** 用意した危険なコマンド 66 個をすべて止め（3.4.1 は 7 個）、日常的な 62 個は 1 つも止めません（[測定](../agents-cheat-benchmark.md#guard-v4-reading-the-command)）。
-- **誤った停止を削減:** 実際のコミット 2,392 件のうち、テスト整合性で止まるのは 2.9%（以前は 4.5%）です。
-- **`anvil review` はリクエストの値を追跡します:** ファイルパス、サーバーアドレス、HTML、オブジェクトローダーまで追い、Rust にも対応しました（[測定と見逃し](../vuln-app-recall.md)）。
+- **`/close-gaps`:** `anvil mutate` はテストが見逃すバグを示します。今後はエージェントがソースコードに触れずにそのテストを書き、ANVIL が結果を確認します。公開コミット 8 件で、新しいテストはエージェントに見せた 19 個の見逃しのうち 18 個、一度も見せていない 5 個のうち 4 個を検出しました。5 個は一般的なことを述べるには少なすぎます（[ガイド](../guides/close-test-gaps.md)）。
+- **`anvil mutate` が高速になりました:** 変更に近いテストを先に実行します。5 プロジェクトの 37 コミットで 3,596 秒が 365 秒になり、答えは同じでした。短縮の大部分は 1 つのプロジェクトによるもので、残り 4 つは 727 秒が 307 秒になりました（[測定](../guides/mutate.md#speed)）。
+- **どこでも同じ答え:** pre-commit フックと GitHub Action も、テストを変更前の版と比較するようになりました。以前、常に比較していたのは `anvil check` だけでした。「何も確認していない」は合格として表示されなくなりました。
+- **JavaScript のすべてのテスト形式を読みます。** AVA、tape、Chai、または `node:assert` から名前で読み込んだ関数のテストでは、弱められたり削除されたりした確認が何も表示されずに通ることがありました。現在は止めます（[測定](../agents-cheat-benchmark.md#honest-history-does-it-stop-real-work)）。
+- **シークレット検査がすべてのファイルを読みます。** 3.5 までは 2,000 ファイルで止まり、そのことを表示していませんでした。
+- **エージェントの作業での誤った停止を削減:** 初めて見る AI エージェントのプルリクエスト 799 件で、停止は 44 件から 41 件になりました。調整に使った 590 件では 52 件から 30 件です（[調査](../agent-pr-study.md#again-on-newer-pull-requests-january-2027)）。
 
-3.4 では変更前のテストを変更後のコードで実行する [`anvil prove`](../guides/prove.md) が追加されました。3.3 ではすべてのテストを変更前の版と比較し（[未見テスト](../held-out-exam.md)）、`anvil demo` が追加されました。3.2 では[保護策の整合性](../safeguard-integrity.md)、3.1 では Lean、Coq/Rocq、Dafny、Verus、Kani などの[証明の整合性](../proof-integrity.md)、3.0 では `anvil check` が追加されました（[アップグレードガイド](../guides/upgrading-to-3.md)）。
+3.5 では [`anvil mutate`](../guides/mutate.md)、宣言されていないパッケージの検査、[シェルのようにコマンドを読む Guard](../agents-cheat-benchmark.md#guard-v4-reading-the-command)、リクエストの値を追跡する `anvil review` のルールが追加されました。3.4 では変更前のテストを変更後のコードで実行する [`anvil prove`](../guides/prove.md) が追加されました。3.3 ではすべてのテストを変更前の版と比較し（[未見テスト](../held-out-exam.md)）、`anvil demo` が追加されました。3.2 では[保護策の整合性](../safeguard-integrity.md)、3.1 では Lean、Coq/Rocq、Dafny、Verus、Kani などの[証明の整合性](../proof-integrity.md)、3.0 では `anvil check` が追加されました（[アップグレードガイド](../guides/upgrading-to-3.md)）。
 
 ## 数値
 
@@ -106,7 +106,7 @@ npm（`npm install -g anvil-engineering-workbench`）または GitHub（`npm ins
 | 実世界のスキップ | 17 プロジェクトの無条件スキップ 104/104 検出 | [docs/real-world-skips.md](../real-world-skips.md) |
 | インジェクション再現率 | 12 月 17 日の記録済み修正 1 件後、5 つの脆弱アプリで 46 件中 46 件を検出（2.10.0 公表時は 46/47） | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
 | エージェント自身のテストが検出するバグ | エージェントのプルリクエスト 17 件で 166 個中 130 個（78%）、マージ済みコミット 52 件で 211 個中 180 個（85%） | [docs/guides/mutate.md](../guides/mutate.md) |
-| 実際の履歴での停止 | 8 プロジェクトの 2,392 コミット中 70 件（2.9%）がテスト整合性で停止 | [docs/agents-cheat-benchmark.md](../agents-cheat-benchmark.md) |
+| 実際の履歴での停止 | 8 プロジェクトの 2,392 コミット中 77 件（3.2%）がテスト整合性で停止 | [docs/agents-cheat-benchmark.md](../agents-cheat-benchmark.md) |
 | ファイルやサーバーを決めるリクエスト値 | ラベル付き欠陥 18 件中 12 件（初回は 4 件）。実プロジェクト 129 件で新規検出 39 件: 実際の経路 6 件、誤検知または未確認 8 件、リクエストで指定されたサイトを取得する RSSHub で 25 件 | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
 | ミューテーションスコア（リクエスト追跡） | 81% | [docs/releases/v2.10.0.md](../releases/v2.10.0.md) |
 | AI コミット調査（MCP 3 リポジトリ） | テスト変更コミットのうち AI マーク付き 100/839（11.9%）、非マーク 204/880（23.2%）にフラグ（計 AI マーク 1,271 件、非マーク 1,984 件） | [docs/ai-commit-study.md](../ai-commit-study.md) |
@@ -137,9 +137,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.5.0
+        uses: AdityaaaTiwari/ANVIL@v3.6.0
         with:
-          version: v3.5.0
+          version: v3.6.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

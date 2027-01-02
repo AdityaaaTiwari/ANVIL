@@ -115,17 +115,19 @@ So a bug is only called missed after every test that could have noticed it has r
 - **5 minutes** is the limit for new runs (`--budget`). A run that is still going a minute later is stopped and does not count. The order covers the whole change, also when the time runs out. Bugs that only the tests next to the change have answered are then listed on their own, not as missed.
 - With your own narrow `--test` command, "missed" means missed by those tests.
 
-We compared this with 3.5.0 on 1 January 2027: 37 commits of five projects, with all tests of the project as the command and at most 12 bugs for each commit. **Both versions gave the same answer for all 37 commits**, with the same 13 missed bugs out of 145.
+We compared 3.6.0 with 3.5.0 on 2 January 2027: 37 commits of five projects, with all tests of the project as the command and at most 12 bugs for each commit. **Both versions gave the same answer for all 37 commits**, with the same 13 missed bugs out of 145.
 
-| Project | Commits | Bugs | 3.5.0 | Now |
+| Project | Commits | Bugs | 3.5.0 | 3.6.0 |
 | --- | ---: | ---: | ---: | ---: |
-| click | 9 | 66 | 456 s | 129 s |
-| ufo | 11 | 29 | 112 s | 40 s |
-| express | 9 | 20 | 109 s | 41 s |
-| flask | 4 | 8 | 31 s | 18 s |
-| hono | 4 | 22 | 2,869 s | 65 s |
+| click | 9 | 66 | 456 s | 167 s |
+| ufo | 11 | 29 | 131 s | 60 s |
+| express | 9 | 20 | 109 s | 52 s |
+| flask | 4 | 8 | 31 s | 28 s |
+| hono | 4 | 22 | 2,869 s | 58 s |
+| **All** | **37** | **145** | **3,596 s** | **365 s** |
+| All without hono | 33 | 123 | 727 s | 307 s |
 
-The gain is large when the tests of the whole project are slow and the tests next to the change catch the bugs. It is small when many bugs go through, because then all tests have to run: three commits of click with 4 missed bugs each went from about 64 s to 36 s. The computer has two cores, so nothing ran side by side, and other work was running. The data is in [`benchmarks/agent-prs/mutate-speed.json`](../../benchmarks/agent-prs/mutate-speed.json).
+The gain is large when the tests of the whole project are slow and the tests next to the change catch the bugs. It is small when many bugs go through, because then all tests have to run: three commits of click with 4 missed bugs each went from about 64 s to 43 s. The computer has two cores, so nothing ran side by side, and other work was running. The data is in [`benchmarks/agent-prs/mutate-speed.json`](../../benchmarks/agent-prs/mutate-speed.json).
 
 ## In GitHub Actions
 
@@ -134,7 +136,7 @@ The gain is large when the tests of the whole project are slow and the tests nex
   with:
     fetch-depth: 0
 - run: npm ci
-- uses: AdityaaaTiwari/ANVIL@v3.5.0
+- uses: AdityaaaTiwari/ANVIL@v3.6.0
   with:
     mutate: npm test
 ```
