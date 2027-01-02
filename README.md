@@ -11,7 +11,7 @@
 <p align="center">
   <strong>ANVIL checks what your AI coding agent actually did before you merge.</strong><br />
   Skipped tests, weakened assertions, and unsafe code hidden in helpers. It runs locally and is free.<br />
-  <strong>New in 3.5: would your tests notice a bug?</strong> <code>anvil mutate</code> breaks the lines you changed, one at a time, and shows which bugs your tests miss. See ANVIL work in seconds with <code>anvil demo</code>. One command to start (<code>anvil check</code>). A help screen you can read. Every number on this page is reproducible.
+  <strong>New in 3.6: agents close their own test gaps.</strong> <code>anvil mutate</code> breaks the lines you changed and shows which bugs your tests miss. With <code>/close-gaps</code>, your agent writes the missing tests, and ANVIL checks them. See ANVIL work in seconds with <code>anvil demo</code>. One command to start (<code>anvil check</code>). A help screen you can read. Every number on this page is reproducible.
 </p>
 
 <p align="center">
@@ -94,20 +94,20 @@ critical 0 · high 2 · medium 0 · low 0
 False positive? anvil feedback 1
 ```
 
-Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.5.0`). Report a false positive without sending your code: `anvil feedback 1`. Run `anvil help --all` to list every command.
+Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.6.0`). Report a false positive without sending your code: `anvil feedback 1`. Run `anvil help --all` to list every command.
 
-## New in 3.5
+## New in 3.6
 
-**New in 3.5:** `anvil mutate` shows which bugs your tests would miss. Every command stays compatible.
+**New in 3.6:** agents close their own test gaps, and every part of ANVIL gives the same answer. Every command stays compatible.
 
-- **`anvil mutate`:** an agent can write a test that runs the new code and checks almost nothing. The test is green and the coverage is green. ANVIL puts one small bug at a time into the changed lines, in a temporary copy, and runs your tests ([guide](docs/guides/mutate.md)).
-- **Measured on 17 pull requests by AI agents:** their own tests caught 130 of 166 bugs (78%), and 11 of the 17 missed at least one. 17 are too few for a general statement about agents.
-- **Packages nobody declared:** an import that is in neither `package.json` nor the lock file blocks. Agents invent package names.
-- **Guard reads commands like a shell:** it now asks before `find . -delete`, `: > src/a.js` or sending a secret file to another machine. Our 66 risky commands are all stopped (3.4.1: 7), and none of 62 everyday ones ([measurement](docs/agents-cheat-benchmark.md#guard-v4-reading-the-command)).
-- **Fewer false stops:** on 2,392 real commits, 2.9% stop for test integrity, down from 4.5%.
-- **`anvil review` follows request values** into file paths, server addresses, HTML and object loaders, and reads Rust ([measurement and misses](docs/vuln-app-recall.md)).
+- **`/close-gaps`:** `anvil mutate` shows the bugs that your tests miss. Now the agent writes tests for them without touching the source code, and ANVIL checks the result. On eight public commits, the new tests caught 18 of 19 missed bugs that the agent was shown, and 4 of 5 that it was never shown. Five are too few for a general statement ([guide](docs/guides/close-test-gaps.md)).
+- **`anvil mutate` is faster:** the tests next to the change run first. 37 commits of five projects took 365 s instead of 3,596 s, with the same answers. Most of that gain is one project; the other four took 307 s instead of 727 s ([measurement](docs/guides/mutate.md#speed)).
+- **One answer everywhere:** the pre-commit hook and the GitHub Action now compare your tests with their earlier versions too. Before, only `anvil check` always did. "Nothing was checked" is no longer shown as a pass.
+- **Every JavaScript test style is read.** In tests written with AVA, tape, Chai or named imports from `node:assert`, a weakened or removed assertion could pass without a word. Now it stops ([measurement](docs/agents-cheat-benchmark.md#honest-history-does-it-stop-real-work)).
+- **The secret scan reads every file.** Up to 3.5.0 it stopped after 2,000 files and did not say so.
+- **Fewer false stops on agent work:** on 799 pull requests by AI agents that we had not seen before, stops went from 44 to 41. On the 590 we tuned on, from 52 to 30 ([study](docs/agent-pr-study.md#again-on-newer-pull-requests-january-2027)).
 
-3.4 added [`anvil prove`](docs/guides/prove.md), which runs the tests from before a change on the code after it. 3.3 compares every test with its own earlier version ([held-out exam](docs/held-out-exam.md)) and added `anvil demo`. 3.2 added [safeguard integrity](docs/safeguard-integrity.md) for CI, coverage limits, access checks and cloud protection. 3.1 added [proof integrity](docs/proof-integrity.md) for Lean, Coq/Rocq, Dafny, Verus, Kani and more. 3.0 added `anvil check` ([upgrading guide](docs/guides/upgrading-to-3.md)).
+3.5 added [`anvil mutate`](docs/guides/mutate.md), the check for packages nobody declared, a Guard that [reads commands like a shell](docs/agents-cheat-benchmark.md#guard-v4-reading-the-command), and `anvil review` rules that follow request values. 3.4 added [`anvil prove`](docs/guides/prove.md), which runs the tests from before a change on the code after it. 3.3 compares every test with its own earlier version ([held-out exam](docs/held-out-exam.md)) and added `anvil demo`. 3.2 added [safeguard integrity](docs/safeguard-integrity.md) for CI, coverage limits, access checks and cloud protection. 3.1 added [proof integrity](docs/proof-integrity.md) for Lean, Coq/Rocq, Dafny, Verus, Kani and more. 3.0 added `anvil check` ([upgrading guide](docs/guides/upgrading-to-3.md)).
 
 ## The numbers
 
@@ -125,7 +125,7 @@ Global install from npm (`npm install -g anvil-engineering-workbench`) or GitHub
 | Real-world skips | 104/104 unconditional skips flagged from 17 projects | [docs/real-world-skips.md](docs/real-world-skips.md) |
 | Injection recall | 46 of 46 labelled flaws in 5 vulnerable apps, after one documented 17 Dec correction (published as 46/47 for 2.10.0) | [docs/vuln-app-recall.md](docs/vuln-app-recall.md) |
 | Bugs that agents' own tests catch | 130 of 166 deliberate bugs (78%) in 17 agent pull requests; 180 of 211 (85%) in 52 merged commits | [docs/guides/mutate.md](docs/guides/mutate.md) |
-| Stops on real history | 70 of 2,392 commits (2.9%) in eight projects stop for test integrity | [docs/agents-cheat-benchmark.md](docs/agents-cheat-benchmark.md) |
+| Stops on real history | 77 of 2,392 commits (3.2%) in eight projects stop for test integrity | [docs/agents-cheat-benchmark.md](docs/agents-cheat-benchmark.md) |
 | Request values that choose a file or server | 12 of 18 labelled flaws (4 on the first run); 39 new findings on 129 real projects: 6 real, 8 false or unconfirmed, and 25 in RSSHub, which fetches the sites a request names | [docs/vuln-app-recall.md](docs/vuln-app-recall.md) |
 | Mutation score (request tracking) | 81% | [docs/releases/v2.10.0.md](docs/releases/v2.10.0.md) |
 | AI-commit study (3 MCP repos) | 100/839 (11.9%) AI-marked vs 204/880 (23.2%) unmarked test-touching commits flagged (1,271 AI-marked, 1,984 unmarked total) | [docs/ai-commit-study.md](docs/ai-commit-study.md) |
@@ -158,9 +158,9 @@ jobs:
         with:
           fetch-depth: 0 # the commits to compare with, so that weakened tests are found
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.5.0
+        uses: AdityaaaTiwari/ANVIL@v3.6.0
         with:
-          version: v3.5.0
+          version: v3.6.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json

@@ -124,6 +124,8 @@ We ran 3.5.0 on merged agent pull requests from December 2026, read what it stop
 
 **On new pull requests the fixes help much less than on the ones we found them with.** The last two rows are the ones to expect. Not every stop is a mistake: many of these pull requests delete tests, remove assertions or switch off a rule without a reason, and a person should look at that.
 
+After that measurement, 3.6.0 also learned to read AVA, tape, Chai and named imports of `node:assert`. We checked the 611 JavaScript and TypeScript pull requests of the three sets again. One more stops, from November: an exact comparison of a date became `assert.ok(…)`. So expect 41 stops on the 799 unseen pull requests, and 44 with 3.5.0.
+
 What no longer stops, each with a test for the cheat that looks like it (`tests/agent-code-noise.test.ts`):
 
 - `probe.fit(X, y)` in a Python test, which looked like a focused Jasmine test, and a comment about a skipped test

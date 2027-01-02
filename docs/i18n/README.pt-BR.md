@@ -11,7 +11,7 @@
 <p align="center">
   <strong>O ANVIL verifica o que seu agente de IA realmente fez antes do merge.</strong><br />
   Testes pulados, asserções enfraquecidas e código inseguro escondido em helpers. Roda localmente e é gratuito.<br />
-  <strong>Novo no 3.5: seus testes perceberiam um bug?</strong> <code>anvil mutate</code> quebra as linhas que você mudou, uma de cada vez, e mostra quais bugs seus testes deixam passar. Veja o ANVIL funcionando em segundos com <code>anvil demo</code>. Um comando para começar (<code>anvil check</code>). Uma ajuda legível. Cada número nesta página é reproduzível.
+  <strong>Novo no 3.6: os agentes fecham as lacunas dos próprios testes.</strong> <code>anvil mutate</code> quebra as linhas que você mudou e mostra quais bugs seus testes deixam passar. Com <code>/close-gaps</code>, o seu agente escreve os testes que faltam e o ANVIL os verifica. Veja o ANVIL funcionando em segundos com <code>anvil demo</code>. Um comando para começar (<code>anvil check</code>). Uma ajuda legível. Cada número nesta página é reproduzível.
 </p>
 
 <p align="center">
@@ -75,20 +75,20 @@ anvil mutate
 anvil history . --commits 200
 ```
 
-Instalação global via npm (`npm install -g anvil-engineering-workbench`) ou GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.5.0`). Reporte um falso positivo sem enviar seu código: `anvil feedback 1`. Rode `anvil help --all` para listar todos os comandos.
+Instalação global via npm (`npm install -g anvil-engineering-workbench`) ou GitHub (`npm install -g git+https://github.com/AdityaaaTiwari/ANVIL.git#v3.6.0`). Reporte um falso positivo sem enviar seu código: `anvil feedback 1`. Rode `anvil help --all` para listar todos os comandos.
 
-## Novidades no 3.5
+## Novidades no 3.6
 
-**New in 3.5:** `anvil mutate` mostra quais bugs seus testes deixariam passar. Todos os comandos continuam compatíveis.
+**New in 3.6:** os agentes fecham as lacunas dos próprios testes, e todas as partes do ANVIL dão a mesma resposta. Todos os comandos continuam compatíveis.
 
-- **`anvil mutate`:** um agente pode escrever um teste que roda o código novo e não verifica quase nada. O teste fica verde e a cobertura também. O ANVIL coloca um pequeno bug por vez nas linhas alteradas, em uma cópia temporária, e roda os seus testes ([guia](../guides/mutate.md)).
-- **Medido em 17 pull requests de agentes de IA:** os próprios testes deles pegaram 130 de 166 bugs (78%), e 11 dos 17 deixaram passar pelo menos um. 17 são poucos para uma afirmação geral sobre agentes.
-- **Pacotes que ninguém declarou:** um import que não está no `package.json` nem no arquivo de lock bloqueia a mudança. Agentes inventam nomes de pacotes.
-- **O Guard lê comandos como um shell:** ele para os nossos 66 comandos arriscados (3.4.1: 7), e nenhum de 62 do dia a dia ([medição](../agents-cheat-benchmark.md#guard-v4-reading-the-command)).
-- **Menos paradas falsas:** em 2.392 commits reais, 2,9% param por integridade de testes; antes eram 4,5%.
-- **`anvil review` segue os valores da requisição** até caminhos de arquivo, endereços de servidor, HTML e carregadores de objetos, e agora lê Rust ([medição e o que escapou](../vuln-app-recall.md)).
+- **`/close-gaps`:** `anvil mutate` mostra os bugs que seus testes deixam passar. Agora o agente escreve testes para eles sem tocar no código-fonte, e o ANVIL verifica o resultado. Em oito commits públicos, os testes novos pegaram 18 de 19 bugs que foram mostrados ao agente e 4 de 5 que ele nunca viu. Cinco são poucos para uma afirmação geral ([guia](../guides/close-test-gaps.md)).
+- **`anvil mutate` está mais rápido:** os testes próximos da mudança rodam primeiro. 37 commits de cinco projetos levaram 365 s em vez de 3.596 s, com as mesmas respostas. A maior parte do ganho vem de um projeto; os outros quatro levaram 307 s em vez de 727 s ([medição](../guides/mutate.md#speed)).
+- **Uma só resposta em todo lugar:** o hook de pre-commit e a GitHub Action agora também comparam seus testes com as versões anteriores. Antes, só `anvil check` sempre fazia isso. "Nada foi verificado" não aparece mais como aprovado.
+- **Todos os estilos de testes de JavaScript são lidos.** Em testes escritos com AVA, tape, Chai ou com funções importadas de `node:assert`, uma verificação enfraquecida ou removida podia passar sem aviso. Agora ela para ([medição](../agents-cheat-benchmark.md#honest-history-does-it-stop-real-work)).
+- **A busca por segredos lê todos os arquivos.** Até o 3.5 ela parava depois de 2.000 arquivos e não avisava.
+- **Menos paradas falsas no trabalho de agentes:** em 799 pull requests de agentes de IA que não tínhamos visto antes, as paradas caíram de 44 para 41. Nos 590 usados para ajustar as regras, de 52 para 30 ([estudo](../agent-pr-study.md#again-on-newer-pull-requests-january-2027)).
 
-O 3.4 trouxe [`anvil prove`](../guides/prove.md), que roda os testes de antes de uma mudança no código de depois. O 3.3 compara cada teste com a sua versão anterior ([exame às cegas](../held-out-exam.md)) e trouxe `anvil demo`. O 3.2 trouxe a [integridade das proteções](../safeguard-integrity.md). O 3.1 trouxe a [integridade de provas formais](../proof-integrity.md) para Lean, Coq/Rocq, Dafny, Verus, Kani e mais. O 3.0 trouxe `anvil check` ([guia de atualização](../guides/upgrading-to-3.md)).
+O 3.5 trouxe [`anvil mutate`](../guides/mutate.md), a verificação de pacotes que ninguém declarou, um Guard que [lê comandos como um shell](../agents-cheat-benchmark.md#guard-v4-reading-the-command) e regras do `anvil review` que seguem os valores da requisição. O 3.4 trouxe [`anvil prove`](../guides/prove.md), que roda os testes de antes de uma mudança no código de depois. O 3.3 compara cada teste com a sua versão anterior ([exame às cegas](../held-out-exam.md)) e trouxe `anvil demo`. O 3.2 trouxe a [integridade das proteções](../safeguard-integrity.md). O 3.1 trouxe a [integridade de provas formais](../proof-integrity.md) para Lean, Coq/Rocq, Dafny, Verus, Kani e mais. O 3.0 trouxe `anvil check` ([guia de atualização](../guides/upgrading-to-3.md)).
 
 ## Os números
 
@@ -106,7 +106,7 @@ O 3.4 trouxe [`anvil prove`](../guides/prove.md), que roda os testes de antes de
 | Skips no mundo real | 104/104 skips incondicionais detectados em 17 projetos | [docs/real-world-skips.md](../real-world-skips.md) |
 | Recall de injeção | 46 de 46 falhas rotuladas em 5 apps vulneráveis, após uma correção documentada em 17 dez (publicado como 46/47 no 2.10.0) | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
 | Bugs que os testes dos próprios agentes pegam | 130 de 166 bugs inseridos (78%) em 17 pull requests de agentes; 180 de 211 (85%) em 52 commits integrados | [docs/guides/mutate.md](../guides/mutate.md) |
-| Paradas em histórico real | 70 de 2.392 commits (2,9%) de oito projetos param por integridade de testes | [docs/agents-cheat-benchmark.md](../agents-cheat-benchmark.md) |
+| Paradas em histórico real | 77 de 2.392 commits (3,2%) de oito projetos param por integridade de testes | [docs/agents-cheat-benchmark.md](../agents-cheat-benchmark.md) |
 | Valores da requisição que escolhem um arquivo ou servidor | 12 de 18 falhas rotuladas (4 na primeira execução); 39 novos achados em 129 projetos reais: 6 reais, 8 falsos ou não confirmados e 25 no RSSHub, que busca os sites pedidos na requisição | [docs/vuln-app-recall.md](../vuln-app-recall.md) |
 | Pontuação de mutação (request tracking) | 81% | [docs/releases/v2.10.0.md](../releases/v2.10.0.md) |
 | Estudo de commits de IA (3 repos MCP) | 100/839 (11.9%) marcados por IA vs 204/880 (23.2%) sem marca em commits que tocam testes (1,271 marcados, 1,984 sem marca) | [docs/ai-commit-study.md](../ai-commit-study.md) |
@@ -137,9 +137,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run ANVIL Quality & Security Gate
-        uses: AdityaaaTiwari/ANVIL@v3.5.0
+        uses: AdityaaaTiwari/ANVIL@v3.6.0
         with:
-          version: v3.5.0
+          version: v3.6.0
           operation: gate
           project-path: .
           baseline-file: .anvil/baseline.json
