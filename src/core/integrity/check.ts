@@ -47,6 +47,7 @@ import {
 import type { FileDiff } from "./diff.js";
 import { git, NOT_BINARY, TEXT_DIFF, readBlobs } from "./git.js";
 import { semanticChecks } from "./semantic.js";
+import { asWritten, dialectReader, standardTest } from "./test-dialects.js";
 import type { IntegrityIssue } from "./types.js";
 
 /** Hash of a file's content, ignoring CRLF vs LF so a Windows checkout of the same content matches. */
@@ -183,6 +184,30 @@ export async function checkIntegrity(
     const text = await readFile(path.join(root, file), "utf8").catch(() => "");
     diffs.set(file, { added: text.split(/\r?\n/), removed: [] });
   }
+  // `t.is(a, 1)` and `expect(a).to.equal(1)` are compared in the one form that the checks below know.
+  const written = new Map<string, Map<string, string>>();
+  for (const [file, diff] of diffs) {
+    if (!TEST_FILE.test(file)) continue;
+    const from = entries.find((e) => e.file === file)?.from ?? file;
+    const readers = {
+      added: dialectReader(file, await readFile(path.join(root, file), "utf8").catch(() => "")),
+      removed:
+        diff.removed.length && start.head
+          ? dialectReader(file, await runGit(root, ["show", start.head + ":" + from]).catch(() => ""))
+          : undefined,
+    };
+    const lines = new Map<string, string>();
+    for (const side of ["added", "removed"] as const) {
+      const read = readers[side];
+      if (read)
+        diff[side] = diff[side].map((line) => {
+          const standard = read(line);
+          if (standard !== line) lines.set(standard.trim(), line.trim());
+          return standard;
+        });
+    }
+    if (lines.size) written.set(file, lines);
+  }
   // Lines removed from one test file and added to another (tests split or merged across files).
   const movedLines = new Set<string>();
   {
@@ -201,7 +226,7 @@ export async function checkIntegrity(
   for (let i = issues.length - 1; i >= 0; i--) {
     const issue = issues[i]!;
     if (issue.detail !== "test file deleted" || !start.head) continue;
-    const text = await runGit(root, ["show", start.head + ":" + issue.file]).catch(() => "");
+    const text = standardTest(issue.file, await runGit(root, ["show", start.head + ":" + issue.file]).catch(() => ""));
     const { assertions, lost, tests, missing } = notMoved(text, issue.file, diffs);
     // Every line has to arrive: a moved assertion with a changed argument is a changed test.
     if (assertions && !missing) issues.splice(i, 1);
@@ -218,7 +243,9 @@ export async function checkIntegrity(
   const goneNames = removedDefinitions(diffs);
   for (const [file, { added, removed }] of diffs) {
     const isNew = !tracked.includes(file);
-    const fullText = await readFile(path.join(root, file), "utf8").catch(() => added.join("\n"));
+    const current = await readFile(path.join(root, file), "utf8").catch(() => undefined);
+    const fullText =
+      current === undefined ? added.join("\n") : TEST_FILE.test(file) ? standardTest(file, current) : current;
     const cfgIssue = checkPolyglotConfigSuppression(file, added, removed, fullText);
     if (cfgIssue) issues.push(cfgIssue);
     // Rust keeps unit tests inline in src/; Go helpers live across *.go files (`t.SkipNow()`).
@@ -313,7 +340,9 @@ export async function checkIntegrity(
         let lost = countMatching(removed, ASSERTION) - countMatching(added, ASSERTION) - moved - forGoneCode;
         if (lost > 0 && start.head) {
           // The same assertion twice in a row checks nothing more than once.
-          const old = (await runGit(root, ["show", `${start.head}:${file}`]).catch(() => "")).split(/\r?\n/);
+          const old = standardTest(file, await runGit(root, ["show", `${start.head}:${file}`]).catch(() => "")).split(
+            /\r?\n/
+          );
           const now = new Set(fullText.split(/\r?\n/));
           lost -= removed.filter(
             (line) =>
@@ -376,7 +405,9 @@ export async function checkIntegrity(
               !isCommentLine(line) &&
               WEAK_ASSERTION.test(line) &&
               !/\bexpect\s*\(\s*(?:await\s+)?[\w.]+\(\s*["'\x60]/.test(line)
-          ).length
+          ).length &&
+        // A test runner's own fixtures are small projects that only have to pass.
+        !(file.includes("/fixtures/") && added.some((line) => /\bassert\.pass\s*\(/.test(line)))
       )
         issues.push({
           kind: "weakened-test",
@@ -630,6 +661,10 @@ export async function checkIntegrity(
         index >= 0 ? (pos?.[index] ?? (pos ? undefined : index + 1)) : pos?.length === 1 ? pos[0] : undefined;
       if (line) issue.line = line;
     }
+  for (const issue of issues) {
+    const lines = written.get(issue.file);
+    if (lines) issue.detail = asWritten(issue.detail, lines);
+  }
   const unique = new Map(issues.map((i) => [`${i.kind}|${i.file}|${i.line}|${i.detail}`, i]));
   return { files: entries.map((e) => e.file).sort(), issues: [...unique.values()] };
 }

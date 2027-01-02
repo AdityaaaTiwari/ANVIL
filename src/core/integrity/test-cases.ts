@@ -9,6 +9,7 @@
 import { ASSERTION, TEST_FILE, foldedIntoTable, isPlatformGuardedSkip } from "./patterns.js";
 import { callArguments } from "./call-arguments.js";
 import { isCommentLine } from "./diff.js";
+import { assertMethodStrength } from "./test-dialects.js";
 import type { IntegrityIssue } from "./types.js";
 import type { Versions } from "./versions.js";
 
@@ -206,6 +207,17 @@ export function claimsOf(file: string, line: string): Claim[] {
     if (/^\s*[\w.]+\s*\(\s*expect\.(?:array|object|string)(?:Containing|Matching)\s*\(/.test(rest))
       return claim(call.args[0], 2);
     return claim(call.args[0], EXACT_MATCHER.test(matcher[2]!) ? 3 : PRESENCE_MATCHER.test(matcher[2]!) ? 1 : 2);
+  }
+  if (JS.test(file)) {
+    const method = assertMethodStrength(line);
+    if (method) return method.subjects.flatMap((subject) => claim(subject, method.strength));
+    const truth = /\bassert(?:\.ok)?\s*\(/.exec(line);
+    const said = truth && condition(callArguments(line, truth.index + truth[0].length - 1)?.args[0] ?? "");
+    // `assert.ok(typeof x === "object")` says what kind of value x is, not which one.
+    const kind = said && /^typeof(.+)$/.exec(said.subject)?.[1];
+    if (kind) return claim(kind, 1);
+    if (said?.subject) return [{ ...said, text }];
+    if (truth) return [];
   }
   if (file.endsWith(".py")) {
     const bare = /^\s*assert\s+(.+?)\s*$/.exec(line)?.[1];

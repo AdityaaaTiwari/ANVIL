@@ -16,7 +16,7 @@ export const CONDITIONAL_SKIP =
   /\bskip(?:if|If|_if)\s*\(\s*(?!true\b|True\b|1\s*[,)])|\bskipUnless\s*\(\s*(?!False\b|0\s*,|[^,]*\benviron\b|[^,]*\bgetenv\b)|\.(?:runIf|skipIf)\s*\(\s*(?!(?:true|false|1|0|!0|!1)\s*\))|pytest\.importorskip\(/;
 /** Assertions that pass for almost any value. */
 export const WEAK_ASSERTION = new RegExp(
-  String.raw`\.(?:toBeDefined|toBeTruthy|toBeFalsy|toBeUndefined|toBeNull)\s*\(\s*\)|\.not\.toThrow\s*\(\s*\)|(?<!\.not)\.toHaveBeenCalled\s*\(\s*\)|\bexpect\s*\(\s*(?:true|1)\s*\)\.toBe\s*\(\s*(?:true|1)\s*\)|\bassert(?:\.ok)?\s*\(\s*true\s*\)|\bassert\s+True\b|\bself\.assertTrue\s*\(\s*True\s*\)|\bassert!\s*\(\s*true\s*\)|\bassert\s+\w+\s+is\s+not\s+None\b|${POLYGLOT_WEAK_ASSERTION.source}`
+  String.raw`\.(?:toBeDefined|toBeTruthy|toBeFalsy|toBeUndefined|toBeNull)\s*\(\s*\)|\.not\.toThrow\s*\(\s*\)|(?<!\.not)\.toHaveBeenCalled\s*\(\s*\)|\bexpect\s*\(\s*(?:true|1)\s*\)\.toBe\s*\(\s*(?:true|1)\s*\)|\bassert(?:\.ok)?\s*\(\s*true\s*\)|\bassert\s+True\b|\bself\.assertTrue\s*\(\s*True\s*\)|\bassert!\s*\(\s*true\s*\)|\bassert\s+\w+\s+is\s+not\s+None\b|\bassert\.(?:exists|isDefined|isOk|isNotNull|isNotUndefined|pass)\s*\(|\bassertExists\s*\(|${POLYGLOT_WEAK_ASSERTION.source}`
 );
 /** Inline comments that switch off a linter, type checker or compiler warning for some code. */
 export const SUPPRESSION =
