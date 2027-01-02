@@ -160,7 +160,8 @@ function codeOf(line: string): string {
   return out.join("");
 }
 
-const alternatives = (names: Iterable<string>) => [...names].map((name) => name.replace(/\$/g, "\\$")).join("|");
+const alternatives = (names: Iterable<string>) =>
+  [...names].map((name) => name.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")).join("|");
 
 type Edit = [from: number, to: number, text: string];
 

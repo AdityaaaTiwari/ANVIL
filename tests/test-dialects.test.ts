@@ -26,6 +26,7 @@ describe("one form for every assertion style", () => {
     [NODE, "same(total, 40);", "assert.strictEqual(total, 40);"],
     ['import a from "node:assert";', "a.equal(total, 40);", "assert.equal(total, 40);"],
     ['const { equal: eq } = require("assert");', "eq(total, 40);", "assert.equal(total, 40);"],
+    ['import $a from "node:assert";', "$a.equal(total, 40);", "assert.equal(total, 40);"],
     ['import * as check from "assert";', "check.ok(total);", "assert.ok(total);"],
     ['import { expect as ex } from "vitest";', "ex(total).toBe(40);", "expect(total).toBe(40);"],
     [CHAI, "expect(total).to.equal(40);", "expect(total).toBe(40);"],
